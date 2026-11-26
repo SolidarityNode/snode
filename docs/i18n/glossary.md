@@ -116,6 +116,16 @@ concept's term the same everywhere; do not translate one concept two ways.
 | publish (a package) | δημοσίευση | proposed | hub study areas |
 | update available | διαθέσιμη ενημέρωση | proposed | hub propagation list |
 | susceptibility indicators (layer) | δείκτες κοινωνικής ευπάθειας | proposed | hub coverage matrix |
+| submission (to the hub) | υποβολή | proposed | Submissions screen, hub review, admin guide |
+| submission status: draft / sent / received / rejected by validation / pending review / approved / rejected / published / imported / withdrawn | πρόχειρη / σε αποστολή / παραλήφθηκε / απορρίφθηκε στον έλεγχο / σε αναμονή έγκρισης / εγκρίθηκε / απορρίφθηκε / δημοσιεύτηκε / εισήχθη / αποσύρθηκε | proposed | Submissions screen (ADR 0014 A4) |
+| withdraw (a submission) | απόσυρση | proposed | Submissions screen |
+| check now (sync with the hub) | έλεγχος τώρα | proposed | Submissions screen, Admin |
+| installation token | διακριτικό εγκατάστασης | proposed | hub Installations screen, Admin, admin guide |
+| installation registry (hub) | μητρώο εγκαταστάσεων | proposed | hub Installations screen |
+| offline submission file | αρχείο υποβολής εκτός σύνδεσης | proposed | Submissions screen, hub Installations screen |
+| pseudonymous id (of a municipal user) | ψευδώνυμο αναγνωριστικό | proposed | Admin, submission page |
+| conflict (between a submission and the hub) | σύγκρουση αλλαγών | proposed | hub review, submission page |
+| new version available | διαθέσιμη νέα έκδοση | proposed | Admin (connection to the hub) |
 
 ## Documentation
 

@@ -322,6 +322,7 @@ MUNICIPAL_ENDPOINTS = {
     ("POST", "/submissions/upload"): "analyst",
     ("POST", "/submissions/edits"): "analyst",
     ("POST", "/submissions/sync"): "analyst",
+    ("GET", "/submissions/sync"): "analyst",
     ("GET", "/submissions/{submission_id}"): "analyst",
     ("POST", "/submissions/{submission_id}/send"): "analyst",
     ("POST", "/submissions/{submission_id}/withdraw"): "analyst",

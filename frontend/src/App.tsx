@@ -13,9 +13,11 @@ import { RunPage } from "./pages/RunPage";
 import { ScenarioEditorPage } from "./pages/ScenarioEditorPage";
 import { ScenariosPage } from "./pages/ScenariosPage";
 import { StudyAreaPage } from "./pages/StudyAreaPage";
+import { SubmissionEditPage, SubmissionPage, SubmissionsPage } from "./pages/SubmissionsPage";
 import { HubCoveragePage } from "./pages/hub/HubCoveragePage";
 import { HubChangesetPage, HubFacilitiesPage } from "./pages/hub/HubFacilitiesPage";
 import { HubFacilityPage } from "./pages/hub/HubFacilityPage";
+import { HubInstallationsPage } from "./pages/hub/HubInstallationsPage";
 import { HubMunicipalityPage } from "./pages/hub/HubMunicipalityPage";
 import { HubOnboardingPage } from "./pages/hub/HubOnboardingPage";
 import { HubSourcesPage } from "./pages/hub/HubSourcesPage";
@@ -35,6 +37,7 @@ function hubRoutes() {
       <Route path="facilities/:facilityId" element={auth(<HubFacilityPage />)} />
       <Route path="changesets/:changesetId" element={auth(<HubChangesetPage />)} />
       <Route path="study-areas" element={auth(<HubStudyAreasPage />)} />
+      <Route path="installations" element={auth(<HubInstallationsPage />)} />
     </>
   );
 }
@@ -48,6 +51,13 @@ export function App() {
         <Route path="login" element={<LoginPage />} />
         <Route path="health" element={<HealthPage />} />
         {hub && hubRoutes()}
+        {!hub && (
+          <>
+            <Route path="submissions" element={auth(<SubmissionsPage />)} />
+            <Route path="submissions/edit" element={auth(<SubmissionEditPage />)} />
+            <Route path="submissions/:submissionId" element={auth(<SubmissionPage />)} />
+          </>
+        )}
         {!hub && (
           <Route
             index

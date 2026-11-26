@@ -33,6 +33,9 @@ export function Layout() {
               <NavLink to="/facilities">{t("nav.hub_facilities")}</NavLink>
               <NavLink to="/coverage">{t("nav.hub_coverage")}</NavLink>
               <NavLink to="/study-areas">{t("nav.hub_study_areas")}</NavLink>
+              {user.role === "admin" && (
+                <NavLink to="/installations">{t("nav.hub_installations")}</NavLink>
+              )}
               {user.role === "admin" && <NavLink to="/admin">{t("nav.admin")}</NavLink>}
             </>
           )}
@@ -42,6 +45,9 @@ export function Layout() {
                 {t("nav.study_area")}
               </NavLink>
               <NavLink to="/scenarios">{t("nav.scenarios")}</NavLink>
+              {user.role !== "viewer" && (
+                <NavLink to="/submissions">{t("nav.submissions")}</NavLink>
+              )}
               {user.role === "admin" && <NavLink to="/admin">{t("nav.admin")}</NavLink>}
             </>
           )}

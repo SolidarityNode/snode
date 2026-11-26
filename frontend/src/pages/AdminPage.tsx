@@ -7,6 +7,7 @@ import { ErrorMessage } from "../components/ErrorMessage";
 import { label } from "../components/labels";
 import { useT } from "../i18n/context";
 import { serverText } from "../i18n/server";
+import { HubLinkPanel } from "./HubLinkPanel";
 
 type Role = Schemas["UserOut"]["role"];
 
@@ -278,6 +279,12 @@ function Packages() {
           ? t("admin.active_version", { package: active.package_id, version: active.version })
           : t("study.no_data")}
       </p>
+      <HubLinkPanel
+        onPreview={(p) => {
+          setOutcome(null);
+          setPreview(p);
+        }}
+      />
       <table>
         <caption>{t("admin.imported_versions")}</caption>
         <thead>

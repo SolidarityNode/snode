@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { Link } from "react-router";
 
 import { unwrap } from "../../api/client";
 import { hubApi, hubUrl, type Changeset, type Check } from "../../api/hub";
@@ -7,26 +6,10 @@ import { useSession } from "../../app/session";
 import { ErrorMessage } from "../../components/ErrorMessage";
 import { label } from "../../components/labels";
 import { useT } from "../../i18n/context";
+import { ChangesetPreview, type PreviewItem } from "../../components/ChangesetPreview";
+import { fieldValue } from "../../components/changesetFields";
+import { serverText } from "../../i18n/server";
 import { ChecksList } from "./ChecksList";
-import { text } from "./shared";
-
-function show(value: unknown): string {
-  if (value === null || value === undefined || value === "") return "—";
-  return typeof value === "string" ? value : JSON.stringify(value);
-}
-
-/** The value of a changed field, for example `services.S-SD.throughput` or `location`. */
-function fieldValue(state: Record<string, unknown> | null | undefined, field: string): string {
-  if (!state) return "—";
-  if (field === "location") return show(state._xy);
-  const parts = field.replace(/ \((added|removed)\)$/, "").split(".");
-  let value: unknown = state;
-  for (const part of parts) {
-    value =
-      value && typeof value === "object" ? (value as Record<string, unknown>)[part] : undefined;
-  }
-  return show(value);
-}
 
 /**
  * A changeset: its validation report and the preview of changes (added, updated with a
@@ -45,6 +28,9 @@ export function ChangesetView({
   const [confirm, setConfirm] = useState("");
   const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
+  const [resolutions, setResolutions] = useState<Record<string, "municipality" | "hub">>({});
+  const conflicts = changeset.items.filter((i) => i.conflict);
+  const unresolved = conflicts.some((i) => !resolutions[String(i.item_no)]);
   const summary = changeset.summary ?? { add: 0, update: 0, close: 0 };
   const entries = (changeset.report.entries ?? []) as Check[];
   const errors = changeset.errors ?? 0;
@@ -65,6 +51,7 @@ export function ChangesetView({
                 body: {
                   comment,
                   confirm_close: changeset.complete_list ? Number(confirm) : null,
+                  resolutions,
                 },
               }),
             )
@@ -97,6 +84,18 @@ export function ChangesetView({
         {t("hub.changeset.by", { user: changeset.created_by_name ?? "—" })}
         {changeset.is_correction && <> · {t("hub.changeset.correction")}</>}
       </p>
+      <p data-testid="changeset-source">
+        {t("hub.changeset.source", { source: serverText(t, changeset.source) })}
+        {changeset.offline && <> · {t("hub.changeset.offline")}</>}
+        {changeset.base_package_version && (
+          <> · {t("hub.changeset.based_on", { version: changeset.base_package_version })}</>
+        )}
+      </p>
+      {conflicts.length > 0 && (
+        <p className="warning" role="note" data-testid="conflict-note">
+          {t("hub.conflict.note", { count: conflicts.length })}
+        </p>
+      )}
       <p data-testid="changeset-summary">
         {t("hub.changeset.summary", {
           add: summary.add ?? 0,
@@ -119,55 +118,22 @@ export function ChangesetView({
       <ChecksList checks={entries} testId="validation-report" />
 
       <h4>{t("hub.preview.title")}</h4>
-      {changeset.items.length === 0 ? (
-        <p>{t("hub.preview.nothing")}</p>
-      ) : (
-        <table data-testid="changeset-preview">
-          <caption className="sr-only">{t("hub.preview.title")}</caption>
-          <thead>
-            <tr>
-              <th scope="col">{t("hub.preview.action")}</th>
-              <th scope="col">{t("hub.facility")}</th>
-              <th scope="col">{t("hub.preview.rows")}</th>
-              <th scope="col">{t("hub.preview.changes")}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {changeset.items.map((i) => (
-              <tr key={i.item_no} data-action={i.action}>
-                <td>{label(t, "hub.action", i.action)}</td>
-                <th scope="row">
-                  {i.facility_id ? (
-                    <Link to={`/facilities/${i.facility_id}`}>{i.facility_id}</Link>
-                  ) : (
-                    t("hub.preview.new_id")
-                  )}{" "}
-                  · {i.label}
-                </th>
-                <td>{i.rows.join(", ") || "—"}</td>
-                <td>
-                  {i.action === "update" ? (
-                    <ul className="diff">
-                      {i.fields.map((f) => (
-                        <li key={f}>
-                          <code>{f}</code>: {fieldValue(i.before, f)} → {fieldValue(i.after, f)}
-                        </li>
-                      ))}
-                    </ul>
-                  ) : i.action === "close" ? (
-                    t("hub.preview.closed_note")
-                  ) : (
-                    t("hub.preview.added_note", {
-                      quality: label(t, "quality", text(i.after?.quality)),
-                      unit: text(i.after?.unit_id) || "—",
-                    })
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
+      <ChangesetPreview
+        items={changeset.items}
+        facilityLink={(id) => `/facilities/${id}`}
+        extra={(item) =>
+          item.conflict ? (
+            <ConflictBox
+              item={item}
+              editable={pending && isAdmin}
+              value={resolutions[String(item.item_no)]}
+              onChange={(v) => {
+                setResolutions({ ...resolutions, [String(item.item_no)]: v });
+              }}
+            />
+          ) : null
+        }
+      />
 
       <ErrorMessage error={error} />
       {pending && isAdmin && (
@@ -199,7 +165,7 @@ export function ChangesetView({
           <p className="actions">
             <button
               type="button"
-              disabled={busy || errors > 0}
+              disabled={busy || errors > 0 || unresolved}
               onClick={() => void decide("approve")}
             >
               {t("hub.changeset.approve")}
@@ -209,6 +175,7 @@ export function ChangesetView({
             </button>
           </p>
           {errors > 0 && <p className="warning">{t("hub.changeset.fix_errors")}</p>}
+          {unresolved && <p className="warning">{t("hub.conflict.resolve_first")}</p>}
         </div>
       )}
       {pending && !isAdmin && <p className="muted">{t("hub.changeset.waits_for_admin")}</p>}
@@ -222,5 +189,77 @@ export function ChangesetView({
         </p>
       )}
     </section>
+  );
+}
+
+/** A conflict: the facility in the municipality's package, in the hub now, and proposed. */
+function ConflictBox({
+  item,
+  editable,
+  value,
+  onChange,
+}: {
+  item: PreviewItem;
+  editable: boolean;
+  value: "municipality" | "hub" | undefined;
+  onChange: (v: "municipality" | "hub") => void;
+}) {
+  const { t } = useT();
+  const conflict = item.conflict as {
+    fields: string[];
+    municipality: Record<string, unknown>;
+    hub: Record<string, unknown>;
+    proposed: Record<string, unknown>;
+  };
+  const name = `conflict-${String(item.item_no)}`;
+  return (
+    <div className="conflict" data-testid="conflict">
+      <p>
+        <strong>{t("hub.conflict.title")}</strong>
+      </p>
+      <table>
+        <caption className="sr-only">{t("hub.conflict.title")}</caption>
+        <thead>
+          <tr>
+            <th scope="col">{t("hub.conflict.field")}</th>
+            <th scope="col">{t("hub.conflict.in_package")}</th>
+            <th scope="col">{t("hub.conflict.in_hub")}</th>
+            <th scope="col">{t("hub.conflict.proposed")}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {conflict.fields.map((f) => (
+            <tr key={f}>
+              <th scope="row">
+                <code>{f}</code>
+              </th>
+              <td>{fieldValue(conflict.municipality, f)}</td>
+              <td>{fieldValue(conflict.hub, f)}</td>
+              <td>{fieldValue(conflict.proposed, f)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {editable ? (
+        <fieldset>
+          <legend>{t("hub.conflict.choose")}</legend>
+          {(["municipality", "hub"] as const).map((choice) => (
+            <label key={choice}>
+              <input
+                type="radio"
+                name={name}
+                checked={value === choice}
+                onChange={() => {
+                  onChange(choice);
+                }}
+              />{" "}
+              {label(t, "hub.resolution", choice)}
+            </label>
+          ))}
+        </fieldset>
+      ) : (
+        item.resolution && <p>{label(t, "hub.resolution", item.resolution)}</p>
+      )}
+    </div>
   );
 }

@@ -6,6 +6,7 @@ import { renderWithSession, stubApi } from "../../test/utils";
 import { Layout } from "../../components/Layout";
 import { ChangesetView } from "./ChangesetView";
 import { HubCoveragePage } from "./HubCoveragePage";
+import { HubInstallationsPage } from "./HubInstallationsPage";
 import { HubStudyAreasPage } from "./HubStudyAreasPage";
 
 const HUB_CONFIG = {
@@ -86,6 +87,7 @@ const CHANGESET = {
   licence: "CC-BY-4.0",
   attribution: "Register",
   file_sha256: "a".repeat(64),
+  offline: false,
   decision_comment: "",
   record_id: null,
   report: {
@@ -146,7 +148,7 @@ describe("changeset preview", () => {
       "2",
     );
     await userEvent.click(screen.getByRole("button", { name: "Approve" }));
-    expect(approved).toEqual({ comment: "", confirm_close: 2 });
+    expect(approved).toEqual({ comment: "", confirm_close: 2, resolutions: {} });
   });
 
   it("is shown in Greek with the server texts translated", () => {
@@ -160,6 +162,95 @@ describe("changeset preview", () => {
     );
     expect(screen.getByRole("button", { name: "Έγκριση" })).toBeInTheDocument();
     localStorage.removeItem("sn-lang");
+  });
+});
+
+describe("submission review", () => {
+  it("shows the source and the conflict, and approves only after each conflict is resolved", async () => {
+    let approved: unknown = null;
+    const submission = {
+      ...CHANGESET,
+      id: 9,
+      kind: "submission" as const,
+      complete_list: false,
+      source: "hub.submission.source",
+      offline: true,
+      base_package_version: "1.0.0",
+      items: [
+        {
+          item_no: 1,
+          action: "update" as const,
+          facility_id: "HF-000001",
+          label: "Community centre 1",
+          rows: [2],
+          before: { name: "Hub name" },
+          after: { name: "Municipal name" },
+          fields: ["name"],
+          conflict: {
+            fields: ["name"],
+            municipality: { name: "Old name" },
+            hub: { name: "Hub name" },
+            proposed: { name: "Municipal name" },
+          },
+          resolution: null,
+        },
+      ],
+    };
+    stubApi({
+      "POST /hub/changesets/9/approve": (_url, init) => {
+        approved = JSON.parse(init.body ?? "{}");
+        return { ...submission, status: "approved" };
+      },
+    });
+    renderWithSession(<ChangesetView changeset={submission} onChange={() => undefined} />, {
+      session: { config: HUB_CONFIG, user: ADMIN },
+    });
+    expect(screen.getByTestId("changeset-source")).toHaveTextContent("offline file");
+    expect(screen.getByTestId("changeset-source")).toHaveTextContent("based on package 1.0.0");
+    const box = screen.getByTestId("conflict");
+    expect(box).toHaveTextContent("Old name");
+    expect(box).toHaveTextContent("Hub name");
+    expect(box).toHaveTextContent("Municipal name");
+    const approve = screen.getByRole("button", { name: "Approve" });
+    expect(approve).toBeDisabled();
+    await userEvent.click(within(box).getByLabelText("keep the hub's value"));
+    expect(approve).toBeEnabled();
+    await userEvent.click(approve);
+    expect(approved).toEqual({ comment: "", confirm_close: null, resolutions: { "1": "hub" } });
+  });
+});
+
+describe("installation registry", () => {
+  it("registers an installation and shows its token once", async () => {
+    const installation = {
+      id: "22222222-2222-4222-8222-222222222222",
+      name: "Study area A",
+      study_area_id: "study-area-a",
+      study_area_registered: true,
+      active: true,
+      token_issued_at: "2026-11-26T10:00:00Z",
+      revoked_at: null,
+      last_contact_at: null,
+      last_contact_address: null,
+      created_at: "2026-11-26T10:00:00Z",
+    };
+    let registered = false;
+    stubApi({
+      "GET /hub/installations": () => (registered ? [installation] : []),
+      "GET /hub/changesets": () => [],
+      "POST /hub/installations": () => {
+        registered = true;
+        return { installation, token: "sn_inst_secret" };
+      },
+    });
+    renderWithSession(<HubInstallationsPage />, { session: { config: HUB_CONFIG, user: ADMIN } });
+    await userEvent.type(screen.getByRole("textbox", { name: "Name" }), "Study area A");
+    await userEvent.type(screen.getByRole("textbox", { name: "Study area" }), "study-area-a");
+    await userEvent.click(screen.getByRole("button", { name: "Register and issue token" }));
+    expect(await screen.findByTestId("token-value")).toHaveTextContent("sn_inst_secret");
+    expect(await screen.findByRole("row", { name: /study-area-a/ })).toHaveTextContent("active");
+    await userEvent.click(screen.getByRole("button", { name: "I have stored it" }));
+    expect(screen.queryByText("sn_inst_secret")).toBeNull();
   });
 });
 

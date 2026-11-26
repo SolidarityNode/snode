@@ -3357,6 +3357,63 @@
         "title": "SubmissionSummaryOut",
         "type": "object"
       },
+      "SyncStateOut": {
+        "description": "The last check with the hub, as analysts see it (no address, no token).",
+        "properties": {
+          "configured": {
+            "title": "Configured",
+            "type": "boolean"
+          },
+          "last_contact_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Contact At"
+          },
+          "last_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Error"
+          },
+          "last_sync_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Sync At"
+          },
+          "sync_enabled": {
+            "title": "Sync Enabled",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "configured",
+          "sync_enabled",
+          "last_sync_at",
+          "last_contact_at",
+          "last_error"
+        ],
+        "title": "SyncStateOut",
+        "type": "object"
+      },
       "UserIn": {
         "additionalProperties": false,
         "description": "New user.",
@@ -5391,6 +5448,26 @@
       }
     },
     "/submissions/sync": {
+      "get": {
+        "description": "When the installation last checked with the hub (for analysts and administrators).",
+        "operationId": "sync_state_submissions_sync_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncStateOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Sync State",
+        "tags": [
+          "submissions"
+        ]
+      },
       "post": {
         "description": "Queue a sync with the hub now (the worker does it; nothing is called from here).",
         "operationId": "check_now_submissions_sync_post",

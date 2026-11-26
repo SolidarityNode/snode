@@ -356,6 +356,28 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/hub/changesets/{changeset_id}/review": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Start Review
+     * @description Record that an administrator started reviewing a municipal submission.
+     *
+     *     From then on the municipality can no longer withdraw it (ADR 0014 A4).
+     */
+    post: operations["start_review_hub_changesets__changeset_id__review_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/hub/coverage": {
     parameters: {
       query?: never;
@@ -492,6 +514,154 @@ export interface paths {
      *     Nothing changes until an administrator approves the changeset.
      */
     post: operations["facility_import_hub_facility_imports_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/hub/installation/me": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Me
+     * @description The installation, its study area and its published packages.
+     */
+    get: operations["me_hub_installation_me_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/hub/installation/packages/{version}/download": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Download
+     * @description Download a published package of the installation's own study area.
+     */
+    get: operations["download_hub_installation_packages__version__download_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/hub/installation/submissions": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Submission Statuses
+     * @description Status of the installation's own submissions (unknown or others' ids are left out).
+     */
+    get: operations["submission_statuses_hub_installation_submissions_get"];
+    put?: never;
+    /**
+     * Submit
+     * @description Receive a submission (idempotent by its id); the hub validates it again.
+     */
+    post: operations["submit_hub_installation_submissions_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/hub/installation/submissions/{submission_id}/withdraw": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Withdraw
+     * @description Withdraw a submission before the hub starts reviewing it.
+     */
+    post: operations["withdraw_hub_installation_submissions__submission_id__withdraw_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/hub/installations": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List Installations
+     * @description Registered municipal installations (tokens are never shown again).
+     */
+    get: operations["list_installations_hub_installations_get"];
+    put?: never;
+    /**
+     * Register Installation
+     * @description Register an installation for one study area and issue its token (shown once).
+     */
+    post: operations["register_installation_hub_installations_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/hub/installations/{installation_id}/revoke": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Revoke Token
+     * @description Revoke the installation's token at once.
+     */
+    post: operations["revoke_token_hub_installations__installation_id__revoke_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/hub/installations/{installation_id}/token": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Issue Token
+     * @description Issue a new token (shown once); the previous one stops working at once.
+     */
+    post: operations["issue_token_hub_installations__installation_id__token_post"];
     delete?: never;
     options?: never;
     head?: never;
@@ -720,6 +890,26 @@ export interface paths {
      * @description Queue the next package version of a study area (a deliberate action).
      */
     post: operations["publish_hub_study_areas__study_area_id__publish_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/hub/submission-files": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Upload Submission File
+     * @description Upload an offline submission file exported by a municipal installation (ADR 0014 A3).
+     */
+    post: operations["upload_submission_file_hub_submission_files_post"];
     delete?: never;
     options?: never;
     head?: never;
@@ -1229,6 +1419,13 @@ export interface components {
        * @description Number of facilities that will be closed (complete list)
        */
       confirm_close?: number | null;
+      /**
+       * Resolutions
+       * @description Per conflicting item number: apply the municipality's change or keep the hub's value (ADR 0014 A8)
+       */
+      resolutions?: {
+        [key: string]: "municipality" | "hub";
+      };
     };
     /**
      * AvailablePackage
@@ -1298,6 +1495,13 @@ export interface components {
       before: {
         [key: string]: unknown;
       } | null;
+      /**
+       * Conflict
+       * @description Municipal submissions: the facility changed in the hub since the municipality's package (fields, municipality's, hub's and proposed values)
+       */
+      conflict?: {
+        [key: string]: unknown;
+      } | null;
       /** Facility Id */
       facility_id: string | null;
       /** Fields */
@@ -1306,6 +1510,8 @@ export interface components {
       item_no: number;
       /** Label */
       label: string;
+      /** Resolution */
+      resolution?: ("municipality" | "hub") | null;
       /** Rows */
       rows: number[];
     };
@@ -1316,6 +1522,8 @@ export interface components {
     ChangesetOut: {
       /** Attribution */
       attribution: string;
+      /** Base Package Version */
+      base_package_version?: string | null;
       /** Comment */
       comment: string;
       /** Complete List */
@@ -1341,6 +1549,8 @@ export interface components {
       file_sha256: string | null;
       /** Id */
       id: number;
+      /** Installation Id */
+      installation_id?: string | null;
       /** Is Correction */
       is_correction: boolean;
       /** Items */
@@ -1349,24 +1559,37 @@ export interface components {
        * Kind
        * @enum {string}
        */
-      kind: "import" | "manual";
+      kind: "import" | "manual" | "submission";
       /** Licence */
       licence: string;
       /** Municipality Id */
       municipality_id: string;
+      /**
+       * Offline
+       * @default false
+       */
+      offline: boolean;
       /** Record Id */
       record_id: number | null;
       /** Report */
       report: {
         [key: string]: unknown;
       };
+      /** Review Started At */
+      review_started_at?: string | null;
       /** Source */
       source: string;
       /**
        * Status
        * @enum {string}
        */
-      status: "pending" | "approved" | "rejected";
+      status: "pending" | "approved" | "rejected" | "withdrawn";
+      /** Submission Uuid */
+      submission_uuid?: string | null;
+      /** Submitted By */
+      submitted_by?: string | null;
+      /** Submitter Role */
+      submitter_role?: string | null;
       /** Summary */
       summary: {
         [key: string]: number;
@@ -1404,7 +1627,7 @@ export interface components {
        * Kind
        * @enum {string}
        */
-      kind: "import" | "manual";
+      kind: "import" | "manual" | "submission";
       /** Municipality Id */
       municipality_id: string;
       /** Source */
@@ -1413,7 +1636,7 @@ export interface components {
        * Status
        * @enum {string}
        */
-      status: "pending" | "approved" | "rejected";
+      status: "pending" | "approved" | "rejected" | "withdrawn";
       /** Summary */
       summary: {
         [key: string]: number;
@@ -1479,6 +1702,18 @@ export interface components {
       unit_id: string;
       /** Unit Name */
       unit_name: string;
+    };
+    /**
+     * ConflictOut
+     * @description A conflicting item and how the hub resolved it.
+     */
+    ConflictOut: {
+      /** Facility Id */
+      facility_id: string | null;
+      /** Fields */
+      fields: string[];
+      /** Resolution */
+      resolution: ("municipality" | "hub") | null;
     };
     /**
      * CoverageCellOut
@@ -1824,6 +2059,92 @@ export interface components {
       label: string;
       /** Unit */
       unit: string;
+    };
+    /**
+     * InstallationIn
+     * @description Registration of a municipal installation.
+     */
+    InstallationIn: {
+      /** Name */
+      name: string;
+      /** Study Area Id */
+      study_area_id: string;
+    };
+    /**
+     * InstallationInfoOut
+     * @description What the installation's token gives access to.
+     */
+    InstallationInfoOut: {
+      /** Core Municipalities */
+      core_municipalities: string[];
+      /** Installation */
+      installation: string;
+      /**
+       * Installation Id
+       * Format: uuid
+       */
+      installation_id: string;
+      /** Packages */
+      packages: components["schemas"]["InstallationPackageOut"][];
+      /** Study Area Id */
+      study_area_id: string;
+      /** Study Area Registered */
+      study_area_registered: boolean;
+    };
+    /**
+     * InstallationOut
+     * @description A registered installation (never its token).
+     */
+    InstallationOut: {
+      /** Active */
+      active: boolean;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Last Contact Address */
+      last_contact_address: string | null;
+      /** Last Contact At */
+      last_contact_at: string | null;
+      /** Name */
+      name: string;
+      /** Revoked At */
+      revoked_at: string | null;
+      /** Study Area Id */
+      study_area_id: string;
+      /** Study Area Registered */
+      study_area_registered: boolean;
+      /** Token Issued At */
+      token_issued_at: string | null;
+    };
+    /**
+     * InstallationPackageOut
+     * @description A published package version of the installation's study area.
+     */
+    InstallationPackageOut: {
+      /** Archive Sha256 */
+      archive_sha256: string;
+      /** Bytes */
+      bytes: number;
+      /** Changes */
+      changes: string;
+      /** Changeset Ids */
+      changeset_ids: number[];
+      /**
+       * Created
+       * Format: date
+       */
+      created: string;
+      /** Published At */
+      published_at: string | null;
+      /** Version */
+      version: string;
     };
     /**
      * IntervalOut
@@ -2843,6 +3164,122 @@ export interface components {
       update_available: boolean;
     };
     /**
+     * SubmissionIn
+     * @description A submission sent by a municipal installation (personal data already dropped there).
+     */
+    SubmissionIn: {
+      /** Base Package Version */
+      base_package_version: string;
+      /**
+       * Based On
+       * @description Per facility id: its state in the package the change was based on
+       */
+      based_on?: {
+        [key: string]: {
+          [key: string]: unknown;
+        };
+      };
+      /**
+       * Comment
+       * @default
+       */
+      comment: string;
+      /**
+       * Complete List
+       * @default false
+       */
+      complete_list: boolean;
+      /**
+       * File Name
+       * @default
+       */
+      file_name: string;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /**
+       * Is Correction
+       * @default false
+       */
+      is_correction: boolean;
+      /** Municipality Id */
+      municipality_id: string;
+      /** Rows */
+      rows: components["schemas"]["SubmissionRowIn"][];
+      /**
+       * Submitted By
+       * @description Pseudonymous user id
+       */
+      submitted_by: string;
+      /**
+       * Submitter Role
+       * @enum {string}
+       */
+      submitter_role: "analyst" | "admin";
+    };
+    /**
+     * SubmissionRowIn
+     * @description One sanitised row of the import template.
+     */
+    SubmissionRowIn: {
+      /** Row */
+      row: number;
+      /** Values */
+      values: {
+        [key: string]: string;
+      };
+    };
+    /**
+     * SubmissionStatusOut
+     * @description The hub's view of one of the installation's submissions.
+     */
+    SubmissionStatusOut: {
+      /** Changeset Id */
+      changeset_id: number;
+      /** Comment */
+      comment: string;
+      /** Conflicts */
+      conflicts: components["schemas"]["ConflictOut"][];
+      /** Decided At */
+      decided_at: string | null;
+      /** Decided By */
+      decided_by: string | null;
+      /** Entries */
+      entries: components["schemas"]["CheckOut"][];
+      /** Errors */
+      errors: number;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Review Started */
+      review_started: boolean;
+      /**
+       * State
+       * @enum {string}
+       */
+      state: "pending_review" | "rejected_by_validation" | "approved" | "rejected" | "withdrawn";
+      /** Summary */
+      summary: {
+        [key: string]: number;
+      } | null;
+    };
+    /**
+     * TokenOut
+     * @description A newly issued installation token, shown once.
+     */
+    TokenOut: {
+      installation: components["schemas"]["InstallationOut"];
+      /**
+       * Token
+       * @description Shown only now; store it as SOLIDARITYNODE_HUB_TOKEN
+       */
+      token: string;
+    };
+    /**
      * UserIn
      * @description New user.
      */
@@ -3445,6 +3882,37 @@ export interface operations {
       };
     };
   };
+  start_review_hub_changesets__changeset_id__review_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        changeset_id: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ChangesetOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
   coverage_hub_coverage_get: {
     parameters: {
       query?: {
@@ -3667,6 +4135,267 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["ChangesetOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  me_hub_installation_me_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["InstallationInfoOut"];
+        };
+      };
+    };
+  };
+  download_hub_installation_packages__version__download_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        version: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/zip": unknown;
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  submission_statuses_hub_installation_submissions_get: {
+    parameters: {
+      query: {
+        ids: string[];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SubmissionStatusOut"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  submit_hub_installation_submissions_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SubmissionIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SubmissionStatusOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  withdraw_hub_installation_submissions__submission_id__withdraw_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        submission_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SubmissionStatusOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  list_installations_hub_installations_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["InstallationOut"][];
+        };
+      };
+    };
+  };
+  register_installation_hub_installations_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["InstallationIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TokenOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  revoke_token_hub_installations__installation_id__revoke_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        installation_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["InstallationOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  issue_token_hub_installations__installation_id__token_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        installation_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TokenOut"];
         };
       };
       /** @description Validation Error */
@@ -4070,6 +4799,30 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  upload_submission_file_hub_submission_files_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/zip": string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ChangesetOut"];
         };
       };
     };

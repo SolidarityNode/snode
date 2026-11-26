@@ -17,6 +17,7 @@ __all__ = [
     "SubmissionEditIn",
     "SubmissionOut",
     "SubmissionSummaryOut",
+    "SyncStateOut",
 ]
 
 Status = Literal[
@@ -154,3 +155,13 @@ class HubLinkOut(BaseModel):
     active_version: str | None
     new_versions: list[dict[str, Any]]
     downloads: list[DownloadOut]
+
+
+class SyncStateOut(BaseModel):
+    """The last check with the hub, as analysts see it (no address, no token)."""
+
+    configured: bool
+    sync_enabled: bool
+    last_sync_at: datetime | None
+    last_contact_at: datetime | None
+    last_error: str | None

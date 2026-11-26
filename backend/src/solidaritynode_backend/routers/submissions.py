@@ -30,6 +30,7 @@ from solidaritynode_backend.schemas.submissions import (
     SubmissionEditIn,
     SubmissionOut,
     SubmissionSummaryOut,
+    SyncStateOut,
 )
 from solidaritynode_backend.services import submissions as subs
 from solidaritynode_backend.services.hub.common import HubError
@@ -142,6 +143,16 @@ def edit(body: SubmissionEditIn, user: Editor, db: Db, settings: Config) -> Subm
         raise _fail(exc) from None
     db.commit()
     return _one(db, submission_id)
+
+
+@router.get("/submissions/sync", response_model=SyncStateOut)
+def sync_state(_: Editor, db: Db, settings: Config) -> dict[str, Any]:
+    """When the installation last checked with the hub (for analysts and administrators)."""
+    link = subs.hub_link(db, settings)
+    return {
+        k: link[k]
+        for k in ("configured", "sync_enabled", "last_sync_at", "last_contact_at", "last_error")
+    }
 
 
 @router.post("/submissions/sync", status_code=status.HTTP_202_ACCEPTED)
