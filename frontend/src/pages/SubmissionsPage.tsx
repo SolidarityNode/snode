@@ -445,7 +445,14 @@ export function SubmissionPage() {
               <td>{when(lang, e.at)}</td>
               <td>{label(t, "sub.status", e.from_status)}</td>
               <td>{label(t, "sub.status", e.to_status)}</td>
-              <td>{e.by_user ?? (e.by_hub ? t("sub.by_hub", { who: e.by_hub }) : "—")}</td>
+              <td>
+                {e.by_user ??
+                  (e.by_hub === "hub"
+                    ? t("sub.by_hub_system")
+                    : e.by_hub
+                      ? t("sub.by_hub", { who: e.by_hub })
+                      : "—")}
+              </td>
               <td>{e.note ? serverText(t, e.note) : ""}</td>
             </tr>
           ))}

@@ -80,8 +80,10 @@ export function ChangesetView({
       </h3>
       <p data-testid="changeset-status">
         {label(t, "hub.changeset_status", changeset.status)} ·{" "}
-        {label(t, "hub.changeset_kind", changeset.kind)} · {changeset.file_name ?? ""} ·{" "}
-        {t("hub.changeset.by", { user: changeset.created_by_name ?? "—" })}
+        {label(t, "hub.changeset_kind", changeset.kind)} · {changeset.file_name ?? ""}
+        {changeset.kind !== "submission" && (
+          <> · {t("hub.changeset.by", { user: changeset.created_by_name ?? "—" })}</>
+        )}
         {changeset.is_correction && <> · {t("hub.changeset.correction")}</>}
       </p>
       <p data-testid="changeset-source">

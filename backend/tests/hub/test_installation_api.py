@@ -318,3 +318,22 @@ def test_development_installation_token(
     assert authenticate(hub_db, "sn_inst_dev-two", None)["name"] == "Dev"
     with pytest.raises(Exception, match="token"):
         authenticate(hub_db, "sn_inst_dev-one", None)
+
+
+def test_last_contact_address_behind_the_proxy(
+    hub_with_areas: dict[str, Any], hub_app: Any
+) -> None:
+    # An installation on a private network, behind the hub's nginx: the address nginx reports
+    # is kept for the Installations screen (the throttle's strict rule would give none).
+    client = TestClient(
+        hub_app,
+        client=("10.89.0.2", 40000),
+        headers={
+            "Authorization": f"Bearer {hub_with_areas['token_a']}",
+            "X-Real-IP": "10.89.0.7",
+        },
+    )
+    assert client.get("/hub/installation/me").status_code == 200
+    listed = hub_login(hub_app, "admin").get("/hub/installations").json()
+    a = next(i for i in listed if i["name"].startswith("Municipality A"))
+    assert a["last_contact_address"] == "10.89.0.7"

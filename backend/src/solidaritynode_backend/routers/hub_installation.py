@@ -41,11 +41,17 @@ def installation(request: Request, db: Db, settings: Config) -> dict[str, Any]:
     """The installation of the bearer token (401 otherwise), with its contact recorded."""
     header = request.headers.get("authorization", "")
     token = header[7:].strip() if header.lower().startswith("bearer ") else ""
-    address = client_address(
-        request.client.host if request.client else None,
-        request.headers.get("x-real-ip"),
-        request.headers.get("x-forwarded-for"),
-        settings.trusted_networks(),
+    peer = request.client.host if request.client else None
+    real_ip = request.headers.get("x-real-ip")
+    # Shown on the Installations screen only (never used for a decision): when the throttle's
+    # strict rule cannot tell the client from a proxy (an installation on a private network),
+    # keep what the proxy reported.
+    address = (
+        client_address(
+            peer, real_ip, request.headers.get("x-forwarded-for"), settings.trusted_networks()
+        )
+        or (real_ip or "").strip()
+        or peer
     )
     try:
         inst = installations.authenticate(db, token, address)
