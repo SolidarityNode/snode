@@ -233,6 +233,9 @@ HUB_MESSAGES: Final[Mapping[str, str]] = MappingProxyType(
         "hub.installation.not_found": "installation {id} not found",
         "hub.installation.exists": "an installation named {name} already exists",
         "hub.installation.unauthorised": "missing, unknown or revoked installation token",
+        "hub.installation.bad_token": (
+            "an installation token has the form sn_inst_<installation id>_<secret>"
+        ),
         # Submissions from this municipal installation to the hub (ADR 0014 Part A)
         "submission.not_found": "submission {id} not found",
         "submission.not_draft": "submission {id} has already been sent",
@@ -243,9 +246,14 @@ HUB_MESSAGES: Final[Mapping[str, str]] = MappingProxyType(
             "no hub connection is configured; export a submission file and give it to the hub"
         ),
         "submission.no_token": (
-            "an installation token and one successful contact with the hub are needed to sign "
-            "a submission file"
+            "an installation token of the form sn_inst_<installation id>_<secret> is needed to "
+            "sign a submission file"
         ),
+        "submission.sync_off": (
+            "contact with the hub is switched off on this installation; export a submission "
+            "file and give it to the hub"
+        ),
+        "submission.download_failed": "the download failed: {detail}",
         "submission.only_submitter": "only who made the submission, or an administrator",
         "submission.not_withdrawable": "submission {id} can no longer be withdrawn",
         "submission.withdraw_requested": (

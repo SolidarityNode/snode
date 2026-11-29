@@ -306,7 +306,7 @@ def test_offline_file_gives_the_same_changeset_as_online(
                 if name == "submission.json"
                 else data,
             )
-    assert admin.post("/hub/submission-files", content=bad.getvalue()).status_code == 422
+    assert admin.post("/hub/submission-files", content=bad.getvalue()).status_code == 400
     forged = _offline_file(hub_with_areas["token_b"], inst_id, _payload(rows))
     assert admin.post("/hub/submission-files", content=forged).status_code == 422
 
@@ -320,17 +320,26 @@ def test_development_installation_token(
     dev = hub_settings.model_copy(update={"app_env": "development"})
     monkeypatch.setenv("SOLIDARITYNODE_DEV_INSTALLATION_TOKEN", "not-a-token")
     assert hub_dev_installation(dev, "Dev", "study-area-a") == 2
-    monkeypatch.setenv("SOLIDARITYNODE_DEV_INSTALLATION_TOKEN", "sn_inst_dev-one")
+    monkeypatch.setenv(
+        "SOLIDARITYNODE_DEV_INSTALLATION_TOKEN",
+        "sn_inst_00000000-0000-4000-8000-00000000d0e1_dev-one",
+    )
     assert (
         hub_dev_installation(hub_settings.model_copy(update={"app_env": "test"}), "Dev", "x") == 1
     )
     assert hub_dev_installation(dev, "Dev", "study-area-a") == 0
-    monkeypatch.setenv("SOLIDARITYNODE_DEV_INSTALLATION_TOKEN", "sn_inst_dev-two")
+    monkeypatch.setenv(
+        "SOLIDARITYNODE_DEV_INSTALLATION_TOKEN",
+        "sn_inst_00000000-0000-4000-8000-00000000d0e1_dev-two",
+    )
     assert hub_dev_installation(dev, "Dev", "study-area-a") == 0  # idempotent: new token
     hub_db.rollback()
-    assert authenticate(hub_db, "sn_inst_dev-two", None)["name"] == "Dev"
+    assert (
+        authenticate(hub_db, "sn_inst_00000000-0000-4000-8000-00000000d0e1_dev-two", None)["name"]
+        == "Dev"
+    )
     with pytest.raises(Exception, match="token"):
-        authenticate(hub_db, "sn_inst_dev-one", None)
+        authenticate(hub_db, "sn_inst_00000000-0000-4000-8000-00000000d0e1_dev-one", None)
 
 
 def test_last_contact_address_behind_the_proxy(
@@ -350,3 +359,54 @@ def test_last_contact_address_behind_the_proxy(
     listed = hub_login(hub_app, "admin").get("/hub/installations").json()
     a = next(i for i in listed if i["name"].startswith("Municipality A"))
     assert a["last_contact_address"] == "10.89.0.7"
+
+
+def test_a_token_carries_its_installation_id(hub_with_areas: dict[str, Any], hub_app: Any) -> None:
+    """sn_inst_<installation id>_<secret>; the id alone opens nothing (ADR 0014 A2)."""
+    from solidaritynode_backend.installation_token import installation_id_of
+
+    token = hub_with_areas["token_a"]
+    inst_id = hub_with_areas["a"]["id"]
+    assert token.startswith(f"sn_inst_{inst_id}_")
+    assert str(installation_id_of(token)) == str(inst_id)
+    secret = token[len(f"sn_inst_{inst_id}_") :]
+    assert len(secret) >= 40
+    # The same secret under another installation's id, or the id with a wrong secret: 401.
+    b_id = hub_with_areas["b"]["id"]
+    assert (
+        _client(hub_app, f"sn_inst_{b_id}_{secret}").get("/hub/installation/me").status_code == 401
+    )
+    assert (
+        _client(hub_app, f"sn_inst_{inst_id}_wrong").get("/hub/installation/me").status_code == 401
+    )
+    for bad in ("sn_inst_abc", f"sn_inst_{inst_id}", f"sn_inst_{inst_id}_", f"x{token}"):
+        assert installation_id_of(bad) is None, bad
+
+
+def test_settings_refuse_a_token_without_installation_id(hub_settings: Any) -> None:
+    from pydantic import SecretStr
+
+    old = hub_settings.model_copy(update={"hub_token": SecretStr("sn_inst_old-format-token")})
+    assert any("hub_token" in p for p in old.problems())
+    new = hub_settings.model_copy(
+        update={"hub_token": SecretStr("sn_inst_00000000-0000-4000-8000-000000000001_s3cret")}
+    )
+    assert not any("hub_token" in p for p in new.problems())
+
+
+@pytest.mark.parametrize(
+    "manifest",
+    [b"[1, 2]", b'{"installation_id": "abc", "sha256": "x"}', b"not json", b'"text"'],
+)
+def test_a_malformed_offline_manifest_is_a_bad_file(
+    hub_with_areas: dict[str, Any], hub_app: Any, manifest: bytes
+) -> None:
+    token = hub_with_areas["token_a"]
+    good = _offline_file(token, hub_with_areas["a"]["id"], _payload(_rows("facilities-M-A.csv")))
+    bad = io.BytesIO()
+    with zipfile.ZipFile(io.BytesIO(good)) as src, zipfile.ZipFile(bad, "w") as dst:
+        for name in src.namelist():
+            dst.writestr(name, manifest if name == "manifest.json" else src.read(name))
+    response = hub_login(hub_app, "admin").post("/hub/submission-files", content=bad.getvalue())
+    assert response.status_code == 400, response.text
+    assert "not a valid submission file" in response.json()["detail"]

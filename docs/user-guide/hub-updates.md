@@ -30,7 +30,9 @@ Analysts and administrators have **Submissions** in the menu; viewers do not.
 
 The hub sees your user only as a **pseudonymous id** (`u-…`) and the role; only administrators of your installation see who it is (**Admin** → **Connection to the hub**).
 
-Installations without a network path to the hub use **Export submission file** and give the signed file to the hub team, who upload it on their side. For a **complete list**, type the number of facilities that will be closed first, as for **Send to the hub**.
+Installations without a network path to the hub use **Export submission file** and give the signed file to the hub team, who upload it on their side. For a **complete list**, type the number of facilities that will be closed first, as for **Send to the hub**. The installation token is enough to sign the file: the installation never needs to have reached the hub. **Withdraw** on an exported file that the hub has not acknowledged withdraws it here at once; if the file still reaches the hub, the hub team decides on it like any other.
+
+When automatic contact is switched off (`SOLIDARITYNODE_HUB_SYNC=false`), **Send to the hub** is not offered: the submission page says so and offers **Export submission file**.
 
 ## Connection to the hub (administrators)
 
@@ -40,7 +42,7 @@ Installations without a network path to the hub use **Export submission file** a
 
 ### When the hub issues a new token
 
-The hub team registers your installation once and gives your administrator an **installation token** over a safe channel (it is shown to them only once). A new token replaces the old one at once.
+The hub team registers your installation once and gives your administrator an **installation token** over a safe channel (it is shown to them only once). A new token replaces the old one at once. A token has the form `sn_inst_<installation id>_<secret>`: the id lets your installation sign offline files without ever having reached the hub. A token without the id (issued by an earlier development build) is refused by `make check-config`: ask the hub team for a new one.
 
 1. Put it in `.env` on the server of your installation, next to the hub's address:
 

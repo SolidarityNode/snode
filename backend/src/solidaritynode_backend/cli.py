@@ -446,8 +446,8 @@ def hub_dev_installation(settings: Settings, name: str, study_area: str) -> int:
     municipal installation can be started with it. Idempotent: an installation of that name
     gets that token again. Real installations are registered on the Installations screen.
     """
+    from solidaritynode_backend.installation_token import installation_id_of
     from solidaritynode_backend.services.hub.installations import (
-        TOKEN_PREFIX,
         issue_token,
         register_installation,
     )
@@ -456,10 +456,10 @@ def hub_dev_installation(settings: Settings, name: str, study_area: str) -> int:
     if settings.app_env != "development":
         print("hub-dev-installation: refused, APP_ENV is not development.", file=sys.stderr)
         return 1
-    if not token.startswith(TOKEN_PREFIX):
+    if installation_id_of(token) is None:
         print(
-            f"hub-dev-installation: SOLIDARITYNODE_DEV_INSTALLATION_TOKEN must start with "
-            f"{TOKEN_PREFIX}",
+            "hub-dev-installation: SOLIDARITYNODE_DEV_INSTALLATION_TOKEN must have the form "
+            "sn_inst_<installation id>_<secret>",
             file=sys.stderr,
         )
         return 2

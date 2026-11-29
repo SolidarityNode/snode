@@ -53,6 +53,8 @@ class SubmissionSummaryOut(BaseModel):
     published_in: str | None
     imported_in: str | None
     withdraw_requested: bool
+    withdraw_refused: bool = False
+    """The hub refused a withdrawal (it started reviewing): it cannot be withdrawn any more."""
     summary: dict[str, int] | None
     errors: int | None
     created_by_name: str | None

@@ -3121,6 +3121,11 @@
             ],
             "title": "Summary"
           },
+          "withdraw_refused": {
+            "default": false,
+            "title": "Withdraw Refused",
+            "type": "boolean"
+          },
           "withdraw_requested": {
             "title": "Withdraw Requested",
             "type": "boolean"
@@ -3327,6 +3332,11 @@
               }
             ],
             "title": "Summary"
+          },
+          "withdraw_refused": {
+            "default": false,
+            "title": "Withdraw Refused",
+            "type": "boolean"
           },
           "withdraw_requested": {
             "title": "Withdraw Requested",

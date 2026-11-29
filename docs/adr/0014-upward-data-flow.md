@@ -57,7 +57,12 @@ decided (2026-11-26):
 ### A2. Trust between installations (decision 18, 25)
 
 - A hub administrator **registers** each installation (name, the one study area it serves) and
-  **issues an installation token**: random (256 bits), shown **once**. The municipal
+  **issues an installation token**, shown **once**, of the form
+  `sn_inst_<installation id>_<secret>`: the installation's id (a UUID, not secret) and a random
+  secret (256 bits). *(Maintainer, 2026-11-29, PR #14: the id is inside the token so that an
+  installation that has never reached the hub can sign offline files with the token alone, A3.)*
+  The hub accepts a token only if the id it carries is the installation whose hash matches;
+  `make check-config` refuses a `SOLIDARITYNODE_HUB_TOKEN` without an id. The municipal
   administrator stores it as the secret `SOLIDARITYNODE_HUB_TOKEN` in `.env` (never in git,
   never logged, never shown in the UI; the UI only says "token present: yes/no") and restarts
   the backend and worker; the admin guide (`docs/user-guide/hub-updates.md`) says how, and how
@@ -83,12 +88,20 @@ decided (2026-11-26):
 - An installation without a network path to the hub exports a **submission file**: a `.zip`
   with `submission.json` (the same content as an online submission: the **sanitised** rows, the
   locally computed changeset and the comment, never the original upload), `manifest.json` with
-  its SHA-256, and `signature.txt` = HMAC-SHA256 of `submission.json` keyed with `offline_key`
-  (derived from the token as in A2, so installation and hub compute the same key).
+  its SHA-256 and the **installation id read from the token**, and `signature.txt` =
+  HMAC-SHA256 of `submission.json` keyed with `offline_key` (derived from the token as in A2, so
+  installation and hub compute the same key). The installation needs **no earlier contact** with
+  the hub: the token is enough.
 - A hub administrator uploads it; the hub checks the installation, its token not being revoked
   and the HMAC, then treats it exactly as an online submission (same validation, same
   changeset, same idempotency by UUID). Status travels back when the installation is next
-  online (or not at all, if it never is).
+  online (or not at all, if it never is). A malformed file is refused as a bad file (400).
+- Withdrawing an exported file that the hub has not received (the installation has never had
+  it acknowledged) makes the submission **withdrawn locally at once**; if the file still reaches
+  the hub, the hub team decides on it like any other.
+- With sync switched off (`SOLIDARITYNODE_HUB_SYNC=false`) **Send** is refused and the screen
+  offers **Export submission file** instead, so nothing waits as "sent" for a worker that never
+  sends it.
 
 ### A4. Lifecycle and status (decision 26)
 

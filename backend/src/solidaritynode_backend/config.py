@@ -13,6 +13,8 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 from solidaritynode_core.uncertainty import check_interval
 from sqlalchemy.engine import make_url
 
+from solidaritynode_backend.installation_token import installation_id_of
+
 __all__ = [
     "PLACEHOLDER_PREFIX",
     "AppEnv",
@@ -279,6 +281,12 @@ class Settings(BaseSettings):
                 "jobs would be failed as stale"
             )
         found.extend(self._hub_url_problems())
+        token = self.hub_token.get_secret_value()
+        if token and installation_id_of(token) is None:
+            found.append(
+                "hub_token: not an installation token of the form "
+                "sn_inst_<installation id>_<secret>; ask the hub team to issue a new token"
+            )
         for check in (self.max_runtimes, self.interval_quantiles, self.trusted_networks):
             try:
                 check()

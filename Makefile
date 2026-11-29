@@ -135,7 +135,8 @@ test-frontend:
 HUB_LINK_NETWORK ?= solidaritynode-hub-link
 HUB_LINK_HOST ?= sn-hub
 export HUB_LINK_NETWORK HUB_LINK_HOST
-HUB_LINK_DEV_TOKEN ?= sn_inst_development-only-not-a-secret
+# sn_inst_<installation id>_<secret> (ADR 0014 A2): the hub registers the installation with this id.
+HUB_LINK_DEV_TOKEN ?= sn_inst_00000000-0000-4000-8000-00000000d0e1_development-only-not-a-secret
 HUB_LINK_HUB_FILES := -f compose.yaml -f compose.hub-link.hub.yaml
 HUB_LINK_MUNI_FILES := -f compose.yaml -f compose.hub-link.municipality.yaml
 

@@ -137,6 +137,41 @@ describe("municipal submissions", () => {
     expect(screen.getByTestId("submission-history")).toHaveTextContent("hub (hubadmin)");
     expect(screen.queryByRole("button", { name: "Withdraw" })).toBeNull();
   });
+
+  it("offers Export instead of Send when sync with the hub is switched off", async () => {
+    const draft = { ...SUBMISSION, status: "draft" as const, hub_changeset_id: null, events: [] };
+    stubApi({
+      [`GET /submissions/${SUBMISSION.id}`]: () => draft,
+      "GET /submissions/sync": () => ({ ...SYNC, sync_enabled: false }),
+    });
+    renderWithSession(<SubmissionPage />, {
+      session: { user: ADMIN },
+      path: `/submissions/${SUBMISSION.id}`,
+      route: "/submissions/:submissionId",
+    });
+    expect(await screen.findByTestId("sync-off")).toHaveTextContent("switched off");
+    expect(screen.queryByRole("button", { name: "Send to the hub" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Export submission file" })).toBeVisible();
+  });
+
+  it("does not offer Withdraw once the hub refused a withdrawal", async () => {
+    const pending = {
+      ...SUBMISSION,
+      status: "pending_review" as const,
+      withdraw_refused: true,
+    };
+    stubApi({
+      [`GET /submissions/${SUBMISSION.id}`]: () => pending,
+      "GET /submissions/sync": () => SYNC,
+    });
+    renderWithSession(<SubmissionPage />, {
+      session: { user: ADMIN },
+      path: `/submissions/${SUBMISSION.id}`,
+      route: "/submissions/:submissionId",
+    });
+    expect(await screen.findByTestId("submission-status")).toHaveTextContent("pending review");
+    expect(screen.queryByRole("button", { name: "Withdraw" })).toBeNull();
+  });
 });
 
 describe("hub connection panel", () => {

@@ -82,7 +82,7 @@ All configuration comes from `.env` (git-ignored), created by `make setup` from 
 | `SOLIDARITYNODE_HUB_MAX_SOURCE_MB` | hub | `4096` | Largest raw source file accepted by upload (streamed to disk, never loaded whole) |
 | `SOLIDARITYNODE_HUB_MAX_FACILITY_FILE_MB`, `SOLIDARITYNODE_HUB_MAX_FACILITY_ROWS` | hub | `5`, `5000` | Largest facility import file and most rows in one file |
 | `SOLIDARITYNODE_HUB_URL` | municipal backend, worker | empty (not connected) | Address of the hub API, for example `https://hub.example.org/api`; production refuses `http://` except to localhost (ADR 0014 Part A) |
-| `SOLIDARITYNODE_HUB_TOKEN` | municipal backend, worker | empty (secret) | Installation token issued once on the hub's **Installations** screen; never shown by the API; a new token takes effect after restarting the worker and the backend |
+| `SOLIDARITYNODE_HUB_TOKEN` | municipal backend, worker | empty (secret) | Installation token issued once on the hub's **Installations** screen, `sn_inst_<installation id>_<secret>` (`make check-config` refuses another form); never shown by the API; a new token takes effect after restarting the worker and the backend |
 | `SOLIDARITYNODE_HUB_SYNC` | municipal worker | `true` | Let the worker contact the hub; `false` for installations without a network path (offline submission files only) |
 | `SOLIDARITYNODE_HUB_SYNC_SECONDS` | municipal worker | `300` | Seconds between automatic syncs (at least 10); **Check now** syncs at once |
 | `SOLIDARITYNODE_DEV_INSTALLATION_TOKEN` | hub CLI, development only | set by `make uat-hub` and `make test-e2e` | Token that `hub-dev-installation` registers, so the two development stacks connect without copying a token |

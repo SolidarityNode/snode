@@ -2270,6 +2270,11 @@ export interface components {
       summary: {
         [key: string]: number;
       } | null;
+      /**
+       * Withdraw Refused
+       * @default false
+       */
+      withdraw_refused: boolean;
       /** Withdraw Requested */
       withdraw_requested: boolean;
     };
@@ -2338,6 +2343,11 @@ export interface components {
       summary: {
         [key: string]: number;
       } | null;
+      /**
+       * Withdraw Refused
+       * @default false
+       */
+      withdraw_refused: boolean;
       /** Withdraw Requested */
       withdraw_requested: boolean;
     };

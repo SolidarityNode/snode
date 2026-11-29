@@ -358,26 +358,36 @@ def verify_offline_file(db: Session, data: bytes) -> tuple[dict[str, Any], dict[
     """Check an offline submission file; return its installation and the submission.
 
     Raises:
-        HubError: If the archive, its checksum, its installation or its signature is wrong.
+        HubError: 400 if the archive, its manifest or its checksum is not a valid submission
+            file; 422 if its installation or its signature is wrong.
     """
+
+    def bad(detail: str) -> HubError:
+        return HubError("hub.submission.bad_file", status=400, detail=detail)
+
     try:
         with zipfile.ZipFile(io.BytesIO(data)) as archive:
             names = set(archive.namelist())
             if names != {"submission.json", "manifest.json", "signature.txt"}:
-                raise HubError("hub.submission.bad_file", detail="unexpected files")
+                raise bad("unexpected files")
             body = archive.read("submission.json")
             manifest = json.loads(archive.read("manifest.json"))
             signature = archive.read("signature.txt").decode().strip()
+            submission = json.loads(body)
     except (zipfile.BadZipFile, KeyError, ValueError, UnicodeDecodeError) as exc:
-        raise HubError("hub.submission.bad_file", detail=type(exc).__name__) from None
+        raise bad(type(exc).__name__) from None
+    if not isinstance(manifest, dict) or not isinstance(submission, dict):
+        raise bad("manifest.json and submission.json must be JSON objects")
+    try:
+        installation_id = uuid.UUID(str(manifest.get("installation_id")))
+    except ValueError:
+        raise bad("installation_id is not an installation id") from None
     if hashlib.sha256(body).hexdigest() != manifest.get("sha256"):
-        raise HubError("hub.submission.bad_file", detail="checksum mismatch")
+        raise bad("checksum mismatch")
     inst = (
         db.execute(
-            text(
-                "SELECT * FROM hub_installations WHERE id = CAST(:i AS uuid) AND revoked_at IS NULL"
-            ),
-            {"i": str(manifest.get("installation_id"))},
+            text("SELECT * FROM hub_installations WHERE id = :i AND revoked_at IS NULL"),
+            {"i": installation_id},
         )
         .mappings()
         .one_or_none()
@@ -387,4 +397,4 @@ def verify_offline_file(db: Session, data: bytes) -> tuple[dict[str, Any], dict[
     expected = hmac.new(bytes.fromhex(inst["offline_key"]), body, hashlib.sha256).hexdigest()
     if not hmac.compare_digest(expected, signature):
         raise HubError("hub.submission.bad_signature")
-    return dict(inst), json.loads(body)
+    return dict(inst), submission

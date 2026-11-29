@@ -6,7 +6,9 @@ request it sends can be inspected, and the hub can be made unreachable.
 
 from __future__ import annotations
 
+import io
 import json
+import zipfile
 from typing import Any
 
 import pytest
@@ -313,7 +315,6 @@ def test_conflict_resolution_is_visible_to_the_submitter(
 
 def test_offline_file_matches_the_online_submission(linked: dict[str, Any]) -> None:
     analyst = _login(linked["app"], "analyst")
-    _sync(linked)  # one contact gives the installation id for the signature
     online = _upload(analyst, "facilities-M-A-update.csv")
     analyst.post(f"/submissions/{online['id']}/send", json={})
     _sync(linked)
@@ -381,7 +382,6 @@ def test_every_municipal_endpoint_per_role(linked: dict[str, Any]) -> None:
 def test_an_offline_complete_list_needs_the_closure_count(linked: dict[str, Any]) -> None:
     """Exporting a complete list asks for the number of closures, as sending does."""
     analyst = _login(linked["app"], "analyst")
-    _sync(linked)  # one contact gives the installation id for the signature
     draft = _upload(analyst, "facilities-M-A-update.csv", complete_list="true")
     closing = sum(1 for i in draft["items"] if i["action"] == "close")
     assert closing > 0
@@ -393,3 +393,111 @@ def test_an_offline_complete_list_needs_the_closure_count(linked: dict[str, Any]
     assert exported.status_code == 200, exported.text
     # Exporting the same file again later needs no new confirmation.
     assert analyst.get(url).status_code == 200
+
+
+def test_an_installation_that_never_reached_the_hub_exports_a_signed_file(
+    linked: dict[str, Any],
+) -> None:
+    """The token carries the installation id: no sync is needed to sign (ADR 0014 A3)."""
+    with Session(linked["worker"].engine) as db:
+        assert db.execute(text("SELECT installation_id FROM hub_link")).scalar() is None
+    analyst = _login(linked["app"], "analyst")
+    draft = _upload(analyst, "facilities-M-A-update.csv")
+    exported = analyst.get(f"/submissions/{draft['id']}/export")
+    assert exported.status_code == 200, exported.text
+    manifest = json.loads(zipfile.ZipFile(io.BytesIO(exported.content)).read("manifest.json"))
+    assert manifest["installation_id"] in linked["token"]
+    uploaded = hub_login(linked["hub_app"], "admin").post(
+        "/hub/submission-files", content=exported.content
+    )
+    assert uploaded.status_code == 201, uploaded.text
+    assert uploaded.json()["offline"] is True
+
+
+def test_withdrawing_an_offline_file_the_hub_never_received_is_immediate(
+    linked: dict[str, Any],
+) -> None:
+    analyst = _login(linked["app"], "analyst")
+    draft = _upload(analyst, "facilities-M-A-update.csv")
+    assert analyst.get(f"/submissions/{draft['id']}/export").status_code == 200
+    sent = analyst.get(f"/submissions/{draft['id']}").json()
+    assert (sent["status"], sent["offline"]) == ("sent", True)
+    withdrawn = analyst.post(f"/submissions/{draft['id']}/withdraw").json()
+    assert withdrawn["status"] == "withdrawn"
+    assert withdrawn["withdraw_requested"] is False
+    _sync(linked)  # nothing is asked of the hub for it
+    assert analyst.get(f"/submissions/{draft['id']}").json()["status"] == "withdrawn"
+    assert not [p for _, p, _ in linked["fake"].requests if p.endswith("/withdraw")]
+
+
+def test_with_sync_off_send_is_refused_and_export_offered(linked: dict[str, Any]) -> None:
+    from solidaritynode_backend.config import get_settings
+    from solidaritynode_backend.main import create_app
+
+    off = linked["settings"].model_copy(update={"hub_sync": False})
+    app = create_app(off)
+    app.dependency_overrides[get_settings] = lambda: off
+    analyst = _login(app, "analyst")
+    assert analyst.get("/submissions/sync").json()["sync_enabled"] is False
+    draft = _upload(analyst, "facilities-M-A-update.csv")
+    refused = analyst.post(f"/submissions/{draft['id']}/send", json={})
+    assert refused.status_code == 409
+    assert "switched off" in refused.json()["detail"]
+    assert analyst.get(f"/submissions/{draft['id']}").json()["status"] == "draft"
+    assert analyst.get(f"/submissions/{draft['id']}/export").status_code == 200
+
+
+@pytest.mark.parametrize(
+    "failure", ["ValueError: unknown url type", "OSError: No space left on device"]
+)
+def test_a_download_that_fails_in_any_way_ends_failed(
+    linked: dict[str, Any], monkeypatch: pytest.MonkeyPatch, failure: str
+) -> None:
+    from solidaritynode_backend.services import submissions
+
+    _sync(linked)  # the hub lists 1.0.0
+    kind, text_ = failure.split(": ", 1)
+    error = {"ValueError": ValueError, "OSError": OSError}[kind](text_)
+
+    def fail(*_: Any, **__: Any) -> Any:
+        raise error
+
+    if kind == "ValueError":
+        monkeypatch.setattr(submissions, "TRANSPORT", fail)
+    else:
+        monkeypatch.setattr(submissions, "stage_upload", fail)
+    admin = _login(linked["app"], "admin")
+    download = admin.post("/hub-link/downloads", json={"version": "1.0.0"}).json()
+    linked["worker"].run_until_idle()
+    done = admin.get(f"/hub-link/downloads/{download['id']}").json()
+    assert done["status"] == "failed", done
+    assert text_ in done["error"]
+
+
+def test_status_poll_pages_through_many_submissions(
+    linked: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The hub answers for at most POLL_PAGE ids; every page is asked, none is dropped."""
+    from solidaritynode_backend.services import submissions
+
+    monkeypatch.setattr(submissions, "POLL_PAGE", 2)
+    analyst = _login(linked["app"], "analyst")
+    ids = []
+    for _ in range(5):
+        draft = _upload(analyst, "facilities-M-A-update.csv")
+        assert analyst.post(f"/submissions/{draft['id']}/send", json={}).status_code == 200
+        ids.append(draft["id"])
+    _sync(linked)  # sends them: received, pending review
+    hub_admin = hub_login(linked["hub_app"], "admin")
+    for sid in ids:
+        cs = analyst.get(f"/submissions/{sid}").json()["hub_changeset_id"]
+        assert hub_admin.post(f"/hub/changesets/{cs}/review").status_code == 200
+        assert (
+            hub_admin.post(f"/hub/changesets/{cs}/reject", json={"comment": "no"}).status_code
+            == 200
+        )
+    linked["fake"].requests.clear()
+    _sync(linked)
+    polls = [p for m, p, _ in linked["fake"].requests if m == "GET" and "submissions?" in p]
+    assert len(polls) == 3  # 5 ids in pages of 2
+    assert {analyst.get(f"/submissions/{sid}").json()["status"] for sid in ids} == {"rejected"}

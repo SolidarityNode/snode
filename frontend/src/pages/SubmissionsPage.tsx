@@ -264,7 +264,16 @@ export function SubmissionPage() {
   const [error, setError] = useState<unknown>(null);
   const [confirm, setConfirm] = useState("");
   const [busy, setBusy] = useState(false);
+  // Sync switched off (SOLIDARITYNODE_HUB_SYNC=false): Send is not offered, Export is.
+  const [syncOff, setSyncOff] = useState(false);
   const path = { params: { path: { submission_id: submissionId } } };
+  useEffect(() => {
+    unwrap(api.GET("/submissions/sync"))
+      .then((s) => {
+        setSyncOff(s.configured && !s.sync_enabled);
+      })
+      .catch(() => undefined);
+  }, []);
 
   const load = useCallback(() => {
     unwrap(
@@ -304,7 +313,8 @@ export function SubmissionPage() {
   const canWithdraw =
     mine &&
     ["draft", "sent", "received", "pending_review"].includes(sub.status) &&
-    !sub.withdraw_requested;
+    !sub.withdraw_requested &&
+    !sub.withdraw_refused;
   const resolution = new Map(
     (sub.hub_conflicts as { facility_id: string; resolution: string | null }[]).map((c) => [
       c.facility_id,
@@ -384,7 +394,7 @@ export function SubmissionPage() {
           </label>
         )}
         <p className="actions">
-          {sub.status === "draft" && (
+          {sub.status === "draft" && !syncOff && (
             <button
               type="button"
               disabled={busy || errors > 0}
@@ -428,6 +438,11 @@ export function SubmissionPage() {
           )}
         </p>
         {errors > 0 && sub.status === "draft" && <p className="warning">{t("sub.fix_first")}</p>}
+        {syncOff && sub.status === "draft" && (
+          <p role="status" data-testid="sync-off">
+            {t("sub.sync_off")}
+          </p>
+        )}
         {sub.withdraw_requested && <p role="status">{t("sub.withdraw_pending")}</p>}
       </div>
 

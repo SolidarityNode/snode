@@ -1,7 +1,10 @@
 """Registry of municipal installations and their tokens (ADR 0014 Part A, A2).
 
 A hub administrator registers each installation (name, the one study area it serves) and
-issues a token, shown once. The hub keeps only:
+issues a token, shown once. The token carries the installation id
+(``sn_inst_<installation id>_<secret>``, :mod:`solidaritynode_backend.installation_token`), so
+an installation can sign offline files without ever having reached the hub. The hub keeps
+only:
 
 * ``token_hash = SHA-256(token)``, to authenticate the installation's API calls;
 * ``offline_key = HMAC-SHA256(key=token, msg=OFFLINE_KEY_LABEL)``, to verify its offline
@@ -16,7 +19,6 @@ from __future__ import annotations
 
 import hashlib
 import hmac
-import secrets
 import uuid
 from datetime import UTC, datetime
 from typing import Any
@@ -24,10 +26,12 @@ from typing import Any
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from solidaritynode_backend.installation_token import TOKEN_PREFIX, installation_id_of, new_token
 from solidaritynode_backend.services.hub.common import HubError
 
 __all__ = [
     "OFFLINE_KEY_LABEL",
+    "TOKEN_PREFIX",
     "authenticate",
     "issue_token",
     "list_installations",
@@ -38,7 +42,6 @@ __all__ = [
 ]
 
 OFFLINE_KEY_LABEL = b"solidaritynode offline submission v1"
-TOKEN_PREFIX = "sn_inst_"
 
 
 def token_hash(token: str) -> str:
@@ -104,13 +107,14 @@ def register_installation(
         name: Installation name, unique.
         study_area_id: The one study area it serves.
         user_id: Hub administrator.
-        token: A given token (development provisioning only, ``make uat-hub``); otherwise one
-            is generated.
+        token: A given token (development provisioning only, ``make uat-hub``); the
+            installation gets the id the token carries. Otherwise one is generated.
         require_study_area: Refuse an unknown study area (the screen always does; development
             provisioning may register before the study area exists).
 
     Raises:
-        HubError: On a duplicate name or an unknown study area.
+        HubError: On a duplicate name, an unknown study area, or a given token that carries no
+            installation id.
     """
     if (
         require_study_area
@@ -121,7 +125,9 @@ def register_installation(
         raise HubError("hub.error.study_area_not_found", status=404, id=study_area_id)
     if db.execute(text("SELECT 1 FROM hub_installations WHERE name = :n"), {"n": name}).first():
         raise HubError("hub.installation.exists", status=409, name=name)
-    installation_id = uuid.uuid4()
+    installation_id = uuid.uuid4() if token is None else installation_id_of(token)
+    if installation_id is None:
+        raise HubError("hub.installation.bad_token", status=422)
     db.execute(
         text(
             "INSERT INTO hub_installations (id, name, study_area_id, created_by) "
@@ -134,9 +140,15 @@ def register_installation(
 
 
 def issue_token(db: Session, installation_id: uuid.UUID, *, token: str | None = None) -> str:
-    """Issue a new token (shown once); the previous token stops working at once."""
+    """Issue a new token (shown once); the previous token stops working at once.
+
+    Raises:
+        HubError: If a given token (development provisioning) carries another installation id.
+    """
     get_installation(db, installation_id)
-    token = token or TOKEN_PREFIX + secrets.token_urlsafe(32)
+    if token is not None and installation_id_of(token) != installation_id:
+        raise HubError("hub.installation.bad_token", status=422)
+    token = token or new_token(installation_id)
     db.execute(
         text(
             "UPDATE hub_installations SET token_hash = :h, offline_key = :k, "
@@ -172,7 +184,7 @@ def authenticate(db: Session, token: str, address: str | None) -> dict[str, Any]
         if token
         else None
     )
-    if row is None:
+    if row is None or installation_id_of(token) != row["id"]:
         raise HubError("hub.installation.unauthorised", status=401)
     db.execute(
         text(

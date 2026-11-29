@@ -41,6 +41,7 @@ from sqlalchemy import Engine, RowMapping, select, text
 from sqlalchemy.orm import Session
 
 from solidaritynode_backend.config import Settings
+from solidaritynode_backend.installation_token import installation_id_of
 from solidaritynode_backend.jobs import JobContext, PostgresJobRunner
 from solidaritynode_backend.messages import msg
 from solidaritynode_backend.orm import DataVersion
@@ -96,6 +97,8 @@ STATUSES = (
     "withdrawn",
 )
 POLLED = ("sent", "received", "pending_review", "approved")
+POLL_PAGE = 500
+"""Most submission ids the hub answers for in one status request (its query limit)."""
 
 
 type Row = Mapping[str, Any] | RowMapping
@@ -398,6 +401,9 @@ def get(db: Session, submission_id: uuid.UUID, *, lock: bool = False) -> dict[st
             {"i": submission_id},
         ).mappings()
     ]
+    # Once the hub refused a withdrawal it has started reviewing: no withdrawal any more.
+    refused = msg("submission.withdraw_refused")
+    out["withdraw_refused"] = any(e["note"] == refused for e in out["events"])
     return out
 
 
@@ -491,7 +497,8 @@ def send(
 
     Raises:
         HubError: If it is not a draft, has errors, a complete list is not confirmed with the
-            number of closures, or no hub is configured.
+            number of closures, no hub is configured, or sync is switched off
+            (``SOLIDARITYNODE_HUB_SYNC=false``: export the submission file instead).
     """
     sub = get(db, submission_id, lock=True)
     if sub["status"] != "draft":
@@ -501,6 +508,9 @@ def send(
     _check_close(sub, confirm_close)
     if not (settings.hub_url and settings.hub_token.get_secret_value()):
         raise HubError("submission.no_hub", status=409)
+    if not settings.hub_link_enabled:
+        # Nothing would send it: refuse, so it does not wait as "sent" (export it instead).
+        raise HubError("submission.sync_off", status=409)
     now = datetime.now(UTC)
     _set_status(db, sub, "sent", user_id=user_id, sent_at=now, next_attempt_at=now, attempts=0)
     if settings.hub_link_enabled:
@@ -522,13 +532,13 @@ def withdraw(
     sub = get(db, submission_id, lock=True)
     if not is_admin and sub["created_by"] != user_id:
         raise HubError("submission.only_submitter", status=403)
-    if sub["status"] == "draft" or (
-        sub["status"] == "sent" and sub["hub_changeset_id"] is None and not sub["offline"]
-    ):
+    if sub["withdraw_refused"]:
+        raise HubError("submission.not_withdrawable", status=409, id=submission_id)
+    # Not received by the hub yet (also an exported offline file that the hub has not
+    # acknowledged): withdrawn here at once (maintainer, 2026-11-29).
+    if sub["status"] == "draft" or (sub["status"] == "sent" and sub["hub_changeset_id"] is None):
         _set_status(db, sub, "withdrawn", user_id=user_id)
-    elif sub["status"] in ("received", "pending_review") or (
-        sub["status"] == "sent" and sub["offline"]
-    ):
+    elif sub["status"] in ("received", "pending_review") or sub["status"] == "sent":
         db.execute(
             text("UPDATE submissions SET withdraw_requested = true WHERE id = :i"),
             {"i": submission_id},
@@ -601,8 +611,9 @@ def export_offline(
     if sub["status"] == "draft":
         _check_close(sub, confirm_close)
     token = settings.hub_token.get_secret_value()
-    installation = hub_link(db, settings)["installation_id"]
-    if not token or not installation:
+    # The token carries the installation id: no earlier contact with the hub is needed (A3).
+    installation = installation_id_of(token)
+    if not token or installation is None:
         raise HubError("submission.no_token", status=409)
     body = json.dumps(payload(db, sub), sort_keys=True).encode()
     signature = hmac.new(bytes.fromhex(offline_key(token)), body, hashlib.sha256).hexdigest()
@@ -613,7 +624,7 @@ def export_offline(
             "manifest.json",
             json.dumps(
                 {
-                    "installation_id": installation,
+                    "installation_id": str(installation),
                     "sha256": hashlib.sha256(body).hexdigest(),
                     "format": "solidaritynode-submission",
                     "version": 1,
@@ -895,15 +906,19 @@ def _sync(db: Session, client: HubClient, ctx: JobContext | None) -> None:
             {"s": list(POLLED)},
         ).mappings()
     )
-    if polled:
+    # The hub answers for at most POLL_PAGE ids at a time: ask page by page.
+    for start in range(0, len(polled), POLL_PAGE):
+        page = polled[start : start + POLL_PAGE]
         code, remote = client.call(
-            "GET", "/hub/installation/submissions", params={"ids": [str(s["id"]) for s in polled]}
+            "GET", "/hub/installation/submissions", params={"ids": [str(s["id"]) for s in page]}
         )
-        if code == 200:
-            by_id = {r["id"]: r for r in remote}
-            for sub in polled:
-                if str(sub["id"]) in by_id:
-                    _apply(db, sub, by_id[str(sub["id"])])
+        if code != 200:
+            _record_link(db, last_error=msg("submission.hub_refused", status=code))
+            continue
+        by_id = {r["id"]: r for r in remote}
+        for sub in page:
+            if str(sub["id"]) in by_id:
+                _apply(db, sub, by_id[str(sub["id"])])
     step(0.85)
     for sub in db.execute(text("SELECT * FROM submissions WHERE status = 'approved'")).mappings():
         version = next(
@@ -976,6 +991,9 @@ def run_download(
                 if isinstance(exc, HubError)
                 else msg("submission.hub_unreachable", detail=str(exc))
             )
+        except Exception as exc:
+            db.rollback()
+            error = msg("submission.download_failed", detail=f"{type(exc).__name__}: {exc}")
         db.execute(
             text(
                 "UPDATE hub_downloads SET status = :s, staging_id = :st, sha256 = :d, error = :e "
