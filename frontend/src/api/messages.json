@@ -196,5 +196,5 @@
   "submission.not_withdrawable": "submission {id} can no longer be withdrawn",
   "submission.only_submitter": "only who made the submission, or an administrator",
   "submission.withdraw_refused": "the hub refused the withdrawal: it has started reviewing the submission",
-  "submission.withdraw_requested": "withdrawal requested; it reaches the hub with the next sync"
+  "submission.withdraw_requested": "withdrawal requested; it reaches the hub with the next check"
 }

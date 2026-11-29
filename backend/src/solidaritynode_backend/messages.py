@@ -249,7 +249,7 @@ HUB_MESSAGES: Final[Mapping[str, str]] = MappingProxyType(
         "submission.only_submitter": "only who made the submission, or an administrator",
         "submission.not_withdrawable": "submission {id} can no longer be withdrawn",
         "submission.withdraw_requested": (
-            "withdrawal requested; it reaches the hub with the next sync"
+            "withdrawal requested; it reaches the hub with the next check"
         ),
         "submission.withdraw_refused": (
             "the hub refused the withdrawal: it has started reviewing the submission"

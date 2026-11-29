@@ -799,7 +799,7 @@
   "server.submission.not_withdrawable": "Submission {id} can no longer be withdrawn.",
   "server.submission.only_submitter": "Only who made the submission, or an administrator.",
   "server.submission.withdraw_refused": "The hub refused the withdrawal: it has started reviewing the submission.",
-  "server.submission.withdraw_requested": "Withdrawal requested; it reaches the hub with the next sync.",
+  "server.submission.withdraw_requested": "Withdrawal requested; it reaches the hub with the next check.",
   "status.cancelled": "cancelled",
   "status.failed": "failed",
   "status.queued": "queued",

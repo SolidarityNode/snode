@@ -456,8 +456,9 @@ and reload after a few seconds. ☐
 *Expected:* on the hub, "Review started by demo-admin on …" and the **Approve** and **Reject**
 buttons. In the municipal installation, after **Withdraw**: "Withdrawal requested; it reaches the
 hub with the next check."; after the check the submission is still **pending review** and its
-history has a row "pending review → pending review" by "hub (automatically)" with the note "The
-hub refused the withdrawal: it has started reviewing the submission." Back on the hub, type `this would undo changeset 3` as comment and
+history has two rows "pending review → pending review": by `demo-analyst` with the note
+"Withdrawal requested; it reaches the hub with the next check.", then by "hub (automatically)"
+with the note "The hub refused the withdrawal: it has started reviewing the submission." Back on the hub, type `this would undo changeset 3` as comment and
 click **Reject**.
 
 **48.** Open the **opening-hours** submission and click **Start review**. ☐
