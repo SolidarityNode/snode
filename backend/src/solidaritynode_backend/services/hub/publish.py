@@ -62,6 +62,7 @@ from solidaritynode_backend.services.hub.common import (
     set_status,
 )
 from solidaritynode_backend.services.hub.coverage import municipality_coverage
+from solidaritynode_backend.services.hub.facilities import hours_pattern
 from solidaritynode_backend.services.hub.sources import latest_sources, source_input, source_path
 from solidaritynode_backend.services.packages import (
     PackageError,
@@ -106,6 +107,8 @@ LAYER_COLUMNS: dict[str, tuple[tuple[str, str], ...]] = {
         ("external_id", "TEXT"),
         ("address", "TEXT"),
         ("operating_hours", "TEXT"),
+        # Weekly pattern of the hours as JSON, {"mo": [["08:00", "16:00"]], …} (OQ-39).
+        ("operating_hours_pattern", "TEXT"),
         ("public_phone", "TEXT"),
         ("public_email", "TEXT"),
         ("source", "TEXT"),
@@ -684,6 +687,8 @@ def _publish(
                     "processing_note": f["processing_note"],
                 }
             )
+            if layer == "facilities":  # always derived from the text, also for older rows
+                props["operating_hours_pattern"] = hours_pattern(props.get("operating_hours"))
             values = [props.get(c) for c, _ in (*columns, *_META)]
             env = (float(f["x0"]), float(f["x1"]), float(f["y0"]), float(f["y1"]))
             rows.append((blob_from_wkb(bytes(f["wkb"]), srid, env), values))

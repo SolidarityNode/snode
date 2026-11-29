@@ -35,7 +35,7 @@ the same facility columns.
 | `staff` | no | Staff for this service, in persons (a number). |
 | `throughput` | no | Throughput for this service, in the service's unit per reference period (a number). |
 | `throughput_unit` | no | Unit of the throughput; must be the service's unit (for example appointment, hour). Required when throughput is given. |
-| `operating_hours` | no | Opening hours as text, for example Mon-Fri 08:00-16:00. |
+| `operating_hours` | no | Opening hours in the format below, for example `Mo-Fr 08:00-16:00; Sa 09:00-13:00`. |
 | `status` | no | open (default) or closed. closed closes an existing facility. |
 | `quality` | yes | Data quality: open_data, estimated or verified_by_municipality. |
 | `public_phone` | no | Public switchboard number of the facility. Never a personal or mobile number. |
@@ -49,6 +49,33 @@ instead). Limits: 5 MB and 5,000 rows per file (`SOLIDARITYNODE_HUB_MAX_FACILITY
 `SOLIDARITYNODE_HUB_MAX_FACILITY_ROWS`). No geocoding service is called: rows without
 coordinates are errors, whatever their address.
 
+### Opening hours
+
+The hours are read into a **weekly pattern** (for each weekday, the intervals when the facility
+is open), which the package publishes as `operating_hours_pattern` next to the original text
+(kept for display). The Paper 4 hourly model needs them structured (OQ-39).
+
+```text
+Mo-Fr 08:00-16:00; Sa 09:00-13:00
+Mo,We 08:00-12:00,17:00-20:00; Fr 08:00-14:00
+Mo-Su 00:00-24:00
+Mo-Fr 08:00-16:00; Sa-Su off
+```
+
+- **Days** `Mo Tu We Th Fr Sa Su` (also `Mon … Sun`, any case): single, separated by commas, or
+  ascending ranges such as `Mo-Fr`. A day may appear in one rule only.
+- **Times** `HH:MM-HH:MM` from `00:00` to `24:00`, start before end; several intervals of one
+  day separated by commas, not overlapping. `off` marks a closed day.
+- **Rules** separated by `;` (the Greek question mark that Greek keyboards type is accepted).
+- Days not named are **closed**.
+- Not yet possible (OQ-39, open): public holidays, exceptions, seasonal hours, duty rotas
+  (εφημερίες), intervals past midnight.
+
+A value in another form (for example "by appointment") is **kept as text and reported as a
+warning** that quotes the piece that could not be read and an example; it does not block the
+import, but the facility then has no weekly pattern. In a CSV file, a value with commas is
+quoted (`"Mo,We 08:00-12:00"`), as spreadsheet programs do when saving.
+
 ## What the hub checks
 
 | Finding | Severity |
@@ -60,6 +87,7 @@ coordinates are errors, whatever their address.
 | Rows of one facility that disagree | error |
 | Column or value that looks like personal data (dropped) | warning |
 | Column not in the template (ignored) | warning |
+| Opening hours not in the format (kept as text, no weekly pattern) | warning |
 | Likely duplicate: same name in the municipality, or closer than 25 m (`SOLIDARITYNODE_HUB_DUPLICATE_DISTANCE_M`) | warning |
 | Row matched to an existing facility by `external_id` | information |
 

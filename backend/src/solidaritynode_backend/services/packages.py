@@ -34,6 +34,7 @@ from datetime import UTC, date, datetime
 from pathlib import Path, PurePosixPath
 from typing import Any
 
+from solidaritynode_core.model import WeeklyHours
 from sqlalchemy import select, text, update
 from sqlalchemy.orm import Session
 
@@ -418,6 +419,11 @@ def read_package(directory: Path) -> PackageContent:
             raise PackageError(f"facilities/{fid}: node {props.get('node_id')} not in the network")
         if props.get("unit_id") not in units:
             raise PackageError(f"facilities/{fid}: unit {props.get('unit_id')} unknown")
+        if props.get("operating_hours_pattern"):
+            try:  # the weekly pattern of the hub (schema 2.1, OQ-39); kept as JSON text
+                WeeklyHours.from_json(str(props["operating_hours_pattern"]))
+            except ValueError as exc:
+                raise PackageError(f"facilities/{fid}: operating_hours_pattern: {exc}") from None
         props["services"] = {}
     for row in tables.pop("facility_services"):
         if row["facility_id"] not in facilities:

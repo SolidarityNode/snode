@@ -116,6 +116,7 @@ concept's term the same everywhere; do not translate one concept two ways.
 | publish (a package) | δημοσίευση | proposed | hub study areas |
 | update available | διαθέσιμη ενημέρωση | proposed | hub propagation list |
 | susceptibility indicators (layer) | δείκτες κοινωνικής ευπάθειας | proposed | hub coverage matrix |
+| opening hours / weekly pattern (of opening hours) | ωράριο λειτουργίας / εβδομαδιαίο ωράριο | proposed | hub facility import, XLSX instructions, validation report |
 | submission (to the hub) | υποβολή | proposed | Submissions screen, hub review, admin guide |
 | submission status: draft / sent / received / rejected by validation / pending review / approved / rejected / published / imported / withdrawn | πρόχειρη / σε αποστολή / παραλήφθηκε / απορρίφθηκε στον έλεγχο / σε αναμονή έγκρισης / εγκρίθηκε / απορρίφθηκε / δημοσιεύτηκε / εισήχθη / αποσύρθηκε | proposed | Submissions screen (ADR 0014 A4) |
 | withdraw (a submission) | απόσυρση | proposed | Submissions screen |

@@ -24,6 +24,7 @@ from solidaritynode_core.model import (
     StudyArea,
     TransportMode,
     UnitId,
+    WeeklyHours,
 )
 from sqlalchemy import text
 from sqlalchemy.orm import Session
@@ -114,6 +115,12 @@ def load_study_area(db: Session, data_version_id: int) -> StudyArea:
                 f["facility_type"],
                 frozenset(capacity(f)),
                 capacity=capacity(f),
+                operating_hours=f.get("operating_hours") or None,
+                weekly_hours=(
+                    WeeklyHours.from_json(f["operating_hours_pattern"])
+                    if f.get("operating_hours_pattern")
+                    else None
+                ),
             )
             for f in facilities
         ),

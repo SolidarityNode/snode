@@ -16,6 +16,7 @@ from types import MappingProxyType
 from typing import Any, Protocol, runtime_checkable
 
 from solidaritynode_core.model.ids import FacilityId, GroupId, ScenarioId, ServiceId, UnitId
+from solidaritynode_core.model.opening_hours import WeeklyHours
 from solidaritynode_core.model.quantity import ServiceUnit
 from solidaritynode_core.model.uncertain import Uncertain
 
@@ -245,7 +246,9 @@ class Facility:
         services: Services offered.
         location: Location geometry, or ``None``.
         capacity: Inputs to physical capacity, per service.
-        operating_hours: Free-text opening hours, if known.
+        operating_hours: Opening hours as written in the data (kept for display), if known.
+        weekly_hours: The same hours as a weekly pattern (OQ-39: weekly pattern only), when the
+            text follows the template's format; ``None`` otherwise.
         availability: Availability of the facility (``PARAMETER``, Paper 1 §7), uncertain.
     """
 
@@ -256,6 +259,7 @@ class Facility:
     location: GeoInterface | None = None
     capacity: Mapping[ServiceId, CapacityInputs] = field(default_factory=dict)
     operating_hours: str | None = None
+    weekly_hours: WeeklyHours | None = None
     availability: Uncertain | None = None
 
     def __post_init__(self) -> None:

@@ -116,7 +116,10 @@ needs no new library to read or write.
   (kind, date, `DP-NNN`, inputs with versions and SHA-256), `provenance_until_record` marks
   where the next version's changes start, and `buffer` gains `distance_m`. Installations read
   any 2.x, so 2.1 packages import with the existing import and preview unchanged. Facility
-  tables may carry extra columns (`external_id`, `address`, `operating_hours`, public contact).
+  tables may carry extra columns (`external_id`, `address`, `operating_hours`, public contact),
+  and `operating_hours_pattern`: the weekly pattern parsed from `operating_hours` as JSON
+  (`{"mo": [["08:00", "16:00"]], …, "su": []}`; `null` when the text is not in the template's
+  format), read by installations into the core model (OQ-39: weekly pattern only).
 - **Stable ids**: official codes of the registered sources (`municipality_code`, `unit_code`,
   `node_code`, `edge_code`); hub-assigned `HU-…`/`HE-…` (found again by the SHA-256 of the
   source geometry) for units and edges without code; facilities `HF-000001`… from a sequence

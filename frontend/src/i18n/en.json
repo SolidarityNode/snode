@@ -685,6 +685,7 @@
   "server.hub.import.duplicate_near": "Row {row}: {distance} m from {other} (likely duplicate)",
   "server.hub.import.duplicate_service": "Row {row}: service {service} appears twice for one facility.",
   "server.hub.import.has_errors": "Changeset {id} has errors in its validation report; fix the file and upload it again.",
+  "server.hub.import.hours_unreadable": "Row {row}: opening hours {value} could not be read at {part}; they are kept as text but not used. Write them for example as {example} (days Mo Tu We Th Fr Sa Su, times HH:MM-HH:MM, rules separated by ;).",
   "server.hub.import.id_other_municipality": "Row {row}: facility {id} belongs to another municipality, not {municipality}.",
   "server.hub.import.inconsistent": "Row {row}: {column} differs from an earlier row of the same facility.",
   "server.hub.import.matched_external": "Row {row}: matched facility {id} by external id {external_id}.",

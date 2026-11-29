@@ -14,6 +14,8 @@ exclude = [
   '^https://github\.com/SolidarityNode/snode/(compare|commits|releases/tag)/v',
   # Local services, only running during `make up` / `make uat`.
   '^https?://(127\.0\.0\.1|localhost)',
+  # The hub on the development network of `make uat-hub` / `make test-e2e`.
+  '^https?://sn-hub[:/]',
   # GitHub edit links of the docs site need a sign-in.
   '^https://github\.com/SolidarityNode/snode/edit/',
 ]

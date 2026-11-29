@@ -819,7 +819,7 @@ export interface paths {
     put?: never;
     /**
      * Check Now
-     * @description Queue a sync with the hub now (the worker does it; nothing is called from here).
+     * @description Queue a sync with the hub now, retrying waiting submissions (the worker calls the hub).
      */
     post: operations["check_now_submissions_sync_post"];
     delete?: never;

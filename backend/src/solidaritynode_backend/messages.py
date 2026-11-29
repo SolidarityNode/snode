@@ -110,6 +110,11 @@ HUB_MESSAGES: Final[Mapping[str, str]] = MappingProxyType(
             "row {row}, {column}: looks like personal contact data and was dropped; give the "
             "facility's public switchboard or generic e-mail"
         ),
+        "hub.import.hours_unreadable": (
+            "row {row}: opening hours {value} could not be read at {part}; they are kept as "
+            "text but not used. Write them for example as {example} (days Mo Tu We Th Fr Sa "
+            "Su, times HH:MM-HH:MM, rules separated by ;)"
+        ),
         "hub.import.required": "row {row}: {column} is required",
         "hub.import.other_municipality": (
             "row {row}: municipality {value} is not the municipality of this import "

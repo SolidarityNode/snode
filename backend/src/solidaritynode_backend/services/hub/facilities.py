@@ -39,6 +39,8 @@ from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any, Protocol
 
+from solidaritynode_core.model.opening_hours import EXAMPLE as OPENING_HOURS_EXAMPLE
+from solidaritynode_core.model.opening_hours import OpeningHoursError, parse_opening_hours
 from sqlalchemy import RowMapping, text
 from sqlalchemy.orm import Session
 
@@ -198,8 +200,19 @@ TEMPLATE: tuple[Column, ...] = (
     Column(
         "operating_hours",
         False,
-        "Opening hours as text, for example Mon-Fri 08:00-16:00.",
-        "Ωράριο λειτουργίας ως κείμενο, για παράδειγμα Mon-Fri 08:00-16:00.",
+        "Opening hours in this format: Mo-Fr 08:00-16:00; Sa 09:00-13:00. Days Mo Tu We Th Fr "
+        "Sa Su (single, comma-separated or ranges such as Mo-Fr); times HH:MM-HH:MM from 00:00 "
+        "to 24:00, several separated by commas (08:00-12:00,17:00-20:00); rules separated by "
+        "semicolons; 'Su off' for a closed day. Days not named are closed. Holidays and duty "
+        "rotas cannot be given yet (OQ-39). A value in another form is kept as text and "
+        "reported, but its hours are not used.",
+        "Ωράριο λειτουργίας σε αυτή τη μορφή: Mo-Fr 08:00-16:00; Sa 09:00-13:00. Ημέρες Mo Tu "
+        "We Th Fr Sa Su (Δευτέρα έως Κυριακή· μία, χωρισμένες με κόμμα ή διαστήματα όπως Mo-Fr)· "
+        "ώρες ΩΩ:ΛΛ-ΩΩ:ΛΛ από 00:00 έως 24:00, περισσότερες χωρισμένες με κόμμα "
+        "(08:00-12:00,17:00-20:00)· κανόνες χωρισμένοι με ελληνικό ερωτηματικό ή semicolon (;)· "
+        "'Su off' για ημέρα που η δομή είναι κλειστή. Ημέρες που δεν αναφέρονται θεωρούνται "
+        "κλειστές. Αργίες και εφημερίες δεν δηλώνονται ακόμη (OQ-39). Τιμή σε άλλη μορφή "
+        "κρατιέται ως κείμενο και αναφέρεται, αλλά το ωράριό της δεν χρησιμοποιείται.",
     ),
     Column(
         "status",
@@ -254,6 +267,22 @@ FACILITY_FIELDS = (
     "notes",
 )
 NUMBERS = ("places", "staff", "throughput")
+
+
+def hours_pattern(text_: str | None) -> str | None:
+    """Return the weekly pattern of opening hours as JSON, or ``None`` (OQ-39).
+
+    ``None`` when there are no hours or they do not follow the template's format (the import
+    reports that as a warning; the text is kept for display).
+    """
+    if not text_ or not text_.strip():
+        return None
+    try:
+        return parse_opening_hours(text_).to_json()
+    except OpeningHoursError:
+        return None
+
+
 INSTRUCTIONS_EN = (
     "One row per facility and service. Facilities are organisations, not people: never enter "
     "names, personal phone numbers or personal e-mails of staff or responsible persons. "
@@ -311,7 +340,7 @@ def _example_row(settings: Settings) -> list[Cell]:
         "staff": 2,
         "throughput": 120,
         "throughput_unit": "appointment",
-        "operating_hours": "Mon-Fri 08:00-16:00",
+        "operating_hours": OPENING_HOURS_EXAMPLE,
         "status": "open",
         "quality": "verified_by_municipality",
         "public_phone": "2100000000",
@@ -931,6 +960,21 @@ def _validate_rows(
             report.append(check("hub.import.bad_quality", "error", row=n, value=row["quality"]))
         if row.get("status") and row["status"] not in ("open", "closed"):
             report.append(check("hub.import.bad_status", "error", row=n, value=row["status"]))
+        hours = row.get("operating_hours", "").strip()
+        if hours:
+            try:
+                parse_opening_hours(hours)
+            except OpeningHoursError as exc:
+                report.append(
+                    check(
+                        "hub.import.hours_unreadable",
+                        "warning",
+                        row=n,
+                        value=hours,
+                        part=exc.part,
+                        example=OPENING_HOURS_EXAMPLE,
+                    )
+                )
         phone = re.sub(r"[\s\-()./]", "", row.get("public_phone", ""))
         if phone and _MOBILE.match(phone):
             row["public_phone"] = ""
@@ -1016,6 +1060,7 @@ def _state(facility: _Facility, current: Mapping[str, Any] | None) -> dict[str, 
         "external_id": f.get("external_id") or None,
         "address": f.get("address") or None,
         "operating_hours": f.get("operating_hours") or None,
+        "operating_hours_pattern": hours_pattern(f.get("operating_hours")),
         "status": f.get("status") or "open",
         "quality": f.get("quality", ""),
         "public_phone": f.get("public_phone") or None,

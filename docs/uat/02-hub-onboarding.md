@@ -331,7 +331,7 @@ default outside the UAT).
 
 **37.** In the municipal installation (<http://127.0.0.1:8280>) as `demo-admin`: **Admin**. ☐
 
-*Expected:* the panel **Connection to the hub**: Configured "yes · http://sn-hub:8080/api",
+*Expected:* the panel **Connection to the hub**: Configured "yes · `http://sn-hub:8080/api`",
 Installation token present "yes" (the token itself appears nowhere), Registered as "Study area A
 (UAT municipal installation) · study-area-a", a **Last contact** of the last minute, "every 30
 s". No **New version available** (1.1.0, the hub's latest, is active).
@@ -344,16 +344,19 @@ this installation, "Last check with the hub: …" with **Check now**, and the fo
 submission from a file** whose **Municipality** offers only **M-A** (the core municipality; M-B
 and M-C are buffer).
 
-**39.** Prepare two small files in the terminal: a correction of the opening hours of
-HF-000002, and the same with an error:
+**39.** Prepare three small files in the terminal: a correction of the opening hours of
+HF-000002 in the template's format (`Mo-Sa 08:00-14:00`, see
+[Facility import, "Opening hours"](../data-processing/facility-import.md#opening-hours)), the
+same with an error, and the same with hours written as free text:
 
 ```bash
 mkdir -p uat-files
-head -2 data/synthetic/demo/hub/imports/facilities-M-A-update.csv | sed 's/Mon-Fri 08:00-16:00/Mon-Sat 08:00-14:00/' > uat-files/M-A-hours.csv
+head -2 data/synthetic/demo/hub/imports/facilities-M-A-update.csv | sed 's/Mon-Fri 08:00-16:00/Mo-Sa 08:00-14:00/' > uat-files/M-A-hours.csv
 sed 's/,90,appointment,/,90,visit,/' uat-files/M-A-hours.csv > uat-files/M-A-hours-error.csv
+sed 's/Mo-Sa 08:00-14:00/Mondays to Saturdays 8-2/' uat-files/M-A-hours.csv > uat-files/M-A-hours-text.csv
 ```
 
-☐ *Expected:* two files of two lines each in `uat-files/`.
+☐ *Expected:* three files of two lines each in `uat-files/`.
 
 **40.** As `demo-analyst`: **File** → `uat-files/M-A-hours-error.csv` → **Check locally**. ☐
 
@@ -362,11 +365,21 @@ sed 's/,90,appointment,/,90,visit,/' uat-files/M-A-hours.csv > uat-files/M-A-hou
 visit does not match the unit of S-SD (appointment)". **Send to the hub** is greyed out and "Fix the errors in the file and check it
 again; a submission with errors cannot be sent." Nothing reached the hub (step 44 shows it).
 
+**40a.** **← Submissions**, then check `uat-files/M-A-hours-text.csv` the same way (hours as
+free text). ☐
+
+*Expected:* "0 added, 1 updated, 0 closed; 0 error(s)." and under **Warnings (1)** "Row 2:
+opening hours Mondays to Saturdays 8-2 could not be read at Mondays; they are kept as text but
+not used. Write them for example as Mo-Fr 08:00-16:00; Sa 09:00-13:00 (days Mo Tu We Th Fr Sa
+Su, times HH:MM-HH:MM, rules separated by ;)." **Send to the hub** is **not** greyed out (a
+warning does not block). Do not send it; leave it as a **draft**.
+
 **41.** **← Submissions**, then check `uat-files/M-A-hours.csv` the same way (the fixed file). ☐
 
-*Expected:* "0 added, 1 updated, 0 closed; 0 error(s)." and in the preview **updated
-HF-000002** with one field, `operating_hours` (Mon-Fri 08:00-16:00 → Mon-Sat 08:00-14:00).
-Leave it as a **draft** for now.
+*Expected:* "0 added, 1 updated, 0 closed; 0 error(s)." with no warning about the hours, and
+in the preview **updated HF-000002** with `operating_hours` (Mon-Fri 08:00-16:00 → Mo-Sa
+08:00-14:00) and `operating_hours_pattern` (the weekly pattern read from it). Leave it as a
+**draft** for now.
 
 **42.** **← Submissions**, check `facilities-M-A-personal.csv` (from
 `data/synthetic/demo/hub/imports/`) and click **Send to the hub**. ☐
@@ -381,10 +394,11 @@ review**. The history lists draft → sent → received → pending review; "pse
 is how the hub sees the analyst.
 
 **43.** On the hub (<http://127.0.0.1:8180>) as `demo-admin`: **Facilities** → **M-A** →
-**HF-000002** → set **Opening hours** to `Mon-Fri 08:00-17:00`, comment `hub correction`,
+**HF-000002** → set **Opening hours** to `Mo-Fr 08:00-17:00`, comment `hub correction`,
 **Create the changeset**; the new changeset opens: **Approve**. ☐
 
-*Expected:* HF-000002 has opening hours "Mon-Fri 08:00-17:00" in the hub. (This makes the next
+*Expected:* HF-000002 has opening hours "Mo-Fr 08:00-17:00" in the hub; the report of that
+changeset has no warning about the hours. (This makes the next
 submission conflict with a change made in the hub after package 1.1.0.)
 
 **44.** Stop the hub, then send the opening-hours submission:
@@ -410,8 +424,8 @@ When it is up, click **Check now** in the municipal **Submissions** and reload a
 seconds. ☐
 
 *Expected:* the opening-hours submission is **pending review**; it was received once (its
-history has one "sent → received", by "hub (automatically)"). The error file is still a
-**draft** and was never sent.
+history has one "sent → received", by "hub (automatically)"). The error file and the free-text
+file are still **drafts** and were never sent.
 
 **46.** On the hub as `demo-admin`: **Installations**. ☐
 
@@ -436,8 +450,8 @@ Type `this would undo changeset 3` as comment and click **Reject**.
 
 *Expected:* the note that 1 change conflicts with changes made in the hub after the
 municipality's package; the box **Conflict** for HF-000002 `operating_hours`: in the
-municipality's package "Mon-Fri 08:00-16:00", in the hub now "Mon-Fri 08:00-17:00", proposed by
-the municipality "Mon-Sat 08:00-14:00". **Approve** is greyed out with "Resolve every conflict
+municipality's package "Mon-Fri 08:00-16:00", in the hub now "Mo-Fr 08:00-17:00", proposed by
+the municipality "Mo-Sa 08:00-14:00". **Approve** is greyed out with "Resolve every conflict
 before approving." Choose **apply the municipality's change**, comment `thank you`, **Approve**.
 
 ![Review of a submission with a conflict](screenshots/02-hub-onboarding/48-hub-review-conflict.png)

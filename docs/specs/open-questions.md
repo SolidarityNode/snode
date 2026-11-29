@@ -327,7 +327,8 @@ Future-work notes (`N-…`): N-2a 3SFCA, N-2b constrained allocation for sensiti
 **OQ-39 (facility calendars; raised 2026-11-26).** The hourly model needs, per facility, when it is open: opening hours, public holidays, duty rotas (εφημερίες). When a facility is closed, need accumulates. Status: open.
 
 - **From the notes:** opening hours already exist in the hub's facility import template, as free text; they must be stored **structured**, not as free text.
-- **To decide:** the calendar format (weekly pattern plus exceptions), where holidays come from, and how accumulated need is released when the facility opens again.
+- **Decided (maintainer, 2026-11-29, PR #14): the weekly pattern.** The template's `operating_hours` follow a documented format (`Mo-Fr 08:00-16:00; Sa 09:00-13:00`, `docs/data-processing/facility-import.md`), parsed on import in both roles into a weekly pattern (weekdays with time intervals; days not named are closed), stored and published in packages as `operating_hours_pattern` with the original text kept for display (`solidaritynode_core.model.opening_hours`). Values in another form are kept as text and reported as a warning.
+- **To decide:** exceptions to the weekly pattern (public holidays, seasonal hours, duty rotas, intervals past midnight), where holidays come from, and how accumulated need is released when the facility opens again.
 
 **OQ-40 (external hazard sources, licences and conversion to disruption probabilities; raised 2026-11-26).** Risk maps (OQ-32) and forecasts (OQ-31) need external signals. Status: open.
 

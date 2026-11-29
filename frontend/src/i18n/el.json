@@ -685,6 +685,7 @@
   "server.hub.import.duplicate_near": "Γραμμή {row}: {distance} m από {other} (πιθανό διπλότυπο).",
   "server.hub.import.duplicate_service": "Γραμμή {row}: η υπηρεσία {service} εμφανίζεται δύο φορές για μία δομή.",
   "server.hub.import.has_errors": "Το σύνολο αλλαγών {id} έχει σφάλματα στην αναφορά ελέγχου· διορθώστε το αρχείο και ανεβάστε το ξανά.",
+  "server.hub.import.hours_unreadable": "Γραμμή {row}: το ωράριο {value} δεν διαβάστηκε στο {part}· κρατιέται ως κείμενο αλλά δεν χρησιμοποιείται. Γράψτε το για παράδειγμα {example} (ημέρες Mo Tu We Th Fr Sa Su, ώρες ΩΩ:ΛΛ-ΩΩ:ΛΛ, κανόνες χωρισμένοι με ;).",
   "server.hub.import.id_other_municipality": "Γραμμή {row}: η δομή {id} ανήκει σε άλλον δήμο, όχι στον {municipality}.",
   "server.hub.import.inconsistent": "Γραμμή {row}: το {column} διαφέρει από προηγούμενη γραμμή της ίδιας δομής.",
   "server.hub.import.matched_external": "Γραμμή {row}: αντιστοιχίστηκε στη δομή {id} με τον εξωτερικό κωδικό {external_id}.",

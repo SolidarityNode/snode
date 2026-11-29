@@ -55,6 +55,18 @@ only.
 - [x] Approval refused when the report has errors, when a complete list is not confirmed with
       the number of closures, or when a facility changed after the preview
 
+## Opening hours (OQ-39)
+Since the change of 2026-11-29 (PR #14), `operating_hours` is parsed with
+`solidaritynode_core.model.opening_hours.parse_opening_hours` into a weekly pattern, stored in
+the facility's properties as `operating_hours_pattern` (JSON) and recomputed from the text when
+a package is assembled (DP-006), so facilities approved before the change get one too. Values
+that do not parse are kept as text with no pattern and reported as the warning
+`hub.import.hours_unreadable`. The demo files' `Mon-Fri 08:00-16:00` parses (three-letter day
+names are accepted).
+
+- [x] Parse and reject cases, a round trip through a package, a conflict on hours
+      (`core/tests/test_opening_hours.py`, `backend/tests/hub/test_opening_hours.py`)
+
 ## Assumptions and limitations
 - The personal-data detection is a list of header patterns and two value patterns; it cannot
   recognise every case. The template and the screen say that facilities are organisations and
