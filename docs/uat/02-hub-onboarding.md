@@ -57,7 +57,7 @@ podman ps --format "{{.Names}} {{.Status}}"
 
 *Expected:* the page **Onboarding of municipalities** opens. A **hub** badge is next to the name
 SN Kintsugi. The menu shows **Onboarding, Sources, Facilities, Coverage, Study areas and
-packages, Admin, Health**. The table lists **M-A, M-B, M-C, M-D**, each "not started", each with
+packages, Installations, Admin, Health**. The table lists **M-A, M-B, M-C, M-D**, each "not started", each with
 a button **Start onboarding of …**. The footer ends with a **User guide** link.
 
 **4.** Point at **User guide** in the footer. ☐
@@ -186,9 +186,11 @@ changeset 3, …" with `notes, services.S-SD.throughput`, source "Synthetic muni
 XLSX and open it. ☐
 
 *Expected:* one sheet `facilities` with the template columns and five rows (HF-000001 has two
-services), each with its `facility_id`. Download the **XLSX template** too: it has a sheet
-`instructions` with the columns explained in English and Greek, including the rule on personal
-data.
+services), each with its `facility_id`; whole numbers read `20`, not `20.0`, and the opening
+hours are in the standard form `Mo-Fr 08:00-16:00` (the files said `Mon-Fri`). Download the
+**XLSX template** too: it has a sheet `instructions` with the columns explained in English and
+Greek, including the rule on personal data and, for `operating_hours`, the Greek day
+abbreviations (`Δε`/`Δευ` … `Κυ`/`Κυρ`) and `κλειστά`.
 
 ## E. Publish the package of study area A
 
@@ -233,9 +235,10 @@ municipality).
 **26.** As `demo-admin`: **Study areas and packages**. ☐
 
 *Expected:* **Update available** lists "study-area-a: 1.0.0 → 1.1.0" with the draft changelog
-"facilities added: HF-000005; coverage M-B/facilities: missing -> verified_by_municipality;
-Changeset 4 (M-B): 1 added, 0 updated, 0 closed." The card says "update available" and "Next
-version: 1.1.0 (additions or updates)".
+as three lines: "facilities added: HF-000005", "coverage M-B/facilities: missing ->
+verified_by_municipality" and "Changeset 4 (M-B): 1 added, 0 updated, 0 closed." The card says
+"update available" and "Next version: 1.1.0 (additions or updates)". **Package versions** shows
+dates as `29/11/2026, 16:49:39` (the UI language), not in the browser's format.
 
 **27.** Click **Publish 1.1.0** and wait for **succeeded**. ☐
 
@@ -344,19 +347,20 @@ this installation, "Last check with the hub: …" with **Check now**, and the fo
 submission from a file** whose **Municipality** offers only **M-A** (the core municipality; M-B
 and M-C are buffer).
 
-**39.** Prepare three small files in the terminal: a correction of the opening hours of
+**39.** Prepare four small files in the terminal: a correction of the opening hours of
 HF-000002 in the template's format (`Mo-Sa 08:00-14:00`, see
 [Facility import, "Opening hours"](../data-processing/facility-import.md#opening-hours)), the
-same with an error, and the same with hours written as free text:
+same with an error, the same with hours written as free text, and the same with Greek days:
 
 ```bash
 mkdir -p uat-files
 head -2 data/synthetic/demo/hub/imports/facilities-M-A-update.csv | sed 's/Mon-Fri 08:00-16:00/Mo-Sa 08:00-14:00/' > uat-files/M-A-hours.csv
 sed 's/,90,appointment,/,90,visit,/' uat-files/M-A-hours.csv > uat-files/M-A-hours-error.csv
 sed 's/Mo-Sa 08:00-14:00/Mondays to Saturdays 8-2/' uat-files/M-A-hours.csv > uat-files/M-A-hours-text.csv
+sed 's/Mo-Sa 08:00-14:00/Δευ-Σάβ 08:00-14:00; Κυ κλειστά/' uat-files/M-A-hours.csv > uat-files/M-A-hours-greek.csv
 ```
 
-☐ *Expected:* three files of two lines each in `uat-files/`.
+☐ *Expected:* four files of two lines each in `uat-files/`.
 
 **40.** As `demo-analyst`: **File** → `uat-files/M-A-hours-error.csv` → **Check locally**. ☐
 
@@ -379,9 +383,16 @@ warning does not block). Do not send it; leave it as a **draft**.
 **41.** **← Submissions**, then check `uat-files/M-A-hours.csv` the same way (the fixed file). ☐
 
 *Expected:* "0 added, 1 updated, 0 closed; 0 error(s)." with no warning about the hours, and
-in the preview **updated HF-000002** with one field, `operating_hours` (Mon-Fri 08:00-16:00 →
+in the preview **updated HF-000002** with one field, `operating_hours` (Mo-Fr 08:00-16:00 →
 Mo-Sa 08:00-14:00); the weekly pattern read from it follows the text and is not listed
 separately. Leave it as a **draft** for now.
+
+**41a.** **← Submissions**, then check `uat-files/M-A-hours-greek.csv` the same way (Greek
+days). ☐
+
+*Expected:* "0 added, 1 updated, 0 closed; 0 error(s).", no warning about the hours, and the
+preview shows `operating_hours` Mo-Fr 08:00-16:00 → **Mo-Sa 08:00-14:00**: the Greek days and
+«κλειστά» were read and written in the standard form. Do not send it; leave it as a **draft**.
 
 **42.** **← Submissions**, check `facilities-M-A-personal.csv` (from
 `data/synthetic/demo/hub/imports/`) and click **Send to the hub**. ☐
@@ -426,8 +437,8 @@ When it is up, click **Check now** in the municipal **Submissions** and reload a
 seconds. ☐
 
 *Expected:* the opening-hours submission is **pending review**; it was received once (its
-history has one "sent → received", by "hub (automatically)"). The error file and the free-text
-file are still **drafts** and were never sent.
+history has one "sent → received", by "hub (automatically)"). The error file, the free-text
+file and the Greek-days file are still **drafts** and were never sent.
 
 **46.** On the hub as `demo-admin`: **Installations**. ☐
 
@@ -458,24 +469,29 @@ buttons. In the municipal installation, after **Withdraw**: "Withdrawal requeste
 hub with the next check."; after the check the submission is still **pending review** and its
 history has two rows "pending review → pending review": by `demo-analyst` with the note
 "Withdrawal requested; it reaches the hub with the next check.", then by "hub (automatically)"
-with the note "The hub refused the withdrawal: it has started reviewing the submission." Back on the hub, type `this would undo changeset 3` as comment and
-click **Reject**.
+with the note "The hub refused the withdrawal: it has started reviewing the submission.", and
+**Withdraw** is no longer offered. Back on the hub, type `this would undo changeset 3` as
+comment and click **Reject**.
 
 **48.** Open the **opening-hours** submission and click **Start review**. ☐
 
 *Expected:* "Review started by demo-admin on …"; the note that 1 change conflicts with changes made in the hub after the
 municipality's package; the box **Conflict** for HF-000002 `operating_hours`: in the
-municipality's package "Mon-Fri 08:00-16:00", in the hub now "Mo-Fr 08:00-17:00", proposed by
+municipality's package "Mo-Fr 08:00-16:00", in the hub now "Mo-Fr 08:00-17:00", proposed by
 the municipality "Mo-Sa 08:00-14:00". **Approve** is greyed out with "Resolve every conflict
-before approving." Choose **apply the municipality's change**, comment `thank you`, **Approve**.
+before approving." Choose **apply the municipality's change**, comment `thank you`, **Approve**:
+the note now reads "1 change(s) conflicted with changes made in the hub after the
+municipality's package; how each was resolved is shown below."
 
 ![Review of a submission with a conflict](screenshots/02-hub-onboarding/48-hub-review-conflict.png)
 
 **49.** **Study areas and packages** → **Publish 1.2.0**, wait for **succeeded**. ☐
 
-*Expected:* package 1.2.0 published (**Update available** is empty again); its changelog is
-"facilities changed: HF-000002; changeset 6 (M-A): 0 added, 1 updated, 0 closed; changeset 7
-(M-A): 0 added, 1 updated, 0 closed".
+*Expected:* before publishing, the draft changelog lists "facilities changed: HF-000002",
+"Changeset 6 (M-A): 0 added, 1 updated, 0 closed." and "Changeset 7 (M-A): 0 added, 1 updated,
+0 closed." on three lines; package 1.2.0 published (**Update available** is empty again); its
+changelog is "facilities changed: HF-000002; changeset 6 (M-A): 0 added, 1 updated, 0 closed;
+changeset 7 (M-A): 0 added, 1 updated, 0 closed".
 
 **50.** In the municipal installation as `demo-analyst`: **Submissions** → **Check now**,
 reload after a few seconds. ☐
@@ -492,8 +508,8 @@ the note "thank you", then "approved → published".
 
 *Expected:* **New version available.** "Active here: 1.1.0." and "1.2.0 · facilities changed:
 HF-000002; …" with **Download**.
-Under **Pseudonymous ids sent to the hub** the id of step 42 stands for `demo-analyst`
-(analyst).
+Open **Pseudonymous ids sent to the hub** (folded): the id of step 42 stands for
+`demo-analyst` (analyst). **Imported versions** shows dates such as `29/11/2026, 16:51:49`.
 
 ![New version available](screenshots/02-hub-onboarding/51-new-version-available.png)
 
