@@ -59,7 +59,12 @@ from solidaritynode_backend.services.hub.common import (
     set_status,
 )
 from solidaritynode_backend.services.hub.sources import latest_sources, source_path
-from solidaritynode_backend.services.hub.spreadsheet import Cell, csv_bytes, xlsx_bytes
+from solidaritynode_backend.services.hub.spreadsheet import (
+    Cell,
+    csv_bytes,
+    unescape_cell,
+    xlsx_bytes,
+)
 
 __all__ = [
     "TEMPLATE",
@@ -424,7 +429,7 @@ def _cell(value: object) -> str:
         return ""
     if isinstance(value, float):
         return str(int(value)) if value.is_integer() else repr(value)
-    return str(value).strip()
+    return unescape_cell(str(value)).strip()
 
 
 def _split_columns(header: Sequence[str]) -> tuple[dict[int, str], list[Check]]:
@@ -1854,8 +1859,10 @@ def facilities_export(db: Session, municipality_id: str, kind: str) -> tuple[byt
             values: dict[str, Cell] = {
                 "facility_id": f["facility_id"],
                 "municipality": municipality_id,
-                "x": round(float(f["x"]), 1),
-                "y": round(float(f["y"]), 1),
+                # Same precision as the stored and compared state (_xy), so an unedited
+                # export imports again without a location change.
+                "x": round(float(f["x"]), 3),
+                "y": round(float(f["y"]), 3),
                 "quality": f["quality"],
                 "service_id": sid,
                 **{k: p.get(k) for k in FACILITY_FIELDS if k != "quality"},

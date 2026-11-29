@@ -878,6 +878,8 @@ export interface paths {
     /**
      * Export
      * @description Download the offline submission file (for installations without a network path).
+     *
+     *     A complete list is confirmed with the number of closures, as for sending.
      */
     get: operations["export_submissions__submission_id__export_get"];
     put?: never;
@@ -3828,7 +3830,9 @@ export interface operations {
   };
   export_submissions__submission_id__export_get: {
     parameters: {
-      query?: never;
+      query?: {
+        confirm_close?: number | null;
+      };
       header?: never;
       path: {
         submission_id: string;

@@ -468,6 +468,18 @@ def _set_status(
         _event(db, sub["id"], sub["status"], new, user_id=user_id, hub=hub, note=note)
 
 
+def _check_close(sub: Mapping[str, Any], confirm_close: int | None) -> None:
+    """Refuse a complete list unless ``confirm_close`` equals the number of closures."""
+    closing = sum(1 for i in sub["items"] if i["action"] == "close")
+    if sub["complete_list"] and confirm_close != closing:
+        raise HubError(
+            "hub.import.confirm_close",
+            status=409,
+            count=closing,
+            municipality=sub["municipality_id"],
+        )
+
+
 def send(
     db: Session,
     settings: Settings,
@@ -486,14 +498,7 @@ def send(
         raise HubError("submission.not_draft", status=409, id=submission_id)
     if int(sub["report"].get("errors", 0)):
         raise HubError("submission.has_errors", status=409, id=submission_id)
-    closing = sum(1 for i in sub["items"] if i["action"] == "close")
-    if sub["complete_list"] and confirm_close != closing:
-        raise HubError(
-            "hub.import.confirm_close",
-            status=409,
-            count=closing,
-            municipality=sub["municipality_id"],
-        )
+    _check_close(sub, confirm_close)
     if not (settings.hub_url and settings.hub_token.get_secret_value()):
         raise HubError("submission.no_hub", status=409)
     now = datetime.now(UTC)
@@ -571,7 +576,11 @@ def payload(db: Session, sub: Row) -> dict[str, Any]:
 
 
 def export_offline(
-    db: Session, settings: Settings, user_id: int, submission_id: uuid.UUID
+    db: Session,
+    settings: Settings,
+    user_id: int,
+    submission_id: uuid.UUID,
+    confirm_close: int | None = None,
 ) -> tuple[bytes, str]:
     """Return the offline submission file of a draft (or of one already exported).
 
@@ -580,13 +589,17 @@ def export_offline(
     key derived from the installation token, ADR 0014 A2–A3).
 
     Raises:
-        HubError: Without a token or installation id, or for a submission past ``sent``.
+        HubError: Without a token or installation id, for a submission past ``sent``, or
+            when a draft complete list is not confirmed with the number of closures (as
+            :func:`send`).
     """
     sub = get(db, submission_id, lock=True)
     if sub["status"] not in ("draft", "sent") or (sub["status"] == "sent" and not sub["offline"]):
         raise HubError("submission.not_draft", status=409, id=submission_id)
     if int(sub["report"].get("errors", 0)):
         raise HubError("submission.has_errors", status=409, id=submission_id)
+    if sub["status"] == "draft":
+        _check_close(sub, confirm_close)
     token = settings.hub_token.get_secret_value()
     installation = hub_link(db, settings)["installation_id"]
     if not token or not installation:

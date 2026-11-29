@@ -272,7 +272,8 @@ def confirm_import(body: ImportIn, admin: Admin, db: Db, settings: Config) -> Im
         with opened_package(path) as directory:
             content = read_package(directory)
         outcome = import_package(db, settings, content, admin.id)
-        mark_imported(db)  # submissions published in this version (ADR 0014 Part A)
+        if settings.deployment_mode == "municipality":
+            mark_imported(db)  # submissions published in this version (ADR 0014 Part A)
     except PackageError as exc:
         db.rollback()
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(exc)) from None

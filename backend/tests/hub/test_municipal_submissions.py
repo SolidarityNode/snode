@@ -376,3 +376,20 @@ def test_every_municipal_endpoint_per_role(linked: dict[str, Any]) -> None:
     # The hub has no such routes, and a municipal installation has no /hub routes.
     assert TestClient(linked["hub_app"]).get("/submissions").status_code == 404
     assert _login(app, "admin").get("/hub/installations").status_code == 404
+
+
+def test_an_offline_complete_list_needs_the_closure_count(linked: dict[str, Any]) -> None:
+    """Exporting a complete list asks for the number of closures, as sending does."""
+    analyst = _login(linked["app"], "analyst")
+    _sync(linked)  # one contact gives the installation id for the signature
+    draft = _upload(analyst, "facilities-M-A-update.csv", complete_list="true")
+    closing = sum(1 for i in draft["items"] if i["action"] == "close")
+    assert closing > 0
+    url = f"/submissions/{draft['id']}/export"
+    assert analyst.get(url).status_code == 409
+    assert analyst.get(url, params={"confirm_close": closing + 1}).status_code == 409
+    assert analyst.get(f"/submissions/{draft['id']}").json()["status"] == "draft"
+    exported = analyst.get(url, params={"confirm_close": closing})
+    assert exported.status_code == 200, exported.text
+    # Exporting the same file again later needs no new confirmation.
+    assert analyst.get(url).status_code == 200

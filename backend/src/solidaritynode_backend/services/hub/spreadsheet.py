@@ -15,7 +15,7 @@ from collections.abc import Iterable, Sequence
 from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font
 
-__all__ = ["FORMULA_PREFIXES", "csv_bytes", "escape_cell", "xlsx_bytes"]
+__all__ = ["FORMULA_PREFIXES", "csv_bytes", "escape_cell", "unescape_cell", "xlsx_bytes"]
 
 FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
 
@@ -26,6 +26,17 @@ def escape_cell(value: Cell) -> Cell:
     """Return ``value`` with a leading apostrophe if it is text a spreadsheet would run."""
     if isinstance(value, str) and value.startswith(FORMULA_PREFIXES):
         return "'" + value
+    return value
+
+
+def unescape_cell(value: str) -> str:
+    """Undo :func:`escape_cell` on a cell read back from an exported file.
+
+    Only an apostrophe followed by a formula prefix is removed, so an export edited and
+    imported again keeps values such as ``+30 210…`` unchanged.
+    """
+    if value.startswith("'") and value[1:].startswith(FORMULA_PREFIXES):
+        return value[1:]
     return value
 
 

@@ -266,6 +266,36 @@ def test_exports_escape_formulas(hub_db: Session, hub_settings: Any) -> None:
     assert report.decode().splitlines()[0] == "severity,row,column,code,message"
 
 
+@pytest.mark.usefixtures("onboarded_a", "hub_users")
+def test_an_unedited_export_imports_again_without_changes(
+    hub_db: Session, hub_settings: Any
+) -> None:
+    """Export, then import the same file: no change (coordinates, formula escaping)."""
+    from solidaritynode_backend.services.hub.facilities import facilities_export
+    from solidaritynode_backend.services.hub.spreadsheet import unescape_cell
+
+    assert unescape_cell("'+30 210") == "+30 210"
+    assert unescape_cell("'=1+1") == "=1+1"
+    assert unescape_cell("'quoted") == "'quoted"  # not an escape: kept
+    data = (
+        (IMPORTS / "facilities-M-A.csv")
+        .read_text()
+        .replace("133000.0,3881500.0", "133000.123,3881500.456")
+        .replace(",2100000000,", ",+30 2100000000,")
+    )
+    first = _import(hub_db, hub_settings, "precise.csv", data=data.encode())
+    assert first["report"]["errors"] == 0, first["report"]
+    _approve(hub_db, hub_settings, first["id"])
+    for kind in ("csv", "xlsx"):
+        content, _, name = facilities_export(hub_db, "M-A", kind)
+        assert kind != "csv" or "'+30 2100000000" in content.decode()  # still escaped
+        again = _import(hub_db, hub_settings, name, data=content)
+        changed = [
+            (i["facility_id"], i["fields"]) for i in again["items"] if i["action"] != "unchanged"
+        ]
+        assert changed == [], (kind, changed)
+
+
 @pytest.mark.usefixtures("hub_users", "demo_sources")
 def test_import_needs_the_base_step(hub_db: Session, hub_settings: Any) -> None:
     from solidaritynode_backend.services.hub.common import HubError

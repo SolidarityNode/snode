@@ -30,7 +30,7 @@ Analysts and administrators have **Submissions** in the menu; viewers do not.
 
 The hub sees your user only as a **pseudonymous id** (`u-…`) and the role; only administrators of your installation see who it is (**Admin** → **Connection to the hub**).
 
-Installations without a network path to the hub use **Export submission file** and give the signed file to the hub team, who upload it on their side.
+Installations without a network path to the hub use **Export submission file** and give the signed file to the hub team, who upload it on their side. For a **complete list**, type the number of facilities that will be closed first, as for **Send to the hub**.
 
 ## Connection to the hub (administrators)
 

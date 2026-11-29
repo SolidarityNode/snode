@@ -200,10 +200,19 @@ def withdraw(submission_id: uuid.UUID, user: Editor, db: Db, settings: Config) -
     response_class=Response,
     responses={200: {"content": {"application/zip": {}}}},
 )
-def export(submission_id: uuid.UUID, user: Editor, db: Db, settings: Config) -> Response:
-    """Download the offline submission file (for installations without a network path)."""
+def export(
+    submission_id: uuid.UUID,
+    user: Editor,
+    db: Db,
+    settings: Config,
+    confirm_close: int | None = None,
+) -> Response:
+    """Download the offline submission file (for installations without a network path).
+
+    A complete list is confirmed with the number of closures, as for sending.
+    """
     try:
-        content, name = subs.export_offline(db, settings, user.id, submission_id)
+        content, name = subs.export_offline(db, settings, user.id, submission_id, confirm_close)
     except HubError as exc:
         db.rollback()
         raise _fail(exc) from None

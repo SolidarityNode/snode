@@ -405,7 +405,11 @@ export function SubmissionPage() {
           {(sub.status === "draft" || (sub.status === "sent" && sub.offline)) && errors === 0 && (
             <a
               className="button"
-              href={`${API_BASE}/submissions/${sub.id}/export`}
+              href={`${API_BASE}/submissions/${sub.id}/export${
+                sub.status === "draft" && sub.complete_list
+                  ? `?confirm_close=${encodeURIComponent(confirm)}`
+                  : ""
+              }`}
               onClick={() => window.setTimeout(load, 1500)}
             >
               {t("sub.export")}

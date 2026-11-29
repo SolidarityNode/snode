@@ -5634,7 +5634,7 @@
     },
     "/submissions/{submission_id}/export": {
       "get": {
-        "description": "Download the offline submission file (for installations without a network path).",
+        "description": "Download the offline submission file (for installations without a network path).\n\nA complete list is confirmed with the number of closures, as for sending.",
         "operationId": "export_submissions__submission_id__export_get",
         "parameters": [
           {
@@ -5645,6 +5645,22 @@
               "format": "uuid",
               "title": "Submission Id",
               "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "confirm_close",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Confirm Close"
             }
           }
         ],

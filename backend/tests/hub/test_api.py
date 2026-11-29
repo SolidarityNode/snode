@@ -228,3 +228,39 @@ def test_municipal_installation_has_no_hub_routes(app: Any, users: Any) -> None:
     assert client.get("/hub/sources").status_code == 404
     config = client.get("/config").json()
     assert config["docs_url"] == "https://solidaritynode.github.io/snode/0.1/"
+
+
+# Tables an import fills in any role; the hub fixtures do not truncate them.
+DATA_TABLES = (
+    "run_tables, run_results, runs, scenario_versions, scenarios, data_warnings, "
+    "data_coverage, data_records, data_features, data_versions"
+)
+
+
+@pytest.mark.usefixtures("hub_users")
+def test_a_hub_can_import_a_package(hub_settings: Any, hub_engine: Any) -> None:
+    """Confirming an import in the hub does not touch the municipal-only hub_link table."""
+    from sqlalchemy import text
+    from sqlalchemy.orm import Session
+
+    from solidaritynode_backend.config import get_settings
+    from solidaritynode_backend.db import get_engine, get_session
+    from solidaritynode_backend.main import create_app
+    from tests.conftest import PACKAGES, import_version
+
+    settings = hub_settings.model_copy(update={"packages_dir": PACKAGES})
+    app = create_app(settings)
+
+    def session() -> Any:
+        with Session(hub_engine, expire_on_commit=False) as s:
+            yield s
+
+    app.dependency_overrides[get_settings] = lambda: settings
+    app.dependency_overrides[get_session] = session
+    app.dependency_overrides[get_engine] = lambda: hub_engine
+    try:
+        outcome = import_version(hub_login(app, "admin"), "1.0.0")
+        assert outcome["data_version_id"]
+    finally:
+        with hub_engine.begin() as conn:
+            conn.execute(text(f"TRUNCATE {DATA_TABLES} RESTART IDENTITY CASCADE"))
