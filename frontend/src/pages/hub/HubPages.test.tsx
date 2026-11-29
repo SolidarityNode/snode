@@ -303,7 +303,8 @@ describe("propagation list", () => {
             features: { facilities: { added: ["HF-000004"], changed: [], closed: [] } },
             coverage: [],
             changed: true,
-            changelog: "facilities added: HF-000004",
+            changelog:
+              "facilities added: HF-000004; Changeset 6 (M-A): 0 added, 1 updated, 0 closed.",
             bump: "minor",
             next_version: "1.1.0",
           },
@@ -330,6 +331,14 @@ describe("propagation list", () => {
     const list = await screen.findByTestId("propagation-list");
     expect(list).toHaveTextContent("study-area-a: 1.0.0 → 1.1.0");
     expect(list).toHaveTextContent("facilities added: HF-000004");
+    // One line per change, so translated sentences never run together as ".;".
+    const lines = within(screen.getByTestId("draft-changelog-study-area-a")).getAllByRole(
+      "listitem",
+    );
+    expect(lines).toHaveLength(2);
+    expect(list).not.toHaveTextContent(".;");
+    // Dates in the UI language (en-GB), not the browser's default.
+    expect(screen.getByRole("row", { name: /^1\.0\.0/ })).toHaveTextContent("26/11/2026");
     expect(screen.getByRole("button", { name: "Publish 1.1.0" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Download 1.0.0 (.zip)" })).toHaveAttribute(
       "href",

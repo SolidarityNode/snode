@@ -185,7 +185,7 @@ function Users() {
 }
 
 function Packages() {
-  const { t } = useT();
+  const { t, lang } = useT();
   const { refreshDataVersion } = useSession();
   const [versions, setVersions] = useState<Schemas["DataVersionOut"][]>([]);
   const [available, setAvailable] = useState<Schemas["AvailablePackage"][]>([]);
@@ -301,7 +301,7 @@ function Packages() {
               <th scope="row">
                 {v.package_id} {v.version}
               </th>
-              <td>{v.imported_at}</td>
+              <td>{new Date(v.imported_at).toLocaleString(lang === "el" ? "el-GR" : "en-GB")}</td>
               <td>{v.active ? t("admin.is_active") : t("admin.kept")}</td>
               <td>
                 {!v.active && (

@@ -288,7 +288,9 @@ def test_an_unedited_export_imports_again_without_changes(
     _approve(hub_db, hub_settings, first["id"])
     for kind in ("csv", "xlsx"):
         content, _, name = facilities_export(hub_db, "M-A", kind)
-        assert kind != "csv" or "'+30 2100000000" in content.decode()  # still escaped
+        if kind == "csv":
+            assert "'+30 2100000000" in content.decode()  # still escaped
+            assert ",S-HC,20,4,160,hour," in content.decode()  # whole numbers without .0
         again = _import(hub_db, hub_settings, name, data=content)
         changed = [
             (i["facility_id"], i["fields"]) for i in again["items"] if i["action"] != "unchanged"

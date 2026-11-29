@@ -115,8 +115,10 @@ export function ChangesetView({
         )}
       </p>
       {conflicts.length > 0 && (
-        <p className="warning" role="note" data-testid="conflict-note">
-          {t("hub.conflict.note", { count: conflicts.length })}
+        <p className={pending ? "warning" : undefined} role="note" data-testid="conflict-note">
+          {t(pending ? "hub.conflict.note" : "hub.conflict.note_decided", {
+            count: conflicts.length,
+          })}
         </p>
       )}
       <p data-testid="changeset-summary">

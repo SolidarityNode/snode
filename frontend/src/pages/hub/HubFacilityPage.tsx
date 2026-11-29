@@ -42,6 +42,8 @@ export function HubFacilityPage() {
   const [comment, setComment] = useState("");
   const [result, setResult] = useState<Changeset | null>(null);
   const [error, setError] = useState<unknown>(null);
+  // Bumped when the changeset shown here is decided, so the facility and its history reload.
+  const [decided, setDecided] = useState(0);
   const canEdit = user?.role === "admin" || user?.role === "analyst";
   const when = (iso: string | null | undefined) =>
     iso ? new Date(iso).toLocaleString(lang === "el" ? "el-GR" : "en-GB") : "—";
@@ -71,7 +73,7 @@ export function HubFacilityPage() {
     )
       .then(setHistory)
       .catch(setError);
-  }, [facilityId, isNew]);
+  }, [facilityId, isNew, decided]);
 
   const municipality = facility?.municipality_id ?? params.get("municipality") ?? "";
 
@@ -241,7 +243,15 @@ export function HubFacilityPage() {
           <button type="submit">{t("hub.facility.propose")}</button>
         </form>
       )}
-      {result && <ChangesetView changeset={result} onChange={setResult} />}
+      {result && (
+        <ChangesetView
+          changeset={result}
+          onChange={(cs) => {
+            setResult(cs);
+            if (cs.status !== "pending") setDecided((n) => n + 1);
+          }}
+        />
+      )}
     </section>
   );
 }

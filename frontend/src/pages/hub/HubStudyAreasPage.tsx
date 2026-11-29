@@ -12,7 +12,7 @@ import { useCoverage } from "./shared";
 
 /** Study areas, publishing packages and the list of areas with an update available. */
 export function HubStudyAreasPage() {
-  const { t } = useT();
+  const { t, lang } = useT();
   const { user } = useSession();
   const isAdmin = user?.role === "admin";
   const [areas, setAreas] = useState<StudyArea[]>([]);
@@ -62,11 +62,16 @@ export function HubStudyAreasPage() {
                   })}
                 </strong>
                 <br />
-                {t("hub.propagation.draft")}{" "}
-                {a.pending.changelog
-                  .split("; ")
-                  .map((line) => serverText(t, line))
-                  .join("; ")}
+                {t("hub.propagation.draft")}
+                {/* One line per change: each is a translated sentence of its own. */}
+                <ul className="changelog" data-testid={`draft-changelog-${a.id}`}>
+                  {a.pending.changelog
+                    .split("; ")
+                    .filter(Boolean)
+                    .map((line) => (
+                      <li key={line}>{serverText(t, line)}</li>
+                    ))}
+                </ul>
               </li>
             ))}
           </ul>
@@ -148,7 +153,11 @@ export function HubStudyAreasPage() {
                     {label(t, "hub.package_status", p.status)}
                     {p.error && <span className="error"> {serverText(t, p.error)}</span>}
                   </td>
-                  <td>{p.published_at ? new Date(p.published_at).toLocaleString() : "—"}</td>
+                  <td>
+                    {p.published_at
+                      ? new Date(p.published_at).toLocaleString(lang === "el" ? "el-GR" : "en-GB")
+                      : "—"}
+                  </td>
                   <td>{p.archive_sha256 ? <code>{p.archive_sha256.slice(0, 12)}…</code> : "—"}</td>
                   <td>
                     {p.status === "published" && (

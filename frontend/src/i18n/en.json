@@ -238,6 +238,7 @@
   "hub.conflict.in_hub": "In the hub now",
   "hub.conflict.in_package": "In the municipality's package",
   "hub.conflict.note": "{count} change(s) conflict with changes made in the hub after the municipality's package: choose for each one before approving.",
+  "hub.conflict.note_decided": "{count} change(s) conflicted with changes made in the hub after the municipality's package; how each was resolved is shown below.",
   "hub.conflict.proposed": "Proposed by the municipality",
   "hub.conflict.resolve_first": "Resolve every conflict before approving.",
   "hub.conflict.title": "Conflict",

@@ -1856,6 +1856,15 @@ def report_export(db: Session, changeset_id: int, kind: str) -> tuple[bytes, str
     return csv_bytes(REPORT_COLUMNS, rows), "text/csv", f"{name}.csv"
 
 
+def _plain(value: object) -> Cell:
+    """A whole number as an int, so exports read ``20`` rather than ``20.0``."""
+    if isinstance(value, float) and value.is_integer():
+        return int(value)
+    if value is None or isinstance(value, str | int | float):
+        return value
+    return str(value)
+
+
 def facilities_export(db: Session, municipality_id: str, kind: str) -> tuple[bytes, str, str]:
     """Return the open facilities of a municipality in the import template (to extend them).
 
@@ -1873,13 +1882,13 @@ def facilities_export(db: Session, municipality_id: str, kind: str) -> tuple[byt
                 "municipality": municipality_id,
                 # Same precision as the stored and compared state (_xy), so an unedited
                 # export imports again without a location change.
-                "x": round(float(f["x"]), 3),
-                "y": round(float(f["y"]), 3),
+                "x": _plain(round(float(f["x"]), 3)),
+                "y": _plain(round(float(f["y"]), 3)),
                 "quality": f["quality"],
                 "service_id": sid,
                 **{k: p.get(k) for k in FACILITY_FIELDS if k != "quality"},
                 "operating_hours": canonical_opening_hours(p.get("operating_hours")),
-                **{k: s.get(k) for k in (*NUMBERS, "throughput_unit")},
+                **{k: _plain(s.get(k)) for k in (*NUMBERS, "throughput_unit")},
             }
             rows.append([values.get(c) for c in COLUMNS])
     name = f"facilities-{municipality_id}"
