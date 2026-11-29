@@ -374,12 +374,14 @@ not used. Write them for example as Mo-Fr 08:00-16:00; Sa 09:00-13:00 (days Mo T
 Su, times HH:MM-HH:MM, rules separated by ;)." **Send to the hub** is **not** greyed out (a
 warning does not block). Do not send it; leave it as a **draft**.
 
+![Opening hours that could not be read](screenshots/02-hub-onboarding/40a-opening-hours-not-readable.png)
+
 **41.** **← Submissions**, then check `uat-files/M-A-hours.csv` the same way (the fixed file). ☐
 
 *Expected:* "0 added, 1 updated, 0 closed; 0 error(s)." with no warning about the hours, and
-in the preview **updated HF-000002** with `operating_hours` (Mon-Fri 08:00-16:00 → Mo-Sa
-08:00-14:00) and `operating_hours_pattern` (the weekly pattern read from it). Leave it as a
-**draft** for now.
+in the preview **updated HF-000002** with one field, `operating_hours` (Mon-Fri 08:00-16:00 →
+Mo-Sa 08:00-14:00); the weekly pattern read from it follows the text and is not listed
+separately. Leave it as a **draft** for now.
 
 **42.** **← Submissions**, check `facilities-M-A-personal.csv` (from
 `data/synthetic/demo/hub/imports/`) and click **Send to the hub**. ☐
@@ -433,14 +435,14 @@ file are still **drafts** and were never sent.
 `study-area-a`, token "active since …", a recent **Last contact** with the address of the
 municipal worker on the development network. No token is shown. **Submissions received** lists
 two submissions of M-A (changesets 5 and 7; 6 is your edit of step 43), "pending", with source
-"submitted by municipality M-A (installation Study area A (UAT municipal installation), user
+"Submitted by municipality M-A (installation Study area A (UAT municipal installation), user
 u-…, analyst)".
 
 ![Installations](screenshots/02-hub-onboarding/46-hub-installations.png)
 
 **47.** Open the **personal-data** submission (the older one). ☐
 
-*Expected:* "Source: submitted by municipality M-A …", "based on package 1.1.0". The hub
+*Expected:* "Source: Submitted by municipality M-A …", "based on package 1.1.0". The hub
 checked it again: its report has only the three **Information** rows of step 42 and **no**
 personal-data warnings, because those columns and the personal phone were dropped in the
 municipality and never reached the hub; neither "Maria Example" nor any `69…` number appears.
@@ -485,8 +487,8 @@ Under **Pseudonymous ids sent to the hub** the id of step 42 stands for `demo-an
 **52.** Click **Download**. ☐
 
 *Expected:* after a few seconds the usual "Preview of study-area-a 1.2.0": update compared with
-active 1.1.0, facilities changed **HF-000002 (operating_hours)**, the 1.2.0 changelog, no
-problem in red. Click **Confirm import**:
+active 1.1.0, facilities changed **HF-000002 (operating_hours, operating_hours_pattern)**, the
+1.2.0 changelog, no problem in red. Click **Confirm import**:
 "Imported as data version 3; it is now active." The footer shows "data study-area-a 1.2.0".
 
 **53.** As `demo-analyst`: **Submissions**. ☐

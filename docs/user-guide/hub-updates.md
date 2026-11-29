@@ -8,7 +8,7 @@ A **package** is what holds (the official data you run on); a **scenario** is wh
 
 ## What you send
 
-- **Your facilities**, in the hub's import template (XLSX with instructions in Greek and English, or CSV, or GeoPackage): name, location (coordinates; addresses are not geocoded), type, services with their capacity (places, staff, throughput in the unit of each service), opening hours, status, data quality, and the source. See [Facility import](../data-processing/facility-import.md).
+- **Your facilities**, in the hub's import template (XLSX with instructions in Greek and English, or CSV, or GeoPackage): name, location (coordinates; addresses are not geocoded), type, services with their capacity (places, staff, throughput in the unit of each service), opening hours (in the template's format, for example `Mo-Fr 08:00-16:00; Sa 09:00-13:00`, so that they can be used hour by hour; other text is kept and reported), status, data quality, and the source. See [Facility import](../data-processing/facility-import.md#opening-hours).
 - **Corrections and new facilities** later: ask the hub for the current list of your facilities in the template, edit it and send it back. Rows keep their permanent id (`HF-…`), so the hub sees exactly which fields changed.
 - **Never personal data.** Facilities are organisations, not people: no names of staff or responsible persons, no personal phones or e-mails. The hub drops such columns and lists them in its report. A switchboard number and a generic e-mail (`info@…`) are fine.
 

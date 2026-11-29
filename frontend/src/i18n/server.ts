@@ -55,6 +55,10 @@ const FREE_TEXT = new Set([
   "other",
   "external_id",
   "label",
+  // submissions (ADR 0014) and opening hours (OQ-39): installation names, unreadable parts
+  "installation",
+  "part",
+  "example",
 ]);
 
 /** Compile `catalogue` into regular expressions, the most specific (most literal text) first. */
