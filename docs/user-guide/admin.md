@@ -1,6 +1,6 @@
 # Admin
 
-> Describes platform version **0.1.0**. For administrators only; other users see "This page is for administrators."
+> Describes platform version **0.2**. For administrators only; other users see "This page is for administrators."
 
 ## Data packages
 
@@ -13,6 +13,8 @@
 - **Confirm import** imports it in one step. The new version becomes active, a **baseline run** is queued, and scenarios that refer to closed or missing features are listed.
 
 ![After the import](../uat/screenshots/01-platform/12-admin-imported.png)
+
+**Connection to the hub** (between the active data and the imported versions) shows whether a hub is configured and reachable, offers **Download** when the hub published a new version for your study area (it then opens the same preview), and lists which user each pseudonymous id sent to the hub stands for. What to do when the hub issues a new token: [Working with the hub](hub-updates.md#when-the-hub-issues-a-new-token).
 
 What this means for everyone else: [Data packages and updates](data-updates.md). From a terminal, the same actions are `make import-package PKG=…` and `make activate-version VERSION=…`.
 

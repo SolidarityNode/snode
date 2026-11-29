@@ -81,6 +81,8 @@ When an administrator imports a new data version, or makes an earlier one active
 | Role | Can |
 | --- | --- |
 | **Viewer** | See shared scenarios and their runs: results, map, table, exports. Cannot create, edit or run scenarios; to see results of a scenario that was never run, ask an analyst to run it. |
-| **Analyst** | Everything a viewer can, plus create, edit, run, duplicate and share their own scenarios, and run the baseline. |
-| **Administrator** | Everything an analyst can, on every scenario (including other users' private ones), plus manage users, import data packages and choose the active data version. |
-| **Hub** (outside your installation) | Onboards municipalities, curates their facilities, builds and publishes data packages; receives corrections to the data ([Hub](user-guide/hub.md)). |
+| **Analyst** | Everything a viewer can, plus create, edit, run, duplicate and share their own scenarios, run the baseline, and submit facility corrections to the hub. |
+| **Administrator** | Everything an analyst can, on every scenario (including other users' private ones) and every submission, plus manage users, import data packages and choose the active data version, and see the connection to the hub. |
+| **Hub** (outside your installation) | Onboards municipalities, curates their facilities, builds and publishes data packages; receives **submissions** (proposed corrections of facilities) from municipal installations and decides on them ([Hub](user-guide/hub.md), [Working with the hub](user-guide/hub-updates.md)). |
+
+A **package** is what holds (the official data), a **scenario** is what if (a change tested on it), and a **submission** is a proposed correction to the hub: it changes nothing locally until it returns in a package.

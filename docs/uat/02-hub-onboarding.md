@@ -5,7 +5,11 @@ checks that the hub team can register national sources, onboard a municipality, 
 extend its facilities (including a file with errors and one with personal data), publish a data
 package, onboard a neighbour, see the first study area marked "update available", publish its
 new version, and that a municipal installation imports both versions with the existing import
-screen. **Synthetic data only**; no scientific method is involved.
+screen. Steps 37–54 check **submissions** (#17, ADR 0014 Part A): the municipal installation
+checks corrections locally, sends them to the hub (also while the hub is stopped), the hub
+rejects one and approves the other after resolving a conflict, publishes, and the municipal
+installation downloads and imports the new version. **Synthetic data only**; no scientific
+method is involved.
 
 Before you start, complete the one-time setup in [`README.md`](README.md#1-one-time-setup-on-a-fresh-machine-windows-with-wsl2-and-podman).
 Tick each step when the result matches. If a step does not match, stop and report it (step
@@ -318,13 +322,186 @@ curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8280/api/hub/status
 
 ☐ *Expected:* `404`.
 
-## I. Finish
+## I. Submissions from the municipal installation
 
-**37.** Stop the UAT stacks (their volumes are kept until the next `make uat-hub`):
+`make uat-hub` registered the municipal installation in the hub as **Study area A (UAT
+municipal installation)** for `study-area-a`, with a development token, and started it with
+`SOLIDARITYNODE_HUB_URL=http://sn-hub:8080/api`; it checks with the hub every 30 s (300 s by
+default outside the UAT).
+
+**37.** In the municipal installation (<http://127.0.0.1:8280>) as `demo-admin`: **Admin**. ☐
+
+*Expected:* the panel **Connection to the hub**: Configured "yes · http://sn-hub:8080/api",
+Installation token present "yes" (the token itself appears nowhere), Registered as "Study area A
+(UAT municipal installation) · study-area-a", a **Last contact** of the last minute, "every 30
+s". No **New version available** (1.1.0, the hub's latest, is active).
+
+**38.** In the municipal installation, sign in as `demo-analyst` (second window) and click
+**Submissions**. ☐
+
+*Expected:* "Submissions to the hub", the sentence that a submission never changes the data of
+this installation, "Last check with the hub: …" with **Check now**, and the form **New
+submission from a file** whose **Municipality** offers only **M-A** (the core municipality; M-B
+and M-C are buffer).
+
+**39.** Prepare two small files in the terminal: a correction of the opening hours of
+HF-000002, and the same with an error:
+
+```bash
+mkdir -p uat-files
+head -2 data/synthetic/demo/hub/imports/facilities-M-A-update.csv | sed 's/Mon-Fri 08:00-16:00/Mon-Sat 08:00-14:00/' > uat-files/M-A-hours.csv
+sed 's/,90,appointment,/,90,visit,/' uat-files/M-A-hours.csv > uat-files/M-A-hours-error.csv
+```
+
+☐ *Expected:* two files of two lines each in `uat-files/`.
+
+**40.** As `demo-analyst`: **File** → `uat-files/M-A-hours-error.csv` → **Check locally**. ☐
+
+*Expected:* the submission page, status **draft**, "Validation report (checked locally)",
+"0 added, 1 updated, 0 closed; 1 error(s)." and under **Errors (1)** "Row 2: throughput unit
+visit does not match the unit of S-SD (appointment)". **Send to the hub** is greyed out and "Fix the errors in the file and check it
+again; a submission with errors cannot be sent." Nothing reached the hub (step 44 shows it).
+
+**41.** **← Submissions**, then check `uat-files/M-A-hours.csv` the same way (the fixed file). ☐
+
+*Expected:* "0 added, 1 updated, 0 closed; 0 error(s)." and in the preview **updated
+HF-000002** with one field, `operating_hours` (Mon-Fri 08:00-16:00 → Mon-Sat 08:00-14:00).
+Leave it as a **draft** for now.
+
+**42.** **← Submissions**, check `facilities-M-A-personal.csv` (from
+`data/synthetic/demo/hub/imports/`) and click **Send to the hub**. ☐
+
+*Expected:* before sending, "0 added, 1 updated, 0 closed; 0 error(s).", **Warnings (3)**
+about columns **contact_person** and **mobile** and the personal phone of row 2 ("dropped"),
+**Information (3)** "Row 2: matched facility HF-000001 by external id REG-F1." and the same for
+HF-000002 and HF-000003, and a preview that would set HF-000002 back (`notes` "Throughput
+corrected by the municipality (100 -> 90)." → —, `services.S-SD.throughput` 90 → 100). After
+**Send to the hub** the status is **sent**, then within a minute (reload the page) **pending
+review**. The history lists draft → sent → received → pending review; "pseudonymous id u-…"
+is how the hub sees the analyst.
+
+**43.** On the hub (<http://127.0.0.1:8180>) as `demo-admin`: **Facilities** → **M-A** →
+**HF-000002** → set **Opening hours** to `Mon-Fri 08:00-17:00`, comment `hub correction`,
+**Create the changeset**; the new changeset opens: **Approve**. ☐
+
+*Expected:* HF-000002 has opening hours "Mon-Fri 08:00-17:00" in the hub. (This makes the next
+submission conflict with a change made in the hub after package 1.1.0.)
+
+**44.** Stop the hub, then send the opening-hours submission:
 
 ```bash
 make hub-down
-podman compose -p solidaritynode-uat-municipality down
+```
+
+In the municipal installation as `demo-analyst`: **Submissions** → open the **draft**
+`M-A-hours.csv` → **Send to the hub** → **← Submissions** → **Check now**. ☐
+
+*Expected:* the submission stays **sent**; after a few seconds (reload) the list says "hub not
+reachable; next try …" under it, and "Last check with the hub" is followed by "The hub could not
+be reached: … Name or service not known". Nothing is lost.
+
+**45.** Start the hub again and check:
+
+```bash
+make hub-up
+```
+
+When it is up, click **Check now** in the municipal **Submissions** and reload after a few
+seconds. ☐
+
+*Expected:* the opening-hours submission is **pending review**; it was received once (its
+history has one "sent → received", by "hub (automatically)"). The error file is still a
+**draft** and was never sent.
+
+**46.** On the hub as `demo-admin`: **Installations**. ☐
+
+*Expected:* the registry lists "Study area A (UAT municipal installation)", study area
+`study-area-a`, token "active since …", a recent **Last contact** with the address of the
+municipal worker on the development network. No token is shown. **Submissions received** lists
+two submissions of M-A (changesets 5 and 7; 6 is your edit of step 43), "pending", with source
+"submitted by municipality M-A (installation Study area A (UAT municipal installation), user
+u-…, analyst)".
+
+![Installations](screenshots/02-hub-onboarding/46-hub-installations.png)
+
+**47.** Open the **personal-data** submission (the older one). ☐
+
+*Expected:* "Source: submitted by municipality M-A …", "based on package 1.1.0". The hub
+checked it again: its report has only the three **Information** rows of step 42 and **no**
+personal-data warnings, because those columns and the personal phone were dropped in the
+municipality and never reached the hub; neither "Maria Example" nor any `69…` number appears.
+Type `this would undo changeset 3` as comment and click **Reject**.
+
+**48.** Open the **opening-hours** submission. ☐
+
+*Expected:* the note that 1 change conflicts with changes made in the hub after the
+municipality's package; the box **Conflict** for HF-000002 `operating_hours`: in the
+municipality's package "Mon-Fri 08:00-16:00", in the hub now "Mon-Fri 08:00-17:00", proposed by
+the municipality "Mon-Sat 08:00-14:00". **Approve** is greyed out with "Resolve every conflict
+before approving." Choose **apply the municipality's change**, comment `thank you`, **Approve**.
+
+![Review of a submission with a conflict](screenshots/02-hub-onboarding/48-hub-review-conflict.png)
+
+**49.** **Study areas and packages** → **Publish 1.2.0**, wait for **succeeded**. ☐
+
+*Expected:* package 1.2.0 published (**Update available** is empty again); its changelog is
+"facilities changed: HF-000002; changeset 6 (M-A): 0 added, 1 updated, 0 closed; changeset 7
+(M-A): 0 added, 1 updated, 0 closed".
+
+**50.** In the municipal installation as `demo-analyst`: **Submissions** → **Check now**,
+reload after a few seconds. ☐
+
+*Expected:* the personal-data submission **rejected**, hub comment "this would undo changeset
+3"; the opening-hours one **published** with package version 1.2.0. Its page shows "The hub:
+thank you", "published in 1.2.0" and under HF-000002 "Conflict in the hub: apply the
+municipality's change"; the history has "pending review → approved" by "hub (demo-admin)" with
+the note "thank you", then "approved → published".
+
+![Status of submissions](screenshots/02-hub-onboarding/50-submission-statuses.png)
+
+**51.** In the municipal installation as `demo-admin`: **Admin**. ☐
+
+*Expected:* **New version available.** "Active here: 1.1.0." and "1.2.0 · facilities changed:
+HF-000002; …" with **Download**.
+Under **Pseudonymous ids sent to the hub** the id of step 42 stands for `demo-analyst`
+(analyst).
+
+![New version available](screenshots/02-hub-onboarding/51-new-version-available.png)
+
+**52.** Click **Download**. ☐
+
+*Expected:* after a few seconds the usual "Preview of study-area-a 1.2.0": update compared with
+active 1.1.0, facilities changed **HF-000002 (operating_hours)**, the 1.2.0 changelog, no
+problem in red. Click **Confirm import**:
+"Imported as data version 3; it is now active." The footer shows "data study-area-a 1.2.0".
+
+**53.** As `demo-analyst`: **Submissions**. ☐
+
+*Expected:* the opening-hours submission is **imported** (package version 1.2.0).
+
+**54.** Analysts cannot download or import, and viewers see no submissions. As `demo-admin` in
+the municipal installation: **Admin** → **New user** `uat-viewer`, password
+`uat-viewer-pass-2026`, role viewer. Then in the terminal:
+
+```bash
+curl -s -c /tmp/sn-man -H 'Content-Type: application/json' -d '{"username":"demo-analyst","password":"demo-analyst-pass"}' http://127.0.0.1:8280/api/auth/login > /dev/null
+curl -s -o /dev/null -w '%{http_code}\n' -b /tmp/sn-man http://127.0.0.1:8280/api/hub-link
+curl -s -o /dev/null -w '%{http_code}\n' -b /tmp/sn-man -X POST -H 'Content-Type: application/json' -d '{"version":"1.2.0"}' http://127.0.0.1:8280/api/hub-link/downloads
+curl -s -c /tmp/sn-mvi -H 'Content-Type: application/json' -d '{"username":"uat-viewer","password":"uat-viewer-pass-2026"}' http://127.0.0.1:8280/api/auth/login > /dev/null
+curl -s -o /dev/null -w '%{http_code}\n' -b /tmp/sn-mvi http://127.0.0.1:8280/api/submissions
+```
+
+☐ *Expected:* `403`, `403`, `403`. Signed in as `uat-viewer` in the municipal installation, the
+menu has no **Submissions** and <http://127.0.0.1:8280/submissions> says "Submissions are made
+by analysts and administrators."
+
+## J. Finish
+
+**55.** Stop the UAT stacks (their volumes are kept until the next `make uat-hub`):
+
+```bash
+make hub-down
+podman compose -p solidaritynode-uat-municipality -f compose.yaml -f compose.hub-link.municipality.yaml down
 ```
 
 ☐ *Expected:* the containers are removed; `make up` (port 8080) was never touched.

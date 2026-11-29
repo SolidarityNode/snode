@@ -84,5 +84,9 @@ facilities in the template"), edit the file and import it again: rows keep their
 so only the changed fields appear in the preview. Tick "corrections" when the changes only fix
 errors; the next package then gets a patch version (for example 1.1.1) instead of a minor one.
 
+A municipal installation can also send the edited file **from its own Submissions screen**: it
+is checked there with the same checks on the active package, sent to the hub and checked again
+([Working with the hub](../user-guide/hub-updates.md#submissions)).
+
 Exports (templates, reports, facility lists) escape spreadsheet formulas: a text starting with
 `=`, `+`, `-` or `@` is written with a leading apostrophe, so it is never run as a formula.

@@ -61,6 +61,16 @@ only.
   no personal data may be entered.
 - Each row lists all services of a facility; a service missing from an update is removed.
 
+## Submissions from municipal installations
+Since #17 (ADR 0014 Part A) a municipal installation runs **the same validation code** on its
+active package before sending (`DataVersionFeatureSource`), and the hub runs it again on its
+curated features (`HubFeatureSource`) when the submission arrives: the same file gives the same
+report in both roles, except checks that depend on the data (location, duplicates, unknown ids)
+when the hub's features changed after the package. Only the sanitised rows travel (personal-data
+columns and values already dropped). The changeset source is "submitted by municipality X
+(installation, pseudonymous user, role)"; conflicts with hub changes since the package are
+resolved per change by the approving administrator. Approval, ids and closures follow the steps
+above unchanged.
+
 ## Open issues
-The flow by which a municipality submits corrections (`source` "submitted by municipality X")
-is a separate issue (ADR 0014).
+None for the submission flow; Part B of ADR 0014 (what else may flow upwards) is undecided.

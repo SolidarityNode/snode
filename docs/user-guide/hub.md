@@ -2,7 +2,7 @@
 
 > Describes platform version **0.2** (hub onboarding). For the hub team, which prepares data for all municipalities. Screenshots come from the [UAT 02](../uat/02-hub-onboarding.md) walk-through on synthetic data.
 
-The **hub** (κεντρική εγκατάσταση) is the same software as a municipal installation, run with `DEPLOYMENT_MODE=hub`. It keeps national **raw sources**, **onboards** municipalities one by one, curates their **facilities**, and **publishes data packages** that municipal installations import ([Concepts](../concepts.md), [Working with the hub](hub-updates.md) for the municipality's side). The menu has **Onboarding**, **Sources**, **Facilities**, **Coverage**, **Study areas and packages**, **Admin** (users) and **Health**; a "hub" badge next to the name says which role you are using.
+The **hub** (κεντρική εγκατάσταση) is the same software as a municipal installation, run with `DEPLOYMENT_MODE=hub`. It keeps national **raw sources**, **onboards** municipalities one by one, curates their **facilities**, and **publishes data packages** that municipal installations import ([Concepts](../concepts.md), [Working with the hub](hub-updates.md) for the municipality's side). The menu has **Onboarding**, **Sources**, **Facilities**, **Coverage**, **Study areas and packages**, **Installations** (administrators), **Admin** (users) and **Health**; a "hub" badge next to the name says which role you are using.
 
 ```mermaid
 flowchart LR
@@ -11,13 +11,14 @@ flowchart LR
     F --> C["Coverage<br/>what is missing"]
     F --> P["Study areas<br/>publish a package"]
     P --> M["Municipal installation<br/>imports it"]
+    M -. "submission<br/>(proposed correction)" .-> F
 ```
 
 | Who | Can |
 | --- | --- |
 | **Viewer** | see everything: sources, onboarding, coverage, facilities and their history, study areas, packages |
 | **Analyst** | also upload facility files and propose manual edits (they wait for approval) |
-| **Administrator** | also register sources, run the base step, change the onboarding status, approve or reject changesets, create study areas, publish packages, manage users |
+| **Administrator** | also register sources, run the base step, change the onboarding status, approve or reject changesets (including submissions from municipal installations), create study areas, publish packages, register installations and their tokens, manage users |
 
 ## Sources
 
@@ -87,3 +88,20 @@ make hub-export-package STUDY_AREA=study-area-a VERSION=1.1.0 OUT=exports
 ```
 
 **Update available** lists the study areas whose next package would differ from their last one, for example when a neighbour in their buffer was onboarded or a facility changed, with a draft changelog. Publishing their new version is always your decision.
+
+## Installations and submissions
+
+![Installations](../uat/screenshots/02-hub-onboarding/46-hub-installations.png)
+
+**Installations** (administrators only) is the registry of municipal installations. **Register an installation** with a name and the one study area it serves; its **installation token** is shown **once**: give it to the installation's administrator over a safe channel ([what they do with it](hub-updates.md#when-the-hub-issues-a-new-token)). The hub keeps only a hash of it. **Issue new token** replaces it at once (the old one stops working); **Revoke** stops it. **Last contact** shows when the installation last called the hub, and from which address.
+
+An installation can submit facility changes only for the **core** municipalities of its study area, and download only that study area's packages. Its submissions arrive under **Submissions received** (and in the municipality's changesets on **Facilities**), already checked again by the hub with the same checks as a file import:
+
+![Review of a submission with a conflict](../uat/screenshots/02-hub-onboarding/48-hub-review-conflict.png)
+
+- **Source** says which municipality, installation, pseudonymous user (`u-…`) and role sent it, the package version it was based on, and whether it came as an **offline file**.
+- Opening it for review stops the municipality from withdrawing it.
+- A **conflict** is a change to a facility that the hub also changed after the municipality's package: the box shows the value in the municipality's package, the value in the hub now and the proposal. Choose **apply the municipality's change** or **keep the hub's value** for each before **Approve**. The municipality sees what you chose and your **comment**.
+- A submission whose own checks fail in the hub is **rejected by validation** at once; a reject needs no conflict decisions.
+
+**Offline submission file**: for installations without a network path to the hub, upload the signed `.zip` they exported. It is checked with the installation's key and then treated like a submission sent over the network, marked offline.
