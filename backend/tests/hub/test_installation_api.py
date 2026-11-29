@@ -221,8 +221,8 @@ def test_conflicts_are_detected_resolved_per_item_and_visible_to_the_submitter(
     assert [i["facility_id"] for i in conflicted] == ["HF-000002"]
     conflict = conflicted[0]["conflict"]
     assert conflict["fields"] == ["operating_hours"]
-    assert conflict["municipality"]["operating_hours"] == "Mon-Fri 08:00-16:00"
-    assert conflict["hub"]["operating_hours"] == "Mon-Fri 09:00-13:00"
+    assert conflict["municipality"]["operating_hours"] == "Mo-Fr 08:00-16:00"  # canonical
+    assert conflict["hub"]["operating_hours"] == "Mo-Fr 09:00-13:00"  # stored canonical
     admin.post(f"/hub/changesets/{sent['changeset_id']}/review")
     refused = admin.post(f"/hub/changesets/{sent['changeset_id']}/approve", json={})
     assert refused.status_code == 409
@@ -238,7 +238,7 @@ def test_conflicts_are_detected_resolved_per_item_and_visible_to_the_submitter(
             "SELECT properties->>'operating_hours' FROM hub_features WHERE feature_id = 'HF-000002'"
         )
     ).scalar_one()
-    assert hours == "Mon-Fri 09:00-13:00"  # the hub's value was kept
+    assert hours == "Mo-Fr 09:00-13:00"  # the hub's value was kept
     status = a.get("/hub/installation/submissions", params={"ids": [sent["id"]]}).json()[0]
     assert status["state"] == "approved"
     assert status["comment"] == "kept our hours"

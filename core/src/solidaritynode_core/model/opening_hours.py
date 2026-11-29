@@ -14,30 +14,46 @@ Format (a subset of the OpenStreetMap ``opening_hours`` syntax)::
 
 * Rules are separated by ``;`` (the Greek question mark U+037E, which Greek keyboards type
   for it, is read the same). Each rule is ``<days> <intervals>`` or ``<days> off``.
-* Days: ``Mo Tu We Th Fr Sa Su`` (also ``Mon … Sun``; any case), single or as ascending ranges
-  ``Mo-Fr``, separated by commas. A day may appear in only one rule.
+* Days: ``Mo Tu We Th Fr Sa Su`` (also ``Mon … Sun``, and the Greek ``Δε Τρ Τε Πε Πα Σα Κυ``
+  or ``Δευ Τρι Τετ Πεμ Παρ Σαβ Κυρ``; any case, with or without accents), single or as
+  ascending ranges ``Mo-Fr`` / ``Δε-Πα``, separated by commas. A day may appear in only one
+  rule.
 * Intervals: ``HH:MM-HH:MM``, separated by commas, from ``00:00`` to ``24:00``, start before
   end, not overlapping. An en dash is read as a hyphen.
+* ``off`` (or the Greek ``κλειστά``, any case, with or without accent) marks closed days.
 * Days that no rule names are **closed** in the weekly pattern.
+
+:meth:`WeeklyHours.to_text` writes the **canonical form** (two-letter English days, ranges,
+``; `` between rules, closed days left out): exports and packages always use it, so
+``Δευ-Παρ 08:00-16:00`` and ``Mon-Fri 08:00-16:00`` are both written ``Mo-Fr 08:00-16:00``
+(the maintainer's decision of 2026-11-29, PR #14).
 
 Out of scope (OQ-39, open): public holidays, exceptions, seasonal hours, duty rotas
 (εφημερίες), and intervals past midnight.
 
 Public API: :class:`WeeklyHours`, :class:`OpeningHoursError`, :func:`parse_opening_hours`,
-:data:`WEEKDAYS`, :data:`EXAMPLE`.
+:func:`canonical_opening_hours`, :data:`WEEKDAYS`, :data:`EXAMPLE`.
 """
 
 from __future__ import annotations
 
 import json
 import re
+import unicodedata
 from collections.abc import Mapping
 from dataclasses import dataclass
 from itertools import pairwise
 from types import MappingProxyType
 from typing import Final
 
-__all__ = ["EXAMPLE", "WEEKDAYS", "OpeningHoursError", "WeeklyHours", "parse_opening_hours"]
+__all__ = [
+    "EXAMPLE",
+    "WEEKDAYS",
+    "OpeningHoursError",
+    "WeeklyHours",
+    "canonical_opening_hours",
+    "parse_opening_hours",
+]
 
 WEEKDAYS: Final[tuple[str, ...]] = ("mo", "tu", "we", "th", "fr", "sa", "su")
 """Weekday keys of a weekly pattern, Monday first (ISO 8601)."""
@@ -55,8 +71,25 @@ _ALIASES: Final[Mapping[str, str]] = MappingProxyType(
         "fri": "fr",
         "sat": "sa",
         "sun": "su",
+        # Greek abbreviations, folded (no accents, lower case): see _fold.
+        "δε": "mo",
+        "δευ": "mo",
+        "τρ": "tu",
+        "τρι": "tu",
+        "τε": "we",
+        "τετ": "we",
+        "πε": "th",
+        "πεμ": "th",
+        "πα": "fr",
+        "παρ": "fr",
+        "σα": "sa",
+        "σαβ": "sa",
+        "κυ": "su",
+        "κυρ": "su",
     }
 )
+_CLOSED: Final[frozenset[str]] = frozenset({"off", "κλειστα"})
+"""Words for a closed day, folded."""
 _TIME = re.compile(r"^([01]\d|2[0-4]):([0-5]\d)$")
 
 
@@ -119,9 +152,47 @@ class WeeklyHours:
             days[d] = tuple(_interval(f"{i[0]}-{i[1]}") for i in raw)
         return cls(days)
 
+    def to_text(self) -> str:
+        """Return the pattern in the canonical form of the format, ``"Mo-Fr 08:00-16:00"``.
+
+        Days with the same intervals share one rule (consecutive days as ranges, others
+        separated by commas), rules follow the order of their first day and are separated by
+        ``"; "``, and closed days are left out (days not named are closed). A week closed on
+        every day is ``"Mo-Su off"``. :func:`parse_opening_hours` reads it back to an equal
+        pattern (OQ-39).
+        """
+        rules: dict[tuple[Interval, ...], list[int]] = {}
+        for i, day in enumerate(WEEKDAYS):
+            if self.days[day]:
+                rules.setdefault(self.days[day], []).append(i)
+        if not rules:
+            return "Mo-Su off"
+        parts = []
+        for intervals, indexes in rules.items():
+            runs: list[list[int]] = []
+            for i in indexes:
+                if runs and runs[-1][-1] == i - 1:
+                    runs[-1].append(i)
+                else:
+                    runs.append([i])
+            days = ",".join(
+                _NAMES[r[0]] if len(r) == 1 else f"{_NAMES[r[0]]}-{_NAMES[r[-1]]}" for r in runs
+            )
+            parts.append(f"{days} {','.join(f'{s}-{e}' for s, e in intervals)}")
+        return "; ".join(parts)
+
     def minutes_open(self, day: str) -> int:
         """Return how many minutes the facility is open on ``day`` (a :data:`WEEKDAYS` key)."""
         return sum(_minutes(e) - _minutes(s) for s, e in self.days[day])
+
+
+_NAMES: Final[tuple[str, ...]] = ("Mo", "Tu", "We", "Th", "Fr", "Sa", "Su")
+
+
+def _fold(value: str) -> str:
+    """Lower case without accents, so ``Δευ``, ``ΔΕΥ`` and ``Δεύ`` read the same."""
+    decomposed = unicodedata.normalize("NFD", value)
+    return "".join(c for c in decomposed if not unicodedata.combining(c)).casefold()
 
 
 def _minutes(hhmm: str) -> int:
@@ -150,7 +221,7 @@ def _days(text: str) -> list[str]:
     found: list[str] = []
     for item in text.split(","):
         item = item.strip()
-        ends = [e.strip().lower() for e in item.split("-")]
+        ends = [_fold(e.strip()) for e in item.split("-")]
         if not 1 <= len(ends) <= 2 or any(e not in _ALIASES for e in ends):
             raise OpeningHoursError(item)
         first, last = WEEKDAYS.index(_ALIASES[ends[0]]), WEEKDAYS.index(_ALIASES[ends[-1]])
@@ -187,7 +258,7 @@ def parse_opening_hours(text: str) -> WeeklyHours:
         names = _days(match.group(1))
         spec = match.group(2).strip()
         intervals: list[Interval] = (
-            [] if spec.lower() == "off" else [_interval(i) for i in re.split(r"\s*,\s*", spec)]
+            [] if _fold(spec) in _CLOSED else [_interval(i) for i in re.split(r"\s*,\s*", spec)]
         )
         intervals.sort(key=lambda i: _minutes(i[0]))
         for a, b in pairwise(intervals):
@@ -200,3 +271,22 @@ def parse_opening_hours(text: str) -> WeeklyHours:
     if not days:
         raise OpeningHoursError(text)
     return WeeklyHours({d: tuple(days.get(d, [])) for d in WEEKDAYS})
+
+
+def canonical_opening_hours(text: str | None) -> str | None:
+    """Return opening hours in the canonical form, or the text as it is if it cannot be read.
+
+    Args:
+        text: Opening hours as written in a file or a form (OQ-39 format), or ``None``.
+
+    Returns:
+        ``WeeklyHours.to_text()`` of the parsed text (for example ``"Δευ-Παρ 08:00-16:00"``
+        becomes ``"Mo-Fr 08:00-16:00"``); the stripped text unchanged when it does not follow
+        the format (the import reports it as a warning); ``None`` for no text.
+    """
+    if text is None or not text.strip():
+        return None
+    try:
+        return parse_opening_hours(text).to_text()
+    except OpeningHoursError:
+        return text.strip()

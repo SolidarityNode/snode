@@ -40,7 +40,11 @@ from pathlib import Path
 from typing import Any, Protocol
 
 from solidaritynode_core.model.opening_hours import EXAMPLE as OPENING_HOURS_EXAMPLE
-from solidaritynode_core.model.opening_hours import OpeningHoursError, parse_opening_hours
+from solidaritynode_core.model.opening_hours import (
+    OpeningHoursError,
+    canonical_opening_hours,
+    parse_opening_hours,
+)
 from sqlalchemy import RowMapping, text
 from sqlalchemy.orm import Session
 
@@ -206,17 +210,24 @@ TEMPLATE: tuple[Column, ...] = (
         "operating_hours",
         False,
         "Opening hours in this format: Mo-Fr 08:00-16:00; Sa 09:00-13:00. Days Mo Tu We Th Fr "
-        "Sa Su (single, comma-separated or ranges such as Mo-Fr); times HH:MM-HH:MM from 00:00 "
-        "to 24:00, several separated by commas (08:00-12:00,17:00-20:00); rules separated by "
-        "semicolons; 'Su off' for a closed day. Days not named are closed. Holidays and duty "
-        "rotas cannot be given yet (OQ-39). A value in another form is kept as text and "
-        "reported, but its hours are not used.",
+        "Sa Su (single, comma-separated or ranges such as Mo-Fr); the Greek Δε Τρ Τε Πε Πα Σα "
+        "Κυ or Δευ Τρι Τετ Πεμ Παρ Σαβ Κυρ are read too (any case, with or without accents); "
+        "times HH:MM-HH:MM from 00:00 to 24:00, several separated by commas "
+        "(08:00-12:00,17:00-20:00); rules separated by semicolons; 'Su off' (or 'Κυ κλειστά') "
+        "for a closed day. Days not named are closed. The hub stores and exports the hours in "
+        "the standard form, for example Δευ-Παρ 08:00-16:00 becomes Mo-Fr 08:00-16:00. "
+        "Holidays and duty rotas cannot be given yet (OQ-39). A value in another form is kept "
+        "as text and reported, but its hours are not used.",
         "Ωράριο λειτουργίας σε αυτή τη μορφή: Mo-Fr 08:00-16:00; Sa 09:00-13:00. Ημέρες Mo Tu "
         "We Th Fr Sa Su (Δευτέρα έως Κυριακή· μία, χωρισμένες με κόμμα ή διαστήματα όπως Mo-Fr)· "
+        "γίνονται δεκτές και οι ελληνικές συντομογραφίες Δε Τρ Τε Πε Πα Σα Κυ ή Δευ Τρι Τετ Πεμ "
+        "Παρ Σαβ Κυρ (κεφαλαία ή πεζά, με ή χωρίς τόνους, για παράδειγμα Δευ-Παρ 08:00-16:00)· "
         "ώρες ΩΩ:ΛΛ-ΩΩ:ΛΛ από 00:00 έως 24:00, περισσότερες χωρισμένες με κόμμα "
         "(08:00-12:00,17:00-20:00)· κανόνες χωρισμένοι με ελληνικό ερωτηματικό ή semicolon (;)· "
-        "'Su off' για ημέρα που η δομή είναι κλειστή. Ημέρες που δεν αναφέρονται θεωρούνται "
-        "κλειστές. Αργίες και εφημερίες δεν δηλώνονται ακόμη (OQ-39). Τιμή σε άλλη μορφή "
+        "'Su off' ή 'Κυ κλειστά' για ημέρα που η δομή είναι κλειστή. Ημέρες που δεν αναφέρονται "
+        "θεωρούνται κλειστές. Η κεντρική εγκατάσταση αποθηκεύει και εξάγει το ωράριο στην "
+        "τυποποιημένη μορφή: για παράδειγμα το Δευ-Παρ 08:00-16:00 γράφεται Mo-Fr 08:00-16:00. "
+        "Αργίες και εφημερίες δεν δηλώνονται ακόμη (OQ-39). Τιμή σε άλλη μορφή "
         "κρατιέται ως κείμενο και αναφέρεται, αλλά το ωράριό της δεν χρησιμοποιείται.",
     ),
     Column(
@@ -1064,7 +1075,8 @@ def _state(facility: _Facility, current: Mapping[str, Any] | None) -> dict[str, 
         "facility_type": f.get("facility_type", ""),
         "external_id": f.get("external_id") or None,
         "address": f.get("address") or None,
-        "operating_hours": f.get("operating_hours") or None,
+        # Stored in the canonical form (Mo-Fr …), so Greek or three-letter days compare equal.
+        "operating_hours": canonical_opening_hours(f.get("operating_hours")),
         "operating_hours_pattern": hours_pattern(f.get("operating_hours")),
         "status": f.get("status") or "open",
         "quality": f.get("quality", ""),
@@ -1866,6 +1878,7 @@ def facilities_export(db: Session, municipality_id: str, kind: str) -> tuple[byt
                 "quality": f["quality"],
                 "service_id": sid,
                 **{k: p.get(k) for k in FACILITY_FIELDS if k != "quality"},
+                "operating_hours": canonical_opening_hours(p.get("operating_hours")),
                 **{k: s.get(k) for k in (*NUMBERS, "throughput_unit")},
             }
             rows.append([values.get(c) for c in COLUMNS])

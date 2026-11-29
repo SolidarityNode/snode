@@ -62,10 +62,18 @@ the facility's properties as `operating_hours_pattern` (JSON) and recomputed fro
 a package is assembled (DP-006), so facilities approved before the change get one too. Values
 that do not parse are kept as text with no pattern and reported as the warning
 `hub.import.hours_unreadable`. The demo files' `Mon-Fri 08:00-16:00` parses (three-letter day
-names are accepted).
+names are accepted), as do the Greek abbreviations `Δε…Κυ` / `Δευ…Κυρ` and `κλειστά` for a
+closed day (any case, with or without accents; the maintainer's decision of 2026-11-29).
 
-- [x] Parse and reject cases, a round trip through a package, a conflict on hours
-      (`core/tests/test_opening_hours.py`, `backend/tests/hub/test_opening_hours.py`)
+Readable hours are stored in the **canonical form** (`WeeklyHours.to_text`, for example
+`Mo-Fr 08:00-16:00; Sa 09:00-13:00`), and facility exports and packages write it again from the
+stored text, so rows stored earlier in another form are written canonically too. Unreadable
+text is kept as it is.
+
+- [x] Parse and reject cases (also Greek days), canonical form read back to the same pattern, a
+      round trip through a package, a conflict on hours, Greek hours stored, exported and
+      published canonically (`core/tests/test_opening_hours.py`,
+      `backend/tests/hub/test_opening_hours.py`)
 
 ## Assumptions and limitations
 - The personal-data detection is a list of header patterns and two value patterns; it cannot

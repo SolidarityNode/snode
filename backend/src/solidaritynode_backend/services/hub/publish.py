@@ -42,6 +42,7 @@ from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any
 
+from solidaritynode_core.model.opening_hours import canonical_opening_hours
 from sqlalchemy import Engine, text
 from sqlalchemy.orm import Session
 
@@ -688,6 +689,7 @@ def _publish(
                 }
             )
             if layer == "facilities":  # always derived from the text, also for older rows
+                props["operating_hours"] = canonical_opening_hours(props.get("operating_hours"))
                 props["operating_hours_pattern"] = hours_pattern(props.get("operating_hours"))
             values = [props.get(c) for c, _ in (*columns, *_META)]
             env = (float(f["x0"]), float(f["x1"]), float(f["y0"]), float(f["y1"]))

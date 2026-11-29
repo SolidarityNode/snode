@@ -62,14 +62,22 @@ Mo-Su 00:00-24:00
 Mo-Fr 08:00-16:00; Sa-Su off
 ```
 
-- **Days** `Mo Tu We Th Fr Sa Su` (also `Mon … Sun`, any case): single, separated by commas, or
-  ascending ranges such as `Mo-Fr`. A day may appear in one rule only.
+- **Days** `Mo Tu We Th Fr Sa Su` (also `Mon … Sun`, and the Greek `Δε Τρ Τε Πε Πα Σα Κυ` or
+  `Δευ Τρι Τετ Πεμ Παρ Σαβ Κυρ`; any case, with or without accents): single, separated by
+  commas, or ascending ranges such as `Mo-Fr` or `Δε-Πα`. A day may appear in one rule only.
+  Full day names (`Δευτέρα`) are not read.
 - **Times** `HH:MM-HH:MM` from `00:00` to `24:00`, start before end; several intervals of one
-  day separated by commas, not overlapping. `off` marks a closed day.
+  day separated by commas, not overlapping. `off` (or `κλειστά`) marks a closed day.
 - **Rules** separated by `;` (the Greek question mark that Greek keyboards type is accepted).
 - Days not named are **closed**.
 - Not yet possible (OQ-39, open): public holidays, exceptions, seasonal hours, duty rotas
   (εφημερίες), intervals past midnight.
+
+Readable hours are **stored, exported and published in the canonical form**: two-letter
+English days, days with the same hours in one rule, rules in weekday order separated by `; `,
+closed days left out. `Δευ-Παρ 08:00-16:00; Σαβ 09:00-13:00; Κυ κλειστά` and
+`Mon-Fri 08:00-16:00; Sat 09:00-13:00` are both written `Mo-Fr 08:00-16:00; Sa 09:00-13:00`, so
+the same hours in another accepted form are not a change.
 
 A value in another form (for example "by appointment") is **kept as text and reported as a
 warning** that quotes the piece that could not be read and an example; it does not block the

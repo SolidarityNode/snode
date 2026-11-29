@@ -70,3 +70,57 @@ def test_json_round_trip() -> None:
     with pytest.raises(ValueError, match="list"):
         WeeklyHours.from_json('{"mo": "08:00-16:00"}')
     assert len(WEEKDAYS) == 7
+
+
+@pytest.mark.parametrize(
+    ("text", "canonical"),
+    [
+        # Greek abbreviations (two or three letters), any case, with or without accents.
+        ("Δε-Πα 08:00-16:00", "Mo-Fr 08:00-16:00"),
+        ("Δευ-Παρ 08:00-16:00; Σαβ 09:00-13:00", "Mo-Fr 08:00-16:00; Sa 09:00-13:00"),
+        ("ΔΕΥ-ΠΑΡ 08:00-16:00", "Mo-Fr 08:00-16:00"),
+        ("Δεύ,Τετ 08:00-12:00", "Mo,We 08:00-12:00"),
+        ("Τρ 08:00-12:00; Τε 08:00-12:00; Πε 08:00-12:00", "Tu-Th 08:00-12:00"),
+        ("Πέμ-Κυρ 10:00-14:00", "Th-Su 10:00-14:00"),
+        ("Σα-Κυ 10:00-14:00", "Sa-Su 10:00-14:00"),
+        # «κλειστά» as off, any case, with or without accent.
+        ("Δε-Πα 08:00-16:00; Σα-Κυ κλειστά", "Mo-Fr 08:00-16:00"),
+        ("Mo-Fr 08:00-16:00; Sa ΚΛΕΙΣΤΑ", "Mo-Fr 08:00-16:00"),
+        ("Mo-Su κλειστα", "Mo-Su off"),
+        # English forms are written canonically too.
+        ("Mon-Fri 08:00-16:00", "Mo-Fr 08:00-16:00"),
+        ("mo,we,fr 08:00-12:00, 17:00-20:00", "Mo,We,Fr 08:00-12:00,17:00-20:00"),
+        ("Sa 09:00-13:00; Mo-Fr 08:00–16:00", "Mo-Fr 08:00-16:00; Sa 09:00-13:00"),
+        ("Mo-Tu 08:00-16:00; Th-Fr 08:00-16:00", "Mo-Tu,Th-Fr 08:00-16:00"),
+    ],
+)
+def test_greek_days_and_canonical_form(text: str, canonical: str) -> None:
+    from solidaritynode_core.model import canonical_opening_hours
+
+    hours = parse_opening_hours(text)
+    assert hours.to_text() == canonical
+    assert parse_opening_hours(canonical) == hours  # the canonical form reads back the same
+    assert canonical_opening_hours(text) == canonical
+
+
+@pytest.mark.parametrize(
+    ("text", "part"),
+    [
+        ("Δευτέρα-Παρασκευή 08:00-16:00", "Δευτέρα-Παρασκευή"),  # full names are not accepted
+        ("Πα-Δε 08:00-16:00", "Πα-Δε"),  # ranges ascend
+        ("Δε-Πα 08:00-16:00; Mo 17:00-19:00", "Mo"),  # Monday named twice
+        ("Δε-Πα κλειστό", "κλειστό"),  # only «κλειστά» means closed
+    ],
+)
+def test_reject_greek(text: str, part: str) -> None:
+    with pytest.raises(OpeningHoursError) as info:
+        parse_opening_hours(text)
+    assert info.value.part == part
+
+
+def test_canonical_keeps_unreadable_text() -> None:
+    from solidaritynode_core.model import canonical_opening_hours
+
+    assert canonical_opening_hours("κατόπιν ραντεβού ") == "κατόπιν ραντεβού"
+    assert canonical_opening_hours("  ") is None
+    assert canonical_opening_hours(None) is None

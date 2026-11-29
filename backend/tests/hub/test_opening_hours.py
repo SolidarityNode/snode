@@ -190,7 +190,7 @@ def test_conflict_on_hours_follows_the_resolution(
     cs = admin.get(f"/hub/changesets/{sent.json()['changeset_id']}").json()
     item = next(i for i in cs["items"] if i["conflict"])
     assert item["conflict"]["fields"] == ["operating_hours"]
-    assert item["conflict"]["municipality"]["operating_hours"] == "Mon-Fri 08:00-16:00"
+    assert item["conflict"]["municipality"]["operating_hours"] == "Mo-Fr 08:00-16:00"  # canonical
     assert item["conflict"]["hub"]["operating_hours"] == "Mo-Fr 08:00-17:00"
     assert item["conflict"]["proposed"]["operating_hours"] == "Mo-Sa 08:00-14:00"
     admin.post(f"/hub/changesets/{cs['id']}/review")
@@ -203,3 +203,49 @@ def test_conflict_on_hours_follows_the_resolution(
     assert hours == "Mo-Sa 08:00-14:00"
     assert pattern["sa"] == [["08:00", "14:00"]]  # the pattern follows the chosen text
     assert pattern["su"] == []
+
+
+def test_greek_days_are_stored_exported_and_published_in_the_canonical_form(
+    hub_db: Session, hub_settings: Any, hub_worker: Any, demo_sources: None, hub_users: Any
+) -> None:
+    """Δευ-Παρ … is read, stored and written as Mo-Fr …; the same hours again are no change."""
+    from solidaritynode_backend.services.hub.facilities import (
+        approve_changeset,
+        changeset_detail,
+        facilities_export,
+    )
+    from solidaritynode_backend.services.packages import read_package
+
+    onboard(hub_db, hub_settings, hub_worker, "M-A")
+    greek = "Δευ-Παρ 08:00-16:00; Σάβ 09:00-13:00; Κυ κλειστά"
+    changeset = _import(hub_db, hub_settings, _file({"REG-F1": greek}))
+    detail = changeset_detail(hub_db, changeset)
+    assert not [
+        e for e in detail["report"]["entries"] if e["code"] == "hub.import.hours_unreadable"
+    ]
+    approve_changeset(hub_db, hub_settings, changeset, 1)
+    hub_db.commit()
+    assert _hours(hub_db, "HF-000001")[0] == "Mo-Fr 08:00-16:00; Sa 09:00-13:00"
+    # The same hours written in another accepted form are not a change.
+    again = changeset_detail(
+        hub_db,
+        _import(hub_db, hub_settings, _file({"REG-F1": "ΔΕ-ΠΑ 08:00-16:00; σα 09:00-13:00"})),
+    )
+    assert [i for i in again["items"] if i["action"] != "unchanged"] == []
+    # A facility stored earlier in another form is exported and published canonically.
+    hub_db.execute(
+        text(
+            "UPDATE hub_features SET properties = jsonb_set(properties, '{operating_hours}', "
+            "'\"Δε-Πα 08:00-14:00\"') WHERE feature_id = 'HF-000002'"
+        )
+    )
+    hub_db.commit()
+    exported = facilities_export(hub_db, "M-A", "csv")[0].decode()
+    assert "Mo-Fr 08:00-14:00" in exported
+    assert "Δε" not in exported
+    assert "Mon-Fri" not in exported
+    _area(hub_db, hub_settings, "study-area-a", "M-A")
+    package = _publish(hub_db, hub_settings, hub_worker, "study-area-a")
+    facilities = read_package(_package_dir(hub_settings, package)).features["facilities"]
+    assert facilities["HF-000002"][0]["operating_hours"] == "Mo-Fr 08:00-14:00"
+    assert facilities["HF-000001"][0]["operating_hours"] == "Mo-Fr 08:00-16:00; Sa 09:00-13:00"

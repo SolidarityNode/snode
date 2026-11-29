@@ -13,7 +13,7 @@ Public API:
   :class:`LevelLMH`, :class:`ServiceQuantity` (OQ-24, OQ-25).
 * Variable catalogue (Spec 00 §4): :data:`CATALOGUE`, :class:`VariableKind`.
 * Opening hours (OQ-39, weekly pattern only): :class:`WeeklyHours`, :class:`OpeningHoursError`,
-  :func:`parse_opening_hours`.
+  :func:`parse_opening_hours`, :func:`canonical_opening_hours`.
 * Study area of one data package version: :class:`StudyArea`, :class:`NetworkEdge`,
   :class:`HandCheck` (Spec 00 §3).
 * Model registry (Spec 00 §3, Run): :class:`ModelSpec`, :class:`ModelResult`,
@@ -57,6 +57,7 @@ from solidaritynode_core.model.notation import UNIT_OF_ANALYSIS, Dim
 from solidaritynode_core.model.opening_hours import (
     OpeningHoursError,
     WeeklyHours,
+    canonical_opening_hours,
     parse_opening_hours,
 )
 from solidaritynode_core.model.ordinal import LevelLMH
@@ -155,6 +156,7 @@ __all__ = [
     "VariableKind",
     "VariableSpec",
     "WeeklyHours",
+    "canonical_opening_hours",
     "get_registry",
     "parse_opening_hours",
     "variables_of_kind",
