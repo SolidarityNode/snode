@@ -265,7 +265,7 @@ test("a municipal correction reaches the hub, is approved, published and importe
   await expect(hub.getByTestId("installations")).toContainText("E2E municipal installation");
   await expect(hub.getByTestId("installations")).not.toContainText("sn_inst_");
   const incoming = hub.getByTestId("incoming").locator("tr[data-changeset]").first();
-  await expect(incoming).toContainText("submitted by municipality M-A");
+  await expect(incoming).toContainText("Submitted by municipality M-A");
   await incoming.getByRole("link").click();
   await expect(hub.getByTestId("changeset-source")).toContainText("E2E municipal installation");
   await expect(hub.getByTestId("changeset-source")).toContainText("based on package 1.0.0");
