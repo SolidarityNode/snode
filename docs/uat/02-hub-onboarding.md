@@ -446,11 +446,23 @@ u-…, analyst)".
 checked it again: its report has only the three **Information** rows of step 42 and **no**
 personal-data warnings, because those columns and the personal phone were dropped in the
 municipality and never reached the hub; neither "Maria Example" nor any `69…` number appears.
-Type `this would undo changeset 3` as comment and click **Reject**.
+There is **no Approve or Reject** yet, only **Start review** with the note that reading the
+submission does not start its review and the municipality can still withdraw it.
 
-**48.** Open the **opening-hours** submission. ☐
+**47a.** Click **Start review**. Then, in the municipal installation as `demo-analyst`, open the
+personal-data submission, click **Withdraw**, go back to **Submissions**, click **Check now**
+and reload after a few seconds. ☐
 
-*Expected:* the note that 1 change conflicts with changes made in the hub after the
+*Expected:* on the hub, "Review started by demo-admin on …" and the **Approve** and **Reject**
+buttons. In the municipal installation, after **Withdraw**: "Withdrawal requested; it reaches the
+hub with the next check."; after the check the submission is still **pending review** and its
+history has a row "pending review → pending review" by "hub (automatically)" with the note "The
+hub refused the withdrawal: it has started reviewing the submission." Back on the hub, type `this would undo changeset 3` as comment and
+click **Reject**.
+
+**48.** Open the **opening-hours** submission and click **Start review**. ☐
+
+*Expected:* "Review started by demo-admin on …"; the note that 1 change conflicts with changes made in the hub after the
 municipality's package; the box **Conflict** for HF-000002 `operating_hours`: in the
 municipality's package "Mon-Fri 08:00-16:00", in the hub now "Mo-Fr 08:00-17:00", proposed by
 the municipality "Mo-Sa 08:00-14:00". **Approve** is greyed out with "Resolve every conflict

@@ -107,7 +107,7 @@ draft | sent | received | pending_review (before review starts) → withdrawn
   changeset in its manifest `provenance`. `imported`: the installation imported that version or
   a later one.
 - `withdrawn`: the submitter or a municipal administrator withdraws it, **until the hub starts
-  reviewing it** (a hub administrator opens it for review); after that the hub refuses.
+  reviewing it**: a hub administrator presses **Start review** (recorded with who and when; reading a submission does not start it, decision 31, answered 2026-11-29), and only then can approve or reject it; after that the hub refuses the withdrawal.
 - Every transition stores who (the municipal user's pseudonym, A7, or the hub administrator's
   username) and when.
 

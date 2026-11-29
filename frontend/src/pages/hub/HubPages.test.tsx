@@ -7,6 +7,8 @@ import { Layout } from "../../components/Layout";
 import { ChangesetView } from "./ChangesetView";
 import { HubCoveragePage } from "./HubCoveragePage";
 import { HubInstallationsPage } from "./HubInstallationsPage";
+import { HubChangesetPage } from "./HubFacilitiesPage";
+import { useState } from "react";
 import { HubStudyAreasPage } from "./HubStudyAreasPage";
 
 const HUB_CONFIG = {
@@ -196,15 +198,44 @@ describe("submission review", () => {
         },
       ],
     };
-    stubApi({
+    const { calls } = stubApi({
+      "GET /hub/changesets/9": () => submission,
+      "POST /hub/changesets/9/review": () => ({
+        ...submission,
+        review_started_at: "2026-11-29T12:00:00Z",
+        review_started_by_name: "admin",
+      }),
       "POST /hub/changesets/9/approve": (_url, init) => {
         approved = JSON.parse(init.body ?? "{}");
         return { ...submission, status: "approved" };
       },
     });
-    renderWithSession(<ChangesetView changeset={submission} onChange={() => undefined} />, {
+    // Opening the page to read it does not start the review.
+    const page = renderWithSession(<HubChangesetPage />, {
+      path: "/changesets/9",
+      route: "/changesets/:changesetId",
       session: { config: HUB_CONFIG, user: ADMIN },
     });
+    expect(await screen.findByTestId("start-review")).toHaveTextContent("can still withdraw it");
+    expect(calls.filter((c) => c.path === "/hub/changesets/9/review")).toHaveLength(0);
+    expect(screen.queryByRole("button", { name: "Approve" })).toBeNull();
+    page.unmount();
+    function Stateful() {
+      const [cs, setCs] = useState<typeof submission>(submission);
+      return (
+        <ChangesetView
+          changeset={cs}
+          onChange={(next) => {
+            setCs(next as typeof submission);
+          }}
+        />
+      );
+    }
+    renderWithSession(<Stateful />, { session: { config: HUB_CONFIG, user: ADMIN } });
+    await userEvent.click(screen.getByRole("button", { name: "Start review" }));
+    expect(await screen.findByTestId("review-started")).toHaveTextContent(
+      "Review started by admin",
+    );
     expect(screen.getByTestId("changeset-source")).toHaveTextContent("offline file");
     expect(screen.getByTestId("changeset-source")).toHaveTextContent("based on package 1.0.0");
     const box = screen.getByTestId("conflict");

@@ -100,7 +100,7 @@ An installation can submit facility changes only for the **core** municipalities
 ![Review of a submission with a conflict](../uat/screenshots/02-hub-onboarding/48-hub-review-conflict.png)
 
 - **Source** says which municipality, installation, pseudonymous user (`u-…`) and role sent it, the package version it was based on, and whether it came as an **offline file**.
-- Opening it for review stops the municipality from withdrawing it.
+- Reading a submission changes nothing: the municipality can still withdraw it. **Start review** (administrators) records who started it and when; only then do **Approve** and **Reject** appear, and from then on the municipality can no longer withdraw it.
 - A **conflict** is a change to a facility that the hub also changed after the municipality's package: the box shows the value in the municipality's package, the value in the hub now and the proposal. Choose **apply the municipality's change** or **keep the hub's value** for each before **Approve**. The municipality sees what you chose and your **comment**.
 - A submission whose own checks fail in the hub is **rejected by validation** at once; a reject needs no conflict decisions.
 

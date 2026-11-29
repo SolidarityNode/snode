@@ -266,28 +266,12 @@ export function HubFacilitiesPage() {
 export function HubChangesetPage() {
   const { changesetId = "" } = useParams();
   const { t } = useT();
-  const { user } = useSession();
   const [cs, setCs] = useState<Changeset | null>(null);
   const [error, setError] = useState<unknown>(null);
   useEffect(() => {
     const path = { params: { path: { changeset_id: Number(changesetId) } } };
-    unwrap(hubApi.GET("/hub/changesets/{changeset_id}", path))
-      .then(async (found) => {
-        // An administrator opening a pending municipal submission starts its review: from then
-        // on the municipality can no longer withdraw it (ADR 0014 A4).
-        if (
-          user?.role === "admin" &&
-          found.kind === "submission" &&
-          found.status === "pending" &&
-          !found.review_started_at
-        ) {
-          return unwrap(hubApi.POST("/hub/changesets/{changeset_id}/review", path));
-        }
-        return found;
-      })
-      .then(setCs)
-      .catch(setError);
-  }, [changesetId, user?.role]);
+    unwrap(hubApi.GET("/hub/changesets/{changeset_id}", path)).then(setCs).catch(setError);
+  }, [changesetId]);
   return (
     <section>
       <ErrorMessage error={error} />

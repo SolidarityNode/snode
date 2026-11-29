@@ -234,6 +234,7 @@ class ChangesetOut(ChangesetSummaryOut):
     base_package_version: str | None = None
     offline: bool = False
     review_started_at: datetime | None = None
+    review_started_by_name: str | None = None
 
 
 class ApproveIn(BaseModel):

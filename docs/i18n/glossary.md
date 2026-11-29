@@ -120,6 +120,7 @@ concept's term the same everywhere; do not translate one concept two ways.
 | submission (to the hub) | υποβολή | proposed | Submissions screen, hub review, admin guide |
 | submission status: draft / sent / received / rejected by validation / pending review / approved / rejected / published / imported / withdrawn | πρόχειρη / σε αποστολή / παραλήφθηκε / απορρίφθηκε στον έλεγχο / σε αναμονή έγκρισης / εγκρίθηκε / απορρίφθηκε / δημοσιεύτηκε / εισήχθη / αποσύρθηκε | proposed | Submissions screen (ADR 0014 A4) |
 | withdraw (a submission) | απόσυρση | proposed | Submissions screen |
+| start review (of a submission) | έναρξη ελέγχου | proposed | hub review of submissions |
 | check now (sync with the hub) | έλεγχος τώρα | proposed | Submissions screen, Admin |
 | installation token | διακριτικό εγκατάστασης | proposed | hub Installations screen, Admin, admin guide |
 | installation registry (hub) | μητρώο εγκαταστάσεων | proposed | hub Installations screen |

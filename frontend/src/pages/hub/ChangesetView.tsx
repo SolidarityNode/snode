@@ -22,7 +22,7 @@ export function ChangesetView({
   changeset: Changeset;
   onChange: (cs: Changeset) => void;
 }) {
-  const { t } = useT();
+  const { t, lang } = useT();
   const { user } = useSession();
   const [comment, setComment] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -37,6 +37,27 @@ export function ChangesetView({
   const pending = changeset.status === "pending";
   const isAdmin = user?.role === "admin";
   const closing = summary.close ?? 0;
+  // A municipal submission is decided only after Start review; reading it does not start it, so
+  // the municipality can still withdraw it until then (ADR 0014 A4).
+  const awaitingReview = changeset.kind === "submission" && !changeset.review_started_at;
+
+  async function startReview() {
+    setBusy(true);
+    setError(null);
+    try {
+      onChange(
+        await unwrap(
+          hubApi.POST("/hub/changesets/{changeset_id}/review", {
+            params: { path: { changeset_id: changeset.id } },
+          }),
+        ),
+      );
+    } catch (e) {
+      setError(e);
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function decide(kind: "approve" | "reject") {
     setBusy(true);
@@ -138,7 +159,25 @@ export function ChangesetView({
       />
 
       <ErrorMessage error={error} />
-      {pending && isAdmin && (
+      {changeset.kind === "submission" && changeset.review_started_at && (
+        <p data-testid="review-started">
+          {t("hub.review.started", {
+            user: changeset.review_started_by_name ?? "—",
+            when: new Date(changeset.review_started_at).toLocaleString(
+              lang === "el" ? "el-GR" : "en-GB",
+            ),
+          })}
+        </p>
+      )}
+      {pending && isAdmin && awaitingReview && (
+        <div className="subform" data-testid="start-review">
+          <p>{t("hub.review.note")}</p>
+          <button type="button" disabled={busy} onClick={() => void startReview()}>
+            {t("hub.review.start")}
+          </button>
+        </div>
+      )}
+      {pending && isAdmin && !awaitingReview && (
         <div className="subform">
           {changeset.complete_list && (
             <label>

@@ -223,6 +223,7 @@ def test_whole_flow_to_imported(
     hub_admin = hub_login(linked["hub_app"], "admin")
     cs = hub_admin.get(f"/hub/changesets/{changeset_id}").json()
     assert cs["source"].startswith("submitted by municipality M-A (installation Municipality A")
+    assert hub_admin.post(f"/hub/changesets/{changeset_id}/review").status_code == 200
     assert (
         hub_admin.post(
             f"/hub/changesets/{changeset_id}/approve", json={"comment": "thanks"}
@@ -299,6 +300,7 @@ def test_conflict_resolution_is_visible_to_the_submitter(
     conflicted = [i for i in items if i["conflict"]]
     assert [i["facility_id"] for i in conflicted] == ["HF-000002"]
     assert "notes" in conflicted[0]["conflict"]["fields"]
+    hub_admin.post(f"/hub/changesets/{changeset_id}/review")
     hub_admin.post(
         f"/hub/changesets/{changeset_id}/approve",
         json={"resolutions": {str(conflicted[0]["item_no"]): "municipality"}},

@@ -154,10 +154,22 @@ def test_resend_is_idempotent_and_withdraw_stops_at_review(
         "submitted by municipality M-A (installation Municipality A installation, "
         "user u-0a1b2c3d, analyst)"
     )
-    # Withdraw before review: allowed. After review starts: refused.
+    # Reading a submission does not start its review; deciding needs Start review first.
+    admin = hub_login(hub_app, "admin")
     other = _payload(_rows("facilities-M-A-update.csv"))
     second = a.post("/hub/installation/submissions", json=other).json()
-    hub_login(hub_app, "admin").post(f"/hub/changesets/{second['changeset_id']}/review")
+    read = admin.get(f"/hub/changesets/{second['changeset_id']}").json()
+    assert read["review_started_at"] is None
+    early = admin.post(f"/hub/changesets/{second['changeset_id']}/approve", json={})
+    assert early.status_code == 409
+    assert "only after Start review" in early.json()["detail"]
+    assert (
+        admin.post(f"/hub/changesets/{second['changeset_id']}/reject", json={}).status_code == 409
+    )
+    # Withdraw before Start review: allowed. After it: refused; who and when are recorded.
+    started = admin.post(f"/hub/changesets/{second['changeset_id']}/review").json()
+    assert started["review_started_by_name"] == "admin"
+    assert started["review_started_at"] is not None
     refused = a.post(f"/hub/installation/submissions/{other['id']}/withdraw")
     assert refused.status_code == 409
     withdrawn = a.post(f"/hub/installation/submissions/{payload['id']}/withdraw").json()
@@ -211,6 +223,7 @@ def test_conflicts_are_detected_resolved_per_item_and_visible_to_the_submitter(
     assert conflict["fields"] == ["operating_hours"]
     assert conflict["municipality"]["operating_hours"] == "Mon-Fri 08:00-16:00"
     assert conflict["hub"]["operating_hours"] == "Mon-Fri 09:00-13:00"
+    admin.post(f"/hub/changesets/{sent['changeset_id']}/review")
     refused = admin.post(f"/hub/changesets/{sent['changeset_id']}/approve", json={})
     assert refused.status_code == 409
     assert "has conflicts" in refused.json()["detail"]

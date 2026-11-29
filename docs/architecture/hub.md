@@ -114,7 +114,7 @@ sequenceDiagram
         H->>DB: validate again on curated features, mark conflicts, store changeset
         W->>H: GET /submissions?ids=… (status, comment, resolutions, published_in)
     end
-    A->>DB: open for review (withdrawal no longer possible), resolve conflicts, approve
+    A->>DB: Start review (who and when; withdrawal no longer possible), resolve conflicts, approve
     A->>DB: publish study area (provenance lists the changeset)
     W->>H: GET /me: new version, submission published_in x.y.z
     actor M as Administrator (municipality)
@@ -136,7 +136,7 @@ stateDiagram-v2
     draft --> withdrawn
     sent --> withdrawn
     received --> withdrawn
-    pending_review --> withdrawn: until the hub starts reviewing
+    pending_review --> withdrawn: until a hub administrator presses Start review
 ```
 
 - Authentication: bearer **installation token**; the hub stores its SHA-256 and an HMAC key

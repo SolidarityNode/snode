@@ -193,6 +193,7 @@ def test_conflict_on_hours_follows_the_resolution(
     assert item["conflict"]["municipality"]["operating_hours"] == "Mon-Fri 08:00-16:00"
     assert item["conflict"]["hub"]["operating_hours"] == "Mo-Fr 08:00-17:00"
     assert item["conflict"]["proposed"]["operating_hours"] == "Mo-Sa 08:00-14:00"
+    admin.post(f"/hub/changesets/{cs['id']}/review")
     approved = admin.post(
         f"/hub/changesets/{cs['id']}/approve",
         json={"comment": "", "resolutions": {str(item["item_no"]): "municipality"}},

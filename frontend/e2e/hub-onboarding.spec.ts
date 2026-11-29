@@ -269,6 +269,10 @@ test("a municipal correction reaches the hub, is approved, published and importe
   await incoming.getByRole("link").click();
   await expect(hub.getByTestId("changeset-source")).toContainText("E2E municipal installation");
   await expect(hub.getByTestId("changeset-source")).toContainText("based on package 1.0.0");
+  // Reading the submission does not start its review; Start review does (no withdrawal after).
+  await expect(hub.getByRole("button", { name: "Approve" })).toHaveCount(0);
+  await hub.getByRole("button", { name: "Start review" }).click();
+  await expect(hub.getByTestId("review-started")).toContainText("Review started by demo-admin");
   await hub.getByLabel("Comment", { exact: true }).fill("Thank you, applied.");
   await hub.getByRole("button", { name: "Approve" }).click();
   await expect(hub.getByTestId("changeset-status")).toContainText("approved");

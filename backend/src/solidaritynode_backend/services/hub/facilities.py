@@ -1482,9 +1482,11 @@ def _changeset_row(db: Session, changeset_id: int, lock: bool = False) -> RowMap
     row = (
         db.execute(
             text(
-                "SELECT c.*, u.username AS created_by_name, d.username AS decided_by_name "
+                "SELECT c.*, u.username AS created_by_name, d.username AS decided_by_name, "
+                "r.username AS review_started_by_name "
                 "FROM hub_changesets c LEFT JOIN users u ON u.id = c.created_by "
-                "LEFT JOIN users d ON d.id = c.decided_by WHERE c.id = :id"
+                "LEFT JOIN users d ON d.id = c.decided_by "
+                "LEFT JOIN users r ON r.id = c.review_started_by WHERE c.id = :id"
                 + (" FOR UPDATE OF c" if lock else "")
             ),
             {"id": changeset_id},
@@ -1495,6 +1497,15 @@ def _changeset_row(db: Session, changeset_id: int, lock: bool = False) -> RowMap
     if row is None:
         raise HubError("hub.error.changeset_not_found", status=404, id=changeset_id)
     return row
+
+
+def _require_review_started(cs: RowMapping) -> None:
+    """A submission is decided only after an administrator pressed Start review (ADR 0014 A4).
+
+    Until then the municipality may still withdraw it; deciding first would race with that.
+    """
+    if cs["kind"] == "submission" and cs["review_started_at"] is None:
+        raise HubError("hub.submission.review_not_started", status=409, id=cs["id"])
 
 
 def changeset_detail(db: Session, changeset_id: int) -> dict[str, Any]:
@@ -1567,6 +1578,7 @@ def approve_changeset(
         raise HubError(
             "hub.error.changeset_decided", status=409, id=changeset_id, state=cs["status"]
         )
+    _require_review_started(cs)
     if int(cs["report"].get("errors", 0)):
         raise HubError("hub.import.has_errors", status=409, id=changeset_id)
     items = changeset_detail(db, changeset_id)["items"]
@@ -1740,6 +1752,7 @@ def reject_changeset(db: Session, changeset_id: int, user_id: int, comment: str)
         raise HubError(
             "hub.error.changeset_decided", status=409, id=changeset_id, state=cs["status"]
         )
+    _require_review_started(cs)
     db.execute(
         text(
             "UPDATE hub_changesets SET status = 'rejected', decided_by = :u, decided_at = now(), "

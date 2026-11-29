@@ -212,6 +212,10 @@ HUB_MESSAGES: Final[Mapping[str, str]] = MappingProxyType(
         ),
         "hub.submission.withdrawn_note": "withdrawn by the municipality",
         "hub.submission.not_found": "submission {id} not found",
+        "hub.submission.review_not_started": (
+            "submission {id} is decided only after Start review (until then the municipality "
+            "may withdraw it)"
+        ),
         "hub.submission.review_started": (
             "submission {id} can no longer be withdrawn: the hub has started reviewing it"
         ),

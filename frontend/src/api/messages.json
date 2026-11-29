@@ -143,6 +143,7 @@
   "hub.submission.not_core": "municipality {municipality} is not a core municipality of this installation's study area; only core municipalities can be corrected from here",
   "hub.submission.not_found": "submission {id} not found",
   "hub.submission.other_installation": "submission {id} was already received from another installation",
+  "hub.submission.review_not_started": "submission {id} is decided only after Start review (until then the municipality may withdraw it)",
   "hub.submission.review_started": "submission {id} can no longer be withdrawn: the hub has started reviewing it",
   "hub.submission.source": "submitted by municipality {municipality} (installation {installation}, user {user}, {role})",
   "hub.submission.study_area_missing": "study area {id} of this installation is not registered in the hub yet",
