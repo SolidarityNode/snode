@@ -65,3 +65,7 @@ frontend/playwright-report/
 # Local results (backend on the host)
 backend/var/
 site/
+
+# Files written while walking through UAT 02 (docs/uat/02-hub-onboarding.md)
+hub-exports/
+uat-files/

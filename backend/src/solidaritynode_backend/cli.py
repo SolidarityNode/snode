@@ -439,6 +439,43 @@ def hub_export_package(settings: Settings, study_area: str, version: str, out: s
     return 0
 
 
+def hub_dev_installation(settings: Settings, name: str, study_area: str) -> int:
+    """Register an installation with the token in ``SOLIDARITYNODE_DEV_INSTALLATION_TOKEN``.
+
+    Development only (``make uat-hub``, ``make test-e2e``): the token is known in advance so the
+    municipal installation can be started with it. Idempotent: an installation of that name
+    gets that token again. Real installations are registered on the Installations screen.
+    """
+    from solidaritynode_backend.services.hub.installations import (
+        TOKEN_PREFIX,
+        issue_token,
+        register_installation,
+    )
+
+    token = os.environ.get("SOLIDARITYNODE_DEV_INSTALLATION_TOKEN", "")
+    if settings.app_env != "development":
+        print("hub-dev-installation: refused, APP_ENV is not development.", file=sys.stderr)
+        return 1
+    if not token.startswith(TOKEN_PREFIX):
+        print(
+            f"hub-dev-installation: SOLIDARITYNODE_DEV_INSTALLATION_TOKEN must start with "
+            f"{TOKEN_PREFIX}",
+            file=sys.stderr,
+        )
+        return 2
+    with _session(settings) as db:
+        found = db.execute(
+            text("SELECT id FROM hub_installations WHERE name = :n"), {"n": name}
+        ).scalar_one_or_none()
+        if found is None:
+            register_installation(db, name, study_area, None, token=token, require_study_area=False)
+        else:
+            issue_token(db, found, token=token)
+        db.commit()
+    print(f"Installation {name} ({study_area}) registered with the development token.")
+    return 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     """Command-line entry point."""
     parser = argparse.ArgumentParser(prog="solidaritynode_backend.cli")
@@ -490,6 +527,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     exp_pkg.add_argument("study_area")
     exp_pkg.add_argument("version")
     exp_pkg.add_argument("out", help="directory, file, or - for stdout")
+    dev_inst = sub.add_parser(
+        "hub-dev-installation",
+        help="hub, development only: register an installation with a known token",
+    )
+    dev_inst.add_argument("name")
+    dev_inst.add_argument("study_area")
     args = parser.parse_args(argv)
     if args.command == "check-config":
         return check_config()
@@ -529,6 +572,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return hub_publish(settings, args.study_area, args.wait)
     if args.command == "hub-export-package":
         return hub_export_package(settings, args.study_area, args.version, args.out)
+    if args.command == "hub-dev-installation":
+        return hub_dev_installation(settings, args.name, args.study_area)
     return export_schemas(args.directory)
 
 

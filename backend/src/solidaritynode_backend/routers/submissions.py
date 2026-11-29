@@ -157,8 +157,8 @@ def sync_state(_: Editor, db: Db, settings: Config) -> dict[str, Any]:
 
 @router.post("/submissions/sync", status_code=status.HTTP_202_ACCEPTED)
 def check_now(_: Editor, db: Db, settings: Config) -> dict[str, bool]:
-    """Queue a sync with the hub now (the worker does it; nothing is called from here)."""
-    queued = subs.queue_sync(db) if settings.hub_link_enabled else False
+    """Queue a sync with the hub now, retrying waiting submissions (the worker calls the hub)."""
+    queued = subs.queue_sync(db, retry_now=True) if settings.hub_link_enabled else False
     db.commit()
     return {"queued": queued}
 

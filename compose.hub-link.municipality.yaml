@@ -1,0 +1,17 @@
+# Development only (make uat-hub, make test-e2e): put this municipal installation's worker on the
+# network shared with a hub started as another compose project (compose.hub-link.hub.yaml). Only
+# the worker calls the hub; the backend stays off this network, so that the service name
+# `backend` there resolves only to the hub's own backend. SOLIDARITYNODE_HUB_URL and
+# SOLIDARITYNODE_HUB_TOKEN come from the Makefile (ADR 0014 Part A, decision 27).
+networks:
+  # Declared so that podman-compose accepts `default` in the service networks below.
+  default: {}
+  hub-link:
+    name: ${HUB_LINK_NETWORK:-solidaritynode-hub-link}
+    external: true
+
+services:
+  worker:
+    networks:
+      - default
+      - hub-link

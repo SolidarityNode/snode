@@ -1,0 +1,18 @@
+# Development only (make uat-hub, make test-e2e): put this hub's frontend on a network shared with
+# a municipal installation started as another compose project, reachable there as $HUB_LINK_HOST
+# (ADR 0014 Part A, decision 27). The network is created by the Makefile. Production
+# installations reach the hub over its public https address instead.
+networks:
+  # Declared so that podman-compose accepts `default` in the service networks below.
+  default: {}
+  hub-link:
+    name: ${HUB_LINK_NETWORK:-solidaritynode-hub-link}
+    external: true
+
+services:
+  frontend:
+    networks:
+      default: {}
+      hub-link:
+        aliases:
+          - ${HUB_LINK_HOST:-sn-hub}

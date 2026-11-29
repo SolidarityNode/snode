@@ -42,7 +42,7 @@ BACKEND_URL := http://127.0.0.1:$(BACKEND_HOST_PORT)
         test-db test-e2e e2e-setup import-package activate-version create-admin schemas \
         clear-login-locks version version-sync docs docs-setup docs-build docs-generate docs-check docs-stamp docs-links \
         deps-report deps-report-check hub-up hub-down hub-seed hub-register-source hub-export-package \
-        uat-hub
+        uat-hub hub-link-network
 
 help: ## Show this help
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2}'
@@ -127,6 +127,18 @@ test-backend:
 test-frontend:
 	cd frontend && $(PNPM) run test
 
+# Development only (ADR 0014 Part A, decision 27): the hub's frontend joins a network shared with
+# the municipal installations of uat-hub and test-e2e, reachable there as $(HUB_LINK_HOST); the
+# municipal worker uses the development installation token $(HUB_LINK_DEV_TOKEN), which the hub
+# registers with `hub-dev-installation`. Real installations get their token on the hub's
+# Installations screen and reach the hub over https.
+HUB_LINK_NETWORK ?= solidaritynode-hub-link
+HUB_LINK_HOST ?= sn-hub
+export HUB_LINK_NETWORK HUB_LINK_HOST
+HUB_LINK_DEV_TOKEN ?= sn_inst_development-only-not-a-secret
+HUB_LINK_HUB_FILES := -f compose.yaml -f compose.hub-link.hub.yaml
+HUB_LINK_MUNI_FILES := -f compose.yaml -f compose.hub-link.municipality.yaml
+
 # The end-to-end test runs in its own throw-away stacks (compose projects $(E2E_PROJECT), a
 # municipal installation seeded with demo package 1.0.0, and $(E2E_HUB_PROJECT), a hub with the
 # synthetic national sources registered; their own volumes and ports), so it never touches your
@@ -138,29 +150,40 @@ E2E_PROJECT ?= solidaritynode-e2e
 E2E_FRONTEND_PORT ?= 18080
 E2E_BACKEND_PORT ?= 18000
 E2E_DB_PORT ?= 15432
-E2E_COMPOSE := $(COMPOSE) -p $(E2E_PROJECT)
+E2E_LINK_NETWORK ?= solidaritynode-e2e-hub-link
+E2E_COMPOSE := $(COMPOSE) -p $(E2E_PROJECT) $(HUB_LINK_MUNI_FILES)
 E2E_URL := http://127.0.0.1:$(E2E_FRONTEND_PORT)
 E2E_HUB_PROJECT ?= solidaritynode-e2e-hub
 E2E_HUB_FRONTEND_PORT ?= 18180
 E2E_HUB_BACKEND_PORT ?= 18100
 E2E_HUB_DB_PORT ?= 15433
-E2E_HUB_COMPOSE := $(COMPOSE) -p $(E2E_HUB_PROJECT)
+E2E_HUB_COMPOSE := $(COMPOSE) -p $(E2E_HUB_PROJECT) $(HUB_LINK_HUB_FILES)
 E2E_HUB_URL := http://127.0.0.1:$(E2E_HUB_FRONTEND_PORT)
 E2E_HUB_ENV := DEPLOYMENT_MODE=hub FRONTEND_HOST_PORT=$(E2E_HUB_FRONTEND_PORT) \
-  BACKEND_HOST_PORT=$(E2E_HUB_BACKEND_PORT) DB_HOST_PORT=$(E2E_HUB_DB_PORT)
+  BACKEND_HOST_PORT=$(E2E_HUB_BACKEND_PORT) DB_HOST_PORT=$(E2E_HUB_DB_PORT) \
+  HUB_LINK_NETWORK=$(E2E_LINK_NETWORK)
+# The e2e municipal installation is connected to the e2e hub (development token, 10 s sync).
+E2E_MUNI_ENV := FRONTEND_HOST_PORT=$(E2E_FRONTEND_PORT) BACKEND_HOST_PORT=$(E2E_BACKEND_PORT) \
+  DB_HOST_PORT=$(E2E_DB_PORT) HUB_LINK_NETWORK=$(E2E_LINK_NETWORK) \
+  SOLIDARITYNODE_HUB_URL=http://$(HUB_LINK_HOST):8080/api \
+  SOLIDARITYNODE_HUB_TOKEN=$(HUB_LINK_DEV_TOKEN) SOLIDARITYNODE_HUB_SYNC_SECONDS=10
 
 e2e-setup: ## Install the Playwright browser on the host (only for E2E_LOCAL=1)
 	cd frontend && $(PNPM) exec playwright install chromium
 
 test-e2e: check-engine ## End-to-end tests (Playwright) in throw-away stacks (municipality and hub)
-	$(E2E_COMPOSE) down --volumes >/dev/null 2>&1 || true
+	@$(MAKE) --no-print-directory hub-link-network HUB_LINK_NETWORK=$(E2E_LINK_NETWORK)
+	$(E2E_MUNI_ENV) $(E2E_COMPOSE) down --volumes >/dev/null 2>&1 || true
 	$(E2E_HUB_ENV) $(E2E_HUB_COMPOSE) down --volumes >/dev/null 2>&1 || true
 	@status=0; \
-	$(MAKE) --no-print-directory up wait seed COMPOSE="$(E2E_COMPOSE)" \
-	  FRONTEND_HOST_PORT=$(E2E_FRONTEND_PORT) BACKEND_HOST_PORT=$(E2E_BACKEND_PORT) \
-	  DB_HOST_PORT=$(E2E_DB_PORT) || status=$$?; \
+	$(MAKE) --no-print-directory up wait seed COMPOSE="$(E2E_COMPOSE)" $(E2E_MUNI_ENV) || status=$$?; \
 	if [ $$status -eq 0 ]; then \
 	  $(MAKE) --no-print-directory up wait hub-seed COMPOSE="$(E2E_HUB_COMPOSE)" $(E2E_HUB_ENV) || status=$$?; \
+	fi; \
+	if [ $$status -eq 0 ]; then \
+	  $(E2E_HUB_ENV) $(E2E_HUB_COMPOSE) exec -T -e SOLIDARITYNODE_DEV_INSTALLATION_TOKEN=$(HUB_LINK_DEV_TOKEN) \
+	    backend python -m solidaritynode_backend.cli hub-dev-installation "E2E municipal installation" \
+	    study-area-a || status=$$?; \
 	fi; \
 	if [ $$status -eq 0 ]; then \
 	  if [ "$(E2E_LOCAL)" = "1" ]; then \
@@ -172,9 +195,9 @@ test-e2e: check-engine ## End-to-end tests (Playwright) in throw-away stacks (mu
 	      $(PLAYWRIGHT_IMAGE) npx playwright test || status=$$?; \
 	  fi; \
 	fi; \
-	FRONTEND_HOST_PORT=$(E2E_FRONTEND_PORT) BACKEND_HOST_PORT=$(E2E_BACKEND_PORT) DB_HOST_PORT=$(E2E_DB_PORT) \
-	  $(E2E_COMPOSE) down --volumes >/dev/null 2>&1 || true; \
+	$(E2E_MUNI_ENV) $(E2E_COMPOSE) down --volumes >/dev/null 2>&1 || true; \
 	$(E2E_HUB_ENV) $(E2E_HUB_COMPOSE) down --volumes >/dev/null 2>&1 || true; \
+	$(CONTAINER_ENGINE) network rm $(E2E_LINK_NETWORK) >/dev/null 2>&1 || true; \
 	exit $$status
 
 # --- Formatting ----------------------------------------------------------------------------
@@ -296,23 +319,34 @@ HUB_PROJECT ?= solidaritynode-hub
 HUB_FRONTEND_PORT ?= 8180
 HUB_BACKEND_PORT ?= 8100
 HUB_DB_PORT ?= 5433
-HUB_COMPOSE := $(COMPOSE) -p $(HUB_PROJECT)
+HUB_COMPOSE := $(COMPOSE) -p $(HUB_PROJECT) $(HUB_LINK_HUB_FILES)
 HUB_ENV := DEPLOYMENT_MODE=hub FRONTEND_HOST_PORT=$(HUB_FRONTEND_PORT) \
   BACKEND_HOST_PORT=$(HUB_BACKEND_PORT) DB_HOST_PORT=$(HUB_DB_PORT)
 HUB_CLI := $(HUB_ENV) $(HUB_COMPOSE) exec -T backend python -m solidaritynode_backend.cli
+HUB_CLI_DEV := $(HUB_ENV) $(HUB_COMPOSE) exec -T \
+  -e SOLIDARITYNODE_DEV_INSTALLATION_TOKEN=$(HUB_LINK_DEV_TOKEN) backend \
+  python -m solidaritynode_backend.cli
 # The empty municipal installation of the hub UAT (packages from the hub are imported into it).
 UAT_MUNI_PROJECT ?= solidaritynode-uat-municipality
 UAT_MUNI_FRONTEND_PORT ?= 8280
 UAT_MUNI_BACKEND_PORT ?= 8200
 UAT_MUNI_DB_PORT ?= 5434
-UAT_MUNI_COMPOSE := $(COMPOSE) -p $(UAT_MUNI_PROJECT)
+UAT_MUNI_COMPOSE := $(COMPOSE) -p $(UAT_MUNI_PROJECT) \
+  $(HUB_LINK_MUNI_FILES)
 UAT_MUNI_ENV := DEPLOYMENT_MODE=municipality FRONTEND_HOST_PORT=$(UAT_MUNI_FRONTEND_PORT) \
-  BACKEND_HOST_PORT=$(UAT_MUNI_BACKEND_PORT) DB_HOST_PORT=$(UAT_MUNI_DB_PORT)
+  BACKEND_HOST_PORT=$(UAT_MUNI_BACKEND_PORT) DB_HOST_PORT=$(UAT_MUNI_DB_PORT) \
+  SOLIDARITYNODE_HUB_URL=http://$(HUB_LINK_HOST):8080/api \
+  SOLIDARITYNODE_HUB_TOKEN=$(HUB_LINK_DEV_TOKEN) SOLIDARITYNODE_HUB_SYNC_SECONDS=30
+UAT_INSTALLATION ?= Study area A (UAT municipal installation)
 
-hub-up: check-engine ## Start a hub (own compose project; frontend :8180, API :8100 by default)
+hub-link-network: check-engine ## Development only: create the network shared by a hub and a municipal installation
+	@$(CONTAINER_ENGINE) network inspect $(HUB_LINK_NETWORK) >/dev/null 2>&1 || \
+	  $(CONTAINER_ENGINE) network create $(HUB_LINK_NETWORK) >/dev/null
+
+hub-up: check-engine hub-link-network ## Start a hub (own compose project; frontend :8180, API :8100 by default)
 	$(MAKE) --no-print-directory up wait COMPOSE="$(HUB_COMPOSE)" $(HUB_ENV)
 
-hub-down: ## Stop the hub (keeps its volumes)
+hub-down: hub-link-network ## Stop the hub (keeps its volumes)
 	$(HUB_ENV) $(HUB_COMPOSE) down
 
 hub-seed: ## Register the synthetic hub sources (and demo users in development) in a hub stack
@@ -337,7 +371,7 @@ hub-export-package: check-engine ## Hub: write a published package archive (STUD
 	  echo "wrote $$target (import it with: make import-package PKG=$$target)"; \
 	else echo "make hub-export-package: failed; $$target is incomplete" >&2; exit 1; fi
 
-uat-hub: check-engine ## Hub UAT: fresh hub (:8180) with demo sources and an empty municipal installation (:8280); development only
+uat-hub: check-engine hub-link-network ## Hub UAT: fresh hub (:8180) with demo sources and an empty municipal installation (:8280); development only
 	@[ "$(APP_ENV)" = "development" ] || { echo "make uat-hub: development only (APP_ENV=$(APP_ENV))" >&2; exit 1; }
 	@if [ "$(FORCE)" != "1" ]; then \
 	  echo "This DELETES the volumes of the hub UAT ($(HUB_PROJECT)) and of its municipal installation ($(UAT_MUNI_PROJECT))."; \
@@ -348,10 +382,12 @@ uat-hub: check-engine ## Hub UAT: fresh hub (:8180) with demo sources and an emp
 	$(HUB_ENV) $(HUB_COMPOSE) down --volumes
 	$(UAT_MUNI_ENV) $(UAT_MUNI_COMPOSE) down --volumes
 	$(MAKE) --no-print-directory up wait hub-seed COMPOSE="$(HUB_COMPOSE)" $(HUB_ENV)
+	$(HUB_CLI_DEV) hub-dev-installation "$(UAT_INSTALLATION)" study-area-a
 	$(MAKE) --no-print-directory up wait COMPOSE="$(UAT_MUNI_COMPOSE)" $(UAT_MUNI_ENV)
 	$(UAT_MUNI_ENV) $(UAT_MUNI_COMPOSE) exec -T backend python -m solidaritynode_backend.cli seed-demo-users
 	@echo ""
 	@echo "Hub UAT ready (build $(GIT_COMMIT)). Six synthetic national sources are registered; nothing is onboarded."
+	@echo "The municipal installation is connected to the hub as '$(UAT_INSTALLATION)' (study-area-a, development token; syncs every 30 s)."
 	@echo "Open:"
 	@echo "  Hub:                     http://127.0.0.1:$(HUB_FRONTEND_PORT)"
 	@echo "  Municipal installation:  http://127.0.0.1:$(UAT_MUNI_FRONTEND_PORT)  (empty: no data package yet)"

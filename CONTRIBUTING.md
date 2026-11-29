@@ -81,6 +81,11 @@ All configuration comes from `.env` (git-ignored), created by `make setup` from 
 | `SOLIDARITYNODE_HUB_DUPLICATE_DISTANCE_M` | hub | `25` | Facilities closer than this (or with the same name in the municipality) are reported as likely duplicates |
 | `SOLIDARITYNODE_HUB_MAX_SOURCE_MB` | hub | `4096` | Largest raw source file accepted by upload (streamed to disk, never loaded whole) |
 | `SOLIDARITYNODE_HUB_MAX_FACILITY_FILE_MB`, `SOLIDARITYNODE_HUB_MAX_FACILITY_ROWS` | hub | `5`, `5000` | Largest facility import file and most rows in one file |
+| `SOLIDARITYNODE_HUB_URL` | municipal backend, worker | empty (not connected) | Address of the hub API, for example `https://hub.example.org/api`; production refuses `http://` except to localhost (ADR 0014 Part A) |
+| `SOLIDARITYNODE_HUB_TOKEN` | municipal backend, worker | empty (secret) | Installation token issued once on the hub's **Installations** screen; never shown by the API; a new token takes effect after restarting the worker and the backend |
+| `SOLIDARITYNODE_HUB_SYNC` | municipal worker | `true` | Let the worker contact the hub; `false` for installations without a network path (offline submission files only) |
+| `SOLIDARITYNODE_HUB_SYNC_SECONDS` | municipal worker | `300` | Seconds between automatic syncs (at least 10); **Check now** syncs at once |
+| `SOLIDARITYNODE_DEV_INSTALLATION_TOKEN` | hub CLI, development only | set by `make uat-hub` and `make test-e2e` | Token that `hub-dev-installation` registers, so the two development stacks connect without copying a token |
 | `NGINX_CLIENT_MAX_BODY_SIZE` | frontend (nginx) | `4096m` | Largest request body the `/api` proxy passes on (package uploads, hub sources); the backend applies its own limits |
 | `SOLIDARITYNODE_TEST_DATABASE_URL` | backend tests | compose `db` on 127.0.0.1:5432 | PostGIS server on which the tests create a throw-away database |
 | `GIT_COMMIT` | image builds | set by `make up` | Build identity shown by `/version` and the footer, recorded on every run; with `APP_ENV=production` it must be known and not end in `-dirty` (backend and worker refuse to start otherwise) |

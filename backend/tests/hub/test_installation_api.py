@@ -296,3 +296,25 @@ def test_offline_file_gives_the_same_changeset_as_online(
     assert admin.post("/hub/submission-files", content=bad.getvalue()).status_code == 422
     forged = _offline_file(hub_with_areas["token_b"], inst_id, _payload(rows))
     assert admin.post("/hub/submission-files", content=forged).status_code == 422
+
+
+def test_development_installation_token(
+    hub_settings: Any, hub_db: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from solidaritynode_backend.cli import hub_dev_installation
+    from solidaritynode_backend.services.hub.installations import authenticate
+
+    dev = hub_settings.model_copy(update={"app_env": "development"})
+    monkeypatch.setenv("SOLIDARITYNODE_DEV_INSTALLATION_TOKEN", "not-a-token")
+    assert hub_dev_installation(dev, "Dev", "study-area-a") == 2
+    monkeypatch.setenv("SOLIDARITYNODE_DEV_INSTALLATION_TOKEN", "sn_inst_dev-one")
+    assert (
+        hub_dev_installation(hub_settings.model_copy(update={"app_env": "test"}), "Dev", "x") == 1
+    )
+    assert hub_dev_installation(dev, "Dev", "study-area-a") == 0
+    monkeypatch.setenv("SOLIDARITYNODE_DEV_INSTALLATION_TOKEN", "sn_inst_dev-two")
+    assert hub_dev_installation(dev, "Dev", "study-area-a") == 0  # idempotent: new token
+    hub_db.rollback()
+    assert authenticate(hub_db, "sn_inst_dev-two", None)["name"] == "Dev"
+    with pytest.raises(Exception, match="token"):
+        authenticate(hub_db, "sn_inst_dev-one", None)

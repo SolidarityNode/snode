@@ -194,6 +194,22 @@ def test_hub_unreachable_retries_and_arrives_once(linked: dict[str, Any], hub_db
     assert count == 1  # the resend did not create a duplicate
 
 
+def test_check_now_ends_the_backoff_wait(linked: dict[str, Any]) -> None:
+    analyst = _login(linked["app"], "analyst")
+    draft = _upload(analyst, "facilities-M-A-update.csv")
+    analyst.post(f"/submissions/{draft['id']}/send", json={})
+    linked["fake"].down = True
+    _sync(linked)
+    waiting = analyst.get(f"/submissions/{draft['id']}").json()
+    assert waiting["next_attempt_at"] is not None
+    linked["fake"].down = False
+    linked["worker"].run_until_idle()  # nothing queued: still waiting
+    assert analyst.get(f"/submissions/{draft['id']}").json()["status"] == "sent"
+    assert analyst.post("/submissions/sync").json() == {"queued": True}
+    linked["worker"].run_until_idle()  # no manual reset of next_attempt_at here
+    assert analyst.get(f"/submissions/{draft['id']}").json()["status"] == "pending_review"
+
+
 def test_whole_flow_to_imported(
     linked: dict[str, Any], hub_db: Session, hub_settings: Any, hub_worker: Any
 ) -> None:

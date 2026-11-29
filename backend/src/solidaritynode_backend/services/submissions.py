@@ -422,8 +422,20 @@ def list_submissions(db: Session) -> list[dict[str, Any]]:
 # --- Sending, withdrawing, offline files --------------------------------------------------------
 
 
-def queue_sync(db: Session) -> bool:
-    """Queue one ``hub_sync`` job unless one is queued or running; return whether queued."""
+def queue_sync(db: Session, *, retry_now: bool = False) -> bool:
+    """Queue one ``hub_sync`` job unless one is queued or running; return whether queued.
+
+    ``retry_now`` ("Check now" on the Submissions screen) also ends the backoff wait of
+    submissions not yet received, so they are tried in this sync.
+    """
+    if retry_now:
+        db.execute(
+            text(
+                "UPDATE submissions SET next_attempt_at = now() WHERE status = 'sent' "
+                "AND NOT offline "
+                "AND hub_changeset_id IS NULL"
+            )
+        )
     busy = db.execute(
         text("SELECT 1 FROM jobs WHERE kind = :k AND status IN ('queued', 'running') LIMIT 1"),
         {"k": SYNC_JOB_KIND},
