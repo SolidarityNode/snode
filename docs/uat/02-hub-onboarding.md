@@ -134,22 +134,23 @@ Sign in as `demo-analyst` / `demo-analyst-pass` in the second window for steps 1
 choose `facilities-M-A-errors.csv`, type `Synthetic municipal register` in **Source of the
 data**, click **Check the file**. ☐
 
-*Expected:* **Changeset 1 (M-A)**, "pending · file import · facilities-M-A-errors.csv · by
-demo-analyst", "3 added, 0 updated, 0 closed; 4 error(s).", and under **Errors (4)**:
+*Expected:* **Changeset 1 (M-A · Municipality A (fictional))**, "pending · file import ·
+facilities-M-A-errors.csv · by demo-analyst", "added: 3 · updated: 0 · closed: 0 · errors: 4",
+and under **Errors (4)**:
 "Row 2: name is required.", "Row 3: unknown service S-XX.", "Row 4: throughput unit visit does
 not match the unit of S-SD (appointment).", "Row 5: the point is outside municipality M-A."
 There is no **Approve** button for the analyst: "Waiting for an administrator to approve or
 reject it."
 
 **14.** As `demo-admin`: **Facilities** → **M-A** → in **Changesets** open **Changeset 1
-(M-A)**, type `errors in the file` as comment and click **Reject**. ☐
+(M-A · Municipality A (fictional))**, type `errors in the file` as comment and click **Reject**. ☐
 
 *Expected:* "rejected by demo-admin · errors in the file". **Approve** is greyed out while the
 report has errors.
 
 **15.** As `demo-analyst`: upload `facilities-M-A-personal.csv` the same way. ☐
 
-*Expected:* "3 added, 0 updated, 0 closed; 0 error(s)." and **Warnings (3)**: "Column
+*Expected:* "added: 3 · updated: 0 · closed: 0 · errors: 0" and **Warnings (3)**: "Column
 contact_person looks like personal data and was dropped (facilities are organisations, not
 people).", the same for column **mobile**, and "Row 2, public_phone: looks like personal contact
 data and was dropped; …". The preview lists three **added** facilities "(new id on approval)":
@@ -171,7 +172,7 @@ row "base data ready → facilities in progress" (note "first approved facility 
 
 **18.** As `demo-analyst`: upload `facilities-M-A-update.csv`. ☐
 
-*Expected:* **Changeset 3**: "1 added, 1 updated, 0 closed; 0 error(s)." The preview shows
+*Expected:* **Changeset 3**: "added: 1 · updated: 1 · closed: 0 · errors: 0". The preview shows
 **updated HF-000002** with exactly two changed fields, `notes` (— → "Throughput corrected by the
 municipality (100 -> 90).") and `services.S-SD.throughput` (100 → 90), and one **added** "Day
 centre 5 (fictional)", quality estimated, spatial unit A5.
@@ -208,7 +209,8 @@ version)". **Update available** says "No study area has changes since its last p
 "published" with today's date, a SHA-256 and **Download 1.0.0 (.zip)**. **Onboarding**: M-A is
 now "published".
 
-**23.** Click **Publish** again? There is no publish button any more; check it in the terminal:
+**23.** Click **Publish** again? There is no publish button any more: **Publish 1.x.x** appears
+only while the study area has changes not yet published. Check it in the terminal:
 
 ```bash
 curl -s -c /tmp/sn-hub -H 'Content-Type: application/json' -d '{"username":"demo-admin","password":"demo-admin-pass"}' http://127.0.0.1:8180/api/auth/login > /dev/null
@@ -247,10 +249,11 @@ dates as `29/11/2026, 16:49:39` (the UI language), not in the browser's format.
 **28.** Click **Coverage** (all municipalities). ☐
 
 *Expected:* M-A "published", facilities **estimated** (the day centre is estimated: the worst
-quality counts), "version changeset 3"; M-B "facilities in progress", facilities **verified by
-the municipality**, "version changeset 4"; M-C and M-D "not started", facilities **missing**; M-D
+quality counts), "changeset 3"; M-B "facilities in progress", facilities **verified by
+the municipality**, "changeset 4"; M-C and M-D "not started", facilities **missing**; M-D
 has base layers now (B's buffer). Switch **Language** to Ελληνικά: the matrix reads «Πίνακας
-κάλυψης», «λείπει», «επαληθευμένο από τον δήμο», «ανοιχτά δεδομένα».
+κάλυψης», «λείπει», «επαληθευμένο από τον δήμο», «ανοιχτά δεδομένα», «δέσμη αλλαγών 3», and the
+status of M-B «δομές υπό καταχώριση».
 
 ## G. Import the packages in the municipal installation
 
@@ -337,7 +340,7 @@ default outside the UAT).
 *Expected:* the panel **Connection to the hub**: Configured "yes · `http://sn-hub:8080/api`",
 Installation token present "yes" (the token itself appears nowhere), Registered as "Study area A
 (UAT municipal installation) · study-area-a", a **Last contact** of the last minute, "every 30
-s". No **New version available** (1.1.0, the hub's latest, is active).
+seconds". No **New version available** (1.1.0, the hub's latest, is active).
 
 **38.** In the municipal installation, sign in as `demo-analyst` (second window) and click
 **Submissions**. ☐
@@ -350,7 +353,8 @@ and M-C are buffer).
 **39.** Prepare four small files in the terminal: a correction of the opening hours of
 HF-000002 in the template's format (`Mo-Sa 08:00-14:00`, see
 [Facility import, "Opening hours"](../data-processing/facility-import.md#opening-hours)), the
-same with an error, the same with hours written as free text, and the same with Greek days:
+same with an error, the same with hours written as free text, the same with Greek days, and a
+file that changes nothing (HF-000002 as package 1.1.0 already has it):
 
 ```bash
 mkdir -p uat-files
@@ -358,31 +362,33 @@ head -2 data/synthetic/demo/hub/imports/facilities-M-A-update.csv | sed 's/Mon-F
 sed 's/,90,appointment,/,90,visit,/' uat-files/M-A-hours.csv > uat-files/M-A-hours-error.csv
 sed 's/Mo-Sa 08:00-14:00/Mondays to Saturdays 8-2/' uat-files/M-A-hours.csv > uat-files/M-A-hours-text.csv
 sed 's/Mo-Sa 08:00-14:00/Δευ-Σάβ 08:00-14:00; Κυ κλειστά/' uat-files/M-A-hours.csv > uat-files/M-A-hours-greek.csv
+head -2 data/synthetic/demo/hub/imports/facilities-M-A-update.csv > uat-files/M-A-same.csv
 ```
 
-☐ *Expected:* four files of two lines each in `uat-files/`.
+☐ *Expected:* five files of two lines each in `uat-files/`.
 
 **40.** As `demo-analyst`: **File** → `uat-files/M-A-hours-error.csv` → **Check locally**. ☐
 
 *Expected:* the submission page, status **draft**, "Validation report (checked locally)",
-"0 added, 1 updated, 0 closed; 1 error(s)." and under **Errors (1)** "Row 2: throughput unit
+"added: 0 · updated: 1 · closed: 0 · errors: 1" and under **Errors (1)** "Row 2: throughput unit
 visit does not match the unit of S-SD (appointment)". **Send to the hub** is greyed out and "Fix the errors in the file and check it
 again; a submission with errors cannot be sent." Nothing reached the hub (step 44 shows it).
 
 **40a.** **← Submissions**, then check `uat-files/M-A-hours-text.csv` the same way (hours as
 free text). ☐
 
-*Expected:* "0 added, 1 updated, 0 closed; 0 error(s)." and under **Warnings (1)** "Row 2:
+*Expected:* "added: 0 · updated: 1 · closed: 0 · errors: 0" and under **Warnings (1)** "Row 2:
 opening hours Mondays to Saturdays 8-2 could not be read at Mondays; they are kept as text but
 not used. Write them for example as Mo-Fr 08:00-16:00; Sa 09:00-13:00 (days Mo Tu We Th Fr Sa
-Su, times HH:MM-HH:MM, rules separated by ;)." **Send to the hub** is **not** greyed out (a
+Su or Δε Τρ Τε Πε Πα Σα Κυ, times HH:MM-HH:MM, rules separated by ;)." In Ελληνικά the example
+starts with «Δευ-Παρ 08:00-16:00». **Send to the hub** is **not** greyed out (a
 warning does not block). Do not send it; leave it as a **draft**.
 
 ![Opening hours that could not be read](screenshots/02-hub-onboarding/40a-opening-hours-not-readable.png)
 
 **41.** **← Submissions**, then check `uat-files/M-A-hours.csv` the same way (the fixed file). ☐
 
-*Expected:* "0 added, 1 updated, 0 closed; 0 error(s)." with no warning about the hours, and
+*Expected:* "added: 0 · updated: 1 · closed: 0 · errors: 0" with no warning about the hours, and
 in the preview **updated HF-000002** with one field, `operating_hours` (Mo-Fr 08:00-16:00 →
 Mo-Sa 08:00-14:00); the weekly pattern read from it follows the text and is not listed
 separately. Leave it as a **draft** for now.
@@ -390,14 +396,20 @@ separately. Leave it as a **draft** for now.
 **41a.** **← Submissions**, then check `uat-files/M-A-hours-greek.csv` the same way (Greek
 days). ☐
 
-*Expected:* "0 added, 1 updated, 0 closed; 0 error(s).", no warning about the hours, and the
+*Expected:* "added: 0 · updated: 1 · closed: 0 · errors: 0", no warning about the hours, and the
 preview shows `operating_hours` Mo-Fr 08:00-16:00 → **Mo-Sa 08:00-14:00**: the Greek days and
 «κλειστά» were read and written in the standard form. Do not send it; leave it as a **draft**.
+
+**41b.** **← Submissions**, then check `uat-files/M-A-same.csv` the same way. ☐
+
+*Expected:* "added: 0 · updated: 0 · closed: 0 · errors: 0", the preview says "Nothing would
+change.", and instead of **Send to the hub** and **Export submission file** the page explains
+"Nothing would change in the hub, so there is nothing to send or export. …".
 
 **42.** **← Submissions**, check `facilities-M-A-personal.csv` (from
 `data/synthetic/demo/hub/imports/`) and click **Send to the hub**. ☐
 
-*Expected:* before sending, "0 added, 1 updated, 0 closed; 0 error(s).", **Warnings (3)**
+*Expected:* before sending, "added: 0 · updated: 1 · closed: 0 · errors: 0", **Warnings (3)**
 about columns **contact_person** and **mobile** and the personal phone of row 2 ("dropped"),
 **Information (3)** "Row 2: matched facility HF-000001 by external id REG-F1." and the same for
 HF-000002 and HF-000003, and a preview that would set HF-000002 back (`notes` "Throughput
@@ -425,7 +437,8 @@ In the municipal installation as `demo-analyst`: **Submissions** → open the **
 
 *Expected:* the submission stays **sent**; after a few seconds (reload) the list says "hub not
 reachable; next try …" under it, and "Last check with the hub" is followed by "The hub could not
-be reached: … Name or service not known". Nothing is lost.
+be reached. Try again later." with **Technical details** (closed) that hold "… Name or service
+not known". No raw `[Errno …]` text is shown outside **Technical details**. Nothing is lost.
 
 **45.** Start the hub again and check:
 
@@ -440,20 +453,39 @@ seconds. ☐
 history has one "sent → received", by "hub (automatically)"). The error file, the free-text
 file and the Greek-days file are still **drafts** and were never sent.
 
+**45a.** A package of another study area. In the terminal, pack the demo package of the
+platform's own demo (package id `demo-study-area-a`, not `study-area-a`):
+
+```bash
+(cd data/synthetic/packages/demo-1.0.0 && python3 -m zipfile -c ../../../../uat-files/demo-1.0.0.zip *)
+```
+
+In the municipal installation as `demo-admin`: **Admin** → "Or upload a package archive (.zip,
+.tar.gz)" → `uat-files/demo-1.0.0.zip`. ☐
+
+*Expected:* right under the preview title, in red: "This package (demo-study-area-a) is for a
+different study area than the active data (study-area-a). Importing it replaces the whole active
+data set: …" and a box "To confirm, type the package id demo-study-area-a:". **Confirm import**
+stays greyed out until exactly `demo-study-area-a` is typed. In Ελληνικά the same warning reads
+«Αυτό το πακέτο (demo-study-area-a) είναι για άλλη περιοχή μελέτης …». Click **Cancel**: do
+**not** import it.
+
 **46.** On the hub as `demo-admin`: **Installations**. ☐
 
 *Expected:* the registry lists "Study area A (UAT municipal installation)", study area
 `study-area-a`, token "active since …", a recent **Last contact** with the address of the
 municipal worker on the development network. No token is shown. **Submissions received** lists
-two submissions of M-A (changesets 5 and 7; 6 is your edit of step 43), "pending", with source
-"Submitted by municipality M-A (installation Study area A (UAT municipal installation), user
-u-…, analyst)".
+two submissions of M-A (changesets 5 and 7; 6 is your edit of step 43), municipality
+"M-A · Municipality A (fictional)", "pending", with source "Submitted by municipality M-A ·
+Municipality A (fictional) (installation Study area A (UAT municipal installation), user u-…,
+analyst)".
 
 ![Installations](screenshots/02-hub-onboarding/46-hub-installations.png)
 
 **47.** Open the **personal-data** submission (the older one). ☐
 
-*Expected:* "Source: Submitted by municipality M-A …", "based on package 1.1.0". The hub
+*Expected:* "Source: Submitted by municipality M-A · Municipality A (fictional) …", "based on
+package 1.1.0". The hub
 checked it again: its report has only the three **Information** rows of step 42 and **no**
 personal-data warnings, because those columns and the personal phone were dropped in the
 municipality and never reached the hub; neither "Maria Example" nor any `69…` number appears.
@@ -475,13 +507,13 @@ comment and click **Reject**.
 
 **48.** Open the **opening-hours** submission and click **Start review**. ☐
 
-*Expected:* "Review started by demo-admin on …"; the note that 1 change conflicts with changes made in the hub after the
-municipality's package; the box **Conflict** for HF-000002 `operating_hours`: in the
+*Expected:* "Review started by demo-admin on …"; the note "Changes that conflict with changes made
+in the hub after the municipality's package: 1. Choose for each one before approving."; the box **Conflict** for HF-000002 `operating_hours`: in the
 municipality's package "Mo-Fr 08:00-16:00", in the hub now "Mo-Fr 08:00-17:00", proposed by
 the municipality "Mo-Sa 08:00-14:00". **Approve** is greyed out with "Resolve every conflict
 before approving." Choose **apply the municipality's change**, comment `thank you`, **Approve**:
-the note now reads "1 change(s) conflicted with changes made in the hub after the
-municipality's package; how each was resolved is shown below."
+the note now reads "Changes that conflicted with changes made in the hub after the
+municipality's package: 1. How each was resolved is shown below."
 
 ![Review of a submission with a conflict](screenshots/02-hub-onboarding/48-hub-review-conflict.png)
 

@@ -21,7 +21,7 @@ concept's term the same everywhere; do not translate one concept two ways.
 | open data | ανοιχτά δεδομένα (ανοιχτά, never ανοικτά) | decided | data quality and coverage, legends |
 | open question (OQ-n) | ανοιχτό ζήτημα | in use | scenario editor notes |
 | estimated | εκτίμηση | in use | data quality and coverage |
-| verified by the municipality | επαληθευμένο από τον δήμο | in use | data quality and coverage |
+| verified by the municipality | επαληθευμένη από τον δήμο (data quality, agrees with «ποιότητα»); επαληθευμένο από τον δήμο (coverage of a layer) | in use | data quality and coverage |
 | baseline | βάση (baseline run: εκτέλεση βάσης) | in use | scenarios, runs, comparison |
 | reference scenario (OQ-16) | σενάριο αναφοράς (never for "baseline") | in use | scenario editor |
 | social group / population group | ομάδα (πληθυσμού) | in use | results, scenarios |
@@ -32,7 +32,7 @@ concept's term the same everywhere; do not translate one concept two ways.
 | network node | κόμβος (δικτύου) | in use | scenario editor, run page |
 | travel time | χρόνος διαδρομής | in use | scenario placeholders, run page |
 | walking / car (modes) | πεζή / αυτοκίνητο | in use | everywhere |
-| staff / places / throughput | προσωπικό / θέσεις / παραγωγικότητα | in use | capacity inputs |
+| staff / places / throughput | προσωπικό / θέσεις / δυναμικότητα εξυπηρέτησης | decided (UAT 02) | capacity inputs, hub facility import, XLSX instructions |
 | median | διάμεσος | in use | results, comparison |
 | interval | διάστημα | in use | results, comparison |
 | uncertainty | αβεβαιότητα | in use | results, comparison, map layers |
@@ -99,20 +99,23 @@ concept's term the same everywhere; do not translate one concept two ways.
 | hub | κεντρική εγκατάσταση (first use on a page: «κεντρική εγκατάσταση (hub)»; never φορέας, which is an organisation, or κόμβος, which is a network node) | decided | Greek docs (concepts, data updates, roles, FAQ, home, roadmap) |
 | hub onboarding | ένταξη (δήμου) στην κεντρική εγκατάσταση | proposed | Greek docs (home, roadmap) |
 | municipal installation | εγκατάσταση δήμου («η εγκατάσταση του δήμου σας»; never bare «εγκατάσταση» where it could mean the hub) | decided | Greek docs |
+| municipal installations (hub screen and menu) | Εγκαταστάσεις λογισμικού δήμων | decided (UAT 02) | hub navigation, Installations screen |
+| changelog (of a package, also the hub's draft) | ιστορικό αλλαγών | decided (UAT 02) | Study area, Admin, hub study areas |
+| e-mail | e-mail (never «ηλεκτρονικό ταχυδρομείο» or «email») | decided (UAT 02) | everywhere |
 | rollback (make an earlier data version active again) | επαναφορά | proposed | Greek docs (Admin, roadmap) |
 | study area | περιοχή μελέτης | in use | Study area page, hub study areas |
 | raw source (hub) | πρωτογενής πηγή | proposed | hub Sources screen |
 | onboarding of municipalities (hub screen) | ένταξη δήμων | proposed | hub navigation and Onboarding screen |
 | base step (of onboarding) | βασικό βήμα | proposed | hub municipality screen |
-| onboarding status: not started / base data ready / facilities in progress / in review / published | δεν έχει ξεκινήσει / βασικά δεδομένα έτοιμα / δομές σε εξέλιξη / σε έλεγχο / δημοσιευμένο | proposed | hub screens |
+| onboarding status: not started / base data ready / facilities in progress / in review / published | δεν έχει ξεκινήσει / βασικά δεδομένα έτοιμα / δομές υπό καταχώριση / σε έλεγχο / δημοσιευμένο | decided (UAT 02) | hub screens |
 | coverage matrix | πίνακας κάλυψης | proposed | hub Coverage screen |
 | processing record | εγγραφή επεξεργασίας | proposed | hub municipality screen |
 | checksum | άθροισμα ελέγχου | proposed | hub Sources and municipality screens |
 | import template | πρότυπο εισαγωγής | proposed | hub Facilities screen, XLSX instructions |
 | validation report | αναφορά ελέγχου | proposed | hub facility import |
-| changeset | σύνολο αλλαγών | proposed | hub facility import and history |
+| changeset | δέσμη αλλαγών (feminine: «η δέσμη αλλαγών 3»; in the coverage matrix «δέσμη αλλαγών 3», never «έκδοση changeset 3») | decided (UAT 02) | hub facility import and history, coverage matrix, submissions |
 | approve / reject | έγκριση / απόρριψη | proposed | hub changesets |
-| core municipality | κεντρικός δήμος | proposed | hub study areas |
+| core municipality | δήμος-πυρήνας (plural δήμοι-πυρήνας; not to be confused with «κεντρική μονάδα», a core spatial unit) | decided (UAT 02) | hub study areas, Installations |
 | publish (a package) | δημοσίευση | proposed | hub study areas |
 | update available | διαθέσιμη ενημέρωση | proposed | hub propagation list |
 | susceptibility indicators (layer) | δείκτες κοινωνικής ευπάθειας | proposed | hub coverage matrix |
@@ -122,7 +125,7 @@ concept's term the same everywhere; do not translate one concept two ways.
 | withdraw (a submission) | απόσυρση | proposed | Submissions screen |
 | start review (of a submission) | έναρξη ελέγχου | proposed | hub review of submissions |
 | check now (sync with the hub) | έλεγχος τώρα | proposed | Submissions screen, Admin |
-| installation token | διακριτικό εγκατάστασης | proposed | hub Installations screen, Admin, admin guide |
+| installation token | κλειδί πρόσβασης εγκατάστασης («κλειδί πρόσβασης» when the context is clear) | decided (UAT 02) | hub Installations screen, Admin, admin guide |
 | installation registry (hub) | μητρώο εγκαταστάσεων | proposed | hub Installations screen |
 | offline submission file | αρχείο υποβολής εκτός σύνδεσης | proposed | Submissions screen, hub Installations screen |
 | pseudonymous id (of a municipal user) | ψευδώνυμο αναγνωριστικό | proposed | Admin, submission page |
