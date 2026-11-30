@@ -1564,6 +1564,8 @@ export interface components {
       licence: string;
       /** Municipality Id */
       municipality_id: string;
+      /** Municipality Name */
+      municipality_name?: string | null;
       /**
        * Offline
        * @default false
@@ -1632,6 +1634,8 @@ export interface components {
       kind: "import" | "manual" | "submission";
       /** Municipality Id */
       municipality_id: string;
+      /** Municipality Name */
+      municipality_name?: string | null;
       /** Source */
       source: string;
       /**
@@ -2027,6 +2031,8 @@ export interface components {
      * @description Confirm an import previewed before: either a server package name or a staging id.
      */
     ImportIn: {
+      /** Confirm Package Id */
+      confirm_package_id?: string | null;
       /** Name */
       name?: string | null;
       /** Staging Id */

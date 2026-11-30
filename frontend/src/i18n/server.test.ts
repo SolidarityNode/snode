@@ -26,7 +26,7 @@ describe("server message catalogue", () => {
     const hours =
       "row 2: opening hours Mondays to Saturdays 8-2 could not be read at Mondays; they are kept " +
       "as text but not used. Write them for example as Mo-Fr 08:00-16:00; Sa 09:00-13:00 (days " +
-      "Mo Tu We Th Fr Sa Su, times HH:MM-HH:MM, rules separated by ;)";
+      "Mo Tu We Th Fr Sa Su or Δε Τρ Τε Πε Πα Σα Κυ, times HH:MM-HH:MM, rules separated by ;)";
     expect(parseServerText(hours)).toEqual({
       code: "hub.import.hours_unreadable",
       params: {

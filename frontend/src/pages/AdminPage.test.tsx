@@ -72,7 +72,72 @@ describe("AdminPage rollback", () => {
     expect(screen.getByText(/F4 staff \+1/)).toBeInTheDocument();
     expect(calls.filter((c) => c.path === "/data-versions/1/activate")).toHaveLength(1);
     expect(screen.getByTestId("storage")).toHaveTextContent(
-      "3 samples file(s) for 3 run(s): 2.5 MB; free on the results volume: 7,250 MB.",
+      "Samples files: 3 · runs: 3 · space: 2.5 MB · free on the results volume: 7,250 MB.",
     );
+  });
+});
+
+describe("AdminPage package of another study area", () => {
+  it("warns at the top and imports only after the package id is typed", async () => {
+    const preview = {
+      staging_id: null,
+      source: "other-1.0.0",
+      package_id: "other-area",
+      version: "1.0.0",
+      schema_version: "2.0",
+      created: "2026-11-24",
+      synthetic: true,
+      changelog: [],
+      active: { package_id: "demo-study-area-a", version: "1.1.0" },
+      status: "other_package",
+      layers: {},
+      coverage_changes: [],
+      problems: [],
+      warnings: ["this package (other-area) is for a different study area than the active data"],
+    };
+    const { calls } = stubApi({
+      "GET /data-versions": () => [version(1, "1.1.0", true)],
+      "GET /packages/available": () => [
+        { name: "other-1.0.0", package_id: "other-area", version: "1.0.0", created: "2026-11-24" },
+      ],
+      "GET /users": () => [],
+      "GET /storage": () => ({
+        results_dir: "/data/results",
+        runs_with_samples: 0,
+        samples_files: 0,
+        samples_bytes: 0,
+        total_bytes: 1,
+        free_bytes: 1,
+      }),
+      "POST /packages/preview": () => preview,
+      "POST /packages/import": () => ({
+        data_version_id: 2,
+        noop: false,
+        baseline_run_id: null,
+        revalidation: [],
+      }),
+    });
+    renderWithSession(<AdminPage />, {
+      session: { user: { id: 1, username: "admin", role: "admin", active: true } },
+    });
+    await userEvent.click(await screen.findByRole("button", { name: "Preview other-1.0.0" }));
+    const panel = await screen.findByTestId("package-preview");
+    const warning = within(panel).getByTestId("other-study-area");
+    expect(warning).toHaveTextContent(
+      "different study area than the active data (demo-study-area-a)",
+    );
+    expect(panel.firstElementChild?.nextElementSibling).toBe(warning); // right under the title
+    const confirm = within(panel).getByRole("button", { name: "Confirm import" });
+    expect(confirm).toBeDisabled();
+    const input = within(warning).getByRole("textbox");
+    await userEvent.type(input, "demo-study-area-a");
+    expect(confirm).toBeDisabled();
+    await userEvent.clear(input);
+    await userEvent.type(input, "other-area");
+    expect(confirm).toBeEnabled();
+    await userEvent.click(confirm);
+    await screen.findByTestId("import-outcome");
+    const sent = calls.find((c) => c.path === "/packages/import");
+    expect(sent?.body).toEqual({ name: "other-1.0.0", confirm_package_id: "other-area" });
   });
 });

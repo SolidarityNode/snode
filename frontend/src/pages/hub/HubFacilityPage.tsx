@@ -9,6 +9,7 @@ import { label } from "../../components/labels";
 import { useT } from "../../i18n/context";
 import { ChangesetView } from "./ChangesetView";
 import { text } from "./shared";
+import { formatDate, formatDateTime } from "../../components/dates";
 
 type Facility = HubSchemas["FacilityOut"];
 type History = HubSchemas["HistoryEntryOut"];
@@ -45,8 +46,7 @@ export function HubFacilityPage() {
   // Bumped when the changeset shown here is decided, so the facility and its history reload.
   const [decided, setDecided] = useState(0);
   const canEdit = user?.role === "admin" || user?.role === "analyst";
-  const when = (iso: string | null | undefined) =>
-    iso ? new Date(iso).toLocaleString(lang === "el" ? "el-GR" : "en-GB") : "—";
+  const when = (iso: string | null | undefined) => formatDateTime(lang, iso);
 
   useEffect(() => {
     if (isNew) return;
@@ -124,8 +124,8 @@ export function HubFacilityPage() {
           {text(facility.properties.name)} · {facility.municipality_id} ·{" "}
           {label(t, "quality", facility.quality)} ·{" "}
           {facility.valid_to
-            ? t("hub.facilities.closed_on", { date: facility.valid_to })
-            : t("hub.facilities.open_since", { date: facility.valid_from })}
+            ? t("hub.facilities.closed_on", { date: formatDate(lang, facility.valid_to) })
+            : t("hub.facilities.open_since", { date: formatDate(lang, facility.valid_from) })}
         </p>
       )}
       <ErrorMessage error={error} />

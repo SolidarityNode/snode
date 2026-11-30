@@ -168,7 +168,7 @@ test("onboard, import facilities, publish, and import the package in a municipal
     "Column contact_person looks like personal data and was dropped",
   );
   await expect(page.getByTestId("changeset-summary")).toContainText(
-    "3 added, 0 updated, 0 closed; 0 error(s).",
+    "added: 3 · updated: 0 · closed: 0 · errors: 0",
   );
   await page.getByRole("button", { name: "Approve" }).click();
   await expect(page.getByTestId("changeset-status")).toContainText("approved");
@@ -214,8 +214,15 @@ test("onboard, import facilities, publish, and import the package in a municipal
   });
   const preview = municipal.getByTestId("package-preview");
   await expect(preview).toContainText("Preview of study-area-a 1.0.0");
-  await expect(preview.getByRole("alert")).toHaveCount(0); // no blocking problem
-  await municipal.getByRole("button", { name: "Confirm import" }).click();
+  await expect(preview.locator("p.error")).toHaveCount(0); // no blocking problem
+  // The e2e installation holds the platform demo (demo-study-area-a): another study area,
+  // so the import needs the package id typed (UAT 02, A1).
+  const other = preview.getByTestId("other-study-area");
+  await expect(other).toContainText("different study area than the active data");
+  const confirm = municipal.getByRole("button", { name: "Confirm import" });
+  await expect(confirm).toBeDisabled();
+  await other.getByRole("textbox").fill("study-area-a");
+  await confirm.click();
   await expect(municipal.getByTestId("import-outcome")).toContainText("it is now active");
   await expect(municipal.getByTestId("data-version")).toContainText("study-area-a 1.0.0");
   expect(readFileSync(join(DEMO, "sources", "sources.json"), "utf8")).toContain("DP-005");
@@ -246,7 +253,7 @@ test("a municipal correction reaches the hub, is approved, published and importe
   await analyst.getByRole("button", { name: "Check locally" }).click();
   await expect(analyst.getByTestId("submission-status")).toContainText("draft");
   await expect(analyst.getByTestId("changeset-summary")).toContainText(
-    "1 added, 1 updated, 0 closed; 0 error(s).",
+    "added: 1 · updated: 1 · closed: 0 · errors: 0",
   );
   await analyst.getByRole("button", { name: "Send to the hub" }).click();
   await expect(analyst.getByTestId("submission-status")).toContainText(/sent|pending review/);

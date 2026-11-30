@@ -5,17 +5,19 @@ import { API_BASE, ApiError, api, getLayer, unwrap, type Schemas } from "../api/
 import { useSession } from "../app/session";
 import { ChangesetPreview, type PreviewItem } from "../components/ChangesetPreview";
 import { ErrorMessage } from "../components/ErrorMessage";
+import { ServerMessage } from "../components/ServerMessage";
 import { label } from "../components/labels";
 import { useT } from "../i18n/context";
 import { serverText } from "../i18n/server";
 import { ChecksList } from "./hub/ChecksList";
+import { formatDateTime } from "../components/dates";
 
 type Submission = Schemas["SubmissionOut"];
 type Summary = Schemas["SubmissionSummaryOut"];
 type Check = Parameters<typeof ChecksList>[0]["checks"][number];
 
 function when(lang: string, iso: string | null | undefined): string {
-  return iso ? new Date(iso).toLocaleString(lang === "el" ? "el-GR" : "en-GB") : "—";
+  return formatDateTime(lang, iso);
 }
 
 async function uploadDraft(params: Record<string, string>, file: File): Promise<Submission> {
@@ -117,17 +119,22 @@ function SubmissionsList() {
     <section aria-labelledby="submissions-title">
       <h2 id="submissions-title">{t("sub.title")}</h2>
       <p className="muted">{t("sub.intro")}</p>
-      <p data-testid="sync-state">
+      <div data-testid="sync-state">
         {sync?.configured
           ? t("sub.last_check", { when: when(lang, sync.last_sync_at) })
           : t("sub.not_connected")}
-        {sync?.last_error && <span className="warning"> · {serverText(t, sync.last_error)}</span>}{" "}
+        {sync?.last_error && (
+          <span className="warning">
+            {" "}
+            · <ServerMessage text={sync.last_error} />
+          </span>
+        )}{" "}
         {sync?.sync_enabled && (
           <button type="button" onClick={() => void checkNow()}>
             {t("sub.check_now")}
           </button>
         )}
-      </p>
+      </div>
       <ErrorMessage error={error} />
 
       <form className="subform" onSubmit={(e) => void check(e)} aria-labelledby="new-sub-title">
@@ -309,6 +316,8 @@ export function SubmissionPage() {
   const entries = (sub.report.entries ?? []) as Check[];
   const errors = sub.errors ?? 0;
   const closing = sub.summary?.close ?? 0;
+  const empty = sub.items.length === 0;
+  const withdrawn = sub.status === "withdrawn";
   const mine = user?.role === "admin" || sub.created_by_name === user?.username;
   const canWithdraw =
     mine &&
@@ -345,10 +354,10 @@ export function SubmissionPage() {
         </p>
       )}
       {sub.status === "sent" && sub.last_error && (
-        <p className="warning" role="status">
-          {serverText(t, sub.last_error)} ·{" "}
-          {t("sub.next_try", { when: when(lang, sub.next_attempt_at) })}
-        </p>
+        <div className="warning" role="status">
+          {t("sub.next_try", { when: when(lang, sub.next_attempt_at) })} ·{" "}
+          <ServerMessage text={sub.last_error} />
+        </div>
       )}
       <ErrorMessage error={error} />
 
@@ -367,7 +376,7 @@ export function SubmissionPage() {
       <ChangesetPreview
         items={sub.items as unknown as PreviewItem[]}
         extra={(item) =>
-          item.facility_id && resolution.has(item.facility_id) ? (
+          !withdrawn && item.facility_id && resolution.has(item.facility_id) ? (
             <p className="conflict" data-testid="conflict-resolution">
               {t("sub.conflict_resolved", {
                 how: label(t, "hub.resolution", resolution.get(item.facility_id) ?? "pending"),
@@ -394,7 +403,7 @@ export function SubmissionPage() {
           </label>
         )}
         <p className="actions">
-          {sub.status === "draft" && !syncOff && (
+          {sub.status === "draft" && !syncOff && !empty && (
             <button
               type="button"
               disabled={busy || errors > 0}
@@ -412,19 +421,21 @@ export function SubmissionPage() {
               {t("sub.send")}
             </button>
           )}
-          {(sub.status === "draft" || (sub.status === "sent" && sub.offline)) && errors === 0 && (
-            <a
-              className="button"
-              href={`${API_BASE}/submissions/${sub.id}/export${
-                sub.status === "draft" && sub.complete_list
-                  ? `?confirm_close=${encodeURIComponent(confirm)}`
-                  : ""
-              }`}
-              onClick={() => window.setTimeout(load, 1500)}
-            >
-              {t("sub.export")}
-            </a>
-          )}
+          {(sub.status === "draft" || (sub.status === "sent" && sub.offline)) &&
+            errors === 0 &&
+            !empty && (
+              <a
+                className="button"
+                href={`${API_BASE}/submissions/${sub.id}/export${
+                  sub.status === "draft" && sub.complete_list
+                    ? `?confirm_close=${encodeURIComponent(confirm)}`
+                    : ""
+                }`}
+                onClick={() => window.setTimeout(load, 1500)}
+              >
+                {t("sub.export")}
+              </a>
+            )}
           {canWithdraw && (
             <button
               type="button"
@@ -438,6 +449,11 @@ export function SubmissionPage() {
           )}
         </p>
         {errors > 0 && sub.status === "draft" && <p className="warning">{t("sub.fix_first")}</p>}
+        {errors === 0 && empty && sub.status === "draft" && (
+          <p className="warning" data-testid="nothing-to-send">
+            {t("sub.nothing_to_send")}
+          </p>
+        )}
         {syncOff && sub.status === "draft" && (
           <p role="status" data-testid="sync-off">
             {t("sub.sync_off")}

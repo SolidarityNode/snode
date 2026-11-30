@@ -4,7 +4,8 @@ import { api, unwrap, type Schemas } from "../api/client";
 import { ErrorMessage } from "../components/ErrorMessage";
 import { label } from "../components/labels";
 import { useT } from "../i18n/context";
-import { serverText } from "../i18n/server";
+import { ServerMessage } from "../components/ServerMessage";
+import { formatDateTime } from "../components/dates";
 
 type Download = Schemas["DownloadOut"];
 
@@ -19,8 +20,7 @@ export function HubLinkPanel({ onPreview }: { onPreview: (p: Schemas["PreviewOut
   const [names, setNames] = useState<Schemas["PseudonymOut"][] | null>(null);
   const [waiting, setWaiting] = useState<string | null>(null);
   const [error, setError] = useState<unknown>(null);
-  const when = (iso: string | null | undefined) =>
-    iso ? new Date(iso).toLocaleString(lang === "el" ? "el-GR" : "en-GB") : "—";
+  const when = (iso: string | null | undefined) => formatDateTime(lang, iso);
 
   const load = useCallback(() => {
     unwrap(api.GET("/hub-link")).then(setLink).catch(setError);
@@ -54,7 +54,7 @@ export function HubLinkPanel({ onPreview }: { onPreview: (p: Schemas["PreviewOut
           setWaiting(null);
           load();
           if (d.status === "done") await preview(d);
-          else setError(new Error(serverText(t, d.error ?? "")));
+          else setError(new Error(d.error ?? ""));
         })
         .catch((e: unknown) => {
           setWaiting(null);
@@ -119,7 +119,9 @@ export function HubLinkPanel({ onPreview }: { onPreview: (p: Schemas["PreviewOut
         {link.last_error && (
           <>
             <dt>{t("link.last_error")}</dt>
-            <dd className="warning">{serverText(t, link.last_error)}</dd>
+            <dd className="warning">
+              <ServerMessage text={link.last_error} />
+            </dd>
           </>
         )}
       </dl>
@@ -171,7 +173,7 @@ export function HubLinkPanel({ onPreview }: { onPreview: (p: Schemas["PreviewOut
             .map((d) => (
               <li key={d.id} className="warning">
                 {d.version}: {label(t, "link.download_status", d.status)} ·{" "}
-                {serverText(t, d.error ?? "")}
+                <ServerMessage text={d.error ?? ""} />
               </li>
             ))}
         </ul>

@@ -474,6 +474,17 @@
             "title": "Municipality Id",
             "type": "string"
           },
+          "municipality_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Municipality Name"
+          },
           "offline": {
             "default": false,
             "title": "Offline",
@@ -700,6 +711,17 @@
           "municipality_id": {
             "title": "Municipality Id",
             "type": "string"
+          },
+          "municipality_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Municipality Name"
           },
           "source": {
             "title": "Source",
@@ -1597,6 +1619,17 @@
         "additionalProperties": false,
         "description": "Confirm an import previewed before: either a server package name or a staging id.",
         "properties": {
+          "confirm_package_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confirm Package Id"
+          },
           "name": {
             "anyOf": [
               {

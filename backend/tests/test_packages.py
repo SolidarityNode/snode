@@ -336,3 +336,31 @@ def test_csv_in_a_greek_codepage_is_refused_and_a_bom_is_tolerated(tmp_path: Pat
     groups.write_bytes(b"\xef\xbb\xbf" + text_.encode("utf-8"))
     _rechecksum(pkg)
     assert read_package(pkg).version == "1.0.0"
+
+
+def test_package_of_another_study_area_needs_its_id_typed(as_admin, tmp_path: Path) -> None:  # type: ignore[no-untyped-def]
+    import_version(as_admin, "1.0.0")
+    pkg = _copy(tmp_path, "1.1.0")
+    manifest = json.loads((pkg / "manifest.json").read_text())
+    manifest["package_id"] = "other-study-area"
+    (pkg / "manifest.json").write_text(json.dumps(manifest))
+    response = as_admin.post(
+        "/packages/upload",
+        content=archive_directory(pkg),
+        headers={"Content-Type": "application/zip"},
+    )
+    assert response.json()["status"] == "other_package"
+    staging_id = response.json()["staging_id"]
+    for confirm in (None, "demo-study-area-a", "yes"):
+        refused = as_admin.post(
+            "/packages/import", json={"staging_id": staging_id, "confirm_package_id": confirm}
+        )
+        assert refused.status_code == 409
+        assert "type the package id other-study-area" in refused.json()["detail"]
+    assert as_admin.get("/data-versions/active").json()["package_id"] == "demo-study-area-a"
+    imported = as_admin.post(
+        "/packages/import",
+        json={"staging_id": staging_id, "confirm_package_id": "other-study-area"},
+    )
+    assert imported.status_code == 200, imported.text
+    assert as_admin.get("/data-versions/active").json()["package_id"] == "other-study-area"

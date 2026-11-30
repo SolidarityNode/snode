@@ -8,6 +8,8 @@ import { ErrorMessage } from "../../components/ErrorMessage";
 import { label } from "../../components/labels";
 import { useT } from "../../i18n/context";
 import { serverText } from "../../i18n/server";
+import { formatDateTime } from "../../components/dates";
+import { municipalityLabel } from "./municipality";
 
 type Installation = HubSchemas["InstallationOut"];
 
@@ -26,8 +28,7 @@ export function HubInstallationsPage() {
   const [form, setForm] = useState({ name: "", study_area_id: "" });
   const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
-  const when = (iso: string | null | undefined) =>
-    iso ? new Date(iso).toLocaleString(lang === "el" ? "el-GR" : "en-GB") : "—";
+  const when = (iso: string | null | undefined) => formatDateTime(lang, iso);
   const admin = user?.role === "admin";
 
   const load = useCallback(() => {
@@ -237,8 +238,12 @@ export function HubInstallationsPage() {
               <td>
                 <Link to={`/changesets/${String(c.id)}`}>{c.id}</Link>
               </td>
-              <td>{c.municipality_id}</td>
-              <td>{serverText(t, c.source)}</td>
+              <td>{municipalityLabel(c.municipality_id, c.municipality_name)}</td>
+              <td>
+                {serverText(t, c.source, {
+                  [c.municipality_id]: municipalityLabel(c.municipality_id, c.municipality_name),
+                })}
+              </td>
               <td>{label(t, "hub.changeset_status", c.status)}</td>
               <td>{when(c.created_at)}</td>
             </tr>

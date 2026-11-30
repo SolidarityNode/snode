@@ -34,6 +34,7 @@ from solidaritynode_backend.services.packages import (
     FEATURE_LAYERS,
     PackageError,
     activate_version,
+    active_package_id,
     available_packages,
     available_path,
     import_package,
@@ -271,6 +272,16 @@ def confirm_import(body: ImportIn, admin: Admin, db: Db, settings: Config) -> Im
             raise PackageError("give a package name or a staging id")
         with opened_package(path) as directory:
             content = read_package(directory)
+        active = active_package_id(db)
+        if (
+            active is not None
+            and active != content.package_id
+            and body.confirm_package_id != content.package_id
+        ):
+            raise HTTPException(
+                status.HTTP_409_CONFLICT,
+                msg("error.other_study_area", package=content.package_id, active=active),
+            )
         outcome = import_package(db, settings, content, admin.id)
         if settings.deployment_mode == "municipality":
             mark_imported(db)  # submissions published in this version (ADR 0014 Part A)

@@ -1367,6 +1367,8 @@ export interface components {
      * @description Confirm an import previewed before: either a server package name or a staging id.
      */
     ImportIn: {
+      /** Confirm Package Id */
+      confirm_package_id?: string | null;
       /** Name */
       name?: string | null;
       /** Staging Id */

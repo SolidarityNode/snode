@@ -229,6 +229,8 @@ class ImportIn(_In):
 
     name: str | None = None
     staging_id: str | None = None
+    confirm_package_id: str | None = None
+    """Required when the package is for another study area than the active data."""
 
 
 class RevalidationOut(BaseModel):

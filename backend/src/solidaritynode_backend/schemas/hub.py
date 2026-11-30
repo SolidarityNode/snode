@@ -203,6 +203,8 @@ class ChangesetSummaryOut(BaseModel):
     id: int
     kind: Literal["import", "manual", "submission"]
     municipality_id: str
+    municipality_name: str | None = None
+    """Shown with the code, for example ``M-A · Municipality A`` (UAT 02, A11)."""
     status: Literal["pending", "approved", "rejected", "withdrawn"]
     source: str
     comment: str

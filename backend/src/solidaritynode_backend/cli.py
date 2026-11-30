@@ -110,8 +110,17 @@ def _import(settings: Settings, source: Path, yes: bool, preview_only: bool) -> 
         if preview_only:
             return 0
         if not yes:
-            answer = input("Import this package? Type 'yes' to confirm: ")
-            if answer.strip() != "yes":
+            if preview["status"] == "other_package":
+                print(
+                    f"WARNING: this package ({content.package_id}) is for a different study "
+                    "area than the active data."
+                )
+                answer = input(f"Type the package id {content.package_id} to confirm: ")
+                expected = content.package_id
+            else:
+                answer = input("Import this package? Type 'yes' to confirm: ")
+                expected = "yes"
+            if answer.strip() != expected:
                 print("Aborted; nothing imported.")
                 return 1
         outcome = import_package(db, settings, content, None)

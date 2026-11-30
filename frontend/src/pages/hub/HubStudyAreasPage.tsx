@@ -9,6 +9,7 @@ import { label } from "../../components/labels";
 import { useT } from "../../i18n/context";
 import { serverText } from "../../i18n/server";
 import { useCoverage } from "./shared";
+import { formatDateTime } from "../../components/dates";
 
 /** Study areas, publishing packages and the list of areas with an update available. */
 export function HubStudyAreasPage() {
@@ -153,11 +154,7 @@ export function HubStudyAreasPage() {
                     {label(t, "hub.package_status", p.status)}
                     {p.error && <span className="error"> {serverText(t, p.error)}</span>}
                   </td>
-                  <td>
-                    {p.published_at
-                      ? new Date(p.published_at).toLocaleString(lang === "el" ? "el-GR" : "en-GB")
-                      : "—"}
-                  </td>
+                  <td>{formatDateTime(lang, p.published_at)}</td>
                   <td>{p.archive_sha256 ? <code>{p.archive_sha256.slice(0, 12)}…</code> : "—"}</td>
                   <td>
                     {p.status === "published" && (

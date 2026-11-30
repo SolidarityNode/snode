@@ -194,7 +194,8 @@ TEMPLATE: tuple[Column, ...] = (
         "throughput",
         False,
         "Throughput for this service, in the service's unit per reference period (a number).",
-        "Παραγωγικότητα για την υπηρεσία, στη μονάδα της υπηρεσίας ανά περίοδο αναφοράς (αριθμός).",
+        "Δυναμικότητα εξυπηρέτησης για την υπηρεσία, στη μονάδα της υπηρεσίας ανά περίοδο "
+        "αναφοράς (αριθμός).",
         facility_level=False,
     ),
     Column(
@@ -202,33 +203,42 @@ TEMPLATE: tuple[Column, ...] = (
         False,
         "Unit of the throughput; must be the service's unit (for example appointment, hour). "
         "Required when throughput is given.",
-        "Μονάδα της παραγωγικότητας· πρέπει να είναι η μονάδα της υπηρεσίας (για παράδειγμα "
-        "appointment, hour). Υποχρεωτική όταν δίνεται παραγωγικότητα.",
+        "Μονάδα της δυναμικότητας εξυπηρέτησης· πρέπει να είναι η μονάδα της υπηρεσίας (για "
+        "παράδειγμα appointment, hour). Υποχρεωτική όταν δίνεται δυναμικότητα εξυπηρέτησης.",
         facility_level=False,
     ),
     Column(
         "operating_hours",
         False,
-        "Opening hours in this format: Mo-Fr 08:00-16:00; Sa 09:00-13:00. Days Mo Tu We Th Fr "
-        "Sa Su (single, comma-separated or ranges such as Mo-Fr); the Greek Δε Τρ Τε Πε Πα Σα "
-        "Κυ or Δευ Τρι Τετ Πεμ Παρ Σαβ Κυρ are read too (any case, with or without accents); "
-        "times HH:MM-HH:MM from 00:00 to 24:00, several separated by commas "
-        "(08:00-12:00,17:00-20:00); rules separated by semicolons; 'Su off' (or 'Κυ κλειστά') "
-        "for a closed day. Days not named are closed. The hub stores and exports the hours in "
-        "the standard form, for example Δευ-Παρ 08:00-16:00 becomes Mo-Fr 08:00-16:00. "
-        "Holidays and duty rotas cannot be given yet (OQ-39). A value in another form is kept "
-        "as text and reported, but its hours are not used.",
-        "Ωράριο λειτουργίας σε αυτή τη μορφή: Mo-Fr 08:00-16:00; Sa 09:00-13:00. Ημέρες Mo Tu "
-        "We Th Fr Sa Su (Δευτέρα έως Κυριακή· μία, χωρισμένες με κόμμα ή διαστήματα όπως Mo-Fr)· "
-        "γίνονται δεκτές και οι ελληνικές συντομογραφίες Δε Τρ Τε Πε Πα Σα Κυ ή Δευ Τρι Τετ Πεμ "
-        "Παρ Σαβ Κυρ (κεφαλαία ή πεζά, με ή χωρίς τόνους, για παράδειγμα Δευ-Παρ 08:00-16:00)· "
-        "ώρες ΩΩ:ΛΛ-ΩΩ:ΛΛ από 00:00 έως 24:00, περισσότερες χωρισμένες με κόμμα "
-        "(08:00-12:00,17:00-20:00)· κανόνες χωρισμένοι με ελληνικό ερωτηματικό ή semicolon (;)· "
-        "'Su off' ή 'Κυ κλειστά' για ημέρα που η δομή είναι κλειστή. Ημέρες που δεν αναφέρονται "
-        "θεωρούνται κλειστές. Η κεντρική εγκατάσταση αποθηκεύει και εξάγει το ωράριο στην "
-        "τυποποιημένη μορφή: για παράδειγμα το Δευ-Παρ 08:00-16:00 γράφεται Mo-Fr 08:00-16:00. "
-        "Αργίες και εφημερίες δεν δηλώνονται ακόμη (OQ-39). Τιμή σε άλλη μορφή "
-        "κρατιέται ως κείμενο και αναφέρεται, αλλά το ωράριό της δεν χρησιμοποιείται.",
+        "Opening hours: days, then times; several rules separated by a semicolon (;).\n"
+        "Examples:\n"
+        "  Mo-Fr 08:00-16:00\n"
+        "  Mo-Fr 08:00-14:00; Sa 09:00-13:00\n"
+        "  Mo,We,Fr 08:00-12:00,17:00-20:00\n"
+        "  Δευ-Παρ 08:00-16:00; Κυ κλειστά\n"
+        "Days: Mo Tu We Th Fr Sa Su, or the Greek Δε Τρ Τε Πε Πα Σα Κυ or Δευ Τρι Τετ Πεμ Παρ "
+        "Σαβ Κυρ (any case, with or without accents); one day, a list (Mo,We) or a range "
+        "(Mo-Fr). Times HH:MM-HH:MM from 00:00 to 24:00; two or more separated by a comma. "
+        "'off' or 'κλειστά' marks a closed day; days not named are closed.\n"
+        "The hub stores and exports the hours in the standard form: Δευ-Παρ 08:00-16:00 "
+        "becomes Mo-Fr 08:00-16:00. Holidays and duty rotas cannot be given yet (OQ-39). A "
+        "value in another form is kept as text and reported, but its hours are not used.",
+        "Ωράριο λειτουργίας: πρώτα οι ημέρες, μετά οι ώρες· περισσότεροι κανόνες χωρίζονται με "
+        "ερωτηματικό (;).\n"
+        "Παραδείγματα:\n"
+        "  Δευ-Παρ 08:00-16:00\n"
+        "  Δευ-Παρ 08:00-14:00; Σαβ 09:00-13:00\n"
+        "  Δευ,Τετ,Παρ 08:00-12:00,17:00-20:00\n"
+        "  Mo-Fr 08:00-16:00; Su off\n"
+        "Ημέρες: Δε Τρ Τε Πε Πα Σα Κυ ή Δευ Τρι Τετ Πεμ Παρ Σαβ Κυρ (κεφαλαία ή πεζά, με ή "
+        "χωρίς τόνους) ή Mo Tu We Th Fr Sa Su· μία ημέρα, λίστα ημερών (Δευ,Τετ) ή διάστημα "
+        "(Δευ-Παρ). Ώρες ΩΩ:ΛΛ-ΩΩ:ΛΛ από 00:00 έως 24:00· δύο ή περισσότερα ωράρια την ίδια "
+        "ημέρα χωρίζονται με κόμμα. Το «κλειστά» (ή off) σημαίνει ότι η δομή είναι κλειστή εκείνη "
+        "την ημέρα· ημέρες που δεν αναφέρονται θεωρούνται κλειστές.\n"
+        "Η κεντρική εγκατάσταση αποθηκεύει και εξάγει το ωράριο στην τυποποιημένη μορφή: το "
+        "Δευ-Παρ 08:00-16:00 γράφεται Mo-Fr 08:00-16:00. Αργίες και εφημερίες δεν δηλώνονται "
+        "ακόμη (OQ-39). Τιμή σε άλλη μορφή κρατιέται ως κείμενο και αναφέρεται, αλλά το ωράριό "
+        "της δεν χρησιμοποιείται.",
     ),
     Column(
         "status",
@@ -241,7 +251,7 @@ TEMPLATE: tuple[Column, ...] = (
         True,
         "Data quality: open_data, estimated or verified_by_municipality.",
         "Ποιότητα δεδομένων: open_data (ανοιχτά δεδομένα), estimated (εκτίμηση) ή "
-        "verified_by_municipality (επαληθευμένο από τον δήμο).",
+        "verified_by_municipality (επαληθευμένη από τον δήμο).",
     ),
     Column(
         "public_phone",
@@ -1500,8 +1510,9 @@ def _changeset_row(db: Session, changeset_id: int, lock: bool = False) -> RowMap
         db.execute(
             text(
                 "SELECT c.*, u.username AS created_by_name, d.username AS decided_by_name, "
-                "r.username AS review_started_by_name "
+                "r.username AS review_started_by_name, o.name AS municipality_name "
                 "FROM hub_changesets c LEFT JOIN users u ON u.id = c.created_by "
+                "LEFT JOIN hub_onboarding o ON o.municipality_id = c.municipality_id "
                 "LEFT JOIN users d ON d.id = c.decided_by "
                 "LEFT JOIN users r ON r.id = c.review_started_by WHERE c.id = :id"
                 + (" FOR UPDATE OF c" if lock else "")
@@ -1553,8 +1564,10 @@ def list_changesets(db: Session, municipality_id: str | None = None) -> list[dic
                 "SELECT c.id, c.kind, c.municipality_id, c.status, c.source, c.comment, "
                 "c.file_name, c.complete_list, c.is_correction, c.created_at, c.decided_at, "
                 "u.username AS created_by_name, d.username AS decided_by_name, "
-                "c.report->'summary' AS summary, (c.report->>'errors')::int AS errors "
+                "c.report->'summary' AS summary, (c.report->>'errors')::int AS errors, "
+                "o.name AS municipality_name "
                 "FROM hub_changesets c LEFT JOIN users u ON u.id = c.created_by "
+                "LEFT JOIN hub_onboarding o ON o.municipality_id = c.municipality_id "
                 "LEFT JOIN users d ON d.id = c.decided_by "
                 "WHERE (CAST(:m AS text) IS NULL OR c.municipality_id = :m) ORDER BY c.id DESC"
             ),

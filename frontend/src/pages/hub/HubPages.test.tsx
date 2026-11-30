@@ -63,9 +63,7 @@ describe("hub coverage matrix", () => {
     await waitFor(() => {
       expect(within(table).getAllByRole("row")).toHaveLength(2);
     });
-    expect(within(table).getByRole("row", { name: /M-A/ })).toHaveTextContent(
-      "version changeset 1",
-    );
+    expect(within(table).getByRole("row", { name: /M-A/ })).toHaveTextContent("changeset 1");
     expect(calls.filter((c) => c.path === "/hub/coverage")).toHaveLength(2);
   });
 });
@@ -248,6 +246,49 @@ describe("submission review", () => {
     expect(approve).toBeEnabled();
     await userEvent.click(approve);
     expect(approved).toEqual({ comment: "", confirm_close: null, resolutions: { "1": "hub" } });
+  });
+});
+
+describe("withdrawn submission", () => {
+  it("shows no conflict box or conflict note, and names the municipality", () => {
+    const withdrawn = {
+      ...CHANGESET,
+      id: 10,
+      kind: "submission" as const,
+      status: "withdrawn" as const,
+      complete_list: false,
+      municipality_name: "Municipality A",
+      source: "submitted by municipality M-A (installation Inst A, user u-0a1b2c3d, analyst)",
+      items: [
+        {
+          item_no: 1,
+          action: "update" as const,
+          facility_id: "HF-000001",
+          label: "Community centre 1",
+          rows: [2],
+          before: { name: "Hub name" },
+          after: { name: "Municipal name" },
+          fields: ["name"],
+          conflict: {
+            fields: ["name"],
+            municipality: { name: "Old name" },
+            hub: { name: "Hub name" },
+            proposed: { name: "Municipal name" },
+          },
+          resolution: null,
+        },
+      ],
+    };
+    renderWithSession(<ChangesetView changeset={withdrawn} onChange={() => undefined} />, {
+      session: { config: HUB_CONFIG, user: ADMIN },
+    });
+    expect(screen.getByTestId("changeset-preview")).toHaveTextContent("Municipal name");
+    expect(screen.queryByTestId("conflict")).toBeNull();
+    expect(screen.queryByTestId("conflict-note")).toBeNull();
+    expect(screen.getByRole("heading", { level: 3 })).toHaveTextContent("M-A · Municipality A");
+    expect(screen.getByTestId("changeset-source")).toHaveTextContent(
+      "Submitted by municipality M-A · Municipality A (installation Inst A",
+    );
   });
 });
 

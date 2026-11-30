@@ -9,12 +9,14 @@ import { label } from "../../components/labels";
 import { useT } from "../../i18n/context";
 import { ChangesetView } from "./ChangesetView";
 import { text, useCoverage } from "./shared";
+import { formatDate } from "../../components/dates";
+import { municipalityLabel } from "./municipality";
 
 type Facility = HubSchemas["FacilityOut"];
 
 /** Facility import (upload, report, preview, approve), facility list and changesets. */
 export function HubFacilitiesPage() {
-  const { t } = useT();
+  const { t, lang } = useT();
   const { user } = useSession();
   const [params, setParams] = useSearchParams();
   const { rows } = useCoverage("onboarded");
@@ -229,8 +231,8 @@ export function HubFacilitiesPage() {
                   </td>
                   <td>
                     {f.valid_to
-                      ? t("hub.facilities.closed_on", { date: f.valid_to })
-                      : t("hub.facilities.open_since", { date: f.valid_from })}
+                      ? t("hub.facilities.closed_on", { date: formatDate(lang, f.valid_to) })
+                      : t("hub.facilities.open_since", { date: formatDate(lang, f.valid_from) })}
                   </td>
                 </tr>
               ))}
@@ -249,7 +251,10 @@ export function HubFacilitiesPage() {
             {changesets.map((c) => (
               <li key={c.id}>
                 <Link to={`/changesets/${String(c.id)}`}>
-                  {t("hub.changeset.title", { id: c.id, municipality: c.municipality_id })}
+                  {t("hub.changeset.title", {
+                    id: c.id,
+                    municipality: municipalityLabel(c.municipality_id, c.municipality_name),
+                  })}
                 </Link>{" "}
                 · {label(t, "hub.changeset_status", c.status)} · {c.file_name ?? ""} ·{" "}
                 {c.created_by_name ?? ""}

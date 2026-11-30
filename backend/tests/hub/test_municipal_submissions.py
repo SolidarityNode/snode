@@ -142,7 +142,18 @@ def _sync(linked: dict[str, Any]) -> None:
 
 def test_personal_data_never_leaves_the_installation(linked: dict[str, Any]) -> None:
     analyst = _login(linked["app"], "analyst")
-    draft = _upload(analyst, "facilities-M-A-personal.csv")
+    # The published data plus personal columns, and one real change (an empty one is not sent).
+    content = (IMPORTS / "facilities-M-A-personal.csv").read_text().replace(
+        "Service desk 2 (fictional)", "Service desk two (fictional)"
+    )
+    response = analyst.post(
+        "/submissions/upload",
+        params={"municipality": "M-A", "file_name": "facilities-M-A-personal.csv"},
+        content=content.encode(),
+    )
+    assert response.status_code == 201, response.text
+    draft = dict(response.json())
+    assert len(draft["items"]) == 1
     codes = [e["code"] for e in draft["report"]["entries"]]
     assert codes.count("hub.import.personal_column") == 2
     assert "hub.import.personal_value" in codes
@@ -501,3 +512,18 @@ def test_status_poll_pages_through_many_submissions(
     polls = [p for m, p, _ in linked["fake"].requests if m == "GET" and "submissions?" in p]
     assert len(polls) == 3  # 5 ids in pages of 2
     assert {analyst.get(f"/submissions/{sid}").json()["status"] for sid in ids} == {"rejected"}
+
+
+def test_a_submission_that_changes_nothing_cannot_be_sent_or_exported(
+    linked: dict[str, Any],
+) -> None:
+    analyst = _login(linked["app"], "analyst")
+    draft = _upload(analyst, "facilities-M-A.csv")  # the published data again
+    assert draft["items"] == []
+    for refused in (
+        analyst.post(f"/submissions/{draft['id']}/send", json={}),
+        analyst.get(f"/submissions/{draft['id']}/export"),
+    ):
+        assert refused.status_code == 409
+        assert "nothing to send" in refused.json()["detail"]
+    assert analyst.get(f"/submissions/{draft['id']}").json()["status"] == "draft"

@@ -11,6 +11,7 @@ import { useT } from "../../i18n/context";
 import { serverText } from "../../i18n/server";
 import { ChecksList } from "./ChecksList";
 import { COVERAGE_LAYERS } from "./shared";
+import { formatDateTime } from "../../components/dates";
 
 type Detail = HubSchemas["OnboardingDetailOut"];
 
@@ -22,8 +23,7 @@ export function HubMunicipalityPage() {
   const [detail, setDetail] = useState<Detail | null>(null);
   const [error, setError] = useState<unknown>(null);
   const isAdmin = user?.role === "admin";
-  const when = (iso: string | null | undefined) =>
-    iso ? new Date(iso).toLocaleString(lang === "el" ? "el-GR" : "en-GB") : "—";
+  const when = (iso: string | null | undefined) => formatDateTime(lang, iso);
 
   const load = useCallback(() => {
     unwrap(

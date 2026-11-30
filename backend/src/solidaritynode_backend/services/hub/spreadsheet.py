@@ -53,7 +53,9 @@ def csv_bytes(header: Sequence[str], rows: Iterable[Sequence[Cell]]) -> bytes:
 def xlsx_bytes(sheets: Sequence[tuple[str, Sequence[str], Iterable[Sequence[Cell]]]]) -> bytes:
     """Return an XLSX workbook with one sheet per ``(title, header, rows)``, cells escaped.
 
-    The header row is bold and frozen; long text wraps.
+    The header row is bold and frozen; long text wraps. No cell has a font colour of its own
+    (the default style names a theme colour, shown black on a dark theme), so the text follows
+    the application's automatic colour in light and dark themes (UAT 02, finding A4).
     """
     workbook = Workbook()
     workbook.remove(workbook.active)  # type: ignore[arg-type]
@@ -71,6 +73,8 @@ def xlsx_bytes(sheets: Sequence[tuple[str, Sequence[str], Iterable[Sequence[Cell
             sheet.column_dimensions[letter].width = min(max(width + 2, 10), 80)
             for c in column:
                 c.alignment = Alignment(wrap_text=True, vertical="top")
+                if c.row > 1:
+                    c.font = Font()
     buffer = io.BytesIO()
     workbook.save(buffer)
     return buffer.getvalue()

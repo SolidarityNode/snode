@@ -53,6 +53,7 @@ __all__ = [
     "PackageContent",
     "PackageError",
     "activate_version",
+    "active_package_id",
     "import_package",
     "opened_package",
     "preview_package",
@@ -469,6 +470,12 @@ def _diff_fields(old: dict[str, Any], new: dict[str, Any]) -> list[str]:
         if old.get(k) != new.get(k):
             out.append("geometry" if k == _GEOM_HASH else k)
     return out
+
+
+def active_package_id(db: Session) -> str | None:
+    """Return the package (study area) id of the active data version, or ``None``."""
+    active = _active(db)
+    return None if active is None else active.package_id
 
 
 def preview_package(db: Session, content: PackageContent) -> dict[str, Any]:

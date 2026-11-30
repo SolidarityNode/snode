@@ -174,6 +174,68 @@ describe("municipal submissions", () => {
   });
 });
 
+describe("submission page details (UAT 02)", () => {
+  it("shows no conflict once the submission is withdrawn", async () => {
+    const withdrawn = {
+      ...SUBMISSION,
+      status: "withdrawn" as const,
+      hub_conflicts: [{ facility_id: "F-1", resolution: null }],
+    };
+    stubApi({
+      [`GET /submissions/${SUBMISSION.id}`]: () => withdrawn,
+      "GET /submissions/sync": () => SYNC,
+    });
+    renderWithSession(<SubmissionPage />, {
+      session: { user: ADMIN },
+      path: `/submissions/${SUBMISSION.id}`,
+      route: "/submissions/:submissionId",
+    });
+    expect(await screen.findByTestId("submission-status")).toHaveTextContent("withdrawn");
+    expect(screen.queryByTestId("conflict-resolution")).toBeNull();
+  });
+
+  it("says why there is no Send when nothing would change", async () => {
+    const empty = {
+      ...SUBMISSION,
+      status: "draft" as const,
+      hub_changeset_id: null,
+      items: [],
+      summary: { add: 0, update: 0, close: 0 },
+      events: [],
+    };
+    stubApi({
+      [`GET /submissions/${SUBMISSION.id}`]: () => empty,
+      "GET /submissions/sync": () => SYNC,
+    });
+    renderWithSession(<SubmissionPage />, {
+      session: { user: ADMIN },
+      path: `/submissions/${SUBMISSION.id}`,
+      route: "/submissions/:submissionId",
+    });
+    expect(await screen.findByTestId("nothing-to-send")).toHaveTextContent("nothing to send");
+    expect(screen.queryByRole("button", { name: "Send to the hub" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Export submission file" })).toBeNull();
+  });
+
+  it("puts the technical reason of an unreachable hub under Technical details", async () => {
+    stubApi({
+      "GET /submissions": () => [],
+      "GET /submissions/sync": () => ({
+        ...SYNC,
+        last_error: "the hub could not be reached: [Errno -2] Name or service not known",
+      }),
+    });
+    renderWithSession(<SubmissionsPage />, { session: { user: ADMIN } });
+    const state = await screen.findByTestId("sync-state");
+    await waitFor(() => {
+      expect(state).toHaveTextContent("The hub could not be reached. Try again later.");
+    });
+    const details = within(state).getByText("Technical details").closest("details");
+    expect(details).not.toHaveAttribute("open");
+    expect(details).toHaveTextContent("[Errno -2] Name or service not known");
+  });
+});
+
 describe("hub connection panel", () => {
   it("shows the connection without the token and downloads a new version into the preview", async () => {
     let polled = 0;

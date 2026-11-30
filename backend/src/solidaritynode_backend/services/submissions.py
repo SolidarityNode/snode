@@ -496,8 +496,8 @@ def send(
     """Queue a draft for the hub (the worker sends it).
 
     Raises:
-        HubError: If it is not a draft, has errors, a complete list is not confirmed with the
-            number of closures, no hub is configured, or sync is switched off
+        HubError: If it is not a draft, has errors or no changes, a complete list is not
+            confirmed with the number of closures, no hub is configured, or sync is switched off
             (``SOLIDARITYNODE_HUB_SYNC=false``: export the submission file instead).
     """
     sub = get(db, submission_id, lock=True)
@@ -505,6 +505,8 @@ def send(
         raise HubError("submission.not_draft", status=409, id=submission_id)
     if int(sub["report"].get("errors", 0)):
         raise HubError("submission.has_errors", status=409, id=submission_id)
+    if not sub["items"]:
+        raise HubError("submission.nothing_to_send", status=409, id=submission_id)
     _check_close(sub, confirm_close)
     if not (settings.hub_url and settings.hub_token.get_secret_value()):
         raise HubError("submission.no_hub", status=409)
@@ -608,6 +610,8 @@ def export_offline(
         raise HubError("submission.not_draft", status=409, id=submission_id)
     if int(sub["report"].get("errors", 0)):
         raise HubError("submission.has_errors", status=409, id=submission_id)
+    if not sub["items"]:
+        raise HubError("submission.nothing_to_send", status=409, id=submission_id)
     if sub["status"] == "draft":
         _check_close(sub, confirm_close)
     token = settings.hub_token.get_secret_value()

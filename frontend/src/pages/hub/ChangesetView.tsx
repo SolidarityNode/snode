@@ -9,7 +9,9 @@ import { useT } from "../../i18n/context";
 import { ChangesetPreview, type PreviewItem } from "../../components/ChangesetPreview";
 import { fieldValue } from "../../components/changesetFields";
 import { serverText } from "../../i18n/server";
+import { municipalityLabel } from "./municipality";
 import { ChecksList } from "./ChecksList";
+import { formatDateTime } from "../../components/dates";
 
 /**
  * A changeset: its validation report and the preview of changes (added, updated with a
@@ -29,7 +31,10 @@ export function ChangesetView({
   const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
   const [resolutions, setResolutions] = useState<Record<string, "municipality" | "hub">>({});
-  const conflicts = changeset.items.filter((i) => i.conflict);
+  // A withdrawn changeset has nothing left to decide: no conflict box (UAT 02, A7).
+  const withdrawn = changeset.status === "withdrawn";
+  const munLabel = municipalityLabel(changeset.municipality_id, changeset.municipality_name);
+  const conflicts = withdrawn ? [] : changeset.items.filter((i) => i.conflict);
   const unresolved = conflicts.some((i) => !resolutions[String(i.item_no)]);
   const summary = changeset.summary ?? { add: 0, update: 0, close: 0 };
   const entries = (changeset.report.entries ?? []) as Check[];
@@ -94,10 +99,7 @@ export function ChangesetView({
       data-testid="changeset"
     >
       <h3 id={`cs-${String(changeset.id)}`}>
-        {t("hub.changeset.title", {
-          id: changeset.id,
-          municipality: changeset.municipality_id,
-        })}
+        {t("hub.changeset.title", { id: changeset.id, municipality: munLabel })}
       </h3>
       <p data-testid="changeset-status">
         {label(t, "hub.changeset_status", changeset.status)} ·{" "}
@@ -108,7 +110,9 @@ export function ChangesetView({
         {changeset.is_correction && <> · {t("hub.changeset.correction")}</>}
       </p>
       <p data-testid="changeset-source">
-        {t("hub.changeset.source", { source: serverText(t, changeset.source) })}
+        {t("hub.changeset.source", {
+          source: serverText(t, changeset.source, { [changeset.municipality_id]: munLabel }),
+        })}
         {changeset.offline && <> · {t("hub.changeset.offline")}</>}
         {changeset.base_package_version && (
           <> · {t("hub.changeset.based_on", { version: changeset.base_package_version })}</>
@@ -147,7 +151,7 @@ export function ChangesetView({
         items={changeset.items}
         facilityLink={(id) => `/facilities/${id}`}
         extra={(item) =>
-          item.conflict ? (
+          item.conflict && !withdrawn ? (
             <ConflictBox
               item={item}
               editable={pending && isAdmin}
@@ -165,9 +169,7 @@ export function ChangesetView({
         <p data-testid="review-started">
           {t("hub.review.started", {
             user: changeset.review_started_by_name ?? "—",
-            when: new Date(changeset.review_started_at).toLocaleString(
-              lang === "el" ? "el-GR" : "en-GB",
-            ),
+            when: formatDateTime(lang, changeset.review_started_at),
           })}
         </p>
       )}
@@ -185,7 +187,7 @@ export function ChangesetView({
             <label>
               {t("hub.changeset.confirm_close", {
                 count: closing,
-                municipality: changeset.municipality_id,
+                municipality: munLabel,
               })}{" "}
               <input
                 inputMode="numeric"

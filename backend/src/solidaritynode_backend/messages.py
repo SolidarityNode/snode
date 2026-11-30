@@ -113,7 +113,7 @@ HUB_MESSAGES: Final[Mapping[str, str]] = MappingProxyType(
         "hub.import.hours_unreadable": (
             "row {row}: opening hours {value} could not be read at {part}; they are kept as "
             "text but not used. Write them for example as {example} (days Mo Tu We Th Fr Sa "
-            "Su, times HH:MM-HH:MM, rules separated by ;)"
+            "Su or Δε Τρ Τε Πε Πα Σα Κυ, times HH:MM-HH:MM, rules separated by ;)"
         ),
         "hub.import.required": "row {row}: {column} is required",
         "hub.import.other_municipality": (
@@ -242,6 +242,9 @@ HUB_MESSAGES: Final[Mapping[str, str]] = MappingProxyType(
         "submission.has_errors": (
             "submission {id} has errors in its validation report; fix the file and check it again"
         ),
+        "submission.nothing_to_send": (
+            "submission {id} would change nothing in the hub; there is nothing to send"
+        ),
         "submission.no_hub": (
             "no hub connection is configured; export a submission file and give it to the hub"
         ),
@@ -297,6 +300,10 @@ BACKEND_MESSAGES: Final[Mapping[str, str]] = MappingProxyType(
         "error.unknown_layer": "unknown layer {layer}",
         "error.empty_upload": "empty upload",
         "error.upload_too_large": "package larger than 64 MB",
+        "error.other_study_area": (
+            "this package ({package}) is for a different study area than the active data "
+            "({active}); type the package id {package} to confirm the import"
+        ),
         # Scenarios
         "error.scenario_not_found": "scenario not found",
         "error.version_not_found": "version not found",

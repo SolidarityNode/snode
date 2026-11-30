@@ -115,15 +115,25 @@ export function parseServerText(
   return null;
 }
 
-/** Translate a server text into the current language; unknown texts are returned unchanged. */
-export function serverText(t: Translate, text: string): string {
+/**
+ * Translate a server text into the current language; unknown texts are returned unchanged.
+ * `display` maps a parameter value to the text shown for it (for example a municipality code
+ * to `M-A · Municipality A`).
+ */
+export function serverText(
+  t: Translate,
+  text: string,
+  display: Record<string, string> = {},
+): string {
   const parsed = parseServerText(text);
   if (!parsed) return text;
   const key = `server.${parsed.code}`;
   if (!(key in en)) return text;
   const vars: Record<string, string> = {};
   for (const [name, value] of Object.entries(parsed.params)) {
-    if (name in NESTED) {
+    if (name === "municipality" && value in display) {
+      vars[name] = display[value] ?? value;
+    } else if (name in NESTED) {
       const separator = NESTED[name];
       vars[name] = separator
         ? value

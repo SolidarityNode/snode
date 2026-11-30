@@ -219,6 +219,9 @@ def test_xlsx_template_round_trip_and_unknown_id(hub_db: Session, hub_settings: 
     assert any("προσωπικά δεδομένα" in str(r[3]) for r in instructions)
     sheet = workbook["facilities"]
     assert [c.value for c in sheet[1]] == list(COLUMNS)
+    for name in workbook.sheetnames:  # readable on a dark theme too (UAT 02, A4)
+        for row in workbook[name].iter_rows():
+            assert all(c.font.color is None for c in row)
     sheet["A2"] = "HF-999999"  # the example row now names an unknown facility
     out = io.BytesIO()
     workbook.save(out)

@@ -6,14 +6,14 @@ import { label } from "../../components/labels";
 import { useT } from "../../i18n/context";
 import { FilterSelect } from "./HubOnboardingPage";
 import { COVERAGE_LAYERS, useCoverage } from "./shared";
+import { formatDate } from "../../components/dates";
 
 /** Coverage matrix: municipalities × layers with status, version and last update. */
 export function HubCoveragePage() {
   const { t, lang } = useT();
   const [filter, setFilter] = useState<"all" | "onboarded" | "not_onboarded">("all");
   const { rows, error } = useCoverage(filter);
-  const date = (iso: string | null | undefined) =>
-    iso ? new Date(iso).toLocaleDateString(lang === "el" ? "el-GR" : "en-GB") : "—";
+  const date = (iso: string | null | undefined) => formatDate(lang, iso);
   return (
     <section aria-labelledby="coverage-title">
       <h2 id="coverage-title">{t("hub.coverage.title")}</h2>
@@ -52,7 +52,9 @@ export function HubCoveragePage() {
                       {cell && cell.version !== "-" && (
                         <span className="muted">
                           <br />
-                          {t("hub.coverage.version", { version: cell.version })}
+                          {/^changeset \d+$/.test(cell.version)
+                            ? t("hub.coverage.changeset", { id: cell.version.slice(10) })
+                            : t("hub.coverage.version", { version: cell.version })}
                           <br />
                           {t("hub.coverage.updated", { date: date(cell.updated_at) })}
                         </span>
