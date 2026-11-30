@@ -561,6 +561,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -846,6 +850,62 @@
   
   
     <li class="md-nav__item">
+      <a href="../../user-guide/hub-updates/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Συνεργασία με την κεντρική εγκατάσταση
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/hub/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Κεντρική εγκατάσταση
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../user-guide/roles/" class="md-nav__link">
         
   
@@ -974,6 +1034,8 @@
       
         
       
+        
+      
     
     
     
@@ -1071,6 +1133,34 @@
     
   
     UAT 01: platform
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../uat/02-hub-onboarding/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    UAT 02: hub onboarding
   
 
     
@@ -1299,6 +1389,16 @@
       
         
       
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
     
     
     
@@ -1409,6 +1509,146 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../data-processing/DP-003-hub-base-step/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DP-003 hub base step
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../data-processing/DP-004-facility-imports/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DP-004 facility imports
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../data-processing/DP-005-synthetic-hub-sources/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DP-005 synthetic hub sources
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../data-processing/DP-006-hub-package-assembly/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DP-006 hub package assembly
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../data-processing/facility-import/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Facility import
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1460,6 +1700,8 @@
   
     
     
+      
+        
       
         
       
@@ -1585,6 +1827,34 @@
     
   
     Lifecycles and data model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/hub/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Hub onboarding
   
 
     
@@ -2177,6 +2447,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#decisions-of-the-hub-onboarding-pr-v02" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Decisions of the hub onboarding PR (v0.2)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#consequences" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2322,6 +2603,47 @@ with <code>facilities: missing</code> carries an edge-effect warning on maps and
 <p>The temporary <code>demo</code> schema is dropped by migration 0003.</p>
 <p><strong>Why:</strong> opens in QGIS, keeps the projected CRS properly declared, simple to check by hand,
 needs no new library to read or write.</p>
+<h2 id="decisions-of-the-hub-onboarding-pr-v02">Decisions of the hub onboarding PR (v0.2)<a class="headerlink" href="#decisions-of-the-hub-onboarding-pr-v02" title="Permanent link">&para;</a></h2>
+<p><strong>Accepted for v0.2, to be revisited</strong> (the hub, ADR 0012; processing notes DP-003 to DP-006):</p>
+<ul>
+<li><strong>Schema 2.1</strong>, written by the hub: schema 2.0 plus optional manifest keys. <code>coverage</code> holds
+  every layer of the hub's coverage matrix (<code>boundaries</code>, <code>spatial_units</code>, <code>population</code>,
+  <code>network</code>, <code>facilities</code>, <code>transit</code>, <code>susceptibility</code>; the five of 2.0 stay required),
+  <code>coverage_layers</code> lists them, <code>provenance</code> lists the processing records behind the version
+  (kind, date, <code>DP-NNN</code>, inputs with versions and SHA-256), <code>provenance_until_record</code> marks
+  where the next version's changes start, and <code>buffer</code> gains <code>distance_m</code>. Installations read
+  any 2.x, so 2.1 packages import with the existing import and preview unchanged. Facility
+  tables may carry extra columns (<code>external_id</code>, <code>address</code>, <code>operating_hours</code>, public contact),
+  and <code>operating_hours_pattern</code>: the weekly pattern parsed from <code>operating_hours</code> as JSON
+  (<code>{"mo": [["08:00", "16:00"]], …, "su": []}</code>; <code>null</code> when the text is not in the template's
+  format), read by installations into the core model (OQ-39: weekly pattern only).</li>
+<li><strong>Stable ids</strong>: official codes of the registered sources (<code>municipality_code</code>, <code>unit_code</code>,
+  <code>node_code</code>, <code>edge_code</code>); hub-assigned <code>HU-…</code>/<code>HE-…</code> (found again by the SHA-256 of the
+  source geometry) for units and edges without code; facilities <code>HF-000001</code>… from a sequence
+  that never goes back. A feature present from an earlier onboarding is reused, never
+  duplicated.</li>
+<li><strong>Buffer</strong>: default <code>whole_neighbouring_municipalities</code> (as the demo packages), configurable
+  per hub (<code>SOLIDARITYNODE_HUB_BUFFER_RULE</code>) and per study area; alternative <code>distance</code>
+  (<code>SOLIDARITYNODE_HUB_BUFFER_DISTANCE_M</code>). <strong>OQ-28 stays open</strong>: these are placeholders.</li>
+<li><strong>Content of a version</strong>: core and buffer features valid at the publish date <strong>plus every
+  feature of the previous version</strong> (with its <code>valid_to</code>), so a version never drops a feature
+  and the import never refuses it.</li>
+<li><strong>Versioning</strong>: <code>1.0.0</code> first; <strong>minor</strong> when the changes add, close or update features or
+  change coverage; <strong>patch</strong> when every change comes from changesets marked as corrections;
+  <strong>major</strong> only for a schema change of the format. Changelog: the earlier entries plus one
+  generated entry (feature ids added, changed, closed; coverage changes; summaries of the
+  processing records), with an optional line written by the publisher; in English (it is
+  package data).</li>
+<li><strong>Propagation</strong>: a study area is listed as <em>update available</em> when its next package would
+  differ from its last one (per-feature fingerprint of geometry, metadata and properties, plus
+  coverage). Publishing is always a deliberate action.</li>
+<li><strong>Immutability</strong>: a published package row cannot be changed or deleted (database trigger);
+  its directory and <code>.zip</code> stay in the hub storage. Every package is read back with the
+  installation's validator before it is published.</li>
+<li><strong>Distribution</strong>: download from the hub (screen or <code>make hub-export-package</code>) and manual
+  import (<code>make import-package</code>, Admin screen). Signing is still needed before any automatic
+  download (see Consequences).</li>
+</ul>
 <h2 id="consequences">Consequences<a class="headerlink" href="#consequences" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Every version is stored in full: fine for a municipality, revisit for large study areas.</li>
@@ -2335,9 +2657,10 @@ needs no new library to read or write.</p>
 <ul>
 <li><strong>How real data corrections reach the hub.</strong> Analysts never upload data: hypothetical changes
   are scenarios (<code>docs/concepts.md</code>), and real corrections or new facilities go to the hub and
-  arrive in the next package version. How an analyst or a municipality submits such a
-  correction (form, file, ticket, with which evidence and quality level) is part of the hub
-  onboarding work (ADR 0012, 0014), not decided here.</li>
+  arrive in the next package version. In v0.2 the hub imports the files a municipality sends
+  (template and validation of DP-004); every changeset records a <code>source</code> that can later say
+  "submitted by municipality X". The submission flow itself (form, upload from an
+  installation, evidence) is a separate issue (ADR 0014).</li>
 <li><strong>Choice of spatial unit for large municipalities.</strong> For a municipality such as Athens, the
   7 municipal communities are too coarse to show differences in access within it. Which
   spatial unit to use (census tracts, building blocks, a grid) is a method choice for the

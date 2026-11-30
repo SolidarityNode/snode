@@ -565,6 +565,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -850,6 +854,62 @@
   
   
     <li class="md-nav__item">
+      <a href="../user-guide/hub-updates/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Συνεργασία με την κεντρική εγκατάσταση
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../user-guide/hub/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Κεντρική εγκατάσταση
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../user-guide/roles/" class="md-nav__link">
         
   
@@ -978,6 +1038,8 @@
       
         
       
+        
+      
     
     
     
@@ -1075,6 +1137,34 @@
     
   
     UAT 01: platform
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../uat/02-hub-onboarding/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    UAT 02: hub onboarding
   
 
     
@@ -1303,6 +1393,16 @@
       
         
       
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
     
     
     
@@ -1413,6 +1513,146 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../data-processing/DP-003-hub-base-step/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DP-003 hub base step
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../data-processing/DP-004-facility-imports/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DP-004 facility imports
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../data-processing/DP-005-synthetic-hub-sources/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DP-005 synthetic hub sources
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../data-processing/DP-006-hub-package-assembly/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DP-006 hub package assembly
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../data-processing/facility-import/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Facility import
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1464,6 +1704,8 @@
   
     
     
+      
+        
       
         
       
@@ -1589,6 +1831,34 @@
     
   
     Lifecycles and data model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../architecture/hub/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Hub onboarding
   
 
     
@@ -2457,13 +2727,31 @@
 <p><strong>Method notes of the maintainer (2026-11-26)</strong> recorded in the specs: Paper 4 includes <strong>forecasting</strong> (two users, current picture, nowcast and forecast, risk maps from hazard forecasts, scheduled reproducible runs, decision support only, weekly and hourly time scales, one-month and conditional forecasts): OQ-31 to OQ-34, decided; new open questions on spatial dependence and neighbourhoods (OQ-35), group-specific travel time (OQ-36), the spatial unit for large municipalities (OQ-37) and Paper 4 forecasting details (OQ-38 to OQ-41); OQ-30 notes the pending confirmation; <code>paper-revisions.md</code> has the Paper 4 entries; ADR 0020 (proposed) on the boundary between Paper 4 forecasting and a future digital twin; the roadmap says Paper 4 includes forecasting.</p>
 </li>
 <li><strong>Version banners on the documentation site</strong>, in English and Greek: the <code>latest</code> version says it is the latest release (vX.Y from <code>VERSION</code>) and links to the development version (dismissible); <code>dev</code> says it describes work in progress and links to the latest version (not dismissible); older releases show the outdated-version banner linking to the latest version. Links keep the page and the language. Described in <code>docs/releasing.md</code>.</li>
+<li><strong>Hub onboarding</strong> (<code>DEPLOYMENT_MODE=hub</code>, milestone v0.2): register national raw sources (stored with SHA-256, not processed); onboard a municipality with a background <strong>base step</strong> that clips boundaries, spatial units, population and network for it and its buffer, assigns stable ids and runs checks (CRS, geometry, connectivity, population), with progress, cancel and a validation report; onboarding a neighbour later reuses what exists. Status per municipality (<code>not started → base data ready → facilities in progress → in review → published</code>) with who and when.</li>
+<li><strong>Facility import</strong> in the hub from CSV, XLSX (instructions in Greek and English) or GeoPackage: validation report (required fields, services, units, location, unknown ids, likely duplicates), personal-data columns and values dropped and listed, changeset preview with field-level differences, approve or reject, complete-list closures confirmed by their number, manual edits through a form, and the history of every facility. Exports escape spreadsheet formulas.</li>
+<li><strong>Coverage matrix</strong> per municipality and layer (missing, estimated, open data, verified by the municipality) with version and last update; included in every package.</li>
+<li><strong>Study areas and publishing</strong>: packages assembled in the background, validated with the installation's own checks and stored immutably; semantic versions (minor for additions or updates, patch for corrections); study areas with an <strong>update available</strong> when a neighbour or a facility changes, with a draft changelog. Packages import into municipal installations with the existing import and preview.</li>
+<li><strong>Submissions from a municipal installation to the hub</strong> (ADR 0014 Part A, #17): analysts and administrators check a facility file or a form edit <strong>locally</strong> with the hub's own checks on the active package (personal data dropped before anything leaves), send it, and follow its status (draft → sent → received → pending review → approved or rejected with the hub's comment, or rejected by validation → published in a version → imported; withdrawn until a hub administrator presses <strong>Start review</strong>, which is recorded and required before approving or rejecting), including how the hub resolved each conflict. The worker sends and polls (every 300 s by default, <strong>Check now</strong>, at most one sync, backoff while the hub is unreachable, idempotent resend); offline installations export a signed submission file. Viewers see no submissions. Only facility reference data leaves an installation; users travel as pseudonymous ids that only the installation's administrators can resolve.</li>
+<li><strong>Opening hours as a weekly pattern</strong> (OQ-39, weekly part): the facility template's <code>operating_hours</code> follow a documented format (<code>Mo-Fr 08:00-16:00; Sa 09:00-13:00</code>, explained in Greek and English in the XLSX instructions), parsed on import in the hub and in the municipal installation into weekdays with open intervals, stored and published in packages as <code>operating_hours_pattern</code> next to the text. Greek day abbreviations (<code>Δε</code>/<code>Δευ</code> … <code>Κυ</code>/<code>Κυρ</code>, any case, with or without accents) and <code>κλειστά</code> are accepted; readable hours are stored, exported and published in the canonical form (<code>Δευ-Παρ 08:00-16:00</code> becomes <code>Mo-Fr 08:00-16:00</code>). A value in another form is kept as text and reported as a warning that names the unreadable part and gives an example. Holidays, exceptions and duty rotas stay open (OQ-39).</li>
+<li><strong>Connection to the hub</strong> on the municipal Admin screen: configured, token present (never the token), last contact, <strong>new version available</strong> with <strong>Download</strong> into the existing import preview, and the pseudonym mapping.</li>
+<li>Hub: <strong>Installations</strong> registry (register for one study area, token <code>sn_inst_&lt;installation id&gt;_&lt;secret&gt;</code> shown once, issue new, revoke, last contact; an installation that never reached the hub signs offline files with its token alone), submissions received with source, base version and offline flag, <strong>conflicts</strong> shown with the three values and resolved per change before approval, offline file upload (a malformed file is refused as a bad file). Municipal side: withdrawing an exported file the hub never received is immediate; with <code>SOLIDARITYNODE_HUB_SYNC=false</code> Send is not offered and Export is; failed downloads always end <code>failed</code> with a message; the status check pages through any number of submissions.</li>
+<li><strong>UAT 02 findings (2026-11-30)</strong>: a package of <strong>another study area</strong> is marked in red at the top of the import preview and imports only after its package id is typed (Admin, API <code>confirm_package_id</code>, and <code>make import-package</code>); an unreachable hub reads "The hub could not be reached. Try again later." with the technical reason under <strong>Technical details</strong>; dates everywhere as day/month/year with a 24-hour clock in both languages; a submission that changes nothing cannot be sent or exported and the page says why; a withdrawn submission shows no conflict (both sides); changesets and submissions name the municipality with its code (<code>M-A · Municipality A</code>); XLSX exports and templates have no fixed font colour (readable on dark themes); the opening-hours instructions give examples on separate lines, in Greek too.</li>
+<li><strong>Greek terms decided in UAT 02</strong>: «δέσμη αλλαγών» (changeset), «ιστορικό αλλαγών» (changelog), «δήμοι-πυρήνας» (core municipalities), «Εγκαταστάσεις λογισμικού δήμων», «δυναμικότητα εξυπηρέτησης» (throughput), «δομές υπό καταχώριση», «κλειδί πρόσβασης εγκατάστασης» (installation token), «e-mail»; counts read «σφάλματα: 1» instead of «1 σφάλματα».</li>
+<li><strong>User guide link</strong> in the footer of every page, to the documentation of the running version (<code>SOLIDARITYNODE_DOCS_BASE_URL</code>, <code>dev</code> in development).</li>
+<li>User guide pages <strong>Hub</strong> and <strong>Working with the hub</strong> (English and Greek); UAT 02.</li>
 </ul>
 <h3 id="fixed">Fixed<a class="headerlink" href="#fixed" title="Permanent link">&para;</a></h3>
 <ul>
+<li>nginx refused request bodies over 1 MB, so large package uploads failed through the frontend proxy (but not on the API port); uploads are now streamed to the API (<code>NGINX_CLIENT_MAX_BODY_SIZE</code>, default 4096m).</li>
 <li>Greek UI: <em>owner</em> is «κάτοχος» everywhere (four texts said «ιδιοκτήτης»), as in the glossary.</li>
 </ul>
 <h3 id="added-technical">Added: technical<a class="headerlink" href="#added-technical" title="Permanent link">&para;</a></h3>
 <ul>
+<li>Hub: migration 0011 (tables created only in a hub database; features never deleted and published packages never changed, enforced by triggers), <code>/hub</code> API (mounted only in the hub; <code>docs/schemas/openapi-hub.json</code> and generated frontend types), worker jobs <code>hub_onboard_base</code> and <code>hub_publish</code>, geoprocessing in PostGIS with streamed reading of sources (no new geospatial library), CLI commands and make targets <code>hub-up</code>, <code>hub-down</code>, <code>hub-seed</code>, <code>hub-register-source</code>, <code>hub-export-package</code>, <code>uat-hub</code>; <code>make test-e2e</code> also starts a throw-away hub. Package schema 2.1 (2.0 plus coverage of all layers and provenance; installations read 2.x). Processing notes DP-003 to DP-006; ADR 0013 and 0012 updated, ADR 0006 revisited (kept).</li>
+<li>New dependencies (backend): <code>openpyxl</code> 3.1.5 (MIT), <code>et-xmlfile</code> 2.0.0 (MIT), <code>defusedxml</code> 0.7.1 (PSF-2.0); <code>types-openpyxl</code> (Apache-2.0, development).</li>
+<li>New settings: <code>SOLIDARITYNODE_DOCS_BASE_URL</code>, <code>SOLIDARITYNODE_HUB_*</code> (storage, CRS, buffer rule and distance, duplicate distance, upload limits), <code>NGINX_CLIENT_MAX_BODY_SIZE</code>.</li>
+<li>Submissions: migration 0012 (municipal <code>submissions</code>, <code>submission_events</code>, <code>user_pseudonyms</code>, <code>hub_link</code>, <code>hub_downloads</code>; hub <code>hub_installations</code> and submission columns on changesets), <code>/submissions</code> and <code>/hub-link</code> API (municipality), <code>/hub/installation</code> API (installation token) and <code>/hub/installations</code>, <code>/hub/submission-files</code>, <code>/hub/changesets/{id}/review</code> (hub); one facility validator for both roles; worker jobs <code>hub_sync</code> and <code>hub_download</code> and a periodic tick (ADR 0006); CLI <code>hub-dev-installation</code> and <code>make hub-link-network</code> (development only); <code>make uat-hub</code> and <code>make test-e2e</code> connect the municipal installation to the hub over a shared network (<code>compose.hub-link.*.yaml</code>). No new dependency.</li>
+<li>New settings: <code>SOLIDARITYNODE_HUB_URL</code>, <code>SOLIDARITYNODE_HUB_TOKEN</code>, <code>SOLIDARITYNODE_HUB_SYNC</code>, <code>SOLIDARITYNODE_HUB_SYNC_SECONDS</code> (municipal installation), <code>SOLIDARITYNODE_DEV_INSTALLATION_TOKEN</code> (development only).</li>
 <li>Documentation tooling: <code>mkdocs-static-i18n</code> 1.3.1 (MIT) in <code>tools/docs/</code>. <code>scripts/docs_i18n.py</code>, run by <code>make lint</code> and the docs workflow, warns about Greek pages whose English source changed (front matter <code>translated_from_sha256</code>) and fails if a user-guide page has no Greek version; <code>make docs-stamp PAGE=…</code> records an updated translation. New glossary terms are marked <em>proposed</em>.</li>
 </ul>
 <h2 id="010-unreleased"><a href="https://github.com/SolidarityNode/snode/commits/v0.1.0">0.1.0</a> - unreleased<a class="headerlink" href="#010-unreleased" title="Permanent link">&para;</a></h2>

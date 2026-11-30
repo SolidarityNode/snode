@@ -569,6 +569,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -937,6 +941,62 @@
   
   
     <li class="md-nav__item">
+      <a href="../hub-updates/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Working with the hub
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../hub/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Hub
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../roles/" class="md-nav__link">
         
   
@@ -1065,6 +1125,8 @@
       
         
       
+        
+      
     
     
     
@@ -1162,6 +1224,34 @@
     
   
     UAT 01: platform
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../uat/02-hub-onboarding/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    UAT 02: hub onboarding
   
 
     
@@ -1390,6 +1480,16 @@
       
         
       
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
     
     
     
@@ -1500,6 +1600,146 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../data-processing/DP-003-hub-base-step/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DP-003 hub base step
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../data-processing/DP-004-facility-imports/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DP-004 facility imports
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../data-processing/DP-005-synthetic-hub-sources/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DP-005 synthetic hub sources
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../data-processing/DP-006-hub-package-assembly/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DP-006 hub package assembly
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../data-processing/facility-import/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Facility import
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1551,6 +1791,8 @@
   
     
     
+      
+        
       
         
       
@@ -1676,6 +1918,34 @@
     
   
     Lifecycles and data model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/hub/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Hub onboarding
   
 
     
@@ -2275,7 +2545,7 @@
 
 <h1 id="admin">Admin<a class="headerlink" href="#admin" title="Permanent link">&para;</a></h1>
 <blockquote>
-<p>Describes platform version <strong>0.1.0</strong>. For administrators only; other users see "This page is for administrators."</p>
+<p>Describes platform version <strong>0.2</strong>. For administrators only; other users see "This page is for administrators."</p>
 </blockquote>
 <h2 id="data-packages">Data packages<a class="headerlink" href="#data-packages" title="Permanent link">&para;</a></h2>
 <p><img alt="Preview of a data package before import" src="../../uat/screenshots/01-platform/11-admin-preview.png" /></p>
@@ -2284,9 +2554,11 @@
 <li><strong>Imported versions</strong>: every version ever imported. Earlier ones are <strong>kept</strong> for their runs; <strong>Make … active again</strong> goes back to one (rollback).</li>
 <li><strong>Packages available on the server</strong>, or <strong>upload a package archive</strong> (.zip, .tar.gz).</li>
 <li><strong>Preview</strong> shows, before anything is imported: whether it is new, an update or already imported; the changes per layer (added, changed, closed, unchanged features); coverage changes; the package changelog; and any validation problems (in English, since they quote file and column names).</li>
+<li>A package of <strong>another study area</strong> than the active data is marked in red at the top of the preview: importing it replaces the whole active data set, and <strong>Confirm import</strong> stays greyed out until you type the package id shown there.</li>
 <li><strong>Confirm import</strong> imports it in one step. The new version becomes active, a <strong>baseline run</strong> is queued, and scenarios that refer to closed or missing features are listed.</li>
 </ul>
 <p><img alt="After the import" src="../../uat/screenshots/01-platform/12-admin-imported.png" /></p>
+<p><strong>Connection to the hub</strong> (between the active data and the imported versions) shows whether a hub is configured and reachable, offers <strong>Download</strong> when the hub published a new version for your study area (it then opens the same preview), and lists which user each pseudonymous id sent to the hub stands for. What to do when the hub issues a new token: <a href="../hub-updates/#when-the-hub-issues-a-new-token">Working with the hub</a>.</p>
 <p>What this means for everyone else: <a href="../data-updates/">Data packages and updates</a>. From a terminal, the same actions are <code>make import-package PKG=…</code> and <code>make activate-version VERSION=…</code>.</p>
 <h2 id="users">Users<a class="headerlink" href="#users" title="Permanent link">&para;</a></h2>
 <ul>

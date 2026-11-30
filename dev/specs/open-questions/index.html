@@ -567,6 +567,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -852,6 +856,62 @@
   
   
     <li class="md-nav__item">
+      <a href="../../user-guide/hub-updates/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Working with the hub
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/hub/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Hub
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../user-guide/roles/" class="md-nav__link">
         
   
@@ -980,6 +1040,8 @@
       
         
       
+        
+      
     
     
     
@@ -1077,6 +1139,34 @@
     
   
     UAT 01: platform
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../uat/02-hub-onboarding/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    UAT 02: hub onboarding
   
 
     
@@ -1434,6 +1524,16 @@
       
         
       
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
     
     
     
@@ -1547,6 +1647,146 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../data-processing/DP-003-hub-base-step/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DP-003 hub base step
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../data-processing/DP-004-facility-imports/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DP-004 facility imports
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../data-processing/DP-005-synthetic-hub-sources/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DP-005 synthetic hub sources
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../data-processing/DP-006-hub-package-assembly/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DP-006 hub package assembly
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../data-processing/facility-import/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Facility import
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1598,6 +1838,8 @@
   
     
     
+      
+        
       
         
       
@@ -1723,6 +1965,34 @@
     
   
     Lifecycles and data model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/hub/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Hub onboarding
   
 
     
@@ -2852,7 +3122,8 @@
 <p><strong>OQ-39 (facility calendars; raised 2026-11-26).</strong> The hourly model needs, per facility, when it is open: opening hours, public holidays, duty rotas (εφημερίες). When a facility is closed, need accumulates. Status: open.</p>
 <ul>
 <li><strong>From the notes:</strong> opening hours already exist in the hub's facility import template, as free text; they must be stored <strong>structured</strong>, not as free text.</li>
-<li><strong>To decide:</strong> the calendar format (weekly pattern plus exceptions), where holidays come from, and how accumulated need is released when the facility opens again.</li>
+<li><strong>Decided (maintainer, 2026-11-29, PR #14): the weekly pattern.</strong> The template's <code>operating_hours</code> follow a documented format (<code>Mo-Fr 08:00-16:00; Sa 09:00-13:00</code>, <code>docs/data-processing/facility-import.md</code>), parsed on import in both roles into a weekly pattern (weekdays with time intervals; days not named are closed), stored and published in packages as <code>operating_hours_pattern</code> with the original text kept for display (<code>solidaritynode_core.model.opening_hours</code>). Values in another form are kept as text and reported as a warning.</li>
+<li><strong>To decide:</strong> exceptions to the weekly pattern (public holidays, seasonal hours, duty rotas, intervals past midnight), where holidays come from, and how accumulated need is released when the facility opens again.</li>
 </ul>
 <p><strong>OQ-40 (external hazard sources, licences and conversion to disruption probabilities; raised 2026-11-26).</strong> Risk maps (OQ-32) and forecasts (OQ-31) need external signals. Status: open.</p>
 <ul>

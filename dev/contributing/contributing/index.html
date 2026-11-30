@@ -567,6 +567,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -852,6 +856,62 @@
   
   
     <li class="md-nav__item">
+      <a href="../../user-guide/hub-updates/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Working with the hub
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/hub/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Hub
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../user-guide/roles/" class="md-nav__link">
         
   
@@ -980,6 +1040,8 @@
       
         
       
+        
+      
     
     
     
@@ -1077,6 +1139,34 @@
     
   
     UAT 01: platform
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../uat/02-hub-onboarding/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    UAT 02: hub onboarding
   
 
     
@@ -1305,6 +1395,16 @@
       
         
       
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
     
     
     
@@ -1415,6 +1515,146 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../data-processing/DP-003-hub-base-step/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DP-003 hub base step
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../data-processing/DP-004-facility-imports/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DP-004 facility imports
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../data-processing/DP-005-synthetic-hub-sources/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DP-005 synthetic hub sources
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../data-processing/DP-006-hub-package-assembly/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DP-006 hub package assembly
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../data-processing/facility-import/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Facility import
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1466,6 +1706,8 @@
   
     
     
+      
+        
       
         
       
@@ -1591,6 +1833,34 @@
     
   
     Lifecycles and data model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/hub/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Hub onboarding
   
 
     
@@ -2634,7 +2904,7 @@ make<span class="w"> </span>down
 <td><code>DEPLOYMENT_MODE</code></td>
 <td>backend, worker, CLI</td>
 <td><code>municipality</code></td>
-<td><code>municipality</code> or <code>hub</code> (ADR 0012). Stored in the database at first initialisation; the backend refuses to start if it later differs. Only the municipal installation is complete in v0.1</td>
+<td><code>municipality</code> or <code>hub</code> (ADR 0012). Stored in the database at first initialisation; the backend refuses to start if it later differs. The hub (raw sources, onboarding, facility imports, packages) is described in the user guide, "Hub"</td>
 </tr>
 <tr>
 <td><code>SOLIDARITYNODE_BASEMAP</code></td>
@@ -2737,6 +3007,90 @@ make<span class="w"> </span>down
 <td>worker</td>
 <td>empty (no limit)</td>
 <td>Optional maximum runtime per job kind, as <code>kind=seconds</code> pairs (for example <code>run=3600</code>); a job over it is stopped at its next progress step and marked failed</td>
+</tr>
+<tr>
+<td><code>SOLIDARITYNODE_DOCS_BASE_URL</code></td>
+<td>backend → frontend</td>
+<td><code>https://solidaritynode.github.io/snode/</code></td>
+<td>Documentation site; the footer's <strong>User guide</strong> opens <code>&lt;base&gt;&lt;major.minor&gt;/</code> of the running version, or <code>&lt;base&gt;dev/</code> in development. Point it to a local mirror for offline installations</td>
+</tr>
+<tr>
+<td><code>SOLIDARITYNODE_HUB_STORAGE_DIR</code></td>
+<td>hub backend, worker</td>
+<td><code>var/hub</code> (<code>/data/hub</code> volume in compose)</td>
+<td>Registered raw sources, uploaded facility files and published packages</td>
+</tr>
+<tr>
+<td><code>SOLIDARITYNODE_HUB_CRS</code></td>
+<td>hub</td>
+<td><code>EPSG:2100</code></td>
+<td>Projected CRS of curated features and packages; sources in another CRS are reprojected (and the report says so)</td>
+</tr>
+<tr>
+<td><code>SOLIDARITYNODE_HUB_BUFFER_RULE</code></td>
+<td>hub</td>
+<td><code>whole_neighbouring_municipalities</code></td>
+<td>Default buffer of onboarding and new study areas: <code>whole_neighbouring_municipalities</code> or <code>distance</code> (OQ-28 is open; a placeholder, not a method)</td>
+</tr>
+<tr>
+<td><code>SOLIDARITYNODE_HUB_BUFFER_DISTANCE_M</code></td>
+<td>hub</td>
+<td><code>1000</code></td>
+<td>Distance of the <code>distance</code> buffer rule, in metres</td>
+</tr>
+<tr>
+<td><code>SOLIDARITYNODE_HUB_DUPLICATE_DISTANCE_M</code></td>
+<td>hub</td>
+<td><code>25</code></td>
+<td>Facilities closer than this (or with the same name in the municipality) are reported as likely duplicates</td>
+</tr>
+<tr>
+<td><code>SOLIDARITYNODE_HUB_MAX_SOURCE_MB</code></td>
+<td>hub</td>
+<td><code>4096</code></td>
+<td>Largest raw source file accepted by upload (streamed to disk, never loaded whole)</td>
+</tr>
+<tr>
+<td><code>SOLIDARITYNODE_HUB_MAX_FACILITY_FILE_MB</code>, <code>SOLIDARITYNODE_HUB_MAX_FACILITY_ROWS</code></td>
+<td>hub</td>
+<td><code>5</code>, <code>5000</code></td>
+<td>Largest facility import file and most rows in one file</td>
+</tr>
+<tr>
+<td><code>SOLIDARITYNODE_HUB_URL</code></td>
+<td>municipal backend, worker</td>
+<td>empty (not connected)</td>
+<td>Address of the hub API, for example <code>https://hub.example.org/api</code>; production refuses <code>http://</code> except to localhost (ADR 0014 Part A)</td>
+</tr>
+<tr>
+<td><code>SOLIDARITYNODE_HUB_TOKEN</code></td>
+<td>municipal backend, worker</td>
+<td>empty (secret)</td>
+<td>Installation token issued once on the hub's <strong>Installations</strong> screen, <code>sn_inst_&lt;installation id&gt;_&lt;secret&gt;</code> (<code>make check-config</code> refuses another form); never shown by the API; a new token takes effect after restarting the worker and the backend</td>
+</tr>
+<tr>
+<td><code>SOLIDARITYNODE_HUB_SYNC</code></td>
+<td>municipal worker</td>
+<td><code>true</code></td>
+<td>Let the worker contact the hub; <code>false</code> for installations without a network path (offline submission files only)</td>
+</tr>
+<tr>
+<td><code>SOLIDARITYNODE_HUB_SYNC_SECONDS</code></td>
+<td>municipal worker</td>
+<td><code>300</code></td>
+<td>Seconds between automatic syncs (at least 10); <strong>Check now</strong> syncs at once</td>
+</tr>
+<tr>
+<td><code>SOLIDARITYNODE_DEV_INSTALLATION_TOKEN</code></td>
+<td>hub CLI, development only</td>
+<td>set by <code>make uat-hub</code> and <code>make test-e2e</code></td>
+<td>Token that <code>hub-dev-installation</code> registers, so the two development stacks connect without copying a token</td>
+</tr>
+<tr>
+<td><code>NGINX_CLIENT_MAX_BODY_SIZE</code></td>
+<td>frontend (nginx)</td>
+<td><code>4096m</code></td>
+<td>Largest request body the <code>/api</code> proxy passes on (package uploads, hub sources); the backend applies its own limits</td>
 </tr>
 <tr>
 <td><code>SOLIDARITYNODE_TEST_DATABASE_URL</code></td>

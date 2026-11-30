@@ -1,0 +1,3253 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Open-source spatial probabilistic framework for social service accessibility, latent need, vulnerability and resilience.">
+      
+      
+      
+        <link rel="canonical" href="https://solidaritynode.github.io/snode/dev/uat/02-hub-onboarding/">
+      
+      
+        <link rel="prev" href="../01-platform/">
+      
+      
+        <link rel="next" href="../../specs/00-domain-model/">
+      
+      
+        
+          <link rel="alternate" href="./" hreflang="en">
+        
+          <link rel="alternate" href="../../el/uat/02-hub-onboarding/" hreflang="el">
+        
+      
+      
+      <link rel="icon" href="../../assets/brand/favicon.svg">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>UAT 02: hub onboarding - SolidarityNode</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/version-banners.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="teal">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#uat-02-hub-onboarding" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+        <aside class="md-banner">
+          <div class="md-banner__inner md-grid md-typeset">
+            
+              <button class="md-banner__button md-icon" aria-label="Don't show this again">
+                
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+              </button>
+            
+            <p class="sn-banner sn-banner--dev" data-sn-banner="dev"><strong>Development version:</strong> describes work in progress that may not be
+        released yet. For the released platform, see the
+        <a href="#" data-sn-version="latest">latest version</a>.</p>
+          </div>
+          
+            <script>var el=document.querySelector("[data-md-component=announce]");if(el){var content=el.querySelector(".md-typeset");__md_hash(content.innerHTML)===__md_get("__announce")&&(el.hidden=!0)}</script>
+          
+        </aside>
+      
+    </div>
+    
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden>
+        
+          <aside class="md-banner md-banner--warning">
+            <div class="md-banner__inner md-grid md-typeset">
+              You are reading the documentation of an older release (v0.1).
+    <a href="#" data-sn-version="latest"><strong>Go to the latest version.</strong></a>
+            </div>
+            <script>var el=document.querySelector("[data-md-component=outdated]"),base=new URL("../..",location.href),outdated=__md_get("__outdated",sessionStorage,base);!0===outdated&&el&&(el.hidden=!1)</script>
+          </aside>
+        
+      </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="SolidarityNode" class="md-header__button md-logo" aria-label="SolidarityNode" data-md-component="logo">
+      
+  <img src="../../assets/brand/favicon.svg" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            SolidarityNode
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              UAT 02: hub onboarding
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="teal"  aria-label="Dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="teal"  aria-label="Light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+      <div class="md-header__option">
+  <div class="md-select">
+    
+    <button class="md-header__button md-icon" aria-label="Select language">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m12.87 15.07-2.54-2.51.03-.03A17.5 17.5 0 0 0 14.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2zm-2.62 7 1.62-4.33L19.12 17z"/></svg>
+    </button>
+    <div class="md-select__inner">
+      <ul class="md-select__list">
+        
+          <li class="md-select__item">
+            <a href="./" hreflang="en" class="md-select__link">
+              English
+            </a>
+          </li>
+        
+          <li class="md-select__item">
+            <a href="../../el/uat/02-hub-onboarding/" hreflang="el" class="md-select__link">
+              Ελληνικά
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</div>
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/SolidarityNode/snode" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    SolidarityNode/snode
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../.." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../user-guide/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  User guide
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../concepts/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Concepts
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Testing (UAT)
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../specs/00-domain-model/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Method
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../architecture/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Architecture
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../adr/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Decisions
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../contributing/contributing/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Contributing
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../changelog/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Changelog
+
+      </a>
+    </li>
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="SolidarityNode" class="md-nav__button md-logo" aria-label="SolidarityNode" data-md-component="logo">
+      
+  <img src="../../assets/brand/favicon.svg" alt="logo">
+
+    </a>
+    SolidarityNode
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/SolidarityNode/snode" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    SolidarityNode/snode
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../user-guide/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    User guide
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_2" id="__nav_2_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    User guide
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/login/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Signing in
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/study-area/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Study area
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/scenarios/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Scenarios list
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/scenario-editor/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Scenario editor
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/run/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Run
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/compare/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Compare
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/admin/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Admin
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/data-updates/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Data packages and updates
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/hub-updates/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Working with the hub
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/hub/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Hub
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/roles/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Roles
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/faq/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    FAQ
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../i18n/glossary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Greek–English glossary
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../concepts/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Concepts
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Testing (UAT)
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4" id="__nav_4_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Testing (UAT)
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../00-bootstrap/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    UAT 00: bootstrap
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../01-platform/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    UAT 01: platform
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    UAT 02: hub onboarding
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    UAT 02: hub onboarding
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#a-start-from-a-clean-state" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A. Start from a clean state
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#b-sources" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        B. Sources
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#c-onboard-municipality-a" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        C. Onboard municipality A
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#d-facilities-of-a-errors-personal-data-extension" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        D. Facilities of A: errors, personal data, extension
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#e-publish-the-package-of-study-area-a" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        E. Publish the package of study area A
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#f-onboard-neighbour-b-and-propagate" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        F. Onboard neighbour B and propagate
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#g-import-the-packages-in-the-municipal-installation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        G. Import the packages in the municipal installation
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#h-permissions-and-the-proxy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        H. Permissions and the proxy
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#i-submissions-from-the-municipal-installation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        I. Submissions from the municipal installation
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#j-finish" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        J. Finish
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../specs/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Method
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_5" id="__nav_5_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Method
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specs/00-domain-model/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Domain model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specs/open-questions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Open questions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specs/paper-revisions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Paper revisions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specs/source/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Original paper texts
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_6" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../data-processing/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Data processing notes
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_5_6" id="__nav_5_6_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Data processing notes
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../data-processing/DP-001-synthetic-demo-dataset/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DP-001 synthetic demo dataset
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../data-processing/DP-002-synthetic-demo-packages/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DP-002 synthetic demo packages
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../data-processing/DP-003-hub-base-step/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DP-003 hub base step
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../data-processing/DP-004-facility-imports/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DP-004 facility imports
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../data-processing/DP-005-synthetic-hub-sources/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DP-005 synthetic hub sources
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../data-processing/DP-006-hub-package-assembly/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DP-006 hub package assembly
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../data-processing/facility-import/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Facility import
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../data-sources/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Data sources
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Architecture
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/components/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Components
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/lifecycles/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Lifecycles and data model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/hub/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Hub onboarding
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/dependencies/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dependencies
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Decisions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" >
+        
+          
+          <label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Contributing
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_8">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Contributing
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../contributing/contributing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Contributing guide
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../contributing/workflow/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ticket workflow
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../releasing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Releasing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../roadmap/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Roadmap
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../contributing/agents/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AGENTS.md (rules)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8_6" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../conventions/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Conventions
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_8_6" id="__nav_8_6_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_8_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_8_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Conventions
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../conventions/core/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    core
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../conventions/backend/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    backend
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../conventions/frontend/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    frontend
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../conventions/data-processing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    data-processing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../changelog/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Changelog
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#a-start-from-a-clean-state" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A. Start from a clean state
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#b-sources" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        B. Sources
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#c-onboard-municipality-a" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        C. Onboard municipality A
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#d-facilities-of-a-errors-personal-data-extension" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        D. Facilities of A: errors, personal data, extension
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#e-publish-the-package-of-study-area-a" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        E. Publish the package of study area A
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#f-onboard-neighbour-b-and-propagate" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        F. Onboard neighbour B and propagate
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#g-import-the-packages-in-the-municipal-installation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        G. Import the packages in the municipal installation
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#h-permissions-and-the-proxy" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        H. Permissions and the proxy
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#i-submissions-from-the-municipal-installation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        I. Submissions from the municipal installation
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#j-finish" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        J. Finish
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+    
+      
+    
+    <a href="https://github.com/SolidarityNode/snode/raw/main/docs/uat/02-hub-onboarding.md" title="View source of this page" class="md-content__button md-icon">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M17 18c.56 0 1 .44 1 1s-.44 1-1 1-1-.44-1-1 .44-1 1-1m0-3c-2.73 0-5.06 1.66-6 4 .94 2.34 3.27 4 6 4s5.06-1.66 6-4c-.94-2.34-3.27-4-6-4m0 6.5a2.5 2.5 0 0 1-2.5-2.5 2.5 2.5 0 0 1 2.5-2.5 2.5 2.5 0 0 1 2.5 2.5 2.5 2.5 0 0 1-2.5 2.5M9.27 20H6V4h7v5h5v4.07c.7.08 1.36.25 2 .49V8l-6-6H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h4.5a8.2 8.2 0 0 1-1.23-2"/></svg>
+    </a>
+  
+
+
+<h1 id="uat-02-hub-onboarding">UAT 02: Hub onboarding<a class="headerlink" href="#uat-02-hub-onboarding" title="Permanent link">&para;</a></h1>
+<p>Manual acceptance test for the hub onboarding PR (<code>feat/hub-onboarding</code>, milestone v0.2). It
+checks that the hub team can register national sources, onboard a municipality, import and
+extend its facilities (including a file with errors and one with personal data), publish a data
+package, onboard a neighbour, see the first study area marked "update available", publish its
+new version, and that a municipal installation imports both versions with the existing import
+screen. Steps 37–54 check <strong>submissions</strong> (#17, ADR 0014 Part A): the municipal installation
+checks corrections locally, sends them to the hub (also while the hub is stopped), the hub
+rejects one and approves the other after resolving a conflict, publishes, and the municipal
+installation downloads and imports the new version. <strong>Synthetic data only</strong>; no scientific
+method is involved.</p>
+<p>Before you start, complete the one-time setup in <a href="../#1-one-time-setup-on-a-fresh-machine-windows-with-wsl2-and-podman"><code>README.md</code></a>.
+Tick each step when the result matches. If a step does not match, stop and report it (step
+number, what you saw, build commit from the footer) as a comment on the PR.</p>
+<p>Screenshots of the main screens, taken on the synthetic data while walking through this
+checklist, are in <a href="https://github.com/SolidarityNode/snode/tree/main/docs/uat/screenshots/02-hub-onboarding"><code>screenshots/02-hub-onboarding/</code></a>.</p>
+<p>You use two installations side by side: the <strong>hub</strong> at <a href="http://127.0.0.1:8180">http://127.0.0.1:8180</a> and an empty
+<strong>municipal installation</strong> at <a href="http://127.0.0.1:8280">http://127.0.0.1:8280</a>. Use a normal browser window for one and a
+private window for the other, so both stay signed in. Your own stack from <code>make up</code>
+(port 8080) is not touched.</p>
+<p>The demo facility files are in <code>data/synthetic/demo/hub/imports/</code> of your repository folder
+(DP-005).</p>
+<h2 id="a-start-from-a-clean-state">A. Start from a clean state<a class="headerlink" href="#a-start-from-a-clean-state" title="Permanent link">&para;</a></h2>
+<p><strong>1.</strong> In the terminal, from the repository folder:</p>
+<div class="highlight"><pre><span></span><code>make<span class="w"> </span>setup
+make<span class="w"> </span>uat-hub
+</code></pre></div>
+<p>Type <code>yes</code> when asked. ☐</p>
+<p><em>Expected:</em> after a few minutes it prints "Hub UAT ready", the addresses
+<code>http://127.0.0.1:8180</code> (hub) and <code>http://127.0.0.1:8280</code> (municipal installation, "empty: no
+data package yet"), and the demo accounts <code>demo-admin / demo-admin-pass</code> and
+<code>demo-analyst / demo-analyst-pass</code>.</p>
+<p><strong>2.</strong> Check the containers:</p>
+<div class="highlight"><pre><span></span><code>podman<span class="w"> </span>ps<span class="w"> </span>--format<span class="w"> </span><span class="s2">"{{.Names}} {{.Status}}"</span>
+</code></pre></div>
+<p>☐ <em>Expected:</em> four containers whose names start with <code>solidaritynode-hub_</code> (<code>db</code>, <code>backend</code>,
+<code>worker</code>, <code>frontend</code>) and four starting with <code>solidaritynode-uat-municipality_</code>, all <code>Up</code>.</p>
+<h2 id="b-sources">B. Sources<a class="headerlink" href="#b-sources" title="Permanent link">&para;</a></h2>
+<p><strong>3.</strong> Open <a href="http://127.0.0.1:8180">http://127.0.0.1:8180</a> and sign in as <code>demo-admin</code> / <code>demo-admin-pass</code>. ☐</p>
+<p><em>Expected:</em> the page <strong>Onboarding of municipalities</strong> opens. A <strong>hub</strong> badge is next to the name
+SN Kintsugi. The menu shows <strong>Onboarding, Sources, Facilities, Coverage, Study areas and
+packages, Installations, Admin, Health</strong>. The table lists <strong>M-A, M-B, M-C, M-D</strong>, each "not started", each with
+a button <strong>Start onboarding of …</strong>. The footer ends with a <strong>User guide</strong> link.</p>
+<p><strong>4.</strong> Point at <strong>User guide</strong> in the footer. ☐</p>
+<p><em>Expected:</em> the link goes to <code>https://solidaritynode.github.io/snode/dev/</code> (a development
+build; a production build links to the platform's <code>major.minor</code>, for example <code>.../0.2/</code>).</p>
+<p><strong>5.</strong> Click <strong>Sources</strong>. ☐</p>
+<p><em>Expected:</em> six sources, all version <code>2026-11</code>, coverage <code>national</code>, licence
+<code>AGPL-3.0-or-later</code>, processing note <code>DP-005</code>, quality "open data", each marked "(synthetic)":</p>
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Layer type</th>
+<th>SHA-256 starts with</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Synthetic services</td>
+<td>services</td>
+<td><code>36732e56fd22</code></td>
+</tr>
+<tr>
+<td>Synthetic social groups</td>
+<td>social groups</td>
+<td><code>5c88a39f134f</code></td>
+</tr>
+<tr>
+<td>Synthetic national population</td>
+<td>population</td>
+<td><code>77914562914e</code></td>
+</tr>
+<tr>
+<td>Synthetic national road network</td>
+<td>network</td>
+<td><code>27265f2a77b6</code></td>
+</tr>
+<tr>
+<td>Synthetic national spatial units</td>
+<td>spatial units</td>
+<td><code>e62e64971fbc</code></td>
+</tr>
+<tr>
+<td>Synthetic national boundaries</td>
+<td>boundaries</td>
+<td><code>a2528327597f</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>6.</strong> In <strong>Register a source</strong>, choose the file
+<code>data/synthetic/demo/hub/sources/boundaries.gpkg</code>, name <code>Synthetic national boundaries</code>, layer
+type <strong>boundaries</strong>, version <code>2026-11</code>, coverage <code>national</code>, licence <code>AGPL-3.0-or-later</code>,
+attribution <code>test</code>, processing note <code>DP-005</code>, and click <strong>Register</strong>. ☐</p>
+<p><em>Expected:</em> "Source Synthetic national boundaries 2026-11 was already registered with the same
+content: nothing changed." The list still has six sources.</p>
+<p><strong>7.</strong> Click <strong>Coverage</strong>. ☐</p>
+<p><em>Expected:</em> the <strong>Coverage matrix</strong> lists M-A … M-D with all seven layers (boundaries, spatial
+units, population, network, facilities, public transport, susceptibility indicators) <strong>missing</strong>
+(in red): nothing is processed yet.</p>
+<h2 id="c-onboard-municipality-a">C. Onboard municipality A<a class="headerlink" href="#c-onboard-municipality-a" title="Permanent link">&para;</a></h2>
+<p><strong>8.</strong> Click <strong>Onboarding</strong>, then <strong>Start onboarding of M-A</strong>. ☐</p>
+<p><em>Expected:</em> "Base step of M-A queued." with a link <strong>Follow its progress</strong>.</p>
+<p><strong>9.</strong> Click <strong>Follow its progress</strong>. ☐</p>
+<p><em>Expected:</em> the page <strong>Municipality M-A · Municipality A (fictional)</strong> shows a progress bar
+going from <strong>queued</strong> through <strong>running</strong> to <strong>succeeded</strong> (a few seconds), then (reload if
+needed) "Onboarding status: <strong>base data ready</strong> · 0 open and 0 closed facilities".</p>
+<p><strong>10.</strong> Look at <strong>Validation report of the base step</strong>. ☐</p>
+<p><em>Expected:</em> "Record 1: succeeded (DP-003, …)", "M-A: 42 feature(s) added, 0 changed, 0
+closed.", <strong>no errors or warnings</strong>, and six lines under <strong>Information (6)</strong>: "Population of
+M-A: 4180 (all groups summed)", the same for M-B (765) and M-C (500); "2 edge(s) with an end
+outside the area were left out."; "10 spatial unit(s) were linked to the network node nearest to
+a point inside them (DP-003)"; "The network of the area has 1 connected part(s)". <strong>Inputs</strong> lists the six sources
+with versions and SHA-256.</p>
+<p><strong>11.</strong> Look at <strong>Status history</strong>. ☐</p>
+<p><em>Expected:</em> one row: from "not started" to "base data ready", by <code>demo-admin</code>, note "base step,
+processing record 1".</p>
+<p><strong>12.</strong> Click <strong>Coverage</strong>, set <strong>Show</strong> to "onboarded municipalities". ☐</p>
+<p><em>Expected:</em> only <strong>M-A</strong> ("base data ready"): boundaries, spatial units, population and network
+"open data", "version 2026-11", updated today; facilities, public transport and susceptibility
+indicators <strong>missing</strong>. With <strong>Show</strong> "all municipalities", <strong>M-B</strong> and <strong>M-C</strong> also have base
+layers (they are A's buffer) but stay "not started"; <strong>M-D</strong> is all missing.</p>
+<h2 id="d-facilities-of-a-errors-personal-data-extension">D. Facilities of A: errors, personal data, extension<a class="headerlink" href="#d-facilities-of-a-errors-personal-data-extension" title="Permanent link">&para;</a></h2>
+<p>Sign in as <code>demo-analyst</code> / <code>demo-analyst-pass</code> in the second window for steps 13–15.</p>
+<p><strong>13.</strong> As <code>demo-analyst</code>: <strong>Facilities</strong> → choose <strong>M-A</strong>. Under <strong>Import facilities of M-A</strong>
+choose <code>facilities-M-A-errors.csv</code>, type <code>Synthetic municipal register</code> in <strong>Source of the
+data</strong>, click <strong>Check the file</strong>. ☐</p>
+<p><em>Expected:</em> <strong>Changeset 1 (M-A · Municipality A (fictional))</strong>, "pending · file import ·
+facilities-M-A-errors.csv · by demo-analyst", "added: 3 · updated: 0 · closed: 0 · errors: 4",
+and under <strong>Errors (4)</strong>:
+"Row 2: name is required.", "Row 3: unknown service S-XX.", "Row 4: throughput unit visit does
+not match the unit of S-SD (appointment).", "Row 5: the point is outside municipality M-A."
+There is no <strong>Approve</strong> button for the analyst: "Waiting for an administrator to approve or
+reject it."</p>
+<p><strong>14.</strong> As <code>demo-admin</code>: <strong>Facilities</strong> → <strong>M-A</strong> → in <strong>Changesets</strong> open <strong>Changeset 1
+(M-A · Municipality A (fictional))</strong>, type <code>errors in the file</code> as comment and click <strong>Reject</strong>. ☐</p>
+<p><em>Expected:</em> "rejected by demo-admin · errors in the file". <strong>Approve</strong> is greyed out while the
+report has errors.</p>
+<p><strong>15.</strong> As <code>demo-analyst</code>: upload <code>facilities-M-A-personal.csv</code> the same way. ☐</p>
+<p><em>Expected:</em> "added: 3 · updated: 0 · closed: 0 · errors: 0" and <strong>Warnings (3)</strong>: "Column
+contact_person looks like personal data and was dropped (facilities are organisations, not
+people).", the same for column <strong>mobile</strong>, and "Row 2, public_phone: looks like personal contact
+data and was dropped; …". The preview lists three <strong>added</strong> facilities "(new id on approval)":
+Community centre 1, Service desk 2, Care office 3 (fictional). Neither the name "Maria Example"
+nor any <code>69…</code> number appears anywhere on the page.</p>
+<p><strong>16.</strong> Click <strong>Download (CSV)</strong> of the report and open it in a spreadsheet program. ☐</p>
+<p><em>Expected:</em> columns <code>severity, row, column, code, message</code>; three warning rows. No cell is run as
+a formula.</p>
+<p><strong>17.</strong> As <code>demo-admin</code>: open that changeset (<strong>Changeset 2</strong>), comment <code>first import</code>,
+<strong>Approve</strong>. ☐</p>
+<p><em>Expected:</em> "approved by demo-admin". The preview now shows ids <strong>HF-000001</strong>, <strong>HF-000002</strong>,
+<strong>HF-000003</strong>. The facility list of M-A shows them "open since" today, quality "verified by the
+municipality". <strong>Onboarding</strong> → M-A: "facilities in progress"; its status history has a second
+row "base data ready → facilities in progress" (note "first approved facility changeset 2").</p>
+<p><strong>18.</strong> As <code>demo-analyst</code>: upload <code>facilities-M-A-update.csv</code>. ☐</p>
+<p><em>Expected:</em> <strong>Changeset 3</strong>: "added: 1 · updated: 1 · closed: 0 · errors: 0". The preview shows
+<strong>updated HF-000002</strong> with exactly two changed fields, <code>notes</code> (— → "Throughput corrected by the
+municipality (100 -&gt; 90).") and <code>services.S-SD.throughput</code> (100 → 90), and one <strong>added</strong> "Day
+centre 5 (fictional)", quality estimated, spatial unit A5.</p>
+<p><strong>19.</strong> As <code>demo-admin</code>: approve changeset 3, then click <strong>HF-000002</strong> in the facility list. ☐</p>
+<p><em>Expected:</em> the new facility is <strong>HF-000004</strong>. The page <strong>Facility HF-000002</strong> shows its
+<strong>History</strong>: "added in changeset 2, by demo-analyst, approved by demo-admin …" and "updated in
+changeset 3, …" with <code>notes, services.S-SD.throughput</code>, source "Synthetic municipal register".</p>
+<p><strong>20.</strong> On the <strong>Facilities</strong> page of M-A, download <strong>Current facilities in the template</strong> as
+XLSX and open it. ☐</p>
+<p><em>Expected:</em> one sheet <code>facilities</code> with the template columns and five rows (HF-000001 has two
+services), each with its <code>facility_id</code>; whole numbers read <code>20</code>, not <code>20.0</code>, and the opening
+hours are in the standard form <code>Mo-Fr 08:00-16:00</code> (the files said <code>Mon-Fri</code>). Download the
+<strong>XLSX template</strong> too: it has a sheet <code>instructions</code> with the columns explained in English and
+Greek, including the rule on personal data and, for <code>operating_hours</code>, the Greek day
+abbreviations (<code>Δε</code>/<code>Δευ</code> … <code>Κυ</code>/<code>Κυρ</code>) and <code>κλειστά</code>.</p>
+<h2 id="e-publish-the-package-of-study-area-a">E. Publish the package of study area A<a class="headerlink" href="#e-publish-the-package-of-study-area-a" title="Permanent link">&para;</a></h2>
+<p><strong>21.</strong> As <code>demo-admin</code>: <strong>Study areas and packages</strong> → <strong>New study area</strong>: id <code>study-area-a</code>,
+name <code>Study area A (fictional)</code>, core municipality <strong>M-A</strong>, buffer rule "hub default", click
+<strong>Create study area</strong>. ☐</p>
+<p><em>Expected:</em> the card <strong>Study area A (fictional) (study-area-a)</strong>: "core: M-A · buffer: M-B,
+M-C (whole neighbouring municipalities)", "not published yet", "Next version: 1.0.0 (first
+version)". <strong>Update available</strong> says "No study area has changes since its last package."</p>
+<p><strong>22.</strong> Click <strong>Publish 1.0.0</strong>. ☐</p>
+<p><em>Expected:</em> a progress bar until <strong>succeeded</strong>, then <strong>Package versions</strong> lists <strong>1.0.0</strong>
+"published" with today's date, a SHA-256 and <strong>Download 1.0.0 (.zip)</strong>. <strong>Onboarding</strong>: M-A is
+now "published".</p>
+<p><strong>23.</strong> Click <strong>Publish</strong> again? There is no publish button any more: <strong>Publish 1.x.x</strong> appears
+only while the study area has changes not yet published. Check it in the terminal:</p>
+<div class="highlight"><pre><span></span><code>curl<span class="w"> </span>-s<span class="w"> </span>-c<span class="w"> </span>/tmp/sn-hub<span class="w"> </span>-H<span class="w"> </span><span class="s1">'Content-Type: application/json'</span><span class="w"> </span>-d<span class="w"> </span><span class="s1">'{"username":"demo-admin","password":"demo-admin-pass"}'</span><span class="w"> </span>http://127.0.0.1:8180/api/auth/login<span class="w"> </span>&gt;<span class="w"> </span>/dev/null
+curl<span class="w"> </span>-s<span class="w"> </span>-b<span class="w"> </span>/tmp/sn-hub<span class="w"> </span>-X<span class="w"> </span>POST<span class="w"> </span>-H<span class="w"> </span><span class="s1">'Content-Type: application/json'</span><span class="w"> </span>-d<span class="w"> </span><span class="s1">'{}'</span><span class="w"> </span>http://127.0.0.1:8180/api/hub/study-areas/study-area-a/publish
+</code></pre></div>
+<p>☐ <em>Expected:</em> <code>{"detail":"nothing changed for study-area-a since version 1.0.0; there is nothing to publish"}</code>.</p>
+<h2 id="f-onboard-neighbour-b-and-propagate">F. Onboard neighbour B and propagate<a class="headerlink" href="#f-onboard-neighbour-b-and-propagate" title="Permanent link">&para;</a></h2>
+<p><strong>24.</strong> <strong>Onboarding</strong> → <strong>Start onboarding of M-B</strong>, follow it until <strong>succeeded</strong>. ☐</p>
+<p><em>Expected:</em> M-B "base data ready"; its report says "M-B: 8 feature(s) added, 0 changed, 0
+closed." (municipality D, its two units and nodes and three edges: A's and B's features already
+existed and were reused). <strong>Study areas and packages</strong>: study-area-a is still "up to date"
+(nothing of A's package changed).</p>
+<p><strong>25.</strong> As <code>demo-analyst</code>: <strong>Facilities</strong> → <strong>M-B</strong>, upload <code>facilities-M-B.csv</code>; as
+<code>demo-admin</code>, approve it (<strong>Changeset 4</strong>). ☐</p>
+<p><em>Expected:</em> one added facility, <strong>HF-000005</strong> (Community centre 4, verified by the
+municipality).</p>
+<p><strong>26.</strong> As <code>demo-admin</code>: <strong>Study areas and packages</strong>. ☐</p>
+<p><em>Expected:</em> <strong>Update available</strong> lists "study-area-a: 1.0.0 → 1.1.0" with the draft changelog
+as three lines: "facilities added: HF-000005", "coverage M-B/facilities: missing -&gt;
+verified_by_municipality" and "Changeset 4 (M-B): 1 added, 0 updated, 0 closed." The card says
+"update available" and "Next version: 1.1.0 (additions or updates)". <strong>Package versions</strong> shows
+dates as <code>29/11/2026, 16:49:39</code> (the UI language), not in the browser's format.</p>
+<p><strong>27.</strong> Click <strong>Publish 1.1.0</strong> and wait for <strong>succeeded</strong>. ☐</p>
+<p><em>Expected:</em> <strong>Package versions</strong> lists 1.1.0 and 1.0.0; <strong>Update available</strong> is empty again.</p>
+<p><strong>28.</strong> Click <strong>Coverage</strong> (all municipalities). ☐</p>
+<p><em>Expected:</em> M-A "published", facilities <strong>estimated</strong> (the day centre is estimated: the worst
+quality counts), "changeset 3"; M-B "facilities in progress", facilities <strong>verified by
+the municipality</strong>, "changeset 4"; M-C and M-D "not started", facilities <strong>missing</strong>; M-D
+has base layers now (B's buffer). Switch <strong>Language</strong> to Ελληνικά: the matrix reads «Πίνακας
+κάλυψης», «λείπει», «επαληθευμένο από τον δήμο», «ανοιχτά δεδομένα», «δέσμη αλλαγών 3», and the
+status of M-B «δομές υπό καταχώριση».</p>
+<h2 id="g-import-the-packages-in-the-municipal-installation">G. Import the packages in the municipal installation<a class="headerlink" href="#g-import-the-packages-in-the-municipal-installation" title="Permanent link">&para;</a></h2>
+<p><strong>29.</strong> Export both versions from the hub:</p>
+<div class="highlight"><pre><span></span><code>make<span class="w"> </span>hub-export-package<span class="w"> </span><span class="nv">STUDY_AREA</span><span class="o">=</span>study-area-a<span class="w"> </span><span class="nv">VERSION</span><span class="o">=</span><span class="m">1</span>.0.0<span class="w"> </span><span class="nv">OUT</span><span class="o">=</span>hub-exports
+make<span class="w"> </span>hub-export-package<span class="w"> </span><span class="nv">STUDY_AREA</span><span class="o">=</span>study-area-a<span class="w"> </span><span class="nv">VERSION</span><span class="o">=</span><span class="m">1</span>.1.0<span class="w"> </span><span class="nv">OUT</span><span class="o">=</span>hub-exports
+</code></pre></div>
+<p>☐ <em>Expected:</em> "wrote hub-exports/study-area-a-1.0.0.zip (import it with: make import-package
+PKG=…)" and the same for 1.1.0. (Downloading them with <strong>Download … (.zip)</strong> on the hub gives
+the same files.)</p>
+<p><strong>30.</strong> Import 1.0.0 into the municipal installation with the existing command:</p>
+<div class="highlight"><pre><span></span><code>make<span class="w"> </span>import-package<span class="w"> </span><span class="nv">PKG</span><span class="o">=</span>hub-exports/study-area-a-1.0.0.zip<span class="w"> </span><span class="nv">COMPOSE</span><span class="o">=</span><span class="s2">"podman compose -p solidaritynode-uat-municipality"</span><span class="w"> </span><span class="nv">FRONTEND_HOST_PORT</span><span class="o">=</span><span class="m">8280</span><span class="w"> </span><span class="nv">BACKEND_HOST_PORT</span><span class="o">=</span><span class="m">8200</span><span class="w"> </span><span class="nv">DB_HOST_PORT</span><span class="o">=</span><span class="m">5434</span>
+</code></pre></div>
+<p>Type <code>yes</code> when asked. ☐</p>
+<p><em>Expected:</em> the preview "Package study-area-a 1.0.0 (schema 2.1)", "Active data: none",
+"Status: new", added: municipalities 3, spatial_units 10 (A1–A6, B1, B2, C1, C2), facilities 4
+(HF-000001 … HF-000004), network_nodes 14, network_edges 15 (E01–E15); then "Imported as data
+version 1 (now active)." and a baseline run id.</p>
+<p><strong>31.</strong> Open <a href="http://127.0.0.1:8280">http://127.0.0.1:8280</a>, sign in as <code>demo-admin</code>. ☐</p>
+<p><em>Expected:</em> <strong>Study area</strong>: "Data package study-area-a, version 1.0.0 (…). Synthetic data." and
+the orange "Edge-effect warning for units <strong>A3, A4, A5, A6</strong> …": B and C have no facility data
+in 1.0.0.</p>
+<p><strong>32.</strong> In the municipal installation: <strong>Admin</strong> → <strong>Or upload a package archive</strong> → choose
+<code>hub-exports/study-area-a-1.1.0.zip</code>. ☐</p>
+<p><em>Expected:</em> "Preview of study-area-a 1.1.0": update, compared with active 1.0.0, schema 2.1;
+<strong>facilities added HF-000005</strong>; nothing changed or closed in the other layers; "Coverage
+changes: M-B / facilities: missing → verified by the municipality"; changelog 1.0.0 and 1.1.0;
+no problem in red.</p>
+<p><strong>33.</strong> Click <strong>Confirm import</strong>. ☐</p>
+<p><em>Expected:</em> "Imported as data version 2; it is now active." On <strong>Study area</strong> the warning now
+names only <strong>A4, A5</strong> (next to C, still without facilities): the warning <strong>disappeared for A3
+and A6</strong>, the units next to B. The coverage table shows M-B facilities "verified by the
+municipality". The footer shows "data study-area-a 1.1.0" and a <strong>User guide</strong> link.</p>
+<p><strong>34.</strong> <strong>Scenarios</strong> → <strong>Baseline (no changes)</strong>. ☐</p>
+<p><em>Expected:</em> its latest run on 1.1.0 is <strong>succeeded</strong> (queued by the import).</p>
+<h2 id="h-permissions-and-the-proxy">H. Permissions and the proxy<a class="headerlink" href="#h-permissions-and-the-proxy" title="Permanent link">&para;</a></h2>
+<p><strong>35.</strong> As <code>demo-analyst</code> on the hub: <strong>Study areas and packages</strong> and <strong>Sources</strong>. ☐</p>
+<p><em>Expected:</em> no <strong>Publish</strong>, <strong>Create study area</strong> or <strong>Register a source</strong> controls. Through the
+proxy, the analyst is refused:</p>
+<div class="highlight"><pre><span></span><code>curl<span class="w"> </span>-s<span class="w"> </span>-c<span class="w"> </span>/tmp/sn-an<span class="w"> </span>-H<span class="w"> </span><span class="s1">'Content-Type: application/json'</span><span class="w"> </span>-d<span class="w"> </span><span class="s1">'{"username":"demo-analyst","password":"demo-analyst-pass"}'</span><span class="w"> </span>http://127.0.0.1:8180/api/auth/login<span class="w"> </span>&gt;<span class="w"> </span>/dev/null
+curl<span class="w"> </span>-s<span class="w"> </span>-o<span class="w"> </span>/dev/null<span class="w"> </span>-w<span class="w"> </span><span class="s1">'%{http_code}\n'</span><span class="w"> </span>-b<span class="w"> </span>/tmp/sn-an<span class="w"> </span>-X<span class="w"> </span>POST<span class="w"> </span>-H<span class="w"> </span><span class="s1">'Content-Type: application/json'</span><span class="w"> </span>-d<span class="w"> </span><span class="s1">'{}'</span><span class="w"> </span>http://127.0.0.1:8180/api/hub/study-areas/study-area-a/publish
+</code></pre></div>
+<p>☐ <em>Expected:</em> <code>403</code>.</p>
+<p><strong>36.</strong> The municipal installation has no hub routes:</p>
+<div class="highlight"><pre><span></span><code>curl<span class="w"> </span>-s<span class="w"> </span>-o<span class="w"> </span>/dev/null<span class="w"> </span>-w<span class="w"> </span><span class="s1">'%{http_code}\n'</span><span class="w"> </span>http://127.0.0.1:8280/api/hub/status
+</code></pre></div>
+<p>☐ <em>Expected:</em> <code>404</code>.</p>
+<h2 id="i-submissions-from-the-municipal-installation">I. Submissions from the municipal installation<a class="headerlink" href="#i-submissions-from-the-municipal-installation" title="Permanent link">&para;</a></h2>
+<p><code>make uat-hub</code> registered the municipal installation in the hub as <strong>Study area A (UAT
+municipal installation)</strong> for <code>study-area-a</code>, with a development token, and started it with
+<code>SOLIDARITYNODE_HUB_URL=http://sn-hub:8080/api</code>; it checks with the hub every 30 s (300 s by
+default outside the UAT).</p>
+<p><strong>37.</strong> In the municipal installation (<a href="http://127.0.0.1:8280">http://127.0.0.1:8280</a>) as <code>demo-admin</code>: <strong>Admin</strong>. ☐</p>
+<p><em>Expected:</em> the panel <strong>Connection to the hub</strong>: Configured "yes · <code>http://sn-hub:8080/api</code>",
+Installation token present "yes" (the token itself appears nowhere), Registered as "Study area A
+(UAT municipal installation) · study-area-a", a <strong>Last contact</strong> of the last minute, "every 30
+seconds". No <strong>New version available</strong> (1.1.0, the hub's latest, is active).</p>
+<p><strong>38.</strong> In the municipal installation, sign in as <code>demo-analyst</code> (second window) and click
+<strong>Submissions</strong>. ☐</p>
+<p><em>Expected:</em> "Submissions to the hub", the sentence that a submission never changes the data of
+this installation, "Last check with the hub: …" with <strong>Check now</strong>, and the form <strong>New
+submission from a file</strong> whose <strong>Municipality</strong> offers only <strong>M-A</strong> (the core municipality; M-B
+and M-C are buffer).</p>
+<p><strong>39.</strong> Prepare four small files in the terminal: a correction of the opening hours of
+HF-000002 in the template's format (<code>Mo-Sa 08:00-14:00</code>, see
+<a href="../../data-processing/facility-import/#opening-hours">Facility import, "Opening hours"</a>), the
+same with an error, the same with hours written as free text, the same with Greek days, and a
+file that changes nothing (HF-000002 as package 1.1.0 already has it):</p>
+<div class="highlight"><pre><span></span><code>mkdir<span class="w"> </span>-p<span class="w"> </span>uat-files
+head<span class="w"> </span>-2<span class="w"> </span>data/synthetic/demo/hub/imports/facilities-M-A-update.csv<span class="w"> </span><span class="p">|</span><span class="w"> </span>sed<span class="w"> </span><span class="s1">'s/Mon-Fri 08:00-16:00/Mo-Sa 08:00-14:00/'</span><span class="w"> </span>&gt;<span class="w"> </span>uat-files/M-A-hours.csv
+sed<span class="w"> </span><span class="s1">'s/,90,appointment,/,90,visit,/'</span><span class="w"> </span>uat-files/M-A-hours.csv<span class="w"> </span>&gt;<span class="w"> </span>uat-files/M-A-hours-error.csv
+sed<span class="w"> </span><span class="s1">'s/Mo-Sa 08:00-14:00/Mondays to Saturdays 8-2/'</span><span class="w"> </span>uat-files/M-A-hours.csv<span class="w"> </span>&gt;<span class="w"> </span>uat-files/M-A-hours-text.csv
+sed<span class="w"> </span><span class="s1">'s/Mo-Sa 08:00-14:00/Δευ-Σάβ 08:00-14:00; Κυ κλειστά/'</span><span class="w"> </span>uat-files/M-A-hours.csv<span class="w"> </span>&gt;<span class="w"> </span>uat-files/M-A-hours-greek.csv
+head<span class="w"> </span>-2<span class="w"> </span>data/synthetic/demo/hub/imports/facilities-M-A-update.csv<span class="w"> </span>&gt;<span class="w"> </span>uat-files/M-A-same.csv
+</code></pre></div>
+<p>☐ <em>Expected:</em> five files of two lines each in <code>uat-files/</code>.</p>
+<p><strong>40.</strong> As <code>demo-analyst</code>: <strong>File</strong> → <code>uat-files/M-A-hours-error.csv</code> → <strong>Check locally</strong>. ☐</p>
+<p><em>Expected:</em> the submission page, status <strong>draft</strong>, "Validation report (checked locally)",
+"added: 0 · updated: 1 · closed: 0 · errors: 1" and under <strong>Errors (1)</strong> "Row 2: throughput unit
+visit does not match the unit of S-SD (appointment)". <strong>Send to the hub</strong> is greyed out and "Fix the errors in the file and check it
+again; a submission with errors cannot be sent." Nothing reached the hub (step 44 shows it).</p>
+<p><strong>40a.</strong> <strong>← Submissions</strong>, then check <code>uat-files/M-A-hours-text.csv</code> the same way (hours as
+free text). ☐</p>
+<p><em>Expected:</em> "added: 0 · updated: 1 · closed: 0 · errors: 0" and under <strong>Warnings (1)</strong> "Row 2:
+opening hours Mondays to Saturdays 8-2 could not be read at Mondays; they are kept as text but
+not used. Write them for example as Mo-Fr 08:00-16:00; Sa 09:00-13:00 (days Mo Tu We Th Fr Sa
+Su or Δε Τρ Τε Πε Πα Σα Κυ, times HH:MM-HH:MM, rules separated by ;)." In Ελληνικά the example
+starts with «Δευ-Παρ 08:00-16:00». <strong>Send to the hub</strong> is <strong>not</strong> greyed out (a
+warning does not block). Do not send it; leave it as a <strong>draft</strong>.</p>
+<p><img alt="Opening hours that could not be read" src="../screenshots/02-hub-onboarding/40a-opening-hours-not-readable.png" /></p>
+<p><strong>41.</strong> <strong>← Submissions</strong>, then check <code>uat-files/M-A-hours.csv</code> the same way (the fixed file). ☐</p>
+<p><em>Expected:</em> "added: 0 · updated: 1 · closed: 0 · errors: 0" with no warning about the hours, and
+in the preview <strong>updated HF-000002</strong> with one field, <code>operating_hours</code> (Mo-Fr 08:00-16:00 →
+Mo-Sa 08:00-14:00); the weekly pattern read from it follows the text and is not listed
+separately. Leave it as a <strong>draft</strong> for now.</p>
+<p><strong>41a.</strong> <strong>← Submissions</strong>, then check <code>uat-files/M-A-hours-greek.csv</code> the same way (Greek
+days). ☐</p>
+<p><em>Expected:</em> "added: 0 · updated: 1 · closed: 0 · errors: 0", no warning about the hours, and the
+preview shows <code>operating_hours</code> Mo-Fr 08:00-16:00 → <strong>Mo-Sa 08:00-14:00</strong>: the Greek days and
+«κλειστά» were read and written in the standard form. Do not send it; leave it as a <strong>draft</strong>.</p>
+<p><strong>41b.</strong> <strong>← Submissions</strong>, then check <code>uat-files/M-A-same.csv</code> the same way. ☐</p>
+<p><em>Expected:</em> "added: 0 · updated: 0 · closed: 0 · errors: 0", the preview says "Nothing would
+change.", and instead of <strong>Send to the hub</strong> and <strong>Export submission file</strong> the page explains
+"Nothing would change in the hub, so there is nothing to send or export. …".</p>
+<p><strong>42.</strong> <strong>← Submissions</strong>, check <code>facilities-M-A-personal.csv</code> (from
+<code>data/synthetic/demo/hub/imports/</code>) and click <strong>Send to the hub</strong>. ☐</p>
+<p><em>Expected:</em> before sending, "added: 0 · updated: 1 · closed: 0 · errors: 0", <strong>Warnings (3)</strong>
+about columns <strong>contact_person</strong> and <strong>mobile</strong> and the personal phone of row 2 ("dropped"),
+<strong>Information (3)</strong> "Row 2: matched facility HF-000001 by external id REG-F1." and the same for
+HF-000002 and HF-000003, and a preview that would set HF-000002 back (<code>notes</code> "Throughput
+corrected by the municipality (100 -&gt; 90)." → —, <code>services.S-SD.throughput</code> 90 → 100). After
+<strong>Send to the hub</strong> the status is <strong>sent</strong>, then within a minute (reload the page) <strong>pending
+review</strong>. The history lists draft → sent → received → pending review; "pseudonymous id u-…"
+is how the hub sees the analyst.</p>
+<p><strong>43.</strong> On the hub (<a href="http://127.0.0.1:8180">http://127.0.0.1:8180</a>) as <code>demo-admin</code>: <strong>Facilities</strong> → <strong>M-A</strong> →
+<strong>HF-000002</strong> → set <strong>Opening hours</strong> to <code>Mo-Fr 08:00-17:00</code>, comment <code>hub correction</code>,
+<strong>Create the changeset</strong>; the new changeset opens: <strong>Approve</strong>. ☐</p>
+<p><em>Expected:</em> HF-000002 has opening hours "Mo-Fr 08:00-17:00" in the hub; the report of that
+changeset has no warning about the hours. (This makes the next
+submission conflict with a change made in the hub after package 1.1.0.)</p>
+<p><strong>44.</strong> Stop the hub, then send the opening-hours submission:</p>
+<div class="highlight"><pre><span></span><code>make<span class="w"> </span>hub-down
+</code></pre></div>
+<p>In the municipal installation as <code>demo-analyst</code>: <strong>Submissions</strong> → open the <strong>draft</strong>
+<code>M-A-hours.csv</code> → <strong>Send to the hub</strong> → <strong>← Submissions</strong> → <strong>Check now</strong>. ☐</p>
+<p><em>Expected:</em> the submission stays <strong>sent</strong>; after a few seconds (reload) the list says "hub not
+reachable; next try …" under it, and "Last check with the hub" is followed by "The hub could not
+be reached. Try again later." with <strong>Technical details</strong> (closed) that hold "… Name or service
+not known". No raw <code>[Errno …]</code> text is shown outside <strong>Technical details</strong>. Nothing is lost.</p>
+<p><strong>45.</strong> Start the hub again and check:</p>
+<div class="highlight"><pre><span></span><code>make<span class="w"> </span>hub-up
+</code></pre></div>
+<p>When it is up, click <strong>Check now</strong> in the municipal <strong>Submissions</strong> and reload after a few
+seconds. ☐</p>
+<p><em>Expected:</em> the opening-hours submission is <strong>pending review</strong>; it was received once (its
+history has one "sent → received", by "hub (automatically)"). The error file, the free-text
+file and the Greek-days file are still <strong>drafts</strong> and were never sent.</p>
+<p><strong>45a.</strong> A package of another study area. In the terminal, pack the demo package of the
+platform's own demo (package id <code>demo-study-area-a</code>, not <code>study-area-a</code>):</p>
+<div class="highlight"><pre><span></span><code><span class="o">(</span><span class="nb">cd</span><span class="w"> </span>data/synthetic/packages/demo-1.0.0<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>python3<span class="w"> </span>-m<span class="w"> </span>zipfile<span class="w"> </span>-c<span class="w"> </span>../../../../uat-files/demo-1.0.0.zip<span class="w"> </span>*<span class="o">)</span>
+</code></pre></div>
+<p>In the municipal installation as <code>demo-admin</code>: <strong>Admin</strong> → "Or upload a package archive (.zip,
+.tar.gz)" → <code>uat-files/demo-1.0.0.zip</code>. ☐</p>
+<p><em>Expected:</em> right under the preview title, in red: "This package (demo-study-area-a) is for a
+different study area than the active data (study-area-a). Importing it replaces the whole active
+data set: …" and a box "To confirm, type the package id demo-study-area-a:". <strong>Confirm import</strong>
+stays greyed out until exactly <code>demo-study-area-a</code> is typed. In Ελληνικά the same warning reads
+«Αυτό το πακέτο (demo-study-area-a) είναι για άλλη περιοχή μελέτης …». Click <strong>Cancel</strong>: do
+<strong>not</strong> import it.</p>
+<p><strong>46.</strong> On the hub as <code>demo-admin</code>: <strong>Installations</strong>. ☐</p>
+<p><em>Expected:</em> the registry lists "Study area A (UAT municipal installation)", study area
+<code>study-area-a</code>, token "active since …", a recent <strong>Last contact</strong> with the address of the
+municipal worker on the development network. No token is shown. <strong>Submissions received</strong> lists
+two submissions of M-A (changesets 5 and 7; 6 is your edit of step 43), municipality
+"M-A · Municipality A (fictional)", "pending", with source "Submitted by municipality M-A ·
+Municipality A (fictional) (installation Study area A (UAT municipal installation), user u-…,
+analyst)".</p>
+<p><img alt="Installations" src="../screenshots/02-hub-onboarding/46-hub-installations.png" /></p>
+<p><strong>47.</strong> Open the <strong>personal-data</strong> submission (the older one). ☐</p>
+<p><em>Expected:</em> "Source: Submitted by municipality M-A · Municipality A (fictional) …", "based on
+package 1.1.0". The hub
+checked it again: its report has only the three <strong>Information</strong> rows of step 42 and <strong>no</strong>
+personal-data warnings, because those columns and the personal phone were dropped in the
+municipality and never reached the hub; neither "Maria Example" nor any <code>69…</code> number appears.
+There is <strong>no Approve or Reject</strong> yet, only <strong>Start review</strong> with the note that reading the
+submission does not start its review and the municipality can still withdraw it.</p>
+<p><strong>47a.</strong> Click <strong>Start review</strong>. Then, in the municipal installation as <code>demo-analyst</code>, open the
+personal-data submission, click <strong>Withdraw</strong>, go back to <strong>Submissions</strong>, click <strong>Check now</strong>
+and reload after a few seconds. ☐</p>
+<p><em>Expected:</em> on the hub, "Review started by demo-admin on …" and the <strong>Approve</strong> and <strong>Reject</strong>
+buttons. In the municipal installation, after <strong>Withdraw</strong>: "Withdrawal requested; it reaches the
+hub with the next check."; after the check the submission is still <strong>pending review</strong> and its
+history has two rows "pending review → pending review": by <code>demo-analyst</code> with the note
+"Withdrawal requested; it reaches the hub with the next check.", then by "hub (automatically)"
+with the note "The hub refused the withdrawal: it has started reviewing the submission.", and
+<strong>Withdraw</strong> is no longer offered. Back on the hub, type <code>this would undo changeset 3</code> as
+comment and click <strong>Reject</strong>.</p>
+<p><strong>48.</strong> Open the <strong>opening-hours</strong> submission and click <strong>Start review</strong>. ☐</p>
+<p><em>Expected:</em> "Review started by demo-admin on …"; the note "Changes that conflict with changes made
+in the hub after the municipality's package: 1. Choose for each one before approving."; the box <strong>Conflict</strong> for HF-000002 <code>operating_hours</code>: in the
+municipality's package "Mo-Fr 08:00-16:00", in the hub now "Mo-Fr 08:00-17:00", proposed by
+the municipality "Mo-Sa 08:00-14:00". <strong>Approve</strong> is greyed out with "Resolve every conflict
+before approving." Choose <strong>apply the municipality's change</strong>, comment <code>thank you</code>, <strong>Approve</strong>:
+the note now reads "Changes that conflicted with changes made in the hub after the
+municipality's package: 1. How each was resolved is shown below."</p>
+<p><img alt="Review of a submission with a conflict" src="../screenshots/02-hub-onboarding/48-hub-review-conflict.png" /></p>
+<p><strong>49.</strong> <strong>Study areas and packages</strong> → <strong>Publish 1.2.0</strong>, wait for <strong>succeeded</strong>. ☐</p>
+<p><em>Expected:</em> before publishing, the draft changelog lists "facilities changed: HF-000002",
+"Changeset 6 (M-A): 0 added, 1 updated, 0 closed." and "Changeset 7 (M-A): 0 added, 1 updated,
+0 closed." on three lines; package 1.2.0 published (<strong>Update available</strong> is empty again); its
+changelog is "facilities changed: HF-000002; changeset 6 (M-A): 0 added, 1 updated, 0 closed;
+changeset 7 (M-A): 0 added, 1 updated, 0 closed".</p>
+<p><strong>50.</strong> In the municipal installation as <code>demo-analyst</code>: <strong>Submissions</strong> → <strong>Check now</strong>,
+reload after a few seconds. ☐</p>
+<p><em>Expected:</em> the personal-data submission <strong>rejected</strong>, hub comment "this would undo changeset
+3"; the opening-hours one <strong>published</strong> with package version 1.2.0. Its page shows "The hub:
+thank you", "published in 1.2.0" and under HF-000002 "Conflict in the hub: apply the
+municipality's change"; the history has "pending review → approved" by "hub (demo-admin)" with
+the note "thank you", then "approved → published".</p>
+<p><img alt="Status of submissions" src="../screenshots/02-hub-onboarding/50-submission-statuses.png" /></p>
+<p><strong>51.</strong> In the municipal installation as <code>demo-admin</code>: <strong>Admin</strong>. ☐</p>
+<p><em>Expected:</em> <strong>New version available.</strong> "Active here: 1.1.0." and "1.2.0 · facilities changed:
+HF-000002; …" with <strong>Download</strong>.
+Open <strong>Pseudonymous ids sent to the hub</strong> (folded): the id of step 42 stands for
+<code>demo-analyst</code> (analyst). <strong>Imported versions</strong> shows dates such as <code>29/11/2026, 16:51:49</code>.</p>
+<p><img alt="New version available" src="../screenshots/02-hub-onboarding/51-new-version-available.png" /></p>
+<p><strong>52.</strong> Click <strong>Download</strong>. ☐</p>
+<p><em>Expected:</em> after a few seconds the usual "Preview of study-area-a 1.2.0": update compared with
+active 1.1.0, facilities changed <strong>HF-000002 (operating_hours, operating_hours_pattern)</strong>, the
+1.2.0 changelog, no problem in red. Click <strong>Confirm import</strong>:
+"Imported as data version 3; it is now active." The footer shows "data study-area-a 1.2.0".</p>
+<p><strong>53.</strong> As <code>demo-analyst</code>: <strong>Submissions</strong>. ☐</p>
+<p><em>Expected:</em> the opening-hours submission is <strong>imported</strong> (package version 1.2.0).</p>
+<p><strong>54.</strong> Analysts cannot download or import, and viewers see no submissions. As <code>demo-admin</code> in
+the municipal installation: <strong>Admin</strong> → <strong>New user</strong> <code>uat-viewer</code>, password
+<code>uat-viewer-pass-2026</code>, role viewer. Then in the terminal:</p>
+<div class="highlight"><pre><span></span><code>curl<span class="w"> </span>-s<span class="w"> </span>-c<span class="w"> </span>/tmp/sn-man<span class="w"> </span>-H<span class="w"> </span><span class="s1">'Content-Type: application/json'</span><span class="w"> </span>-d<span class="w"> </span><span class="s1">'{"username":"demo-analyst","password":"demo-analyst-pass"}'</span><span class="w"> </span>http://127.0.0.1:8280/api/auth/login<span class="w"> </span>&gt;<span class="w"> </span>/dev/null
+curl<span class="w"> </span>-s<span class="w"> </span>-o<span class="w"> </span>/dev/null<span class="w"> </span>-w<span class="w"> </span><span class="s1">'%{http_code}\n'</span><span class="w"> </span>-b<span class="w"> </span>/tmp/sn-man<span class="w"> </span>http://127.0.0.1:8280/api/hub-link
+curl<span class="w"> </span>-s<span class="w"> </span>-o<span class="w"> </span>/dev/null<span class="w"> </span>-w<span class="w"> </span><span class="s1">'%{http_code}\n'</span><span class="w"> </span>-b<span class="w"> </span>/tmp/sn-man<span class="w"> </span>-X<span class="w"> </span>POST<span class="w"> </span>-H<span class="w"> </span><span class="s1">'Content-Type: application/json'</span><span class="w"> </span>-d<span class="w"> </span><span class="s1">'{"version":"1.2.0"}'</span><span class="w"> </span>http://127.0.0.1:8280/api/hub-link/downloads
+curl<span class="w"> </span>-s<span class="w"> </span>-c<span class="w"> </span>/tmp/sn-mvi<span class="w"> </span>-H<span class="w"> </span><span class="s1">'Content-Type: application/json'</span><span class="w"> </span>-d<span class="w"> </span><span class="s1">'{"username":"uat-viewer","password":"uat-viewer-pass-2026"}'</span><span class="w"> </span>http://127.0.0.1:8280/api/auth/login<span class="w"> </span>&gt;<span class="w"> </span>/dev/null
+curl<span class="w"> </span>-s<span class="w"> </span>-o<span class="w"> </span>/dev/null<span class="w"> </span>-w<span class="w"> </span><span class="s1">'%{http_code}\n'</span><span class="w"> </span>-b<span class="w"> </span>/tmp/sn-mvi<span class="w"> </span>http://127.0.0.1:8280/api/submissions
+</code></pre></div>
+<p>☐ <em>Expected:</em> <code>403</code>, <code>403</code>, <code>403</code>. Signed in as <code>uat-viewer</code> in the municipal installation, the
+menu has no <strong>Submissions</strong> and <a href="http://127.0.0.1:8280/submissions">http://127.0.0.1:8280/submissions</a> says "Submissions are made
+by analysts and administrators."</p>
+<h2 id="j-finish">J. Finish<a class="headerlink" href="#j-finish" title="Permanent link">&para;</a></h2>
+<p><strong>55.</strong> Stop the UAT stacks (their volumes are kept until the next <code>make uat-hub</code>):</p>
+<div class="highlight"><pre><span></span><code>make<span class="w"> </span>hub-down
+podman<span class="w"> </span>compose<span class="w"> </span>-p<span class="w"> </span>solidaritynode-uat-municipality<span class="w"> </span>-f<span class="w"> </span>compose.yaml<span class="w"> </span>-f<span class="w"> </span>compose.hub-link.municipality.yaml<span class="w"> </span>down
+</code></pre></div>
+<p>☐ <em>Expected:</em> the containers are removed; <code>make up</code> (port 8080) was never touched.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="../01-platform/" class="md-footer__link md-footer__link--prev" aria-label="Previous: UAT 01: platform">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                UAT 01: platform
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../../specs/00-domain-model/" class="md-footer__link md-footer__link--next" aria-label="Next: Domain model">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                Domain model
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      SolidarityNode 0.1.0 · AGPL-3.0-or-later · synthetic data only in this repository
+    </div>
+  
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.sections", "navigation.indexes", "navigation.top", "navigation.footer", "search.highlight", "search.suggest", "content.code.copy", "content.action.view", "toc.follow", "announce.dismiss"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"default": ["latest", "dev"], "provider": "mike"}}</script>
+    
+    
+  
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  <script>
+    window.SN_DOCS = {
+      channel: "dev",
+      base: "../..",
+      lang: "en"
+    };
+  </script>
+  <script src="../../assets/javascripts/version-banners.js"></script>
+
+  </body>
+</html>

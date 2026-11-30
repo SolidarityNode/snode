@@ -567,6 +567,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -852,6 +856,62 @@
   
   
     <li class="md-nav__item">
+      <a href="../user-guide/hub-updates/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Working with the hub
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../user-guide/hub/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Hub
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../user-guide/roles/" class="md-nav__link">
         
   
@@ -980,6 +1040,8 @@
       
         
       
+        
+      
     
     
     
@@ -1077,6 +1139,34 @@
     
   
     UAT 01: platform
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../uat/02-hub-onboarding/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    UAT 02: hub onboarding
   
 
     
@@ -1305,6 +1395,16 @@
       
         
       
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
     
     
     
@@ -1415,6 +1515,146 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../data-processing/DP-003-hub-base-step/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DP-003 hub base step
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../data-processing/DP-004-facility-imports/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DP-004 facility imports
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../data-processing/DP-005-synthetic-hub-sources/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DP-005 synthetic hub sources
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../data-processing/DP-006-hub-package-assembly/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DP-006 hub package assembly
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../data-processing/facility-import/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Facility import
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1468,6 +1708,8 @@
   
     
     
+      
+        
       
         
       
@@ -1720,6 +1962,34 @@
     
   
     Lifecycles and data model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="hub/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Hub onboarding
   
 
     
@@ -2363,7 +2633,7 @@
 
 <h1 id="architecture">Architecture<a class="headerlink" href="#architecture" title="Permanent link">&para;</a></h1>
 <blockquote>
-<p>Status: platform 0.1.0, platform mechanics (no scientific method yet: the only model is the diagnostic model <code>diagnostic-v0</code>). It will grow with each module. The science is specified in <a href="../specs/"><code>docs/specs/</code></a>; decisions are recorded in <a href="../adr/"><code>docs/adr/</code></a>.</p>
+<p>Status: platform 0.1.0 plus hub onboarding (v0.2, <a href="hub/">Hub onboarding</a>); platform mechanics (no scientific method yet: the only model is the diagnostic model <code>diagnostic-v0</code>). It will grow with each module. The science is specified in <a href="../specs/"><code>docs/specs/</code></a>; decisions are recorded in <a href="../adr/"><code>docs/adr/</code></a>.</p>
 </blockquote>
 <h2 id="1-overview-and-trust-boundaries">1. Overview and trust boundaries<a class="headerlink" href="#1-overview-and-trust-boundaries" title="Permanent link">&para;</a></h2>
 <pre class="mermaid"><code>flowchart LR
@@ -2379,7 +2649,7 @@
         RES[("results volume&lt;br/&gt;Parquet samples,&lt;br/&gt;package uploads")]
         CORE["core library&lt;br/&gt;(imported in-process)"]
     end
-    subgraph HUB["Hub (future, v0.2; ADR 0012)"]
+    subgraph HUB["Hub (separate installation, DEPLOYMENT_MODE=hub; ADR 0012)"]
         PKG[("data packages&lt;br/&gt;versioned, checksummed")]
     end
 
@@ -2489,9 +2759,9 @@
 </tr>
 <tr>
 <td>hub</td>
-<td>(future)</td>
-<td>Onboarding and package publication.</td>
-<td><a href="components/#hub-future">components</a></td>
+<td><code>backend/</code> with <code>DEPLOYMENT_MODE=hub</code></td>
+<td>Raw sources, onboarding, facility imports, coverage, package publication.</td>
+<td><a href="hub/">hub onboarding</a></td>
 </tr>
 </tbody>
 </table>
@@ -2587,7 +2857,7 @@
 <li><code>make uat</code> resets the database, starts the stack, imports demo package 1.0.0 (which queues the baseline run), seeds the development demo users and prints URLs and credentials; see <a href="../uat/"><code>docs/uat/</code></a>.</li>
 </ul>
 <h2 id="7-deployment-and-data-packages">7. Deployment and data packages<a class="headerlink" href="#7-deployment-and-data-packages" title="Permanent link">&para;</a></h2>
-<p>Spec 00 §3 describes one codebase running in two roles. v0.1 implements the municipal installation (<code>DEPLOYMENT_MODE=municipality</code>) with manual package import; hub onboarding comes next (ADR 0012). ADRs 0012, 0013 and 0015–0017 are accepted for v0.1; ADR 0014 (upward flow) stays open and nothing is sent upwards.</p>
+<p>Spec 00 §3 describes one codebase running in two roles. v0.1 implements the municipal installation (<code>DEPLOYMENT_MODE=municipality</code>) with manual package import; v0.2 adds the hub (<code>DEPLOYMENT_MODE=hub</code>: sources, onboarding, facility imports, coverage, publishing; <a href="hub/">Hub onboarding</a>, ADR 0012, 0013). ADRs 0012, 0013 and 0015–0017 are accepted for v0.1; ADR 0014 (upward flow) stays open and nothing is sent upwards.</p>
 <pre class="mermaid"><code>flowchart LR
     subgraph HUB["hub (ADR 0012)"]
         RAW[("national raw sources&lt;br/&gt;boundaries, network,&lt;br/&gt;population, DEM")]

@@ -561,6 +561,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -846,6 +850,62 @@
   
   
     <li class="md-nav__item">
+      <a href="../../user-guide/hub-updates/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Working with the hub
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/hub/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Hub
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../user-guide/roles/" class="md-nav__link">
         
   
@@ -974,6 +1034,8 @@
       
         
       
+        
+      
     
     
     
@@ -1071,6 +1133,34 @@
     
   
     UAT 01: platform
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../uat/02-hub-onboarding/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    UAT 02: hub onboarding
   
 
     
@@ -1299,6 +1389,16 @@
       
         
       
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
     
     
     
@@ -1409,6 +1509,146 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../data-processing/DP-003-hub-base-step/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DP-003 hub base step
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../data-processing/DP-004-facility-imports/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DP-004 facility imports
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../data-processing/DP-005-synthetic-hub-sources/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DP-005 synthetic hub sources
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../data-processing/DP-006-hub-package-assembly/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DP-006 hub package assembly
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../data-processing/facility-import/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Facility import
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1460,6 +1700,8 @@
   
     
     
+      
+        
       
         
       
@@ -1585,6 +1827,34 @@
     
   
     Lifecycles and data model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/hub/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Hub onboarding
   
 
     
@@ -2163,6 +2433,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Decision">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#hub-v02-accepted-for-v02-to-be-revisited" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Hub (v0.2, accepted for v0.2, to be revisited)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -2264,9 +2551,25 @@ with the setting <code>DEPLOYMENT_MODE=municipality | hub</code> (default <code>
   (ADR 0010). The exported <code>docs/schemas/openapi.json</code> describes the municipal installation.</li>
 </ul>
 <p><strong>Why:</strong> the simplest option that keeps both roles in one image and leaves the hub open.</p>
+<h3 id="hub-v02-accepted-for-v02-to-be-revisited">Hub (v0.2, accepted for v0.2, to be revisited)<a class="headerlink" href="#hub-v02-accepted-for-v02-to-be-revisited" title="Permanent link">&para;</a></h3>
+<ul>
+<li>The hub runs as <strong>its own compose project</strong> with its own database and volumes (<code>make hub-up</code>,
+  <code>make uat-hub</code>): the role lock forbids sharing a database with an installation. Hub tables
+  are created by migration 0011 only when the stored role is <code>hub</code>; <code>openapi-hub.json</code> describes
+  the hub API (<code>openapi.json</code> stays the municipal installation's).</li>
+<li>Raw sources, uploaded facility files and published packages live in the <code>hub</code> volume
+  (<code>SOLIDARITYNODE_HUB_STORAGE_DIR</code>). Geoprocessing uses PostGIS in the hub database; QGIS is
+  not a runtime dependency.</li>
+<li><strong>Roles in the hub</strong> reuse ADR 0015's: <code>viewer</code> reads everything; <code>analyst</code> uploads facility
+  files and proposes manual edits (pending changesets); <code>admin</code> registers sources, runs the base
+  step, changes onboarding status, approves or rejects changesets, creates study areas and
+  publishes packages, and manages users. A dedicated "hub operator" role was not needed.</li>
+<li>The UI shows hub screens (and a "hub" badge) when <code>/config</code> says <code>hub</code>; the footer of both
+  roles links to the user guide of the running version (<code>SOLIDARITYNODE_DOCS_BASE_URL</code>).</li>
+</ul>
 <h2 id="consequences">Consequences<a class="headerlink" href="#consequences" title="Permanent link">&para;</a></h2>
 <ul>
-<li>UI sections will be enabled per role when hub features exist.</li>
+<li>UI sections are enabled per role (hub screens since v0.2).</li>
 <li>Pulling packages from the hub, upward flow (ADR 0014) and multi-tenancy are not implemented.</li>
 <li><strong>Commitment for any future connection (not implemented now).</strong> Every connection between an
   installation and the hub is <strong>initiated by the installation</strong> (outbound only): it pulls

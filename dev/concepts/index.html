@@ -567,6 +567,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -852,6 +856,62 @@
   
   
     <li class="md-nav__item">
+      <a href="../user-guide/hub-updates/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Working with the hub
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../user-guide/hub/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Hub
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../user-guide/roles/" class="md-nav__link">
         
   
@@ -1093,6 +1153,8 @@
       
         
       
+        
+      
     
     
     
@@ -1190,6 +1252,34 @@
     
   
     UAT 01: platform
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../uat/02-hub-onboarding/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    UAT 02: hub onboarding
   
 
     
@@ -1418,6 +1508,16 @@
       
         
       
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
     
     
     
@@ -1528,6 +1628,146 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../data-processing/DP-003-hub-base-step/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DP-003 hub base step
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../data-processing/DP-004-facility-imports/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DP-004 facility imports
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../data-processing/DP-005-synthetic-hub-sources/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DP-005 synthetic hub sources
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../data-processing/DP-006-hub-package-assembly/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DP-006 hub package assembly
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../data-processing/facility-import/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Facility import
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1579,6 +1819,8 @@
   
     
     
+      
+        
       
         
       
@@ -1704,6 +1946,34 @@
     
   
     Lifecycles and data model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../architecture/hub/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Hub onboarding
   
 
     
@@ -2349,7 +2619,9 @@ background is needed. Words in <strong>bold</strong> are the names you see on sc
 population by social group, the facilities and the services they offer, and the road network.</p>
 <ul>
 <li>It is <strong>built and published by the hub</strong> (the team that prepares data for all
-  municipalities), from official and open sources, with a processing note for every step.</li>
+  municipalities), from official and open sources, with a processing note for every step.
+  What you send to the hub and how an update arrives: <a href="../user-guide/hub-updates/">Working with the
+  hub</a>; the hub's own screens: <a href="../user-guide/hub/">Hub</a>.</li>
 <li>It is <strong>imported only by an administrator</strong> of your installation (<strong>Admin</strong> → <strong>Data
   packages</strong>). Analysts and viewers never upload data.</li>
 <li>It is <strong>versioned</strong>: every import creates a new <strong>data version</strong> (for example 1.0.0, then
@@ -2418,18 +2690,19 @@ closed", "facility F3 has one more staff member", "a new community centre opens 
 </tr>
 <tr>
 <td><strong>Analyst</strong></td>
-<td>Everything a viewer can, plus create, edit, run, duplicate and share their own scenarios, and run the baseline.</td>
+<td>Everything a viewer can, plus create, edit, run, duplicate and share their own scenarios, run the baseline, and submit facility corrections to the hub.</td>
 </tr>
 <tr>
 <td><strong>Administrator</strong></td>
-<td>Everything an analyst can, on every scenario (including other users' private ones), plus manage users, import data packages and choose the active data version.</td>
+<td>Everything an analyst can, on every scenario (including other users' private ones) and every submission, plus manage users, import data packages and choose the active data version, and see the connection to the hub.</td>
 </tr>
 <tr>
 <td><strong>Hub</strong> (outside your installation)</td>
-<td>Builds and publishes data packages; receives corrections to the data.</td>
+<td>Onboards municipalities, curates their facilities, builds and publishes data packages; receives <strong>submissions</strong> (proposed corrections of facilities) from municipal installations and decides on them (<a href="../user-guide/hub/">Hub</a>, <a href="../user-guide/hub-updates/">Working with the hub</a>).</td>
 </tr>
 </tbody>
 </table>
+<p>A <strong>package</strong> is what holds (the official data), a <strong>scenario</strong> is what if (a change tested on it), and a <strong>submission</strong> is a proposed correction to the hub: it changes nothing locally until it returns in a package.</p>
 
 
 

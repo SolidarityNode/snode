@@ -561,6 +561,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -846,6 +850,62 @@
   
   
     <li class="md-nav__item">
+      <a href="../../user-guide/hub-updates/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Working with the hub
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/hub/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Hub
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../user-guide/roles/" class="md-nav__link">
         
   
@@ -974,6 +1034,8 @@
       
         
       
+        
+      
     
     
     
@@ -1071,6 +1133,34 @@
     
   
     UAT 01: platform
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../uat/02-hub-onboarding/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    UAT 02: hub onboarding
   
 
     
@@ -1299,6 +1389,16 @@
       
         
       
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
     
     
     
@@ -1409,6 +1509,146 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../data-processing/DP-003-hub-base-step/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DP-003 hub base step
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../data-processing/DP-004-facility-imports/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DP-004 facility imports
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../data-processing/DP-005-synthetic-hub-sources/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DP-005 synthetic hub sources
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../data-processing/DP-006-hub-package-assembly/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DP-006 hub package assembly
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../data-processing/facility-import/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Facility import
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1460,6 +1700,8 @@
   
     
     
+      
+        
       
         
       
@@ -1585,6 +1827,34 @@
     
   
     Lifecycles and data model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/hub/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Hub onboarding
   
 
     
@@ -2309,6 +2579,20 @@ the run metadata). RQ, Dramatiq or Celery remain options if a broker becomes acc
 <code>JobRunner</code> interface keeps the change local to <code>jobs/</code> and the worker. The <strong>hub-onboarding
 PR</strong> (ADR 0012, 0014) is likely to hit triggers 3 and 4 (scheduled package builds and calls to
 external sources), so revisit this ADR there.</p>
+<p><strong>Revisited in the hub onboarding PR (v0.2): kept.</strong> The hub adds two job kinds,
+<code>hub_onboard_base</code> and <code>hub_publish</code>, with progress and cooperative cancellation; each runs in
+one transaction, so a cancel or failure stores nothing. None of the triggers was hit: packages
+are published by a person (no scheduling), sources are uploaded (no calls to external
+services), and on the synthetic data both jobs take seconds. Revisit when national sources
+make a base step exceed 10 minutes, or when scheduled builds or downloads are added.</p>
+<p><strong>Municipal submissions (v0.2, ADR 0014 Part A): triggers 3 and 4 hit, queue kept.</strong> A municipal
+installation syncs with the hub on a schedule and retries unreachable calls. Instead of a
+general scheduler, the worker has a <strong>small periodic tick</strong>: every
+<code>SOLIDARITYNODE_HUB_SYNC_SECONDS</code> (default 300) it enqueues one <code>hub_sync</code> job unless one is
+queued or running; at most one sync runs at a time (also guarded by an advisory lock), with the
+usual heartbeat; backoff and idempotent resend live in the job. The <strong>Paper 4 scheduled runs</strong>
+(OQ-31: daily and crisis updates) will reopen the scheduler question; procrastinate (MIT) stays
+the first candidate. No general scheduler now.</p>
 
 
 
