@@ -9,6 +9,7 @@ import { label } from "../components/labels";
 import { useT } from "../i18n/context";
 import { MapView, type MapLayer } from "../map/MapView";
 import { COLOURS, edgeStyle, facilityPoint, qualityOverlay, unitStyle } from "../map/styles";
+import { formatDate } from "../components/dates";
 
 const LAYERS = ["municipalities", "spatial_units", "network_edges", "facilities"] as const;
 type LayerName = (typeof LAYERS)[number];
@@ -37,7 +38,7 @@ function rank(key: string): number {
 }
 
 export function StudyAreaPage() {
-  const { t } = useT();
+  const { t, lang } = useT();
   const { activeDataVersion: dv, config } = useSession();
   const [layers, setLayers] = useState<Partial<Record<LayerName, FeatureCollection>>>({});
   const [selected, setSelected] = useState<{ layer: LayerName; feature: Feature } | null>(null);
@@ -116,7 +117,11 @@ export function StudyAreaPage() {
     <section aria-labelledby="study-title">
       <h2 id="study-title">{t("study.title")}</h2>
       <p>
-        {t("study.package", { package: dv.package_id, version: dv.version, created: dv.created })}
+        {t("study.package", {
+          package: dv.package_id,
+          version: dv.version,
+          created: formatDate(lang, dv.created),
+        })}
         {dv.synthetic && <strong> {t("study.synthetic")}</strong>}
       </p>
       {dv.edge_effect_units.length > 0 && (
@@ -220,7 +225,8 @@ export function StudyAreaPage() {
       <ul>
         {dv.changelog.map((c) => (
           <li key={String(c.version)}>
-            <strong>{String(c.version)}</strong> ({String(c.date)}): {String(c.changes)}
+            <strong>{String(c.version)}</strong> ({formatDate(lang, String(c.date))}):{" "}
+            {String(c.changes)}
           </li>
         ))}
       </ul>

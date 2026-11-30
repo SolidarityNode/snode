@@ -7,16 +7,21 @@ import { ErrorMessage } from "../components/ErrorMessage";
 import { label } from "../components/labels";
 import { useT } from "../i18n/context";
 import { serverText } from "../i18n/server";
+import { HubLinkPanel } from "./HubLinkPanel";
+import { formatDate, formatDateTime } from "../components/dates";
 
 type Role = Schemas["UserOut"]["role"];
 
 export function AdminPage() {
   const { t } = useT();
+  const { config } = useSession();
+  // The hub has no data versions or runs of its own: only its users are administered here.
+  const hub = config?.deployment_mode === "hub";
   return (
     <section aria-labelledby="admin-title">
       <h2 id="admin-title">{t("admin.title")}</h2>
-      <Packages />
-      <Storage />
+      {!hub && <Packages />}
+      {!hub && <Storage />}
       <Users />
     </section>
   );
@@ -181,7 +186,7 @@ function Users() {
 }
 
 function Packages() {
-  const { t } = useT();
+  const { t, lang } = useT();
   const { refreshDataVersion } = useSession();
   const [versions, setVersions] = useState<Schemas["DataVersionOut"][]>([]);
   const [available, setAvailable] = useState<Schemas["AvailablePackage"][]>([]);
@@ -234,14 +239,16 @@ function Packages() {
     });
   }
 
-  function confirmImport() {
+  function confirmImport(confirmPackageId: string | null) {
     if (!preview) return;
     setActivated(null);
     void run(async () => {
-      const body =
-        preview.staging_id !== null && preview.staging_id !== undefined
+      const body = {
+        ...(preview.staging_id !== null && preview.staging_id !== undefined
           ? { staging_id: preview.staging_id }
-          : { name: preview.source };
+          : { name: preview.source }),
+        confirm_package_id: confirmPackageId,
+      };
       setOutcome(await unwrap(api.POST("/packages/import", { body })));
       setPreview(null);
       load();
@@ -275,6 +282,12 @@ function Packages() {
           ? t("admin.active_version", { package: active.package_id, version: active.version })
           : t("study.no_data")}
       </p>
+      <HubLinkPanel
+        onPreview={(p) => {
+          setOutcome(null);
+          setPreview(p);
+        }}
+      />
       <table>
         <caption>{t("admin.imported_versions")}</caption>
         <thead>
@@ -291,7 +304,7 @@ function Packages() {
               <th scope="row">
                 {v.package_id} {v.version}
               </th>
-              <td>{v.imported_at}</td>
+              <td>{formatDateTime(lang, v.imported_at)}</td>
               <td>{v.active ? t("admin.is_active") : t("admin.kept")}</td>
               <td>
                 {!v.active && (
@@ -343,7 +356,7 @@ function Packages() {
       <ul>
         {available.map((p) => (
           <li key={p.name}>
-            {p.package_id} {p.version} ({p.created}){" "}
+            {p.package_id} {p.version} ({formatDate(lang, p.created)}){" "}
             <button
               type="button"
               disabled={busy}
@@ -420,16 +433,40 @@ function PreviewView({
 }: {
   preview: Schemas["PreviewOut"];
   busy: boolean;
-  onConfirm: () => void;
+  onConfirm: (confirmPackageId: string | null) => void;
   onCancel: () => void;
 }) {
   const { t } = useT();
-  const blocked = preview.problems.length > 0;
+  const [typed, setTyped] = useState("");
+  const otherArea = preview.status === "other_package";
+  const blocked = preview.problems.length > 0 || (otherArea && typed.trim() !== preview.package_id);
   return (
     <section className="panel" aria-labelledby="preview-title" data-testid="package-preview">
       <h4 id="preview-title">
         {t("admin.preview_title", { package: preview.package_id, version: preview.version })}
       </h4>
+      {otherArea && (
+        <div className="error" role="alert" data-testid="other-study-area">
+          <p>
+            <strong>
+              {t("admin.other_study_area", {
+                package: preview.package_id,
+                active: preview.active?.package_id ?? "",
+              })}
+            </strong>
+          </p>
+          <label>
+            {t("admin.other_study_area_confirm", { package: preview.package_id })}{" "}
+            <input
+              value={typed}
+              autoComplete="off"
+              onChange={(e) => {
+                setTyped(e.target.value);
+              }}
+            />
+          </label>
+        </div>
+      )}
       <p>
         {label(t, "preview_status", preview.status)} ·{" "}
         {preview.active
@@ -497,7 +534,13 @@ function PreviewView({
         </p>
       ))}
       <p className="actions">
-        <button type="button" onClick={onConfirm} disabled={busy || blocked}>
+        <button
+          type="button"
+          onClick={() => {
+            onConfirm(otherArea ? typed.trim() : null);
+          }}
+          disabled={busy || blocked}
+        >
           {preview.status === "same_version" ? t("admin.confirm_noop") : t("admin.confirm_import")}
         </button>
         <button type="button" onClick={onCancel}>

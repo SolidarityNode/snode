@@ -80,7 +80,7 @@ export interface paths {
     };
     /**
      * App Config
-     * @description Public configuration: deployment mode, basemap and build identity.
+     * @description Public configuration: deployment mode, basemap, build identity and user-guide address.
      */
     get: operations["app_config_config_get"];
     put?: never;
@@ -248,6 +248,106 @@ export interface paths {
      * @description Readiness: the database answers ``SELECT 1``.
      */
     get: operations["ready_health_ready_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/hub-link": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Hub Link
+     * @description The hub connection and new package versions (administrators; never the token).
+     */
+    get: operations["hub_link_hub_link_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/hub-link/downloads": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Download
+     * @description Download a new package version from the hub (a job; then preview and confirm).
+     */
+    post: operations["download_hub_link_downloads_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/hub-link/downloads/{download_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Download Status
+     * @description Status of a download.
+     */
+    get: operations["download_status_hub_link_downloads__download_id__get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/hub-link/downloads/{download_id}/preview": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Download Preview
+     * @description Preview of a downloaded package (then confirm with the existing import).
+     */
+    get: operations["download_preview_hub_link_downloads__download_id__preview_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/hub-link/pseudonyms": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Pseudonyms
+     * @description Which user each pseudonymous id sent to the hub stands for (administrators only).
+     */
+    get: operations["pseudonyms_hub_link_pseudonyms_get"];
     put?: never;
     post?: never;
     delete?: never;
@@ -664,6 +764,172 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/submissions": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List Submissions
+     * @description Every submission of this installation, newest first.
+     */
+    get: operations["list_submissions_submissions_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/submissions/edits": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Edit
+     * @description Propose a change to one facility of the active data with the form (a draft).
+     */
+    post: operations["edit_submissions_edits_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/submissions/sync": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Sync State
+     * @description When the installation last checked with the hub (for analysts and administrators).
+     */
+    get: operations["sync_state_submissions_sync_get"];
+    put?: never;
+    /**
+     * Check Now
+     * @description Queue a sync with the hub now, retrying waiting submissions (the worker calls the hub).
+     */
+    post: operations["check_now_submissions_sync_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/submissions/upload": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Upload
+     * @description Check a template file **locally** and keep it as a draft (nothing is sent yet).
+     */
+    post: operations["upload_submissions_upload_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/submissions/{submission_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get Submission
+     * @description One submission: local validation report, changeset preview, status history.
+     */
+    get: operations["get_submission_submissions__submission_id__get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/submissions/{submission_id}/export": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Export
+     * @description Download the offline submission file (for installations without a network path).
+     *
+     *     A complete list is confirmed with the number of closures, as for sending.
+     */
+    get: operations["export_submissions__submission_id__export_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/submissions/{submission_id}/send": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Send
+     * @description Send a draft to the hub (queued for the worker).
+     */
+    post: operations["send_submissions__submission_id__send_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/submissions/{submission_id}/withdraw": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Withdraw
+     * @description Withdraw a submission (its submitter or an administrator), before the hub reviews it.
+     */
+    post: operations["withdraw_submissions__submission_id__withdraw_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/users": {
     parameters: {
       query?: never;
@@ -754,6 +1020,11 @@ export interface components {
       deployment_mode: "municipality" | "hub";
       /** Diagnostic Label */
       diagnostic_label: string;
+      /**
+       * Docs Url
+       * @description User guide matching the running version (SOLIDARITYNODE_DOCS_BASE_URL + major.minor, or dev in development)
+       */
+      docs_url: string;
       /** Git Commit */
       git_commit: string;
       /** Version */
@@ -945,6 +1216,43 @@ export interface components {
       version: string;
     };
     /**
+     * DownloadIn
+     * @description The package version to download.
+     */
+    DownloadIn: {
+      /** Version */
+      version: string;
+    };
+    /**
+     * DownloadOut
+     * @description A package download requested from the hub.
+     */
+    DownloadOut: {
+      /** Error */
+      error: string | null;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /**
+       * Requested At
+       * Format: date-time
+       */
+      requested_at: string;
+      /** Requested By */
+      requested_by: string | null;
+      /** Staging Id */
+      staging_id: string | null;
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: "queued" | "done" | "failed";
+      /** Version */
+      version: string;
+    };
+    /**
      * EdgeChangeIn
      * @description Change the travel time or speed of one edge for one mode (Paper 1 §13, §15.7).
      *
@@ -1015,10 +1323,52 @@ export interface components {
       status: "ok";
     };
     /**
+     * HubLinkOut
+     * @description The connection to the hub as recorded by the last sync (never the token).
+     */
+    HubLinkOut: {
+      /** Active Version */
+      active_version: string | null;
+      /** Configured */
+      configured: boolean;
+      /** Downloads */
+      downloads: components["schemas"]["DownloadOut"][];
+      /** Hub Url */
+      hub_url: string;
+      /** Installation Id */
+      installation_id: string | null;
+      /** Installation Name */
+      installation_name: string | null;
+      /** Last Contact At */
+      last_contact_at: string | null;
+      /** Last Error */
+      last_error: string | null;
+      /** Last Sync At */
+      last_sync_at: string | null;
+      /** New Versions */
+      new_versions: {
+        [key: string]: unknown;
+      }[];
+      /** Packages */
+      packages: {
+        [key: string]: unknown;
+      }[];
+      /** Study Area Id */
+      study_area_id: string | null;
+      /** Sync Enabled */
+      sync_enabled: boolean;
+      /** Sync Seconds */
+      sync_seconds: number;
+      /** Token Present */
+      token_present: boolean;
+    };
+    /**
      * ImportIn
      * @description Confirm an import previewed before: either a server package name or a staging id.
      */
     ImportIn: {
+      /** Confirm Package Id */
+      confirm_package_id?: string | null;
       /** Name */
       name?: string | null;
       /** Staging Id */
@@ -1240,6 +1590,18 @@ export interface components {
       version: string;
       /** Warnings */
       warnings: string[];
+    };
+    /**
+     * PseudonymOut
+     * @description Which user a pseudonymous id stands for (administrators only).
+     */
+    PseudonymOut: {
+      /** Pseudonym */
+      pseudonym: string;
+      /** Role */
+      role: string;
+      /** Username */
+      username: string;
     };
     /**
      * ResultRow
@@ -1664,6 +2026,14 @@ export interface components {
       version: number;
     };
     /**
+     * SendIn
+     * @description Sending a draft; a complete list repeats the number of closures.
+     */
+    SendIn: {
+      /** Confirm Close */
+      confirm_close?: number | null;
+    };
+    /**
      * ServiceCapacityIn
      * @description Capacity inputs of a new facility for one service.
      */
@@ -1676,6 +2046,22 @@ export interface components {
       staff?: number | null;
       /** Throughput */
       throughput?: number | null;
+    };
+    /**
+     * ServiceInputs
+     * @description Capacity inputs of one service.
+     */
+    ServiceInputs: {
+      /** Places */
+      places?: number | null;
+      /** Service Id */
+      service_id: string;
+      /** Staff */
+      staff?: number | null;
+      /** Throughput */
+      throughput?: number | null;
+      /** Throughput Unit */
+      throughput_unit?: string | null;
     };
     /**
      * ServiceOut
@@ -1718,6 +2104,270 @@ export interface components {
       samples_files: number;
       /** Total Bytes */
       total_bytes: number | null;
+    };
+    /**
+     * SubmissionEditIn
+     * @description The edit form: add, change or close one facility of the active data.
+     */
+    SubmissionEditIn: {
+      /**
+       * Close
+       * @default false
+       */
+      close: boolean;
+      /**
+       * Comment
+       * @default
+       */
+      comment: string;
+      /** Facility Id */
+      facility_id?: string | null;
+      /** Municipality Id */
+      municipality_id: string;
+      /** Services */
+      services?: components["schemas"]["ServiceInputs"][];
+      /** Values */
+      values?: {
+        [key: string]: string | number | null;
+      };
+    };
+    /**
+     * SubmissionEventOut
+     * @description A status transition: from, to, who (a local user or the hub) and when.
+     */
+    SubmissionEventOut: {
+      /**
+       * At
+       * Format: date-time
+       */
+      at: string;
+      /** By Hub */
+      by_hub: string | null;
+      /** By User */
+      by_user: string | null;
+      /** From Status */
+      from_status:
+        | (
+            | "draft"
+            | "sent"
+            | "received"
+            | "rejected_by_validation"
+            | "pending_review"
+            | "approved"
+            | "rejected"
+            | "published"
+            | "imported"
+            | "withdrawn"
+          )
+        | null;
+      /** Note */
+      note: string;
+      /**
+       * To Status
+       * @enum {string}
+       */
+      to_status:
+        | "draft"
+        | "sent"
+        | "received"
+        | "rejected_by_validation"
+        | "pending_review"
+        | "approved"
+        | "rejected"
+        | "published"
+        | "imported"
+        | "withdrawn";
+    };
+    /**
+     * SubmissionOut
+     * @description A submission with its local validation report, changeset preview and history.
+     */
+    SubmissionOut: {
+      /** Attempts */
+      attempts: number;
+      /** Base Package Version */
+      base_package_version: string;
+      /** Comment */
+      comment: string;
+      /** Complete List */
+      complete_list: boolean;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Created By Name */
+      created_by_name: string | null;
+      /** Errors */
+      errors: number | null;
+      /** Events */
+      events: components["schemas"]["SubmissionEventOut"][];
+      /** File Name */
+      file_name: string | null;
+      /** Hub Changeset Id */
+      hub_changeset_id: number | null;
+      /** Hub Comment */
+      hub_comment: string | null;
+      /** Hub Conflicts */
+      hub_conflicts: {
+        [key: string]: unknown;
+      }[];
+      /** Hub Decided At */
+      hub_decided_at: string | null;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Imported In */
+      imported_in: string | null;
+      /** Is Correction */
+      is_correction: boolean;
+      /** Items */
+      items: {
+        [key: string]: unknown;
+      }[];
+      /**
+       * Kind
+       * @enum {string}
+       */
+      kind: "import" | "manual";
+      /** Last Error */
+      last_error: string | null;
+      /** Municipality Id */
+      municipality_id: string;
+      /** Next Attempt At */
+      next_attempt_at: string | null;
+      /** Offline */
+      offline: boolean;
+      /** Published In */
+      published_in: string | null;
+      /** Report */
+      report: {
+        [key: string]: unknown;
+      };
+      /** Sent At */
+      sent_at: string | null;
+      /**
+       * Status
+       * @enum {string}
+       */
+      status:
+        | "draft"
+        | "sent"
+        | "received"
+        | "rejected_by_validation"
+        | "pending_review"
+        | "approved"
+        | "rejected"
+        | "published"
+        | "imported"
+        | "withdrawn";
+      /**
+       * Submitted By
+       * @description Pseudonymous id sent to the hub
+       */
+      submitted_by: string | null;
+      /** Summary */
+      summary: {
+        [key: string]: number;
+      } | null;
+      /**
+       * Withdraw Refused
+       * @default false
+       */
+      withdraw_refused: boolean;
+      /** Withdraw Requested */
+      withdraw_requested: boolean;
+    };
+    /**
+     * SubmissionSummaryOut
+     * @description A submission in the list.
+     */
+    SubmissionSummaryOut: {
+      /** Comment */
+      comment: string;
+      /** Complete List */
+      complete_list: boolean;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Created By Name */
+      created_by_name: string | null;
+      /** Errors */
+      errors: number | null;
+      /** File Name */
+      file_name: string | null;
+      /** Hub Comment */
+      hub_comment: string | null;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Imported In */
+      imported_in: string | null;
+      /**
+       * Kind
+       * @enum {string}
+       */
+      kind: "import" | "manual";
+      /** Last Error */
+      last_error: string | null;
+      /** Municipality Id */
+      municipality_id: string;
+      /** Next Attempt At */
+      next_attempt_at: string | null;
+      /** Offline */
+      offline: boolean;
+      /** Published In */
+      published_in: string | null;
+      /** Sent At */
+      sent_at: string | null;
+      /**
+       * Status
+       * @enum {string}
+       */
+      status:
+        | "draft"
+        | "sent"
+        | "received"
+        | "rejected_by_validation"
+        | "pending_review"
+        | "approved"
+        | "rejected"
+        | "published"
+        | "imported"
+        | "withdrawn";
+      /** Summary */
+      summary: {
+        [key: string]: number;
+      } | null;
+      /**
+       * Withdraw Refused
+       * @default false
+       */
+      withdraw_refused: boolean;
+      /** Withdraw Requested */
+      withdraw_requested: boolean;
+    };
+    /**
+     * SyncStateOut
+     * @description The last check with the hub, as analysts see it (no address, no token).
+     */
+    SyncStateOut: {
+      /** Configured */
+      configured: boolean;
+      /** Last Contact At */
+      last_contact_at: string | null;
+      /** Last Error */
+      last_error: string | null;
+      /** Last Sync At */
+      last_sync_at: string | null;
+      /** Sync Enabled */
+      sync_enabled: boolean;
     };
     /**
      * UserIn
@@ -2153,6 +2803,141 @@ export interface operations {
           [name: string]: unknown;
         };
         content?: never;
+      };
+    };
+  };
+  hub_link_hub_link_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HubLinkOut"];
+        };
+      };
+    };
+  };
+  download_hub_link_downloads_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["DownloadIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DownloadOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  download_status_hub_link_downloads__download_id__get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        download_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DownloadOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  download_preview_hub_link_downloads__download_id__preview_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        download_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PreviewOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  pseudonyms_hub_link_pseudonyms_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["PseudonymOut"][];
+        };
       };
     };
   };
@@ -2886,6 +3671,270 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["StorageOut"];
+        };
+      };
+    };
+  };
+  list_submissions_submissions_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SubmissionSummaryOut"][];
+        };
+      };
+    };
+  };
+  edit_submissions_edits_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SubmissionEditIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SubmissionOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  sync_state_submissions_sync_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SyncStateOut"];
+        };
+      };
+    };
+  };
+  check_now_submissions_sync_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            [key: string]: boolean;
+          };
+        };
+      };
+    };
+  };
+  upload_submissions_upload_post: {
+    parameters: {
+      query: {
+        municipality: string;
+        file_name: string;
+        comment?: string;
+        complete_list?: boolean;
+        is_correction?: boolean;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/octet-stream": string;
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SubmissionOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  get_submission_submissions__submission_id__get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        submission_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SubmissionOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  export_submissions__submission_id__export_get: {
+    parameters: {
+      query?: {
+        confirm_close?: number | null;
+      };
+      header?: never;
+      path: {
+        submission_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/zip": unknown;
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  send_submissions__submission_id__send_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        submission_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SendIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SubmissionOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  withdraw_submissions__submission_id__withdraw_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        submission_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SubmissionOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
         };
       };
     };

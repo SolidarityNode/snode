@@ -156,7 +156,7 @@ describe("ScenarioEditorPage placeholders", () => {
       session: { activeDataVersion: DV },
     });
     expect(await screen.findByTestId("recorded-only")).toHaveTextContent(
-      "2 network or population change(s): recorded only",
+      "Network or population changes: 2. Recorded only",
     );
     await userEvent.type(screen.getByRole("textbox", { name: "Name" }), " v2");
     await waitFor(() => {

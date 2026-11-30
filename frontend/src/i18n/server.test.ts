@@ -22,6 +22,28 @@ describe("server message catalogue", () => {
     }
   });
 
+  it("translates opening-hours warnings and submission sources (free-text parameters)", () => {
+    const hours =
+      "row 2: opening hours Mondays to Saturdays 8-2 could not be read at Mondays; they are kept " +
+      "as text but not used. Write them for example as Mo-Fr 08:00-16:00; Sa 09:00-13:00 (days " +
+      "Mo Tu We Th Fr Sa Su or Δε Τρ Τε Πε Πα Σα Κυ, times HH:MM-HH:MM, rules separated by ;)";
+    expect(parseServerText(hours)).toEqual({
+      code: "hub.import.hours_unreadable",
+      params: {
+        row: "2",
+        value: "Mondays to Saturdays 8-2",
+        part: "Mondays",
+        example: "Mo-Fr 08:00-16:00; Sa 09:00-13:00",
+      },
+    });
+    expect(serverText(greek, hours)).toMatch(/^Γραμμή 2: το ωράριο Mondays to Saturdays 8-2/);
+    const source =
+      "submitted by municipality M-A (installation Study area A (UAT municipal installation), " +
+      "user u-a5347223, analyst)";
+    expect(serverText(english, source)).toMatch(/^Submitted by municipality M-A \(installation/);
+    expect(serverText(greek, source)).toMatch(/^Υποβολή του δήμου M-A/);
+  });
+
   it("recovers the code and parameters of a server text", () => {
     expect(parseServerText("edge E02: closed or missing in data 1.1.0")).toEqual({
       code: "scenario.edge_missing_in",

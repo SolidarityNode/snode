@@ -91,6 +91,10 @@ class AppConfigOut(BaseModel):
     version: str
     git_commit: str
     diagnostic_label: str
+    docs_url: str = Field(
+        description="User guide matching the running version (SOLIDARITYNODE_DOCS_BASE_URL + "
+        "major.minor, or dev in development)"
+    )
 
 
 # --- data versions and packages ---
@@ -225,6 +229,8 @@ class ImportIn(_In):
 
     name: str | None = None
     staging_id: str | None = None
+    confirm_package_id: str | None = None
+    """Required when the package is for another study area than the active data."""
 
 
 class RevalidationOut(BaseModel):

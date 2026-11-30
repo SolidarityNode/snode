@@ -32,6 +32,7 @@ import {
   valueScale,
   widthScale,
 } from "../map/styles";
+import { formatDateTime } from "../components/dates";
 
 type Run = Schemas["RunOut"];
 type Row = Schemas["ResultRow"];
@@ -497,7 +498,7 @@ export function RunPage() {
                       version: s.scenario_version,
                       data: s.package_version,
                       status: label(t, "status", s.status),
-                      created: s.created_at,
+                      created: formatDateTime(lang, s.created_at),
                     })}
                   </Link>{" "}
                   {succeeded && s.status === "succeeded" && (
@@ -533,8 +534,11 @@ export function RunPage() {
                     .join(" · ")
                 : "—",
             ],
-            ["created", `${run.created_at} (${run.created_by ?? t("scenarios.system")})`],
-            ["finished", run.finished_at ?? "—"],
+            [
+              "created",
+              `${formatDateTime(lang, run.created_at)} (${run.created_by ?? t("scenarios.system")})`,
+            ],
+            ["finished", formatDateTime(lang, run.finished_at)],
           ] as const
         ).map(([k, v]) => (
           <div className="dl-row" key={k}>

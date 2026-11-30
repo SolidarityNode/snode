@@ -1,0 +1,584 @@
+# UAT 02: Hub onboarding
+
+Manual acceptance test for the hub onboarding PR (`feat/hub-onboarding`, milestone v0.2). It
+checks that the hub team can register national sources, onboard a municipality, import and
+extend its facilities (including a file with errors and one with personal data), publish a data
+package, onboard a neighbour, see the first study area marked "update available", publish its
+new version, and that a municipal installation imports both versions with the existing import
+screen. Steps 37–54 check **submissions** (#17, ADR 0014 Part A): the municipal installation
+checks corrections locally, sends them to the hub (also while the hub is stopped), the hub
+rejects one and approves the other after resolving a conflict, publishes, and the municipal
+installation downloads and imports the new version. **Synthetic data only**; no scientific
+method is involved.
+
+Before you start, complete the one-time setup in [`README.md`](README.md#1-one-time-setup-on-a-fresh-machine-windows-with-wsl2-and-podman).
+Tick each step when the result matches. If a step does not match, stop and report it (step
+number, what you saw, build commit from the footer) as a comment on the PR.
+
+Screenshots of the main screens, taken on the synthetic data while walking through this
+checklist, are in [`screenshots/02-hub-onboarding/`](screenshots/02-hub-onboarding/).
+
+You use two installations side by side: the **hub** at <http://127.0.0.1:8180> and an empty
+**municipal installation** at <http://127.0.0.1:8280>. Use a normal browser window for one and a
+private window for the other, so both stay signed in. Your own stack from `make up`
+(port 8080) is not touched.
+
+The demo facility files are in `data/synthetic/demo/hub/imports/` of your repository folder
+(DP-005).
+
+## A. Start from a clean state
+
+**1.** In the terminal, from the repository folder:
+
+```bash
+make setup
+make uat-hub
+```
+
+Type `yes` when asked. ☐
+
+*Expected:* after a few minutes it prints "Hub UAT ready", the addresses
+`http://127.0.0.1:8180` (hub) and `http://127.0.0.1:8280` (municipal installation, "empty: no
+data package yet"), and the demo accounts `demo-admin / demo-admin-pass` and
+`demo-analyst / demo-analyst-pass`.
+
+**2.** Check the containers:
+
+```bash
+podman ps --format "{{.Names}} {{.Status}}"
+```
+
+☐ *Expected:* four containers whose names start with `solidaritynode-hub_` (`db`, `backend`,
+`worker`, `frontend`) and four starting with `solidaritynode-uat-municipality_`, all `Up`.
+
+## B. Sources
+
+**3.** Open <http://127.0.0.1:8180> and sign in as `demo-admin` / `demo-admin-pass`. ☐
+
+*Expected:* the page **Onboarding of municipalities** opens. A **hub** badge is next to the name
+SN Kintsugi. The menu shows **Onboarding, Sources, Facilities, Coverage, Study areas and
+packages, Installations, Admin, Health**. The table lists **M-A, M-B, M-C, M-D**, each "not started", each with
+a button **Start onboarding of …**. The footer ends with a **User guide** link.
+
+**4.** Point at **User guide** in the footer. ☐
+
+*Expected:* the link goes to `https://solidaritynode.github.io/snode/dev/` (a development
+build; a production build links to the platform's `major.minor`, for example `.../0.2/`).
+
+**5.** Click **Sources**. ☐
+
+*Expected:* six sources, all version `2026-11`, coverage `national`, licence
+`AGPL-3.0-or-later`, processing note `DP-005`, quality "open data", each marked "(synthetic)":
+
+| Name | Layer type | SHA-256 starts with |
+| --- | --- | --- |
+| Synthetic services | services | `36732e56fd22` |
+| Synthetic social groups | social groups | `5c88a39f134f` |
+| Synthetic national population | population | `77914562914e` |
+| Synthetic national road network | network | `27265f2a77b6` |
+| Synthetic national spatial units | spatial units | `e62e64971fbc` |
+| Synthetic national boundaries | boundaries | `a2528327597f` |
+
+**6.** In **Register a source**, choose the file
+`data/synthetic/demo/hub/sources/boundaries.gpkg`, name `Synthetic national boundaries`, layer
+type **boundaries**, version `2026-11`, coverage `national`, licence `AGPL-3.0-or-later`,
+attribution `test`, processing note `DP-005`, and click **Register**. ☐
+
+*Expected:* "Source Synthetic national boundaries 2026-11 was already registered with the same
+content: nothing changed." The list still has six sources.
+
+**7.** Click **Coverage**. ☐
+
+*Expected:* the **Coverage matrix** lists M-A … M-D with all seven layers (boundaries, spatial
+units, population, network, facilities, public transport, susceptibility indicators) **missing**
+(in red): nothing is processed yet.
+
+## C. Onboard municipality A
+
+**8.** Click **Onboarding**, then **Start onboarding of M-A**. ☐
+
+*Expected:* "Base step of M-A queued." with a link **Follow its progress**.
+
+**9.** Click **Follow its progress**. ☐
+
+*Expected:* the page **Municipality M-A · Municipality A (fictional)** shows a progress bar
+going from **queued** through **running** to **succeeded** (a few seconds), then (reload if
+needed) "Onboarding status: **base data ready** · 0 open and 0 closed facilities".
+
+**10.** Look at **Validation report of the base step**. ☐
+
+*Expected:* "Record 1: succeeded (DP-003, …)", "M-A: 42 feature(s) added, 0 changed, 0
+closed.", **no errors or warnings**, and six lines under **Information (6)**: "Population of
+M-A: 4180 (all groups summed)", the same for M-B (765) and M-C (500); "2 edge(s) with an end
+outside the area were left out."; "10 spatial unit(s) were linked to the network node nearest to
+a point inside them (DP-003)"; "The network of the area has 1 connected part(s)". **Inputs** lists the six sources
+with versions and SHA-256.
+
+**11.** Look at **Status history**. ☐
+
+*Expected:* one row: from "not started" to "base data ready", by `demo-admin`, note "base step,
+processing record 1".
+
+**12.** Click **Coverage**, set **Show** to "onboarded municipalities". ☐
+
+*Expected:* only **M-A** ("base data ready"): boundaries, spatial units, population and network
+"open data", "version 2026-11", updated today; facilities, public transport and susceptibility
+indicators **missing**. With **Show** "all municipalities", **M-B** and **M-C** also have base
+layers (they are A's buffer) but stay "not started"; **M-D** is all missing.
+
+## D. Facilities of A: errors, personal data, extension
+
+Sign in as `demo-analyst` / `demo-analyst-pass` in the second window for steps 13–15.
+
+**13.** As `demo-analyst`: **Facilities** → choose **M-A**. Under **Import facilities of M-A**
+choose `facilities-M-A-errors.csv`, type `Synthetic municipal register` in **Source of the
+data**, click **Check the file**. ☐
+
+*Expected:* **Changeset 1 (M-A · Municipality A (fictional))**, "pending · file import ·
+facilities-M-A-errors.csv · by demo-analyst", "added: 3 · updated: 0 · closed: 0 · errors: 4",
+and under **Errors (4)**:
+"Row 2: name is required.", "Row 3: unknown service S-XX.", "Row 4: throughput unit visit does
+not match the unit of S-SD (appointment).", "Row 5: the point is outside municipality M-A."
+There is no **Approve** button for the analyst: "Waiting for an administrator to approve or
+reject it."
+
+**14.** As `demo-admin`: **Facilities** → **M-A** → in **Changesets** open **Changeset 1
+(M-A · Municipality A (fictional))**, type `errors in the file` as comment and click **Reject**. ☐
+
+*Expected:* "rejected by demo-admin · errors in the file". **Approve** is greyed out while the
+report has errors.
+
+**15.** As `demo-analyst`: upload `facilities-M-A-personal.csv` the same way. ☐
+
+*Expected:* "added: 3 · updated: 0 · closed: 0 · errors: 0" and **Warnings (3)**: "Column
+contact_person looks like personal data and was dropped (facilities are organisations, not
+people).", the same for column **mobile**, and "Row 2, public_phone: looks like personal contact
+data and was dropped; …". The preview lists three **added** facilities "(new id on approval)":
+Community centre 1, Service desk 2, Care office 3 (fictional). Neither the name "Maria Example"
+nor any `69…` number appears anywhere on the page.
+
+**16.** Click **Download (CSV)** of the report and open it in a spreadsheet program. ☐
+
+*Expected:* columns `severity, row, column, code, message`; three warning rows. No cell is run as
+a formula.
+
+**17.** As `demo-admin`: open that changeset (**Changeset 2**), comment `first import`,
+**Approve**. ☐
+
+*Expected:* "approved by demo-admin". The preview now shows ids **HF-000001**, **HF-000002**,
+**HF-000003**. The facility list of M-A shows them "open since" today, quality "verified by the
+municipality". **Onboarding** → M-A: "facilities in progress"; its status history has a second
+row "base data ready → facilities in progress" (note "first approved facility changeset 2").
+
+**18.** As `demo-analyst`: upload `facilities-M-A-update.csv`. ☐
+
+*Expected:* **Changeset 3**: "added: 1 · updated: 1 · closed: 0 · errors: 0". The preview shows
+**updated HF-000002** with exactly two changed fields, `notes` (— → "Throughput corrected by the
+municipality (100 -> 90).") and `services.S-SD.throughput` (100 → 90), and one **added** "Day
+centre 5 (fictional)", quality estimated, spatial unit A5.
+
+**19.** As `demo-admin`: approve changeset 3, then click **HF-000002** in the facility list. ☐
+
+*Expected:* the new facility is **HF-000004**. The page **Facility HF-000002** shows its
+**History**: "added in changeset 2, by demo-analyst, approved by demo-admin …" and "updated in
+changeset 3, …" with `notes, services.S-SD.throughput`, source "Synthetic municipal register".
+
+**20.** On the **Facilities** page of M-A, download **Current facilities in the template** as
+XLSX and open it. ☐
+
+*Expected:* one sheet `facilities` with the template columns and five rows (HF-000001 has two
+services), each with its `facility_id`; whole numbers read `20`, not `20.0`, and the opening
+hours are in the standard form `Mo-Fr 08:00-16:00` (the files said `Mon-Fri`). Download the
+**XLSX template** too: it has a sheet `instructions` with the columns explained in English and
+Greek, including the rule on personal data and, for `operating_hours`, the Greek day
+abbreviations (`Δε`/`Δευ` … `Κυ`/`Κυρ`) and `κλειστά`.
+
+## E. Publish the package of study area A
+
+**21.** As `demo-admin`: **Study areas and packages** → **New study area**: id `study-area-a`,
+name `Study area A (fictional)`, core municipality **M-A**, buffer rule "hub default", click
+**Create study area**. ☐
+
+*Expected:* the card **Study area A (fictional) (study-area-a)**: "core: M-A · buffer: M-B,
+M-C (whole neighbouring municipalities)", "not published yet", "Next version: 1.0.0 (first
+version)". **Update available** says "No study area has changes since its last package."
+
+**22.** Click **Publish 1.0.0**. ☐
+
+*Expected:* a progress bar until **succeeded**, then **Package versions** lists **1.0.0**
+"published" with today's date, a SHA-256 and **Download 1.0.0 (.zip)**. **Onboarding**: M-A is
+now "published".
+
+**23.** Click **Publish** again? There is no publish button any more: **Publish 1.x.x** appears
+only while the study area has changes not yet published. Check it in the terminal:
+
+```bash
+curl -s -c /tmp/sn-hub -H 'Content-Type: application/json' -d '{"username":"demo-admin","password":"demo-admin-pass"}' http://127.0.0.1:8180/api/auth/login > /dev/null
+curl -s -b /tmp/sn-hub -X POST -H 'Content-Type: application/json' -d '{}' http://127.0.0.1:8180/api/hub/study-areas/study-area-a/publish
+```
+
+☐ *Expected:* `{"detail":"nothing changed for study-area-a since version 1.0.0; there is nothing to publish"}`.
+
+## F. Onboard neighbour B and propagate
+
+**24.** **Onboarding** → **Start onboarding of M-B**, follow it until **succeeded**. ☐
+
+*Expected:* M-B "base data ready"; its report says "M-B: 8 feature(s) added, 0 changed, 0
+closed." (municipality D, its two units and nodes and three edges: A's and B's features already
+existed and were reused). **Study areas and packages**: study-area-a is still "up to date"
+(nothing of A's package changed).
+
+**25.** As `demo-analyst`: **Facilities** → **M-B**, upload `facilities-M-B.csv`; as
+`demo-admin`, approve it (**Changeset 4**). ☐
+
+*Expected:* one added facility, **HF-000005** (Community centre 4, verified by the
+municipality).
+
+**26.** As `demo-admin`: **Study areas and packages**. ☐
+
+*Expected:* **Update available** lists "study-area-a: 1.0.0 → 1.1.0" with the draft changelog
+as three lines: "facilities added: HF-000005", "coverage M-B/facilities: missing ->
+verified_by_municipality" and "Changeset 4 (M-B): 1 added, 0 updated, 0 closed." The card says
+"update available" and "Next version: 1.1.0 (additions or updates)". **Package versions** shows
+dates as `29/11/2026, 16:49:39` (the UI language), not in the browser's format.
+
+**27.** Click **Publish 1.1.0** and wait for **succeeded**. ☐
+
+*Expected:* **Package versions** lists 1.1.0 and 1.0.0; **Update available** is empty again.
+
+**28.** Click **Coverage** (all municipalities). ☐
+
+*Expected:* M-A "published", facilities **estimated** (the day centre is estimated: the worst
+quality counts), "changeset 3"; M-B "facilities in progress", facilities **verified by
+the municipality**, "changeset 4"; M-C and M-D "not started", facilities **missing**; M-D
+has base layers now (B's buffer). Switch **Language** to Ελληνικά: the matrix reads «Πίνακας
+κάλυψης», «λείπει», «επαληθευμένο από τον δήμο», «ανοιχτά δεδομένα», «δέσμη αλλαγών 3», and the
+status of M-B «δομές υπό καταχώριση».
+
+## G. Import the packages in the municipal installation
+
+**29.** Export both versions from the hub:
+
+```bash
+make hub-export-package STUDY_AREA=study-area-a VERSION=1.0.0 OUT=hub-exports
+make hub-export-package STUDY_AREA=study-area-a VERSION=1.1.0 OUT=hub-exports
+```
+
+☐ *Expected:* "wrote hub-exports/study-area-a-1.0.0.zip (import it with: make import-package
+PKG=…)" and the same for 1.1.0. (Downloading them with **Download … (.zip)** on the hub gives
+the same files.)
+
+**30.** Import 1.0.0 into the municipal installation with the existing command:
+
+```bash
+make import-package PKG=hub-exports/study-area-a-1.0.0.zip COMPOSE="podman compose -p solidaritynode-uat-municipality" FRONTEND_HOST_PORT=8280 BACKEND_HOST_PORT=8200 DB_HOST_PORT=5434
+```
+
+Type `yes` when asked. ☐
+
+*Expected:* the preview "Package study-area-a 1.0.0 (schema 2.1)", "Active data: none",
+"Status: new", added: municipalities 3, spatial_units 10 (A1–A6, B1, B2, C1, C2), facilities 4
+(HF-000001 … HF-000004), network_nodes 14, network_edges 15 (E01–E15); then "Imported as data
+version 1 (now active)." and a baseline run id.
+
+**31.** Open <http://127.0.0.1:8280>, sign in as `demo-admin`. ☐
+
+*Expected:* **Study area**: "Data package study-area-a, version 1.0.0 (…). Synthetic data." and
+the orange "Edge-effect warning for units **A3, A4, A5, A6** …": B and C have no facility data
+in 1.0.0.
+
+**32.** In the municipal installation: **Admin** → **Or upload a package archive** → choose
+`hub-exports/study-area-a-1.1.0.zip`. ☐
+
+*Expected:* "Preview of study-area-a 1.1.0": update, compared with active 1.0.0, schema 2.1;
+**facilities added HF-000005**; nothing changed or closed in the other layers; "Coverage
+changes: M-B / facilities: missing → verified by the municipality"; changelog 1.0.0 and 1.1.0;
+no problem in red.
+
+**33.** Click **Confirm import**. ☐
+
+*Expected:* "Imported as data version 2; it is now active." On **Study area** the warning now
+names only **A4, A5** (next to C, still without facilities): the warning **disappeared for A3
+and A6**, the units next to B. The coverage table shows M-B facilities "verified by the
+municipality". The footer shows "data study-area-a 1.1.0" and a **User guide** link.
+
+**34.** **Scenarios** → **Baseline (no changes)**. ☐
+
+*Expected:* its latest run on 1.1.0 is **succeeded** (queued by the import).
+
+## H. Permissions and the proxy
+
+**35.** As `demo-analyst` on the hub: **Study areas and packages** and **Sources**. ☐
+
+*Expected:* no **Publish**, **Create study area** or **Register a source** controls. Through the
+proxy, the analyst is refused:
+
+```bash
+curl -s -c /tmp/sn-an -H 'Content-Type: application/json' -d '{"username":"demo-analyst","password":"demo-analyst-pass"}' http://127.0.0.1:8180/api/auth/login > /dev/null
+curl -s -o /dev/null -w '%{http_code}\n' -b /tmp/sn-an -X POST -H 'Content-Type: application/json' -d '{}' http://127.0.0.1:8180/api/hub/study-areas/study-area-a/publish
+```
+
+☐ *Expected:* `403`.
+
+**36.** The municipal installation has no hub routes:
+
+```bash
+curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8280/api/hub/status
+```
+
+☐ *Expected:* `404`.
+
+## I. Submissions from the municipal installation
+
+`make uat-hub` registered the municipal installation in the hub as **Study area A (UAT
+municipal installation)** for `study-area-a`, with a development token, and started it with
+`SOLIDARITYNODE_HUB_URL=http://sn-hub:8080/api`; it checks with the hub every 30 s (300 s by
+default outside the UAT).
+
+**37.** In the municipal installation (<http://127.0.0.1:8280>) as `demo-admin`: **Admin**. ☐
+
+*Expected:* the panel **Connection to the hub**: Configured "yes · `http://sn-hub:8080/api`",
+Installation token present "yes" (the token itself appears nowhere), Registered as "Study area A
+(UAT municipal installation) · study-area-a", a **Last contact** of the last minute, "every 30
+seconds". No **New version available** (1.1.0, the hub's latest, is active).
+
+**38.** In the municipal installation, sign in as `demo-analyst` (second window) and click
+**Submissions**. ☐
+
+*Expected:* "Submissions to the hub", the sentence that a submission never changes the data of
+this installation, "Last check with the hub: …" with **Check now**, and the form **New
+submission from a file** whose **Municipality** offers only **M-A** (the core municipality; M-B
+and M-C are buffer).
+
+**39.** Prepare four small files in the terminal: a correction of the opening hours of
+HF-000002 in the template's format (`Mo-Sa 08:00-14:00`, see
+[Facility import, "Opening hours"](../data-processing/facility-import.md#opening-hours)), the
+same with an error, the same with hours written as free text, the same with Greek days, and a
+file that changes nothing (HF-000002 as package 1.1.0 already has it):
+
+```bash
+mkdir -p uat-files
+head -2 data/synthetic/demo/hub/imports/facilities-M-A-update.csv | sed 's/Mon-Fri 08:00-16:00/Mo-Sa 08:00-14:00/' > uat-files/M-A-hours.csv
+sed 's/,90,appointment,/,90,visit,/' uat-files/M-A-hours.csv > uat-files/M-A-hours-error.csv
+sed 's/Mo-Sa 08:00-14:00/Mondays to Saturdays 8-2/' uat-files/M-A-hours.csv > uat-files/M-A-hours-text.csv
+sed 's/Mo-Sa 08:00-14:00/Δευ-Σάβ 08:00-14:00; Κυ κλειστά/' uat-files/M-A-hours.csv > uat-files/M-A-hours-greek.csv
+head -2 data/synthetic/demo/hub/imports/facilities-M-A-update.csv > uat-files/M-A-same.csv
+```
+
+☐ *Expected:* five files of two lines each in `uat-files/`.
+
+**40.** As `demo-analyst`: **File** → `uat-files/M-A-hours-error.csv` → **Check locally**. ☐
+
+*Expected:* the submission page, status **draft**, "Validation report (checked locally)",
+"added: 0 · updated: 1 · closed: 0 · errors: 1" and under **Errors (1)** "Row 2: throughput unit
+visit does not match the unit of S-SD (appointment)". **Send to the hub** is greyed out and "Fix the errors in the file and check it
+again; a submission with errors cannot be sent." Nothing reached the hub (step 44 shows it).
+
+**40a.** **← Submissions**, then check `uat-files/M-A-hours-text.csv` the same way (hours as
+free text). ☐
+
+*Expected:* "added: 0 · updated: 1 · closed: 0 · errors: 0" and under **Warnings (1)** "Row 2:
+opening hours Mondays to Saturdays 8-2 could not be read at Mondays; they are kept as text but
+not used. Write them for example as Mo-Fr 08:00-16:00; Sa 09:00-13:00 (days Mo Tu We Th Fr Sa
+Su or Δε Τρ Τε Πε Πα Σα Κυ, times HH:MM-HH:MM, rules separated by ;)." In Ελληνικά the example
+starts with «Δευ-Παρ 08:00-16:00». **Send to the hub** is **not** greyed out (a
+warning does not block). Do not send it; leave it as a **draft**.
+
+![Opening hours that could not be read](screenshots/02-hub-onboarding/40a-opening-hours-not-readable.png)
+
+**41.** **← Submissions**, then check `uat-files/M-A-hours.csv` the same way (the fixed file). ☐
+
+*Expected:* "added: 0 · updated: 1 · closed: 0 · errors: 0" with no warning about the hours, and
+in the preview **updated HF-000002** with one field, `operating_hours` (Mo-Fr 08:00-16:00 →
+Mo-Sa 08:00-14:00); the weekly pattern read from it follows the text and is not listed
+separately. Leave it as a **draft** for now.
+
+**41a.** **← Submissions**, then check `uat-files/M-A-hours-greek.csv` the same way (Greek
+days). ☐
+
+*Expected:* "added: 0 · updated: 1 · closed: 0 · errors: 0", no warning about the hours, and the
+preview shows `operating_hours` Mo-Fr 08:00-16:00 → **Mo-Sa 08:00-14:00**: the Greek days and
+«κλειστά» were read and written in the standard form. Do not send it; leave it as a **draft**.
+
+**41b.** **← Submissions**, then check `uat-files/M-A-same.csv` the same way. ☐
+
+*Expected:* "added: 0 · updated: 0 · closed: 0 · errors: 0", the preview says "Nothing would
+change.", and instead of **Send to the hub** and **Export submission file** the page explains
+"Nothing would change in the hub, so there is nothing to send or export. …".
+
+**42.** **← Submissions**, check `facilities-M-A-personal.csv` (from
+`data/synthetic/demo/hub/imports/`) and click **Send to the hub**. ☐
+
+*Expected:* before sending, "added: 0 · updated: 1 · closed: 0 · errors: 0", **Warnings (3)**
+about columns **contact_person** and **mobile** and the personal phone of row 2 ("dropped"),
+**Information (3)** "Row 2: matched facility HF-000001 by external id REG-F1." and the same for
+HF-000002 and HF-000003, and a preview that would set HF-000002 back (`notes` "Throughput
+corrected by the municipality (100 -> 90)." → —, `services.S-SD.throughput` 90 → 100). After
+**Send to the hub** the status is **sent**, then within a minute (reload the page) **pending
+review**. The history lists draft → sent → received → pending review; "pseudonymous id u-…"
+is how the hub sees the analyst.
+
+**43.** On the hub (<http://127.0.0.1:8180>) as `demo-admin`: **Facilities** → **M-A** →
+**HF-000002** → set **Opening hours** to `Mo-Fr 08:00-17:00`, comment `hub correction`,
+**Create the changeset**; the new changeset opens: **Approve**. ☐
+
+*Expected:* HF-000002 has opening hours "Mo-Fr 08:00-17:00" in the hub; the report of that
+changeset has no warning about the hours. (This makes the next
+submission conflict with a change made in the hub after package 1.1.0.)
+
+**44.** Stop the hub, then send the opening-hours submission:
+
+```bash
+make hub-down
+```
+
+In the municipal installation as `demo-analyst`: **Submissions** → open the **draft**
+`M-A-hours.csv` → **Send to the hub** → **← Submissions** → **Check now**. ☐
+
+*Expected:* the submission stays **sent**; after a few seconds (reload) the list says "hub not
+reachable; next try …" under it, and "Last check with the hub" is followed by "The hub could not
+be reached. Try again later." with **Technical details** (closed) that hold "… Name or service
+not known". No raw `[Errno …]` text is shown outside **Technical details**. Nothing is lost.
+
+**45.** Start the hub again and check:
+
+```bash
+make hub-up
+```
+
+When it is up, click **Check now** in the municipal **Submissions** and reload after a few
+seconds. ☐
+
+*Expected:* the opening-hours submission is **pending review**; it was received once (its
+history has one "sent → received", by "hub (automatically)"). The error file, the free-text
+file and the Greek-days file are still **drafts** and were never sent.
+
+**45a.** A package of another study area. In the terminal, pack the demo package of the
+platform's own demo (package id `demo-study-area-a`, not `study-area-a`):
+
+```bash
+(cd data/synthetic/packages/demo-1.0.0 && python3 -m zipfile -c ../../../../uat-files/demo-1.0.0.zip *)
+```
+
+In the municipal installation as `demo-admin`: **Admin** → "Or upload a package archive (.zip,
+.tar.gz)" → `uat-files/demo-1.0.0.zip`. ☐
+
+*Expected:* right under the preview title, in red: "This package (demo-study-area-a) is for a
+different study area than the active data (study-area-a). Importing it replaces the whole active
+data set: …" and a box "To confirm, type the package id demo-study-area-a:". **Confirm import**
+stays greyed out until exactly `demo-study-area-a` is typed. In Ελληνικά the same warning reads
+«Αυτό το πακέτο (demo-study-area-a) είναι για άλλη περιοχή μελέτης …». Click **Cancel**: do
+**not** import it.
+
+**46.** On the hub as `demo-admin`: **Installations**. ☐
+
+*Expected:* the registry lists "Study area A (UAT municipal installation)", study area
+`study-area-a`, token "active since …", a recent **Last contact** with the address of the
+municipal worker on the development network. No token is shown. **Submissions received** lists
+two submissions of M-A (changesets 5 and 7; 6 is your edit of step 43), municipality
+"M-A · Municipality A (fictional)", "pending", with source "Submitted by municipality M-A ·
+Municipality A (fictional) (installation Study area A (UAT municipal installation), user u-…,
+analyst)".
+
+![Installations](screenshots/02-hub-onboarding/46-hub-installations.png)
+
+**47.** Open the **personal-data** submission (the older one). ☐
+
+*Expected:* "Source: Submitted by municipality M-A · Municipality A (fictional) …", "based on
+package 1.1.0". The hub
+checked it again: its report has only the three **Information** rows of step 42 and **no**
+personal-data warnings, because those columns and the personal phone were dropped in the
+municipality and never reached the hub; neither "Maria Example" nor any `69…` number appears.
+There is **no Approve or Reject** yet, only **Start review** with the note that reading the
+submission does not start its review and the municipality can still withdraw it.
+
+**47a.** Click **Start review**. Then, in the municipal installation as `demo-analyst`, open the
+personal-data submission, click **Withdraw**, go back to **Submissions**, click **Check now**
+and reload after a few seconds. ☐
+
+*Expected:* on the hub, "Review started by demo-admin on …" and the **Approve** and **Reject**
+buttons. In the municipal installation, after **Withdraw**: "Withdrawal requested; it reaches the
+hub with the next check."; after the check the submission is still **pending review** and its
+history has two rows "pending review → pending review": by `demo-analyst` with the note
+"Withdrawal requested; it reaches the hub with the next check.", then by "hub (automatically)"
+with the note "The hub refused the withdrawal: it has started reviewing the submission.", and
+**Withdraw** is no longer offered. Back on the hub, type `this would undo changeset 3` as
+comment and click **Reject**.
+
+**48.** Open the **opening-hours** submission and click **Start review**. ☐
+
+*Expected:* "Review started by demo-admin on …"; the note "Changes that conflict with changes made
+in the hub after the municipality's package: 1. Choose for each one before approving."; the box **Conflict** for HF-000002 `operating_hours`: in the
+municipality's package "Mo-Fr 08:00-16:00", in the hub now "Mo-Fr 08:00-17:00", proposed by
+the municipality "Mo-Sa 08:00-14:00". **Approve** is greyed out with "Resolve every conflict
+before approving." Choose **apply the municipality's change**, comment `thank you`, **Approve**:
+the note now reads "Changes that conflicted with changes made in the hub after the
+municipality's package: 1. How each was resolved is shown below."
+
+![Review of a submission with a conflict](screenshots/02-hub-onboarding/48-hub-review-conflict.png)
+
+**49.** **Study areas and packages** → **Publish 1.2.0**, wait for **succeeded**. ☐
+
+*Expected:* before publishing, the draft changelog lists "facilities changed: HF-000002",
+"Changeset 6 (M-A): 0 added, 1 updated, 0 closed." and "Changeset 7 (M-A): 0 added, 1 updated,
+0 closed." on three lines; package 1.2.0 published (**Update available** is empty again); its
+changelog is "facilities changed: HF-000002; changeset 6 (M-A): 0 added, 1 updated, 0 closed;
+changeset 7 (M-A): 0 added, 1 updated, 0 closed".
+
+**50.** In the municipal installation as `demo-analyst`: **Submissions** → **Check now**,
+reload after a few seconds. ☐
+
+*Expected:* the personal-data submission **rejected**, hub comment "this would undo changeset
+3"; the opening-hours one **published** with package version 1.2.0. Its page shows "The hub:
+thank you", "published in 1.2.0" and under HF-000002 "Conflict in the hub: apply the
+municipality's change"; the history has "pending review → approved" by "hub (demo-admin)" with
+the note "thank you", then "approved → published".
+
+![Status of submissions](screenshots/02-hub-onboarding/50-submission-statuses.png)
+
+**51.** In the municipal installation as `demo-admin`: **Admin**. ☐
+
+*Expected:* **New version available.** "Active here: 1.1.0." and "1.2.0 · facilities changed:
+HF-000002; …" with **Download**.
+Open **Pseudonymous ids sent to the hub** (folded): the id of step 42 stands for
+`demo-analyst` (analyst). **Imported versions** shows dates such as `29/11/2026, 16:51:49`.
+
+![New version available](screenshots/02-hub-onboarding/51-new-version-available.png)
+
+**52.** Click **Download**. ☐
+
+*Expected:* after a few seconds the usual "Preview of study-area-a 1.2.0": update compared with
+active 1.1.0, facilities changed **HF-000002 (operating_hours, operating_hours_pattern)**, the
+1.2.0 changelog, no problem in red. Click **Confirm import**:
+"Imported as data version 3; it is now active." The footer shows "data study-area-a 1.2.0".
+
+**53.** As `demo-analyst`: **Submissions**. ☐
+
+*Expected:* the opening-hours submission is **imported** (package version 1.2.0).
+
+**54.** Analysts cannot download or import, and viewers see no submissions. As `demo-admin` in
+the municipal installation: **Admin** → **New user** `uat-viewer`, password
+`uat-viewer-pass-2026`, role viewer. Then in the terminal:
+
+```bash
+curl -s -c /tmp/sn-man -H 'Content-Type: application/json' -d '{"username":"demo-analyst","password":"demo-analyst-pass"}' http://127.0.0.1:8280/api/auth/login > /dev/null
+curl -s -o /dev/null -w '%{http_code}\n' -b /tmp/sn-man http://127.0.0.1:8280/api/hub-link
+curl -s -o /dev/null -w '%{http_code}\n' -b /tmp/sn-man -X POST -H 'Content-Type: application/json' -d '{"version":"1.2.0"}' http://127.0.0.1:8280/api/hub-link/downloads
+curl -s -c /tmp/sn-mvi -H 'Content-Type: application/json' -d '{"username":"uat-viewer","password":"uat-viewer-pass-2026"}' http://127.0.0.1:8280/api/auth/login > /dev/null
+curl -s -o /dev/null -w '%{http_code}\n' -b /tmp/sn-mvi http://127.0.0.1:8280/api/submissions
+```
+
+☐ *Expected:* `403`, `403`, `403`. Signed in as `uat-viewer` in the municipal installation, the
+menu has no **Submissions** and <http://127.0.0.1:8280/submissions> says "Submissions are made
+by analysts and administrators."
+
+## J. Finish
+
+**55.** Stop the UAT stacks (their volumes are kept until the next `make uat-hub`):
+
+```bash
+make hub-down
+podman compose -p solidaritynode-uat-municipality -f compose.yaml -f compose.hub-link.municipality.yaml down
+```
+
+☐ *Expected:* the containers are removed; `make up` (port 8080) was never touched.

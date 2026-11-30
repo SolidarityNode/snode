@@ -12,6 +12,8 @@ Public API:
 * Values: :class:`IndexedValues` (Paper 4 §3, ADR 0003), :data:`Uncertain`,
   :class:`LevelLMH`, :class:`ServiceQuantity` (OQ-24, OQ-25).
 * Variable catalogue (Spec 00 §4): :data:`CATALOGUE`, :class:`VariableKind`.
+* Opening hours (OQ-39, weekly pattern only): :class:`WeeklyHours`, :class:`OpeningHoursError`,
+  :func:`parse_opening_hours`, :func:`canonical_opening_hours`.
 * Study area of one data package version: :class:`StudyArea`, :class:`NetworkEdge`,
   :class:`HandCheck` (Spec 00 §3).
 * Model registry (Spec 00 §3, Run): :class:`ModelSpec`, :class:`ModelResult`,
@@ -52,6 +54,12 @@ from solidaritynode_core.model.entities import (
 from solidaritynode_core.model.ids import FacilityId, GroupId, ScenarioId, ServiceId, UnitId
 from solidaritynode_core.model.indexed import DimensionMismatchError, IndexedValues
 from solidaritynode_core.model.notation import UNIT_OF_ANALYSIS, Dim
+from solidaritynode_core.model.opening_hours import (
+    OpeningHoursError,
+    WeeklyHours,
+    canonical_opening_hours,
+    parse_opening_hours,
+)
 from solidaritynode_core.model.ordinal import LevelLMH
 from solidaritynode_core.model.quantity import (
     ReferencePeriod,
@@ -116,6 +124,7 @@ __all__ = [
     "NewEdge",
     "NewFacility",
     "NodeId",
+    "OpeningHoursError",
     "Period",
     "PointValue",
     "PopulationChange",
@@ -146,6 +155,9 @@ __all__ = [
     "UnitRole",
     "VariableKind",
     "VariableSpec",
+    "WeeklyHours",
+    "canonical_opening_hours",
     "get_registry",
+    "parse_opening_hours",
     "variables_of_kind",
 ]

@@ -34,6 +34,7 @@ from datetime import UTC, date, datetime
 from pathlib import Path, PurePosixPath
 from typing import Any
 
+from solidaritynode_core.model import WeeklyHours
 from sqlalchemy import select, text, update
 from sqlalchemy.orm import Session
 
@@ -52,6 +53,7 @@ __all__ = [
     "PackageContent",
     "PackageError",
     "activate_version",
+    "active_package_id",
     "import_package",
     "opened_package",
     "preview_package",
@@ -418,6 +420,11 @@ def read_package(directory: Path) -> PackageContent:
             raise PackageError(f"facilities/{fid}: node {props.get('node_id')} not in the network")
         if props.get("unit_id") not in units:
             raise PackageError(f"facilities/{fid}: unit {props.get('unit_id')} unknown")
+        if props.get("operating_hours_pattern"):
+            try:  # the weekly pattern of the hub (schema 2.1, OQ-39); kept as JSON text
+                WeeklyHours.from_json(str(props["operating_hours_pattern"]))
+            except ValueError as exc:
+                raise PackageError(f"facilities/{fid}: operating_hours_pattern: {exc}") from None
         props["services"] = {}
     for row in tables.pop("facility_services"):
         if row["facility_id"] not in facilities:
@@ -463,6 +470,12 @@ def _diff_fields(old: dict[str, Any], new: dict[str, Any]) -> list[str]:
         if old.get(k) != new.get(k):
             out.append("geometry" if k == _GEOM_HASH else k)
     return out
+
+
+def active_package_id(db: Session) -> str | None:
+    """Return the package (study area) id of the active data version, or ``None``."""
+    active = _active(db)
+    return None if active is None else active.package_id
 
 
 def preview_package(db: Session, content: PackageContent) -> dict[str, Any]:
