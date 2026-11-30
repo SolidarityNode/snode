@@ -269,7 +269,9 @@ def confirm_import(body: ImportIn, admin: Admin, db: Db, settings: Config) -> Im
         elif body.staging_id:
             path = staged_path(settings, body.staging_id)
         else:
-            raise PackageError("give a package name or a staging id")
+            raise HTTPException(
+                status.HTTP_422_UNPROCESSABLE_CONTENT, msg("error.package_or_staging")
+            )
         with opened_package(path) as directory:
             content = read_package(directory)
         active = active_package_id(db)

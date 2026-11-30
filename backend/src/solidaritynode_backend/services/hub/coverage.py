@@ -22,6 +22,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from solidaritynode_backend.config import Settings
+from solidaritynode_backend.messages import msg
 from solidaritynode_backend.services.hub.base import boundary_municipalities
 from solidaritynode_backend.services.hub.common import COVERAGE_LAYERS, worst_quality
 
@@ -103,7 +104,7 @@ def municipality_coverage(
             if layer in _SOURCE_TYPE and found:
                 entry["version"] = versions[mun].get(_SOURCE_TYPE[layer], "-")
             if layer == "facilities" and mun in changesets:
-                entry["version"] = f"changeset {changesets[mun][0]}"
+                entry["version"] = msg("hub.coverage.changeset", id=changesets[mun][0])
                 entry["updated_at"] = changesets[mun][1]
     return out
 

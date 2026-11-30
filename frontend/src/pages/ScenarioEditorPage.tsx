@@ -8,7 +8,7 @@ import { ErrorMessage } from "../components/ErrorMessage";
 import { LatestRun } from "../components/LatestRun";
 import { label } from "../components/labels";
 import { useT } from "../i18n/context";
-import { serverText } from "../i18n/server";
+import { platformText, serverText } from "../i18n/server";
 import { MapView, type MapLayer } from "../map/MapView";
 import { edgeStyle, facilityPoint } from "../map/styles";
 
@@ -239,7 +239,9 @@ export function ScenarioEditorPage() {
   return (
     <section aria-labelledby="editor-title">
       <h2 id="editor-title">
-        {scenario ? t("editor.title_edit", { name: scenario.name }) : t("editor.title_new")}
+        {scenario
+          ? t("editor.title_edit", { name: platformText(t, scenario.name) })
+          : t("editor.title_new")}
       </h2>
       {scenario && (
         <p className="muted">
@@ -273,7 +275,7 @@ export function ScenarioEditorPage() {
           {t("editor.name")}
           <input
             name="name"
-            value={draft.name}
+            value={editable ? draft.name : platformText(t, draft.name)}
             onChange={(e) => {
               update((d) => ({ ...d, name: e.target.value }));
             }}
@@ -283,7 +285,7 @@ export function ScenarioEditorPage() {
           {t("editor.description")}
           <textarea
             name="description"
-            value={draft.description}
+            value={editable ? draft.description : platformText(t, draft.description)}
             onChange={(e) => {
               update((d) => ({ ...d, description: e.target.value }));
             }}

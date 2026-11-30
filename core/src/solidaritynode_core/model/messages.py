@@ -69,6 +69,8 @@ CORE_MESSAGES: Final[Mapping[str, str]] = MappingProxyType(
         "change.severity": "DS = {severity:g} (recorded only)",
         "change.facility": "{facility}: {detail}",
         "change.edge_closed": "edge {edge} closed",
+        # Names of scenarios the platform creates (stored; the UI translates them by template)
+        "scenario.baseline_name": "Baseline (no changes)",
     }
 )
 """Core message templates by code."""

@@ -10,6 +10,7 @@ import { useT } from "../i18n/context";
 import { MapView, type MapLayer } from "../map/MapView";
 import { COLOURS, edgeStyle, facilityPoint, qualityOverlay, unitStyle } from "../map/styles";
 import { formatDate } from "../components/dates";
+import { platformText } from "../i18n/server";
 
 const LAYERS = ["municipalities", "spatial_units", "network_edges", "facilities"] as const;
 type LayerName = (typeof LAYERS)[number];
@@ -191,7 +192,7 @@ export function StudyAreaPage() {
                 return (
                   <td key={l} className={`coverage coverage--${c?.status ?? "missing"}`}>
                     {label(t, "coverage", c?.status ?? "missing")}
-                    {c && <span className="muted"> ({c.layer_version})</span>}
+                    {c && <span className="muted"> ({platformText(t, c.layer_version)})</span>}
                   </td>
                 );
               })}

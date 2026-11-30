@@ -7,6 +7,7 @@ import { useT } from "../../i18n/context";
 import { FilterSelect } from "./HubOnboardingPage";
 import { COVERAGE_LAYERS, useCoverage } from "./shared";
 import { formatDate } from "../../components/dates";
+import { parseServerText, platformText } from "../../i18n/server";
 
 /** Coverage matrix: municipalities × layers with status, version and last update. */
 export function HubCoveragePage() {
@@ -52,8 +53,8 @@ export function HubCoveragePage() {
                       {cell && cell.version !== "-" && (
                         <span className="muted">
                           <br />
-                          {/^changeset \d+$/.test(cell.version)
-                            ? t("hub.coverage.changeset", { id: cell.version.slice(10) })
+                          {parseServerText(cell.version)?.code === "hub.coverage.changeset"
+                            ? platformText(t, cell.version)
                             : t("hub.coverage.version", { version: cell.version })}
                           <br />
                           {t("hub.coverage.updated", { date: date(cell.updated_at) })}

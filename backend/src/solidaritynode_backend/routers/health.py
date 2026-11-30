@@ -12,6 +12,7 @@ from sqlalchemy import Engine
 import solidaritynode_backend
 from solidaritynode_backend.config import Settings, get_settings
 from solidaritynode_backend.db import check_database, get_engine
+from solidaritynode_backend.messages import msg
 
 router = APIRouter(tags=["health"])
 
@@ -46,7 +47,7 @@ def health() -> Health:
 def ready(engine: Annotated[Engine, Depends(get_engine)]) -> Health:
     """Readiness: the database answers ``SELECT 1``."""
     if not check_database(engine):
-        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "database unavailable")
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, msg("error.database_unavailable"))
     return Health(status="ok")
 
 

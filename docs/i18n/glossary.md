@@ -22,7 +22,7 @@ concept's term the same everywhere; do not translate one concept two ways.
 | open question (OQ-n) | ανοιχτό ζήτημα | in use | scenario editor notes |
 | estimated | εκτίμηση | in use | data quality and coverage |
 | verified by the municipality | επαληθευμένη από τον δήμο (data quality, agrees with «ποιότητα»); επαληθευμένο από τον δήμο (coverage of a layer) | in use | data quality and coverage |
-| baseline | βάση (baseline run: εκτέλεση βάσης) | in use | scenarios, runs, comparison |
+| baseline | βάση (baseline run: εκτέλεση βάσης; the baseline scenario: «Βάση (χωρίς αλλαγές)»; a duplicate: «Αντίγραφο: …») | in use | scenarios, runs, comparison |
 | reference scenario (OQ-16) | σενάριο αναφοράς (never for "baseline") | in use | scenario editor |
 | social group / population group | ομάδα (πληθυσμού) | in use | results, scenarios |
 | spatial unit | χωρική μονάδα (short: μονάδα) | in use | study area, results |
@@ -160,3 +160,7 @@ Errors and messages from the backend and core (for example "run not found", refe
 translation. **Package validation messages** (Admin → package preview) are the one exception:
 they quote file, table and column names for the administrator and stay in English, under a
 translated note saying so.
+
+Names and labels the platform **stores** (the baseline scenario's name and description, the name
+of a duplicated scenario, a coverage version such as "changeset 3") are written from the same
+catalogue in English and translated when shown; a name a user typed is never translated (#13).

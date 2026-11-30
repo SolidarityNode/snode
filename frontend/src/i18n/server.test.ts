@@ -4,7 +4,7 @@ import catalogue from "../api/messages.json";
 import el from "./el.json";
 import en from "./en.json";
 import { format, type MessageKey, type Translate } from "./context";
-import { parseServerText, serverText } from "./server";
+import { parseServerText, platformText, serverText } from "./server";
 
 const greek: Translate = (key: MessageKey, vars) =>
   format((el as Record<string, string>)[key] ?? key, vars);
@@ -64,5 +64,25 @@ describe("server message catalogue", () => {
     expect(serverText(greek, "package.csv: unexpected column x")).toBe(
       "package.csv: unexpected column x",
     );
+  });
+
+  it("translates the texts of issue #13: names, compare labels, coverage and health", () => {
+    expect(platformText(greek, "Baseline (no changes)")).toBe("Βάση (χωρίς αλλαγές)");
+    expect(platformText(greek, "Copy of Copy of Baseline (no changes)")).toBe(
+      "Αντίγραφο: Αντίγραφο: Βάση (χωρίς αλλαγές)",
+    );
+    expect(platformText(greek, "Copy of Close E02")).toBe("Αντίγραφο: Close E02");
+    expect(platformText(greek, "Empty overlay on data demo-area 1.0.0.")).toBe(
+      "Σενάριο χωρίς αλλαγές στα δεδομένα demo-area 1.0.0.",
+    );
+    expect(platformText(greek, "changeset 3")).toBe("δέσμη αλλαγών 3");
+    expect(platformText(greek, "1.0.0")).toBe("1.0.0");
+    // A name a user typed stays as typed, even if it reads like a server message.
+    expect(platformText(greek, "run not found")).toBe("run not found");
+    expect(serverText(greek, "Same data version 1.0.0")).toBe("Ίδια έκδοση δεδομένων 1.0.0");
+    expect(serverText(greek, "Same scenario across data versions 1.0.0 → 1.1.0")).toBe(
+      "Το ίδιο σενάριο σε διαφορετικές εκδόσεις δεδομένων 1.0.0 → 1.1.0",
+    );
+    expect(serverText(greek, "database unavailable")).toBe("Η βάση δεδομένων δεν είναι διαθέσιμη.");
   });
 });
