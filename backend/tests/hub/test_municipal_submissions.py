@@ -143,8 +143,10 @@ def _sync(linked: dict[str, Any]) -> None:
 def test_personal_data_never_leaves_the_installation(linked: dict[str, Any]) -> None:
     analyst = _login(linked["app"], "analyst")
     # The published data plus personal columns, and one real change (an empty one is not sent).
-    content = (IMPORTS / "facilities-M-A-personal.csv").read_text().replace(
-        "Service desk 2 (fictional)", "Service desk two (fictional)"
+    content = (
+        (IMPORTS / "facilities-M-A-personal.csv")
+        .read_text()
+        .replace("Service desk 2 (fictional)", "Service desk two (fictional)")
     )
     response = analyst.post(
         "/submissions/upload",
