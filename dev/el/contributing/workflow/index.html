@@ -13,7 +13,7 @@
         <link rel="canonical" href="https://solidaritynode.github.io/snode/dev/el/contributing/workflow/">
       
       
-        <link rel="prev" href="../contributing/">
+        <link rel="prev" href="../teams/">
       
       
         <link rel="next" href="../../releasing/">
@@ -1959,6 +1959,8 @@
       
         
       
+        
+      
     
     
     
@@ -2022,6 +2024,34 @@
     
   
     Contributing guide
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../teams/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Contribute by team
   
 
     
@@ -2253,7 +2283,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8_6" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8_7" >
         
           
           <div class="md-nav__link md-nav__container">
@@ -2275,14 +2305,14 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_8_6" id="__nav_8_6_label" tabindex="">
+              <label class="md-nav__link " for="__nav_8_7" id="__nav_8_7_label" tabindex="">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_8_6_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_8_6">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_8_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_8_7">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -2552,12 +2582,24 @@
 </thead>
 <tbody>
 <tr>
-<td>Todo</td>
-<td>ready: spec clear, no blocking open question</td>
+<td>Needs decision</td>
+<td>waits for an open question (OQ) or an ADR</td>
+</tr>
+<tr>
+<td>Blocked</td>
+<td>waits for another issue</td>
+</tr>
+<tr>
+<td>Ready</td>
+<td>spec clear, nothing blocking: anyone on its track can take it</td>
 </tr>
 <tr>
 <td>In progress</td>
 <td>someone has a branch for it</td>
+</tr>
+<tr>
+<td>In review</td>
+<td>a pull request is open</td>
 </tr>
 <tr>
 <td>Done</td>
@@ -2565,7 +2607,7 @@
 </tr>
 </tbody>
 </table>
-<p>Tickets that wait for a decision carry <code>needs-spec</code> or <code>blocked</code>; per-paper work carries the label <code>paper:N</code> <strong>and</strong> the Kintsugi field <strong>Paper</strong> with the same value, plus the paper's milestone, <code>v0.3 Paper 1 Accessibility</code> … <code>v0.6 Paper 4 Resilience</code> (<a href="../../roadmap/">roadmap</a>, <a href="../contributing/#paper-issues">rule</a>).</p>
+<p>Every ticket has a track, label <code>track:…</code> and Kintsugi field <strong>Track</strong> with the same value (research, data, development, operations), so each team finds its work: <a href="../teams/">Contribute by team</a>. Tickets that wait for a decision also carry <code>needs-spec</code> or <code>blocked</code>; per-paper work carries the label <code>paper:N</code> <strong>and</strong> the Kintsugi field <strong>Paper</strong> with the same value, plus the paper's milestone, <code>v0.3 Paper 1 Accessibility</code> … <code>v0.6 Paper 4 Resilience</code> (<a href="../../roadmap/">roadmap</a>, <a href="../contributing/#paper-issues">rule</a>).</p>
 <h2 id="releases">Releases<a class="headerlink" href="#releases" title="Permanent link">&para;</a></h2>
 <p>After merges accumulate, the maintainer cuts a release: <a href="../../releasing/">Releasing</a>.</p>
 
@@ -2603,7 +2645,7 @@
       <nav class="md-footer__inner md-grid" aria-label="Υποσέλιδο" >
         
           
-          <a href="../contributing/" class="md-footer__link md-footer__link--prev" aria-label="Προηγούμενο: Contributing guide">
+          <a href="../teams/" class="md-footer__link md-footer__link--prev" aria-label="Προηγούμενο: Contribute by team">
             <div class="md-footer__button md-icon">
               
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
@@ -2613,7 +2655,7 @@
                 Προηγούμενο
               </span>
               <div class="md-ellipsis">
-                Contributing guide
+                Contribute by team
               </div>
             </div>
           </a>

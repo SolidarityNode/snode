@@ -1959,6 +1959,8 @@
       
         
       
+        
+      
     
     
     
@@ -2022,6 +2024,34 @@
     
   
     Contributing guide
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../contributing/teams/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Contribute by team
   
 
     
@@ -2292,7 +2322,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8_6" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8_7" >
         
           
           <div class="md-nav__link md-nav__container">
@@ -2314,14 +2344,14 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_8_6" id="__nav_8_6_label" tabindex="">
+              <label class="md-nav__link " for="__nav_8_7" id="__nav_8_7_label" tabindex="">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_8_6_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_8_6">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_8_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_8_7">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -2655,6 +2685,7 @@ git<span class="w"> </span>push<span class="w"> </span>origin<span class="w"> </
 </ol>
 <h2 id="documentation-versions">Documentation versions<a class="headerlink" href="#documentation-versions" title="Permanent link">&para;</a></h2>
 <p>The site is versioned with <a href="https://github.com/jimporter/mike">mike</a>: <code>dev</code> is built from <code>main</code> on every push, and each release tag <code>vX.Y.Z</code> publishes <code>X.Y</code> (patch releases overwrite their minor version) and moves <code>latest</code> to it. The version selector at the top of the site lists them. Each version holds both languages: the Greek pages are under <code>el/</code> (for example <code>/snode/latest/el/</code>), and the language switcher keeps the version.</p>
+<p><strong>Republishing by hand.</strong> If a merge to <code>main</code> did not start the <code>docs</code> workflow (it happens when GitHub answers a merge with an error, and the site then misses the change), open <strong>Actions → docs → Run workflow</strong>, choose <code>main</code> and run it: it checks and publishes <code>dev</code> from the current <code>main</code>. Choosing a release tag instead republishes that release's version.</p>
 <h3 id="version-banners">Version banners<a class="headerlink" href="#version-banners" title="Permanent link">&para;</a></h3>
 <p>Every page says which version of the documentation it belongs to, in the page's language
 (English or Greek, terms from <code>docs/i18n/glossary.md</code>):</p>

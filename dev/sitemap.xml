@@ -225,6 +225,13 @@
         <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/devel/architecture/lifecycles/"/>
     </url>
     <url>
+        <loc>https://solidaritynode.github.io/snode/dev/contributing/teams/</loc>
+        <lastmod>2026-12-01</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/dev/contributing/teams/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/devel/contributing/teams/"/>
+    </url>
+    <url>
         <loc>https://solidaritynode.github.io/snode/dev/contributing/workflow/</loc>
         <lastmod>2026-12-01</lastmod>
         <changefreq>daily</changefreq>
@@ -713,6 +720,13 @@
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/dev/el/architecture/lifecycles/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/devarchitecture/lifecycles/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/dev/el/contributing/teams/</loc>
+        <lastmod>2026-12-01</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/dev/el/contributing/teams/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/devcontributing/teams/"/>
     </url>
     <url>
         <loc>https://solidaritynode.github.io/snode/dev/el/contributing/workflow/</loc>

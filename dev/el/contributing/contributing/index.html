@@ -16,7 +16,7 @@
         <link rel="prev" href="../../adr/">
       
       
-        <link rel="next" href="../workflow/">
+        <link rel="next" href="../teams/">
       
       
         
@@ -1959,6 +1959,8 @@
       
         
       
+        
+      
     
     
     
@@ -2141,6 +2143,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#tracks-and-readiness" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tracks and readiness
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#commits-and-dco-sign-off" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2254,6 +2267,34 @@
   
 </nav>
       
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../teams/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Contribute by team
+  
+
+    
+  </span>
+  
+  
+
+      </a>
     </li>
   
 
@@ -2408,7 +2449,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8_6" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8_7" >
         
           
           <div class="md-nav__link md-nav__container">
@@ -2430,14 +2471,14 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_8_6" id="__nav_8_6_label" tabindex="">
+              <label class="md-nav__link " for="__nav_8_7" id="__nav_8_7_label" tabindex="">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_8_6_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_8_6">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_8_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_8_7">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -2690,6 +2731,17 @@
     <span class="md-ellipsis">
       
         Paper issues
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#tracks-and-readiness" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Tracks and readiness
       
     </span>
   </a>
@@ -3160,6 +3212,35 @@ make<span class="w"> </span>down
 </ol>
 <h3 id="paper-issues">Paper issues<a class="headerlink" href="#paper-issues" title="Permanent link">&para;</a></h3>
 <p>Every issue that belongs to a paper carries <strong>both</strong> the label <code>paper:N</code> and the field <strong>Paper</strong> of the <a href="https://github.com/orgs/SolidarityNode/projects/6">Kintsugi</a> project with the <strong>same value</strong> (for example <code>paper:2</code> and Paper = P2 Hidden need), and the paper's milestone (<code>v0.3 Paper 1 Accessibility</code>, <code>v0.4 Paper 2 Hidden need</code>, <code>v0.5 Paper 3 Vulnerability</code>, <code>v0.6 Paper 4 Resilience</code>). Reason: labels make the issue search links in the README and the roadmap work; the field drives the project views. If they disagree, fix the one that is wrong.</p>
+<h3 id="tracks-and-readiness">Tracks and readiness<a class="headerlink" href="#tracks-and-readiness" title="Permanent link">&para;</a></h3>
+<p>Every issue carries a <strong>track</strong>, as both the label and the Kintsugi field <strong>Track</strong>, with the same value:</p>
+<table>
+<thead>
+<tr>
+<th>Track</th>
+<th>Work</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>track:research</code></td>
+<td>method decisions (OQ), method ADRs, validation, expert elicitation</td>
+</tr>
+<tr>
+<td><code>track:data</code></td>
+<td>data preparation, <code>DP-NNN</code> notes, QGIS, public sources and scraping</td>
+</tr>
+<tr>
+<td><code>track:development</code></td>
+<td>code in <code>core</code>, <code>backend</code>, <code>frontend</code>, with its docs</td>
+</tr>
+<tr>
+<td><code>track:operations</code></td>
+<td>deployment, security, backups, infrastructure, admin guides</td>
+</tr>
+</tbody>
+</table>
+<p>Documentation follows the track of what it documents. An issue that needs two tracks is usually two issues. The Kintsugi <strong>Status</strong> says whether it can be picked up: <strong>Needs decision</strong> (waits for an OQ or ADR), <strong>Blocked</strong> (waits for another issue), <strong>Ready</strong> (everything it needs is decided), then In progress, In review, Done. Each track has a section with where to start and links to its issues in <a href="../teams/">Contribute by team</a>. Reason: different teams (researchers, GIS and data people, developers, a municipality's IT staff) can each open one view, for example "Track = Data, Status = Ready", or the label search, and find work they can take without knowing the whole project.</p>
 <p><strong>Issues belong to their paper.</strong> Issues are created for the paper being worked on, not ahead for later papers. A story may prepare for a later paper (for example store an output that Paper 2 will read, or accept an argument that Paper 3 will pass) only if skipping it now would force rework; it says "prepares Paper N" and why. It never implements another paper's method or decides its open questions. Reason: each paper's spec decides its own method; issues written earlier would guess at decisions not yet taken.</p>
 <h3 id="commits-and-dco-sign-off">Commits and DCO sign-off<a class="headerlink" href="#commits-and-dco-sign-off" title="Permanent link">&para;</a></h3>
 <p>Use <a href="https://www.conventionalcommits.org/">Conventional Commits</a> (<code>feat:</code>, <code>fix:</code>, <code>docs:</code>, <code>test:</code>, <code>refactor:</code>, <code>chore:</code>), and sign off every commit:</p>
@@ -3273,13 +3354,13 @@ make<span class="w"> </span>down
         
         
           
-          <a href="../workflow/" class="md-footer__link md-footer__link--next" aria-label="Επόμενο: Ticket workflow">
+          <a href="../teams/" class="md-footer__link md-footer__link--next" aria-label="Επόμενο: Contribute by team">
             <div class="md-footer__title">
               <span class="md-footer__direction">
                 Επόμενο
               </span>
               <div class="md-ellipsis">
-                Ticket workflow
+                Contribute by team
               </div>
             </div>
             <div class="md-footer__button md-icon">
