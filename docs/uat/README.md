@@ -178,7 +178,8 @@ imports 1.1.0 on the way, and removes the stack. It never touches the stack of `
 
 On a Greek screen the walk **fails** if a fixed English UI or server text is left (a message
 of `frontend/src/i18n/en.json` whose Greek text differs). Names in the demo packages (groups,
-services, changelog, attribution) are package data and stay in English. Dates, run ids and the
+services, changelog, attribution) are package data and stay in English, and so does the
+browser's own file button ("Choose File", from Chromium). Dates, run ids and the
 commit in the footer change from one run to the next; everything else is the same. Commit first:
 with uncommitted changes the footer says `-dirty`.
 
