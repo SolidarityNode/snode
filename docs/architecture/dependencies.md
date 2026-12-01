@@ -78,7 +78,7 @@
 | ruff | 0.17.6 | MIT | dev only: backend, core |
 | sqlalchemy | 2.1.9 | MIT | backend |
 | starlette | 1.10.0 | BSD-3-Clause | backend |
-| types-networkx | 3.6.1.20261122 | Apache-2.0 | dev only: core |
+| types-networkx | 3.6.1.20261126 | Apache-2.0 | dev only: core |
 | types-openpyxl | 3.1.5.20261122 | Apache-2.0 | dev only: backend |
 | typing-extensions | 4.16.0 | PSF-2.0 | backend; dev only: core |
 | typing-inspection | 0.4.5 | MIT | backend |
