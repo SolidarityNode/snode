@@ -309,7 +309,7 @@
 | react | 19.3.1 | MIT | frontend |
 | react-dom | 19.3.1 | MIT | frontend |
 | react-is | 17.0.2 | MIT | dev only: frontend |
-| react-router | 8.5.2 | MIT | frontend |
+| react-router | 8.5.3 | MIT | frontend |
 | redent | 3.0.0 | MIT | dev only: frontend |
 | require-from-string | 2.0.2 | MIT | dev only: frontend |
 | rolldown | 1.3.4 | MIT | dev only: frontend |
