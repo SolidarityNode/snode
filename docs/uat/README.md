@@ -175,6 +175,12 @@ imports 1.1.0 on the way, and removes the stack. It never touches the stack of `
 | Language | set before the page loads (`sn-lang` in localStorage), not with the language menu |
 | Runs | seed 1 (results), seed 2 with a 60 s pause per step ("running", then cancelled) |
 | Map | blank basemap, so no tiles are fetched (`SHOTS_BASEMAP=osm` for OpenStreetMap) |
+| Compression | lossless, with oxipng (MIT) in its own image (`OXIPNG_IMAGE`, pinned by tag and digest), `--opt 4 --strip safe`: same pixels and size, about 27% smaller, same bytes on every run |
+
+The compression step is also a target of its own, for any screenshots folder (UAT 02 too):
+`make compress-screenshots SCREENSHOTS_DIR=docs/uat/screenshots/02-hub-onboarding`
+(default: every folder under `docs/uat/screenshots/`). Running it again on compressed files
+changes nothing.
 
 On a Greek screen the walk **fails** if a fixed English UI or server text is left (a message
 of `frontend/src/i18n/en.json` whose Greek text differs). Texts written in a data package (names

@@ -54,6 +54,10 @@ IMAGES: dict[str, tuple[str, str]] = {
         "backend and worker runtime",
     ),
     "ghcr.io/astral-sh/uv": ("MIT OR Apache-2.0", "build stage only (backend image)"),
+    "ghcr.io/shssoichiro/oxipng": (
+        "MIT",
+        "screenshot compression only (make uat-screenshots, make compress-screenshots)",
+    ),
     "docker.io/library/node": (
         "MIT; Alpine base packages under their own licences",
         "build stage only (frontend image)",
@@ -170,13 +174,13 @@ def image_rows() -> list[tuple[str, str, str, str]]:
         refs.update(re.findall(r"^\s*image:\s*(\S+)", text, re.MULTILINE))
         refs.update(re.findall(r"^FROM\s+(\S+)", text, re.MULTILINE))
     refs.update(
-        re.findall(r"^PLAYWRIGHT_IMAGE \?= (\S+)", (ROOT / "Makefile").read_text(), re.MULTILINE)
+        re.findall(r"^(?:PLAYWRIGHT|OXIPNG)_IMAGE \?= (\S+)", (ROOT / "Makefile").read_text(), re.MULTILINE)
     )
     rows = []
     for ref in sorted(refs):
         if ref.startswith("localhost/"):
             continue  # this project's own images
-        repo, _, tag = ref.rpartition(":")
+        repo, _, tag = ref.partition("@")[0].rpartition(":")  # a digest pin is not shown
         if repo not in IMAGES:
             raise SystemExit(
                 f"container image {repo} has no reviewed licence: add it to IMAGES in {__file__}"

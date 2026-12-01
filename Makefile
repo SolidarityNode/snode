@@ -46,7 +46,7 @@ BACKEND_URL := http://127.0.0.1:$(BACKEND_HOST_PORT)
         test-db test-e2e e2e-setup import-package activate-version create-admin schemas \
         clear-login-locks version version-sync docs docs-setup docs-build docs-generate docs-check docs-stamp docs-links \
         deps-report deps-report-check hub-up hub-down hub-seed hub-register-source hub-export-package \
-        uat-hub hub-link-network uat-screenshots
+        uat-hub hub-link-network uat-screenshots compress-screenshots
 
 help: ## Show this help
 	@grep -E '^[a-zA-Z0-9_-]+:.*?## ' $(THIS_MAKEFILE) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2}'
@@ -222,7 +222,8 @@ test-e2e: check-engine ## End-to-end tests (Playwright) in throw-away stacks (mu
 # Greek. Playwright runs in its official image so fonts are the same on every machine; the
 # basemap is blank by default, so no map tiles are fetched and maps look the same on every run
 # (SHOTS_BASEMAP=osm shows OpenStreetMap tiles, which need internet). Writes $(SHOTS_DIR)/NN-name.png and
-# $(SHOTS_DIR)/el/NN-name.png. SHOTS_LANGS=el regenerates one language only.
+# $(SHOTS_DIR)/el/NN-name.png, compressed losslessly (compress-screenshots). SHOTS_LANGS=el
+# regenerates one language only.
 SHOTS_PROJECT ?= solidaritynode-shots
 SHOTS_FRONTEND_PORT ?= 18280
 SHOTS_BACKEND_PORT ?= 18200
@@ -254,8 +255,28 @@ uat-screenshots: check-engine ## Regenerate the UAT 01 / user-guide screenshots 
 	  $(SHOTS_ENV) $(SHOTS_COMPOSE) down --volumes >/dev/null 2>&1 || true; \
 	  [ $$status -eq 0 ] || break; \
 	done; \
+	if [ $$status -eq 0 ]; then \
+	  $(MAKE) --no-print-directory compress-screenshots SCREENSHOTS_DIR=$(SHOTS_DIR) || status=$$?; \
+	fi; \
 	[ $$status -eq 0 ] && echo "Screenshots written to $(SHOTS_DIR) and $(SHOTS_DIR)/el."; \
 	exit $$status
+
+# Lossless PNG compression of generated screenshots (issue #31), for any screenshots folder:
+# oxipng (MIT) in its own image, pinned by tag and digest. Only the encoding changes (same
+# pixels, size and colours; text chunks dropped, colour chunks kept); a file is rewritten only
+# when the result is smaller, and the same input gives the same bytes on any machine and thread
+# count, so two regenerations in a row still differ only where the screens differ.
+OXIPNG_IMAGE ?= ghcr.io/shssoichiro/oxipng:v9.1.5@sha256:e1623b0da9f14b63b242ffb78e4eef4ba0f09c9159880d238665af4654c75b4f
+OXIPNG_FLAGS := --opt 4 --strip safe
+SCREENSHOTS_DIR ?= docs/uat/screenshots
+
+compress-screenshots: check-engine ## Compress the PNGs under SCREENSHOTS_DIR losslessly (default docs/uat/screenshots)
+	@[ -d "$(SCREENSHOTS_DIR)" ] || { echo "No such folder: $(SCREENSHOTS_DIR)" >&2; exit 1; }
+	@before=$$(du -sb "$(SCREENSHOTS_DIR)" | cut -f1); \
+	$(CONTAINER_ENGINE) run --rm -v "$(CURDIR)/$(SCREENSHOTS_DIR):/png:Z" $(OXIPNG_IMAGE) \
+	  $(OXIPNG_FLAGS) --recursive --quiet /png; \
+	after=$$(du -sb "$(SCREENSHOTS_DIR)" | cut -f1); \
+	echo "Compressed $(SCREENSHOTS_DIR): $$before -> $$after bytes."
 
 # --- Formatting ----------------------------------------------------------------------------
 
