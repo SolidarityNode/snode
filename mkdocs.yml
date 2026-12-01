@@ -188,6 +188,7 @@ nav:
   - Decisions: adr/README.md
   - Contributing:
       - Contributing guide: contributing/contributing.md
+      - Contribute by team: contributing/teams.md
       - Ticket workflow: contributing/workflow.md
       - Releasing: releasing.md
       - Roadmap: roadmap.md
