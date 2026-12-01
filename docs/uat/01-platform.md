@@ -10,8 +10,10 @@ Before you start, complete the one-time setup in [`README.md`](README.md#1-one-t
 Tick each step when the result matches. If a step does not match, stop and report it (step
 number, what you saw, build commit from the footer) as a comment on the PR.
 
-Screenshots of every screen, taken on the synthetic data while walking through this checklist,
-are in [`screenshots/01-platform/`](screenshots/01-platform/).
+Screenshots of the main screens, taken on the synthetic data by an automated walk through this
+checklist (`make uat-screenshots`, see [`README.md`](README.md#7-regenerating-the-user-guide-screenshots)),
+are in [`screenshots/01-platform/`](screenshots/01-platform/), and with the UI in Greek in
+[`screenshots/01-platform/el/`](screenshots/01-platform/el/).
 
 Two browsers help: use a normal window for the analyst and a private window for the
 administrator or viewer, so both stay logged in.

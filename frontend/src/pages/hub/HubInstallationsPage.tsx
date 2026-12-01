@@ -10,6 +10,7 @@ import { useT } from "../../i18n/context";
 import { serverText } from "../../i18n/server";
 import { formatDateTime } from "../../components/dates";
 import { municipalityLabel } from "./municipality";
+import { FileInput } from "../../components/FileInput";
 
 type Installation = HubSchemas["InstallationOut"];
 
@@ -208,18 +209,14 @@ export function HubInstallationsPage() {
 
       <h3>{t("inst.offline")}</h3>
       <p className="muted">{t("inst.offline_note")}</p>
-      <label>
-        {t("inst.offline_file")}{" "}
-        <input
-          type="file"
-          accept=".zip"
-          disabled={busy}
-          onChange={(e) => {
-            const file = e.target.files?.[0];
-            if (file) void uploadOffline(file);
-          }}
-        />
-      </label>
+      <FileInput
+        label={t("inst.offline_file")}
+        accept=".zip"
+        disabled={busy}
+        onFile={(file) => {
+          if (file) void uploadOffline(file);
+        }}
+      />
 
       <table data-testid="incoming">
         <caption>{t("inst.incoming")}</caption>

@@ -104,7 +104,9 @@ export function MapView({ label, layers, basemap, height = 420 }: Props) {
       m.fitBounds(bounds, { padding: [12, 12] });
       fitted.current = true;
     }
-  }, [layers]);
+    // The map is rebuilt when the basemap or the language changes (effect above): draw the
+    // layers on the new map too, or it stays empty after a language switch (#12).
+  }, [layers, basemap, t]);
 
   return (
     <div

@@ -11,6 +11,7 @@ import { ChangesetView } from "./ChangesetView";
 import { text, useCoverage } from "./shared";
 import { formatDate } from "../../components/dates";
 import { municipalityLabel } from "./municipality";
+import { FileInput } from "../../components/FileInput";
 
 type Facility = HubSchemas["FacilityOut"];
 
@@ -122,17 +123,12 @@ export function HubFacilitiesPage() {
               aria-labelledby="upload-title"
             >
               <h3 id="upload-title">{t("hub.import.title", { municipality })}</h3>
-              <label>
-                {t("hub.import.file")}{" "}
-                <input
-                  type="file"
-                  accept=".csv,.xlsx,.gpkg"
-                  required
-                  onChange={(e) => {
-                    setFile(e.target.files?.[0] ?? null);
-                  }}
-                />
-              </label>
+              <FileInput
+                label={t("hub.import.file")}
+                accept=".csv,.xlsx,.gpkg"
+                required
+                onFile={setFile}
+              />
               <label>
                 {t("hub.import.source")}{" "}
                 <input

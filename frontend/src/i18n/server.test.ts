@@ -66,6 +66,13 @@ describe("server message catalogue", () => {
     );
   });
 
+  it("writes quantities with the decimal separator of the language, never ids or versions", () => {
+    expect(serverText(greek, "S-HC staff 4 -> 4.8")).toBe("S-HC προσωπικό 4 → 4,8");
+    expect(serverText(english, "S-HC staff 4 -> 4.8")).toBe("S-HC staff 4 -> 4.8");
+    expect(serverText(greek, "DS = 0.5 (recorded only)")).toBe("DS = 0,5 (καταγράφεται μόνο)");
+    expect(serverText(greek, "Same data version 1.0.0")).toBe("Ίδια έκδοση δεδομένων 1.0.0");
+  });
+
   it("translates the texts of issue #13: names, compare labels, coverage and health", () => {
     expect(platformText(greek, "Baseline (no changes)")).toBe("Βάση (χωρίς αλλαγές)");
     expect(platformText(greek, "Copy of Copy of Baseline (no changes)")).toBe(

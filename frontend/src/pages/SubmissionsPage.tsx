@@ -11,6 +11,7 @@ import { useT } from "../i18n/context";
 import { serverText } from "../i18n/server";
 import { ChecksList } from "./hub/ChecksList";
 import { formatDateTime } from "../components/dates";
+import { FileInput } from "../components/FileInput";
 
 type Submission = Schemas["SubmissionOut"];
 type Summary = Schemas["SubmissionSummaryOut"];
@@ -155,17 +156,12 @@ function SubmissionsList() {
             ))}
           </select>
         </label>
-        <label>
-          {t("hub.import.file")}{" "}
-          <input
-            type="file"
-            accept=".csv,.xlsx,.gpkg"
-            required
-            onChange={(e) => {
-              setFile(e.target.files?.[0] ?? null);
-            }}
-          />
-        </label>
+        <FileInput
+          label={t("hub.import.file")}
+          accept=".csv,.xlsx,.gpkg"
+          required
+          onFile={setFile}
+        />
         <label>
           {t("hub.import.comment")}{" "}
           <input

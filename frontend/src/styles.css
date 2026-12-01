@@ -309,3 +309,24 @@ progress {
 .change-list li {
   margin-bottom: 0.4rem;
 }
+
+/* File upload (components/FileInput.tsx): the native input is hidden, the button shows focus. */
+.file-input__row {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.file-input .button {
+  cursor: pointer;
+}
+
+.file-input input:focus-visible + .button {
+  outline: 3px solid #0072b2;
+  outline-offset: 2px;
+}
+
+.file-input input:disabled + .button {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

@@ -149,3 +149,39 @@ locks before they expire:
   `make logs`. The maintainer adds the `uat-failed` label.
 - **Anything else:** open a **Bug report** issue.
 - Never paste real personal data, passwords or the contents of `.env` into issues or comments.
+
+## 7. Regenerating the user-guide screenshots
+
+The user guide shows the screens of UAT 01 ([`screenshots/01-platform/`](screenshots/01-platform/)
+in English, [`screenshots/01-platform/el/`](screenshots/01-platform/el/) in Greek). After a UI
+change, regenerate them all with one command:
+
+```bash
+make uat-screenshots                 # English and Greek
+make uat-screenshots SHOTS_LANGS=el  # one language only
+```
+
+For each language it starts a **fresh, throw-away stack** (compose project `solidaritynode-shots`,
+ports 18280, 18200 and 15434, its own volumes), imports demo package 1.0.0, walks the states of
+UAT 01 with Playwright ([`frontend/e2e/uat-01.shots.ts`](../../frontend/e2e/uat-01.shots.ts)),
+imports 1.1.0 on the way, and removes the stack. It never touches the stack of `make up`
+(project `solidaritynode`, ports 8080/8000/5432) or its data. It needs the Playwright image
+(`PLAYWRIGHT_IMAGE`) and takes about 10 minutes.
+
+| Setting | Value |
+| --- | --- |
+| Browser | Chromium in the Playwright image, so fonts are the same on every machine |
+| Size | 1400 px wide, scale 1, full page (the height follows the page) |
+| Language | set before the page loads (`sn-lang` in localStorage), not with the language menu |
+| Runs | seed 1 (results), seed 2 with a 60 s pause per step ("running", then cancelled) |
+| Map | blank basemap, so no tiles are fetched (`SHOTS_BASEMAP=osm` for OpenStreetMap) |
+
+On a Greek screen the walk **fails** if a fixed English UI or server text is left (a message
+of `frontend/src/i18n/en.json` whose Greek text differs). Texts written in a data package (names
+of groups, services, units and municipalities, changelog, attribution) are shown as written, in
+any UI language (maintainer decision, 2026-12-01): the demo packages are written in English, so
+the Greek screenshots show them in English. Dates, run ids and the
+commit in the footer change from one run to the next; everything else is the same. Commit first:
+with uncommitted changes the footer says `-dirty`.
+
+`02-hub-onboarding/` (UAT 02) is still captured by hand.

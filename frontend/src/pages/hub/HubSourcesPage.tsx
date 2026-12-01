@@ -6,6 +6,7 @@ import { useSession } from "../../app/session";
 import { ErrorMessage } from "../../components/ErrorMessage";
 import { label } from "../../components/labels";
 import { useT } from "../../i18n/context";
+import { FileInput } from "../../components/FileInput";
 
 type Source = HubSchemas["SourceOut"];
 const LAYER_TYPES = [
@@ -130,16 +131,7 @@ export function HubSourcesPage() {
         >
           <h3 id="register-title">{t("hub.sources.register")}</h3>
           <p className="muted">{t("hub.sources.register_note")}</p>
-          <label>
-            {t("hub.import.file")}{" "}
-            <input
-              type="file"
-              required
-              onChange={(e) => {
-                setFile(e.target.files?.[0] ?? null);
-              }}
-            />
-          </label>
+          <FileInput label={t("hub.import.file")} required onFile={setFile} />
           {field("name")}
           <label>
             {t("hub.source_field.layer_type")}{" "}

@@ -46,10 +46,10 @@ BACKEND_URL := http://127.0.0.1:$(BACKEND_HOST_PORT)
         test-db test-e2e e2e-setup import-package activate-version create-admin schemas \
         clear-login-locks version version-sync docs docs-setup docs-build docs-generate docs-check docs-stamp docs-links \
         deps-report deps-report-check hub-up hub-down hub-seed hub-register-source hub-export-package \
-        uat-hub hub-link-network
+        uat-hub hub-link-network uat-screenshots
 
 help: ## Show this help
-	@grep -E '^[a-zA-Z_-]+:.*?## ' $(THIS_MAKEFILE) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2}'
+	@grep -E '^[a-zA-Z0-9_-]+:.*?## ' $(THIS_MAKEFILE) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2}'
 
 # --- Setup -------------------------------------------------------------------------------
 
@@ -214,6 +214,47 @@ test-e2e: check-engine ## End-to-end tests (Playwright) in throw-away stacks (mu
 	$(E2E_MUNI_ENV) $(E2E_COMPOSE) down --volumes >/dev/null 2>&1 || true; \
 	$(E2E_HUB_ENV) $(E2E_HUB_COMPOSE) down --volumes >/dev/null 2>&1 || true; \
 	$(CONTAINER_ENGINE) network rm $(E2E_LINK_NETWORK) >/dev/null 2>&1 || true; \
+	exit $$status
+
+# User-guide screenshots (issue #12): the UAT 01 walk (frontend/e2e/uat-01.shots.ts) on a fresh,
+# throw-away stack per language (compose project $(SHOTS_PROJECT), its own volumes and ports,
+# seeded with demo package 1.0.0, removed afterwards), once with the UI in English and once in
+# Greek. Playwright runs in its official image so fonts are the same on every machine; the
+# basemap is blank by default, so no map tiles are fetched and maps look the same on every run
+# (SHOTS_BASEMAP=osm shows OpenStreetMap tiles, which need internet). Writes $(SHOTS_DIR)/NN-name.png and
+# $(SHOTS_DIR)/el/NN-name.png. SHOTS_LANGS=el regenerates one language only.
+SHOTS_PROJECT ?= solidaritynode-shots
+SHOTS_FRONTEND_PORT ?= 18280
+SHOTS_BACKEND_PORT ?= 18200
+SHOTS_DB_PORT ?= 15434
+SHOTS_LANGS ?= en el
+SHOTS_BASEMAP ?= blank
+SHOTS_DIR := docs/uat/screenshots/01-platform
+SHOTS_COMPOSE := $(COMPOSE) -p $(SHOTS_PROJECT) -f compose.yaml
+# The build commit, ignoring the screenshots themselves: regenerating them twice in a row does
+# not mark the second build (and its run pages) "-dirty".
+SHOTS_GIT_COMMIT := $(shell git rev-parse --short=12 HEAD 2>/dev/null || echo unknown)$(shell git diff --quiet HEAD -- . ':!$(SHOTS_DIR)' 2>/dev/null || echo -dirty)
+SHOTS_ENV := FRONTEND_HOST_PORT=$(SHOTS_FRONTEND_PORT) BACKEND_HOST_PORT=$(SHOTS_BACKEND_PORT) \
+  DB_HOST_PORT=$(SHOTS_DB_PORT) SOLIDARITYNODE_BASEMAP=$(SHOTS_BASEMAP)
+
+uat-screenshots: check-engine ## Regenerate the UAT 01 / user-guide screenshots (English and Greek) on throw-away stacks
+	@status=0; \
+	for lang in $(SHOTS_LANGS); do \
+	  echo "== Screenshots ($$lang) on a fresh stack ($(SHOTS_PROJECT))"; \
+	  $(SHOTS_ENV) $(SHOTS_COMPOSE) down --volumes >/dev/null 2>&1 || true; \
+	  $(MAKE) --no-print-directory up wait seed COMPOSE="$(SHOTS_COMPOSE)" $(SHOTS_ENV) \
+	    GIT_COMMIT=$(SHOTS_GIT_COMMIT) || status=$$?; \
+	  if [ $$status -eq 0 ]; then \
+	    $(CONTAINER_ENGINE) run --rm --network host -v "$(CURDIR)/frontend:/work:Z" \
+	      -v "$(CURDIR)/$(SHOTS_DIR):/shots:Z" -w /work \
+	      -e SHOTS_BASE_URL=http://127.0.0.1:$(SHOTS_FRONTEND_PORT) -e SHOTS_OUT=/shots -e SHOTS_LANG=$$lang \
+	      $(PLAYWRIGHT_IMAGE) npx playwright test --config playwright.screenshots.config.ts --trace off \
+	      || status=$$?; \
+	  fi; \
+	  $(SHOTS_ENV) $(SHOTS_COMPOSE) down --volumes >/dev/null 2>&1 || true; \
+	  [ $$status -eq 0 ] || break; \
+	done; \
+	[ $$status -eq 0 ] && echo "Screenshots written to $(SHOTS_DIR) and $(SHOTS_DIR)/el."; \
 	exit $$status
 
 # --- Formatting ----------------------------------------------------------------------------

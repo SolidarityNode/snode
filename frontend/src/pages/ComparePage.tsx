@@ -259,8 +259,11 @@ export function ComparePage() {
         <caption>
           {t("results.table_caption", {
             indicator: label(t, "indicator", selection.indicator),
-            group: selection.group,
-            service: selection.service,
+            group:
+              catalog.groups.find((g) => g.group_id === selection.group)?.name ?? selection.group,
+            service:
+              catalog.services.find((s) => s.service_id === selection.service)?.name ??
+              selection.service,
           })}
         </caption>
         <thead>

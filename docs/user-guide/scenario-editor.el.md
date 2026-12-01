@@ -6,7 +6,7 @@ translated_from_sha256: 5f0042009e1a7e2918601616e714e3fa4b5c151827aaa443c00b3af7
 
 > Περιγράφει την έκδοση **0.1.0** της πλατφόρμας. Για αναλυτές και διαχειριστές.
 
-![Η επεξεργασία σεναρίου](../uat/screenshots/01-platform/04-scenario-editor.png)
+![Η επεξεργασία σεναρίου](../uat/screenshots/01-platform/el/04-scenario-editor.png)
 
 ## Γράψτε ένα σενάριο { #write-a-scenario }
 
