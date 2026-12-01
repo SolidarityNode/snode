@@ -367,4 +367,5 @@
 | `docker.io/nginxinc/nginx-unprivileged` | `1.30-alpine` | nginx BSD-2-Clause; image Apache-2.0 | frontend runtime (static files, /api proxy) |
 | `docker.io/postgis/postgis` | `18-3.6` | PostgreSQL; PostGIS GPL-2.0-or-later; image MIT | database server (separate program) |
 | `ghcr.io/astral-sh/uv` | `0.13.9` | MIT OR Apache-2.0 | build stage only (backend image) |
+| `ghcr.io/shssoichiro/oxipng` | `v9.1.5` | MIT | screenshot compression only (make uat-screenshots, make compress-screenshots) |
 | `mcr.microsoft.com/playwright` | `v1.65.1-noble` | Apache-2.0 | end-to-end tests only (make test-e2e) |
