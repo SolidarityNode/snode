@@ -23,11 +23,14 @@ flowchart TB
 
 | Column | Meaning |
 | --- | --- |
-| Todo | ready: spec clear, no blocking open question |
+| Needs decision | waits for an open question (OQ) or an ADR |
+| Blocked | waits for another issue |
+| Ready | spec clear, nothing blocking: anyone on its track can take it |
 | In progress | someone has a branch for it |
+| In review | a pull request is open |
 | Done | merged; listed under **Unreleased** in the changelog until the next release |
 
-Tickets that wait for a decision carry `needs-spec` or `blocked`; per-paper work carries the label `paper:N` **and** the Kintsugi field **Paper** with the same value, plus the paper's milestone, `v0.3 Paper 1 Accessibility` … `v0.6 Paper 4 Resilience` ([roadmap](../roadmap.md), [rule](../../CONTRIBUTING.md#paper-issues)).
+Every ticket has a track, label `track:…` and Kintsugi field **Track** with the same value (research, data, development, operations), so each team finds its work: [Contribute by team](teams.md). Tickets that wait for a decision also carry `needs-spec` or `blocked`; per-paper work carries the label `paper:N` **and** the Kintsugi field **Paper** with the same value, plus the paper's milestone, `v0.3 Paper 1 Accessibility` … `v0.6 Paper 4 Resilience` ([roadmap](../roadmap.md), [rule](../../CONTRIBUTING.md#paper-issues)).
 
 ## Releases
 
