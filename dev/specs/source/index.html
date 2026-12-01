@@ -2436,13 +2436,12 @@
 
 
 <h1 id="original-paper-texts">Original paper texts<a class="headerlink" href="#original-paper-texts" title="Permanent link">&para;</a></h1>
-<p>This directory stores the original texts of Papers 1–4 <strong>verbatim</strong>. They are the reference against which every spec and line of code is checked.</p>
+<p>The texts of Papers 1–4 are <strong>kept outside the repository</strong> by the maintainer, together with any draft wording for the papers (AGENTS.md, "Documentation rules"). This directory holds only this README; <code>make lint</code> fails if any other file is added here.</p>
 <table>
 <thead>
 <tr>
 <th>Paper</th>
 <th>Topic</th>
-<th>Source file</th>
 <th>Spec written from it</th>
 </tr>
 </thead>
@@ -2450,35 +2449,30 @@
 <tr>
 <td>1</td>
 <td>Accessibility and service capacity</td>
-<td>(to be added)</td>
-<td><code>../01-accessibility-capacity.md</code></td>
+<td><code>../01-accessibility-capacity.md</code> (to be written)</td>
 </tr>
 <tr>
 <td>2</td>
 <td>Hidden need</td>
-<td>(to be added)</td>
-<td><code>../02-hidden-need.md</code></td>
+<td><code>../02-hidden-need.md</code> (to be written)</td>
 </tr>
 <tr>
 <td>3</td>
 <td>Vulnerability</td>
-<td>(to be added)</td>
-<td><code>../03-vulnerability.md</code></td>
+<td><code>../03-vulnerability.md</code> (to be written)</td>
 </tr>
 <tr>
 <td>4</td>
 <td>Resilience</td>
-<td>(to be added)</td>
-<td><code>../04-resilience.md</code></td>
+<td><code>../04-resilience.md</code> (to be written)</td>
 </tr>
 </tbody>
 </table>
 <p>Rules:</p>
 <ul>
-<li><strong>Do not edit these texts.</strong> Corrections to the method are recorded in <code>../open-questions.md</code> and <code>../paper-revisions.md</code>, and applied to the per-paper specs, not here.</li>
-<li>Store each paper as Markdown or plain text with its section numbering intact, so references such as <code>Paper 1 §7</code> resolve.</li>
-<li>Record the version or date of each text at the top of its file.</li>
-<li>No personal or operational data, and no material whose licence forbids redistribution under this repository.</li>
+<li>Specs restate the method <strong>in their own words</strong>, as amended by the decisions in <a href="../open-questions/"><code>../open-questions.md</code></a>, and cite sections as <code>Paper N §n</code>. They never quote the paper text.</li>
+<li>A spec states which version (date) of the paper text it was written from.</li>
+<li>Corrections to the method are recorded in <code>../open-questions.md</code> (reasoning) and <code>../paper-revisions.md</code> (one line per change).</li>
 </ul>
 
 

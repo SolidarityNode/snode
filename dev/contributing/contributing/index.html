@@ -2198,6 +2198,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Proposing a method">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#paper-texts-and-drafts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Paper texts and drafts
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -2737,6 +2754,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Proposing a method">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#paper-texts-and-drafts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Paper texts and drafts
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -3126,6 +3160,7 @@ make<span class="w"> </span>down
 </ol>
 <h3 id="paper-issues">Paper issues<a class="headerlink" href="#paper-issues" title="Permanent link">&para;</a></h3>
 <p>Every issue that belongs to a paper carries <strong>both</strong> the label <code>paper:N</code> and the field <strong>Paper</strong> of the <a href="https://github.com/orgs/SolidarityNode/projects/6">Kintsugi</a> project with the <strong>same value</strong> (for example <code>paper:2</code> and Paper = P2 Hidden need), and the paper's milestone (<code>v0.3 Paper 1 Accessibility</code>, <code>v0.4 Paper 2 Hidden need</code>, <code>v0.5 Paper 3 Vulnerability</code>, <code>v0.6 Paper 4 Resilience</code>). Reason: labels make the issue search links in the README and the roadmap work; the field drives the project views. If they disagree, fix the one that is wrong.</p>
+<p><strong>Issues belong to their paper.</strong> Issues are created for the paper being worked on, not ahead for later papers. A story may prepare for a later paper (for example store an output that Paper 2 will read, or accept an argument that Paper 3 will pass) only if skipping it now would force rework; it says "prepares Paper N" and why. It never implements another paper's method or decides its open questions. Reason: each paper's spec decides its own method; issues written earlier would guess at decisions not yet taken.</p>
 <h3 id="commits-and-dco-sign-off">Commits and DCO sign-off<a class="headerlink" href="#commits-and-dco-sign-off" title="Permanent link">&para;</a></h3>
 <p>Use <a href="https://www.conventionalcommits.org/">Conventional Commits</a> (<code>feat:</code>, <code>fix:</code>, <code>docs:</code>, <code>test:</code>, <code>refactor:</code>, <code>chore:</code>), and sign off every commit:</p>
 <div class="highlight"><pre><span></span><code>git<span class="w"> </span>commit<span class="w"> </span>-s<span class="w"> </span>-m<span class="w"> </span><span class="s2">"feat(core): add travel time interface"</span>
@@ -3162,9 +3197,11 @@ make<span class="w"> </span>down
 <ol>
 <li>Open a <strong>Research question</strong> issue (template provided) citing the paper section and the relevant <code>OQ-n</code>, if any.</li>
 <li>Describe the options, their consequences, and references (verify every reference).</li>
-<li>Once agreed, the decision is recorded in <code>docs/specs/open-questions.md</code> (status <code>decided</code>, with reasoning and rejected options), the paper changes in <code>docs/specs/paper-revisions.md</code>, and the model in <code>docs/specs/00-domain-model.md</code>. Technical choices go into an ADR under <code>docs/adr/</code>.</li>
+<li>Once agreed, the decision is recorded in <code>docs/specs/open-questions.md</code> (status <code>decided</code>, with reasoning and rejected options), one line per paper change in <code>docs/specs/paper-revisions.md</code> (section, what changes in the method, why in one line, <code>OQ-n</code>), and the model in <code>docs/specs/00-domain-model.md</code>. Technical choices go into an ADR under <code>docs/adr/</code>.</li>
 <li>Only then is an implementation ticket opened, referencing the decision.</li>
 </ol>
+<h3 id="paper-texts-and-drafts">Paper texts and drafts<a class="headerlink" href="#paper-texts-and-drafts" title="Permanent link">&para;</a></h3>
+<p>The texts of Papers 1–4 and any draft wording for them (arguments written for the papers, commented literature, limitations "to discuss") stay <strong>outside the repository</strong>, with the maintainer. Specs restate the method in their own words and cite sections as <code>Paper N §n</code>; they never quote the text. <code>paper-revisions.md</code> keeps one line per change; the full reasoning is in the OQ or ADR. Reason: the papers are unpublished work whose text belongs to the maintainer and to the journals that will publish them; the repository needs the method, not the prose. <code>make lint</code> fails if a file other than <code>README.md</code> appears in <code>docs/specs/source/</code>.</p>
 <h2 id="how-open-questions-are-handled">How open questions are handled<a class="headerlink" href="#how-open-questions-are-handled" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Open questions are listed in <code>docs/specs/open-questions.md</code> as <code>OQ-n</code> with status <code>open</code>, <code>partly decided</code> or <code>decided</code>.</li>

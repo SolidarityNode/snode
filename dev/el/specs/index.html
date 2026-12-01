@@ -2539,7 +2539,7 @@
 </tr>
 <tr>
 <td><a href="paper-revisions/"><code>paper-revisions.md</code></a></td>
-<td><strong>What must change in the paper texts</strong>, and why, per paper and section. <strong>Update it whenever a decision changes the method</strong>, so the papers and the implementation stay consistent.</td>
+<td><strong>What changes in the method of each paper</strong>, one line per change: section, what changes, why in one line, <code>OQ-n</code>. <strong>Add a line whenever a decision changes the method</strong>, so the papers and the implementation stay consistent. The full reasoning is in the OQ or ADR; draft wording for the papers stays outside the repository.</td>
 </tr>
 <tr>
 <td><code>NN-name.md</code></td>
@@ -2547,16 +2547,16 @@
 </tr>
 <tr>
 <td><a href="source/"><code>source/</code></a></td>
-<td>The original paper texts, stored <strong>verbatim</strong>.</td>
+<td>Where the paper texts would be: they are <strong>kept outside the repository</strong> by the maintainer; only the README is here.</td>
 </tr>
 </tbody>
 </table>
 <h2 id="how-a-paper-becomes-a-spec">How a paper becomes a spec<a class="headerlink" href="#how-a-paper-becomes-a-spec" title="Permanent link">&para;</a></h2>
 <ol>
-<li>The original text is stored unchanged in <code>docs/specs/source/</code> (see its README).</li>
-<li>A per-paper spec <code>docs/specs/NN-name.md</code> restates the paper section by section in implementable form: definitions, inputs and outputs with units and dimensions, formulas <strong>as decided</strong>, and the paper section each item comes from (for example <code>Paper 1 §7</code>). It uses the OQ-1 notation.</li>
+<li>The paper text stays outside the repository (see <a href="source/"><code>source/README.md</code></a>); the spec states which version it was written from.</li>
+<li>A per-paper spec <code>docs/specs/NN-name.md</code> restates the paper section by section, <strong>in its own words</strong> and in implementable form, without quoting it: definitions, inputs and outputs with units and dimensions, formulas <strong>as decided</strong>, and the paper section each item comes from (for example <code>Paper 1 §7</code>). It uses the OQ-1 notation.</li>
 <li>Every per-paper spec ends with an <strong>"Open questions"</strong> section listing the <code>OQ-n</code> that affect it and what remains undefined.</li>
-<li>When a decision is taken: update <code>open-questions.md</code> (status and reasoning), <code>paper-revisions.md</code> (text changes), <code>00-domain-model.md</code> (model), the per-paper spec, and, if behaviour changes, the code and its docstrings.</li>
+<li>When a decision is taken: update <code>open-questions.md</code> (status and reasoning), <code>paper-revisions.md</code> (one line per change), <code>00-domain-model.md</code> (model), the per-paper spec, and, if behaviour changes, the code and its docstrings.</li>
 </ol>
 <h2 id="how-code-refers-to-the-spec">How code refers to the spec<a class="headerlink" href="#how-code-refers-to-the-spec" title="Permanent link">&para;</a></h2>
 <ul>

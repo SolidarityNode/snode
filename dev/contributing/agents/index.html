@@ -2760,7 +2760,7 @@
 <li><strong>Operational support is a system response</strong>, not an independent resilience measure.</li>
 <li><strong>Digital Twin is a future direction</strong>, not an assumption. Do not build twin-specific machinery yet.</li>
 <li><strong>Keep variable kinds distinct.</strong> BN nodes, computed simulation variables and scenario parameters are different things (see <code>docs/specs/00-domain-model.md</code>, section 4). Do not turn one into another without an ADR.</li>
-<li><strong>Decisions feed the papers.</strong> When a ticket or ADR changes the method, update <code>docs/specs/paper-revisions.md</code> (what changes in which paper section, and why) in the same PR.</li>
+<li><strong>Decisions feed the papers.</strong> When a ticket or ADR changes the method, add a one-line entry to <code>docs/specs/paper-revisions.md</code> (paper section, what changes in the method, why in one line, <code>OQ-n</code>) in the same PR. The reasoning stays in the OQ or ADR.</li>
 <li><strong>Open questions are not yours to resolve.</strong> <code>docs/specs/open-questions.md</code> lists what the papers leave unspecified. Implement only what a spec states; reference <code>OQ-n</code> in code and tickets; if a ticket needs an unresolved answer, stop and comment on the issue.</li>
 </ol>
 <h2 id="architecture-rules">Architecture rules<a class="headerlink" href="#architecture-rules" title="Permanent link">&para;</a></h2>
@@ -2785,7 +2785,7 @@
 <p>Requires <code>uv</code>, Node.js 26 with <code>pnpm</code> 12, and Podman (or Docker). <code>make help</code> lists all targets.</p>
 <ul>
 <li><code>make setup</code> — check that <code>uv</code>, <code>node</code> and <code>pnpm</code> are on PATH (names any missing), create <code>.env</code> from <code>.env.example</code> if missing (warns about missing keys), then install locked dependencies (<code>uv sync --locked</code> in <code>core/</code> and <code>backend/</code>, <code>pnpm install --frozen-lockfile</code> in <code>frontend/</code>)</li>
-<li><code>make lint</code> — ruff check, ruff format --check and mypy (strict) for core and backend; eslint, prettier --check and <code>tsc</code> for frontend; the platform version and the generated docs blocks are current; Greek docs pages exist for the user guide (stale ones are a warning); <code>make help</code> lists target names when a second makefile is read (as with <code>.env</code>)</li>
+<li><code>make lint</code> — ruff check, ruff format --check and mypy (strict) for core and backend; eslint, prettier --check and <code>tsc</code> for frontend; the platform version and the generated docs blocks are current; <code>docs/specs/source/</code> holds only its README; Greek docs pages exist for the user guide (stale ones are a warning); <code>make help</code> lists target names when a second makefile is read (as with <code>.env</code>)</li>
 <li><code>make test</code> — fast, no container engine: unit and integration tests only, pytest (core; backend on a throw-away database on an existing PostGIS server: the <code>db</code> service of <code>make up</code> or <code>make test-db</code>, or <code>SOLIDARITYNODE_TEST_DATABASE_URL</code>) and Vitest (frontend)</li>
 <li><code>make test-e2e</code> — the Playwright end-to-end test, also run in CI: a separate throw-away stack (compose project <code>solidaritynode-e2e</code> on ports 18080/18000/15432, seeded with demo package 1.0.0 and removed afterwards); Playwright runs in its official image, <code>E2E_LOCAL=1</code> uses a host browser</li>
 <li><code>make fmt</code> — ruff fix/format, prettier, eslint --fix</li>
@@ -2830,6 +2830,7 @@
 <li>Every PR that changes behaviour adds a line under <strong>Unreleased</strong> in <code>CHANGELOG.md</code> and updates the user guide page it affects (<code>docs/user-guide/</code>).</li>
 <li>Do not copy what lives elsewhere; link to the single source: issues and plans in GitHub (project Kintsugi, milestones), open questions in <code>docs/specs/open-questions.md</code>, decisions in <code>docs/adr/</code>, method in <code>docs/specs/</code>.</li>
 <li>Generated content (ADR index, specs index, open-question counts, <code>docs/architecture/dependencies.md</code>) comes from scripts and is checked in CI; never edit it by hand.</li>
+<li><strong>Paper texts and drafts stay outside the repository.</strong> Never commit the text of the papers, quotations from it, or draft wording for them (arguments written for the papers, commented literature, limitations "to discuss"). Specs restate the method in their own words and cite <code>Paper N §n</code>. <code>make lint</code> fails if any file other than <code>README.md</code> is added to <code>docs/specs/source/</code>.</li>
 <li>Do not move a file under <code>docs/</code> that code, tests or <code>AGENTS.md</code> link to; change the site navigation in <code>mkdocs.yml</code> instead.</li>
 <li>The user-facing pages (home, user guide, concepts, roadmap) have a Greek version <code>page.el.md</code> next to <code>page.md</code> (ADR 0019). When you change one of these English pages, update its Greek page (terms from <code>docs/i18n/glossary.md</code>, button names as in the Greek UI) and run <code>make docs-stamp PAGE=&lt;page&gt;.el.md</code>, or say in the PR that the Greek page is stale. <code>make lint</code> warns about stale Greek pages and fails if a user-guide page has no Greek version. Other pages stay in English; Greek pages mark links to them "(στα αγγλικά)".</li>
 </ul>
@@ -2855,6 +2856,7 @@
 <li>Run <code>make lint test</code> (and <code>make docs-build</code> when docs changed), then open a PR using the template, assigned to the maintainer who asked for it (<code>gh pr create --assignee &lt;their-login&gt;</code>; see "Pull requests" in <code>CONTRIBUTING.md</code>). Do not merge your own PR.</li>
 </ol>
 <p>Every paper issue carries both the <code>paper:N</code> label and the Kintsugi <strong>Paper</strong> field with the same value (the label makes issue search links work; the field drives the project views), plus the paper's milestone (<code>v0.3 Paper 1 Accessibility</code> … <code>v0.6 Paper 4 Resilience</code>).</p>
+<p><strong>Issues belong to their paper.</strong> Create issues only for the paper being worked on. A story may prepare for a later paper (store an output, accept an argument) only if skipping it now would force rework; mark it "prepares Paper N". Never implement another paper's method or decide its open questions.</p>
 <h2 id="definition-of-done">Definition of done<a class="headerlink" href="#definition-of-done" title="Permanent link">&para;</a></h2>
 <ul>
 <li>All acceptance criteria met and covered by tests.</li>
