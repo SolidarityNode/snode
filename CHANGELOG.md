@@ -29,6 +29,7 @@ Every pull request that changes behaviour adds a line under **Unreleased** (AGEN
 
 - Texts the server built in English are now translated in the Greek UI (#13): the comparison label ("Same data version …", "Same scenario across data versions …"), the baseline scenario's name and description, the name of a duplicated scenario ("Copy of …"), the changeset version in the hub coverage matrix and the municipal study-area coverage, and "database unavailable". They come from the message catalogue (`make schemas`); scenarios stored before keep their English text and are translated too. A backend test fails when an API error text is written inline instead of from the catalogue.
 - nginx refused request bodies over 1 MB, so large package uploads failed through the frontend proxy (but not on the API port); uploads are now streamed to the API (`NGINX_CLIENT_MAX_BODY_SIZE`, default 4096m).
+- `make help` lists the target names again when `.env` exists (it printed `Makefile` on every line, #19); `make lint` (and CI) runs it with a second makefile to catch this.
 - Greek UI: *owner* is «κάτοχος» everywhere (four texts said «ιδιοκτήτης»), as in the glossary.
 
 ### Added: technical
