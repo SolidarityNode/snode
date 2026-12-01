@@ -56,6 +56,18 @@ Monte Carlo runs and scenario sweeps can take minutes to hours and must not run 
   example `run=3600`; default empty, so the diagnostic model's `run` jobs have no limit). A job
   over its limit is stopped at its next progress step, like a cancel, and marked **failed**
   ("Stopped: the job ran longer than the maximum runtime of … s set for '…' jobs …").
+- **Lost database connection** (#18). When the worker's connection drops while it polls or
+  runs a job (database restart, network blip, connection killed under load), the worker does
+  not exit: it logs one warning, retries with exponential backoff (1 s doubling to 30 s,
+  constants in `worker.py`; a stop signal ends the wait at once), logs one line when the
+  connection is back, and sweeps stale jobs at once, with no traceback, also when a job was
+  running. A job that was running when the connection dropped stays `running` and is failed by
+  the stale-job rule (no new state). A lost connection is an `OperationalError` raised by the
+  client (no SQLSTATE) or with a connection SQLSTATE (class 08, 57P01–57P03, 53300); a statement
+  timeout, deadlock or serialization failure is not one and is handled as before. Errors at start
+  (role check, first sweep), such as a wrong database URL or password, still end the process,
+  so configuration errors are not retried forever. The worker no longer depends on the
+  container's restart policy to survive a database restart.
 - Outputs are shared through the `results` volume mounted in both containers (ADR 0008).
 
 Maintainer decision (2026-11-25, PR #6): the evolved interface (`submit(kind, payload)` plus

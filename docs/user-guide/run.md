@@ -21,6 +21,7 @@ The **Status** goes **queued** → **running** (with a progress bar and "… % d
 
 - **Cancel run** stops it at its next step: "Cancelled by a user while running." No results are kept.
 - If the worker stops during the run, it ends as **failed** with a message saying so; **start the run again** (a failed run is never reused).
+- If the worker loses its connection to the database during the run (for example while the database restarts), the run is marked **failed** with the same message about two minutes later. The worker reconnects on its own and goes on with the next queued runs.
 
 ![A cancelled run](../uat/screenshots/01-platform/09-run-cancelled.png)
 
