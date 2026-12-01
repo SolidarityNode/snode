@@ -8,6 +8,9 @@ on:
   push:
     branches: [main]
     tags: ["v*.*.*"]
+  # By hand (Actions → docs → Run workflow): republish `dev` from main, or a release from its
+  # tag, when a push did not start the workflow (for example a merge GitHub answered with an error).
+  workflow_dispatch:
   pull_request:
     paths:
       - "README.md"
@@ -79,7 +82,7 @@ jobs:
 
   publish:
     needs: check
-    if: github.event_name == 'push'
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     permissions:
       contents: write # mike pushes the built site to the gh-pages branch

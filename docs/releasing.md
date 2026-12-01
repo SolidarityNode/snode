@@ -61,6 +61,8 @@ flowchart LR
 
 The site is versioned with [mike](https://github.com/jimporter/mike): `dev` is built from `main` on every push, and each release tag `vX.Y.Z` publishes `X.Y` (patch releases overwrite their minor version) and moves `latest` to it. The version selector at the top of the site lists them. Each version holds both languages: the Greek pages are under `el/` (for example `/snode/latest/el/`), and the language switcher keeps the version.
 
+**Republishing by hand.** If a merge to `main` did not start the `docs` workflow (it happens when GitHub answers a merge with an error, and the site then misses the change), open **Actions → docs → Run workflow**, choose `main` and run it: it checks and publishes `dev` from the current `main`. Choosing a release tag instead republishes that release's version.
+
 ### Version banners
 
 Every page says which version of the documentation it belongs to, in the page's language
