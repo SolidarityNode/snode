@@ -2502,6 +2502,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#7-regenerating-the-user-guide-screenshots" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. Regenerating the user-guide screenshots
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2782,6 +2793,57 @@ locks before they expire:</p>
 <li><strong>Anything else:</strong> open a <strong>Bug report</strong> issue.</li>
 <li>Never paste real personal data, passwords or the contents of <code>.env</code> into issues or comments.</li>
 </ul>
+<h2 id="7-regenerating-the-user-guide-screenshots">7. Regenerating the user-guide screenshots<a class="headerlink" href="#7-regenerating-the-user-guide-screenshots" title="Permanent link">&para;</a></h2>
+<p>The user guide shows the screens of UAT 01 (<a href="https://github.com/SolidarityNode/snode/tree/main/docs/uat/screenshots/01-platform"><code>screenshots/01-platform/</code></a>
+in English, <a href="https://github.com/SolidarityNode/snode/tree/main/docs/uat/screenshots/01-platform/el"><code>screenshots/01-platform/el/</code></a> in Greek). After a UI
+change, regenerate them all with one command:</p>
+<div class="highlight"><pre><span></span><code>make<span class="w"> </span>uat-screenshots<span class="w">                 </span><span class="c1"># English and Greek</span>
+make<span class="w"> </span>uat-screenshots<span class="w"> </span><span class="nv">SHOTS_LANGS</span><span class="o">=</span>el<span class="w">  </span><span class="c1"># one language only</span>
+</code></pre></div>
+<p>For each language it starts a <strong>fresh, throw-away stack</strong> (compose project <code>solidaritynode-shots</code>,
+ports 18280, 18200 and 15434, its own volumes), imports demo package 1.0.0, walks the states of
+UAT 01 with Playwright (<a href="https://github.com/SolidarityNode/snode/blob/main/frontend/e2e/uat-01.shots.ts"><code>frontend/e2e/uat-01.shots.ts</code></a>),
+imports 1.1.0 on the way, and removes the stack. It never touches the stack of <code>make up</code>
+(project <code>solidaritynode</code>, ports 8080/8000/5432) or its data. It needs the Playwright image
+(<code>PLAYWRIGHT_IMAGE</code>) and takes about 10 minutes.</p>
+<table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Browser</td>
+<td>Chromium in the Playwright image, so fonts are the same on every machine</td>
+</tr>
+<tr>
+<td>Size</td>
+<td>1400 px wide, scale 1, full page (the height follows the page)</td>
+</tr>
+<tr>
+<td>Language</td>
+<td>set before the page loads (<code>sn-lang</code> in localStorage), not with the language menu</td>
+</tr>
+<tr>
+<td>Runs</td>
+<td>seed 1 (results), seed 2 with a 60 s pause per step ("running", then cancelled)</td>
+</tr>
+<tr>
+<td>Map</td>
+<td>blank basemap, so no tiles are fetched (<code>SHOTS_BASEMAP=osm</code> for OpenStreetMap)</td>
+</tr>
+</tbody>
+</table>
+<p>On a Greek screen the walk <strong>fails</strong> if a fixed English UI or server text is left (a message
+of <code>frontend/src/i18n/en.json</code> whose Greek text differs). Texts written in a data package (names
+of groups, services, units and municipalities, changelog, attribution) are shown as written, in
+any UI language (maintainer decision, 2026-12-01): the demo packages are written in English, so
+the Greek screenshots show them in English. Dates, run ids and the
+commit in the footer change from one run to the next; everything else is the same. Commit first:
+with uncommitted changes the footer says <code>-dirty</code>.</p>
+<p><code>02-hub-onboarding/</code> (UAT 02) is still captured by hand.</p>
 
 
 

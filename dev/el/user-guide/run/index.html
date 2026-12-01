@@ -2623,15 +2623,15 @@
 <p>Πριν ξεκινήσει, η πλατφόρμα εκτιμά το μέγεθος του αρχείου αποτελεσμάτων και σας προειδοποιεί αν είναι μεγάλο.</p>
 <h2 id="follow-it">Παρακολουθήστε την<a class="headerlink" href="#follow-it" title="Permanent link">&para;</a></h2>
 <p>Η <strong>Κατάσταση</strong> (Status) αλλάζει από <strong>σε αναμονή</strong> (queued) σε <strong>εκτελείται</strong> (running, με μπάρα προόδου και «… % ολοκληρώθηκε») και τέλος σε <strong>ολοκληρώθηκε</strong> (succeeded), <strong>απέτυχε</strong> (failed) ή <strong>ακυρώθηκε</strong> (cancelled). Μπορείτε να φύγετε από τη σελίδα· η εκτέλεση συνεχίζεται.</p>
-<p><img alt="Μια εκτέλεση σε εξέλιξη" src="../../../uat/screenshots/01-platform/05-run-running.png" /></p>
+<p><img alt="Μια εκτέλεση σε εξέλιξη" src="../../../uat/screenshots/01-platform/el/05-run-running.png" /></p>
 <ul>
 <li>Η <strong>Ακύρωση εκτέλεσης</strong> (Cancel run) τη σταματά στο επόμενο βήμα της: «Ακυρώθηκε από χρήστη ενώ εκτελούνταν.» Δεν κρατιούνται αποτελέσματα.</li>
 <li>Αν η υπηρεσία εκτέλεσης σταματήσει κατά τη διάρκεια της εκτέλεσης, η εκτέλεση τελειώνει ως <strong>απέτυχε</strong>, με μήνυμα που το εξηγεί. <strong>Ξεκινήστε ξανά την εκτέλεση</strong> (μια αποτυχημένη εκτέλεση δεν ξαναχρησιμοποιείται ποτέ).</li>
 <li>Αν η υπηρεσία εκτέλεσης χάσει τη σύνδεσή της με τη βάση δεδομένων κατά τη διάρκεια της εκτέλεσης (για παράδειγμα όσο η βάση επανεκκινείται), η εκτέλεση σημειώνεται ως <strong>απέτυχε</strong>, με το ίδιο μήνυμα, περίπου δύο λεπτά αργότερα. Η υπηρεσία εκτέλεσης συνδέεται ξανά μόνη της και συνεχίζει με τις επόμενες εκτελέσεις της ουράς.</li>
 </ul>
-<p><img alt="Μια ακυρωμένη εκτέλεση" src="../../../uat/screenshots/01-platform/09-run-cancelled.png" /></p>
+<p><img alt="Μια ακυρωμένη εκτέλεση" src="../../../uat/screenshots/01-platform/el/09-run-cancelled.png" /></p>
 <h2 id="read-the-results">Διαβάστε τα αποτελέσματα<a class="headerlink" href="#read-the-results" title="Permanent link">&para;</a></h2>
-<p><img alt="Αποτελέσματα εκτέλεσης: πλαίσιο, χάρτης, υπόμνημα και πίνακας" src="../../../uat/screenshots/01-platform/06-run-results.png" /></p>
+<p><img alt="Αποτελέσματα εκτέλεσης: πλαίσιο, χάρτης, υπόμνημα και πίνακας" src="../../../uat/screenshots/01-platform/el/06-run-results.png" /></p>
 <ol>
 <li>Το κίτρινο πλαίσιο: <strong>Διαγνωστικό μοντέλο: δεν είναι ερευνητικό αποτέλεσμα.</strong></li>
 <li>Στην <strong>Εμφάνιση</strong> (Show), επιλέξτε <strong>Ομάδα</strong> (Group), <strong>Υπηρεσία</strong> (Service) και <strong>Δείκτη</strong> (Indicator).</li>
@@ -2639,7 +2639,7 @@
 <li>Ο <strong>πίνακας</strong> δίνει για κάθε μονάδα την τιμή, την τιμή <strong>Πριν από το σενάριο</strong> (Before the scenario), αν <strong>Άλλαξε</strong> (Changed), και <strong>Προειδοποιήσεις</strong> (Warnings) με λέξεις.</li>
 </ol>
 <p><strong>Η αβεβαιότητα φαίνεται πάντα.</strong> Μια τιμή είναι η <strong>διάμεσος</strong> με το <strong>διάστημα 90 %</strong> σε παρένθεση, για παράδειγμα <code>0,05 (-1,6–1,7)</code>· η επικεφαλίδα της στήλης γράφει «Διάμεσος (διάστημα 90 %)». Οι τιμές χωρίς αβεβαιότητα γράφουν «(ντετερμινιστικό, χωρίς αβεβαιότητα)».</p>
-<p><img alt="Ο δείκτης θορύβου με διαστήματα" src="../../../uat/screenshots/01-platform/07-run-noise-intervals.png" /></p>
+<p><img alt="Ο δείκτης θορύβου με διαστήματα" src="../../../uat/screenshots/01-platform/el/07-run-noise-intervals.png" /></p>
 <p><strong>Επίπεδα χάρτη</strong> (Map layers, και τα δύο κλειστά αρχικά):</p>
 <ul>
 <li><strong>Αβεβαιότητα</strong> (Uncertainty): ένας δεύτερος χάρτης, σε μπλε αποχρώσεις, με το εύρος του διαστήματος 90 %·</li>
@@ -2660,9 +2660,9 @@
 </ul>
 <h2 id="after-a-data-update">Μετά από ενημέρωση δεδομένων<a class="headerlink" href="#after-a-data-update" title="Permanent link">&para;</a></h2>
 <p>Μια εκτέλεση κρατά τα δεδομένα που χρησιμοποίησε. Αν τα ενεργά δεδομένα είναι νεότερα, η σελίδα γράφει «Η εκτέλεση χρησιμοποίησε δεδομένα 1.0.0· τα ενεργά δεδομένα είναι 1.1.0.» και προσφέρει το κουμπί <strong>Νέα εκτέλεση με δεδομένα 1.1.0</strong> (Rerun on data 1.1.0), που δημιουργεί νέα εκτέλεση. Η ενότητα <strong>Εκτελέσεις αυτού του σεναρίου</strong> (Runs of this scenario) δείχνει όλες τις εκτελέσεις, με το κουμπί <strong>Σύγκριση με αυτή την εκτέλεση</strong> (Compare with this run).</p>
-<p><img alt="Νέα εκτέλεση με τα δεδομένα 1.1.0" src="../../../uat/screenshots/01-platform/14-rerun-1-1-0.png" /></p>
+<p><img alt="Νέα εκτέλεση με τα δεδομένα 1.1.0" src="../../../uat/screenshots/01-platform/el/14-rerun-1-1-0.png" /></p>
 <p>Ένας θεατής βλέπει την ίδια σελίδα χωρίς τα κουμπιά <strong>Εκτέλεση</strong>, <strong>Νέα εκτέλεση</strong> και <strong>Ακύρωση</strong>:</p>
-<p><img alt="Η σελίδα εκτέλεσης για έναν θεατή" src="../../../uat/screenshots/01-platform/16-viewer-run.png" /></p>
+<p><img alt="Η σελίδα εκτέλεσης για έναν θεατή" src="../../../uat/screenshots/01-platform/el/16-viewer-run.png" /></p>
 
 
 
