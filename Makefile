@@ -99,10 +99,13 @@ lint-repo:
 # `make help` must list target names even when MAKEFILE_LIST holds a second file, as it does
 # when .env exists (#19). MAKEFILES adds /dev/null so CI, which has no .env, catches it too.
 lint-make-help:
-	@out="$$(MAKEFILES=/dev/null $(MAKE) --no-print-directory help | sed 's/\x1b\[[0-9;]*m//g')"; \
+	@esc=$$'\e'; \
+	out="$$(MAKEFILES=/dev/null $(MAKE) --no-print-directory -f $(THIS_MAKEFILE) help | sed "s/$${esc}\[[0-9;]*m//g")"; \
 	if [ -z "$$out" ]; then echo "make help printed nothing" >&2; exit 1; fi; \
 	if grep -E '^[[:space:]]*Makefile' <<<"$$out" >&2; then \
-	  echo "make help prints file names instead of target names (#19)" >&2; exit 1; fi
+	  echo "make help prints file names instead of target names (#19)" >&2; exit 1; fi; \
+	if ! grep -qE '^[[:space:]]*help[[:space:]]' <<<"$$out"; then \
+	  echo "make help does not list the help target by name (#19)" >&2; exit 1; fi
 
 lint-core:
 	cd core && $(UV_RUN) ruff check . && $(UV_RUN) ruff format --check . && $(UV_RUN) mypy
