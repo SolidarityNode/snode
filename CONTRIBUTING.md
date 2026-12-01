@@ -110,6 +110,19 @@ The maintainer tests every PR by hand before merging. `make uat` gives a fresh, 
 
 Every issue that belongs to a paper carries **both** the label `paper:N` and the field **Paper** of the [Kintsugi](https://github.com/orgs/SolidarityNode/projects/6) project with the **same value** (for example `paper:2` and Paper = P2 Hidden need), and the paper's milestone (`v0.3 Paper 1 Accessibility`, `v0.4 Paper 2 Hidden need`, `v0.5 Paper 3 Vulnerability`, `v0.6 Paper 4 Resilience`). Reason: labels make the issue search links in the README and the roadmap work; the field drives the project views. If they disagree, fix the one that is wrong.
 
+### Tracks and readiness
+
+Every issue carries a **track**, as both the label and the Kintsugi field **Track**, with the same value:
+
+| Track | Work |
+| --- | --- |
+| `track:research` | method decisions (OQ), method ADRs, validation, expert elicitation |
+| `track:data` | data preparation, `DP-NNN` notes, QGIS, public sources and scraping |
+| `track:development` | code in `core`, `backend`, `frontend`, with its docs |
+| `track:operations` | deployment, security, backups, infrastructure, admin guides |
+
+Documentation follows the track of what it documents. An issue that needs two tracks is usually two issues. The Kintsugi **Status** says whether it can be picked up: **Needs decision** (waits for an OQ or ADR), **Blocked** (waits for another issue), **Ready** (everything it needs is decided), then In progress, In review, Done. Reason: different teams (researchers, GIS and data people, developers, a municipality's IT staff) can each open one view, for example "Track = Data, Status = Ready", or the label search, and find work they can take without knowing the whole project.
+
 **Issues belong to their paper.** Issues are created for the paper being worked on, not ahead for later papers. A story may prepare for a later paper (for example store an output that Paper 2 will read, or accept an argument that Paper 3 will pass) only if skipping it now would force rework; it says "prepares Paper N" and why. It never implements another paper's method or decides its open questions. Reason: each paper's spec decides its own method; issues written earlier would guess at decisions not yet taken.
 
 ### Commits and DCO sign-off

@@ -118,6 +118,8 @@ Run `make lint test` before every commit. Do not mark work done if either fails.
 
 Every paper issue carries both the `paper:N` label and the Kintsugi **Paper** field with the same value (the label makes issue search links work; the field drives the project views), plus the paper's milestone (`v0.3 Paper 1 Accessibility` … `v0.6 Paper 4 Resilience`).
 
+Every issue also carries a **track** as both the label (`track:research`, `track:data`, `track:development`, `track:operations`) and the Kintsugi **Track** field, with the same value, so each team can find work it can take; docs follow the track of what they document. Status **Ready** means everything the issue needs is decided; **Needs decision** means it waits for an OQ or ADR.
+
 **Issues belong to their paper.** Create issues only for the paper being worked on. A story may prepare for a later paper (store an output, accept an argument) only if skipping it now would force rework; mark it "prepares Paper N". Never implement another paper's method or decide its open questions.
 
 ## Definition of done
