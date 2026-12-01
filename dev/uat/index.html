@@ -2794,18 +2794,40 @@ locks before they expire:</p>
 <li>Never paste real personal data, passwords or the contents of <code>.env</code> into issues or comments.</li>
 </ul>
 <h2 id="7-regenerating-the-user-guide-screenshots">7. Regenerating the user-guide screenshots<a class="headerlink" href="#7-regenerating-the-user-guide-screenshots" title="Permanent link">&para;</a></h2>
-<p>The user guide shows the screens of UAT 01 (<a href="https://github.com/SolidarityNode/snode/tree/main/docs/uat/screenshots/01-platform"><code>screenshots/01-platform/</code></a>
-in English, <a href="https://github.com/SolidarityNode/snode/tree/main/docs/uat/screenshots/01-platform/el"><code>screenshots/01-platform/el/</code></a> in Greek). After a UI
-change, regenerate them all with one command:</p>
-<div class="highlight"><pre><span></span><code>make<span class="w"> </span>uat-screenshots<span class="w">                 </span><span class="c1"># English and Greek</span>
-make<span class="w"> </span>uat-screenshots<span class="w"> </span><span class="nv">SHOTS_LANGS</span><span class="o">=</span>el<span class="w">  </span><span class="c1"># one language only</span>
+<p>The user guide shows the screens of UAT 01 (<a href="https://github.com/SolidarityNode/snode/tree/main/docs/uat/screenshots/01-platform"><code>screenshots/01-platform/</code></a>)
+and UAT 02 (<a href="https://github.com/SolidarityNode/snode/tree/main/docs/uat/screenshots/02-hub-onboarding"><code>screenshots/02-hub-onboarding/</code></a>), in English, and
+in Greek in their <code>el/</code> folders. After a UI change, regenerate them with one command:</p>
+<div class="highlight"><pre><span></span><code>make<span class="w"> </span>uat-screenshots<span class="w">                    </span><span class="c1"># UAT 01 and UAT 02, English and Greek</span>
+make<span class="w"> </span>uat-screenshots-01<span class="w">                 </span><span class="c1"># UAT 01 only (about 10 minutes)</span>
+make<span class="w"> </span>uat-screenshots-02<span class="w">                 </span><span class="c1"># UAT 02 only (about 8 minutes)</span>
+make<span class="w"> </span>uat-screenshots<span class="w"> </span><span class="nv">SHOTS_LANGS</span><span class="o">=</span>el<span class="w">     </span><span class="c1"># one language only</span>
 </code></pre></div>
-<p>For each language it starts a <strong>fresh, throw-away stack</strong> (compose project <code>solidaritynode-shots</code>,
-ports 18280, 18200 and 15434, its own volumes), imports demo package 1.0.0, walks the states of
-UAT 01 with Playwright (<a href="https://github.com/SolidarityNode/snode/blob/main/frontend/e2e/uat-01.shots.ts"><code>frontend/e2e/uat-01.shots.ts</code></a>),
-imports 1.1.0 on the way, and removes the stack. It never touches the stack of <code>make up</code>
-(project <code>solidaritynode</code>, ports 8080/8000/5432) or its data. It needs the Playwright image
-(<code>PLAYWRIGHT_IMAGE</code>) and takes about 10 minutes.</p>
+<p>For each language each walk starts <strong>fresh, throw-away stacks</strong> with their own volumes, walks
+the states of its checklist with Playwright and removes the stacks:</p>
+<table>
+<thead>
+<tr>
+<th>Walk</th>
+<th>Stacks (compose project, ports)</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>UAT 01, <a href="https://github.com/SolidarityNode/snode/blob/main/frontend/e2e/uat-01.shots.ts"><code>uat-01.shots.ts</code></a></td>
+<td><code>solidaritynode-shots</code> (18280, 18200, 15434)</td>
+<td>imports demo package 1.0.0, walks UAT 01, imports 1.1.0 on the way</td>
+</tr>
+<tr>
+<td>UAT 02, <a href="https://github.com/SolidarityNode/snode/blob/main/frontend/e2e/uat-02.shots.ts"><code>uat-02.shots.ts</code></a></td>
+<td>hub <code>solidaritynode-shots-hub</code> (18380, 18300, 15436) and an empty municipal installation <code>solidaritynode-shots-municipality</code> (18480, 18400, 15437), linked on the network <code>solidaritynode-shots-hub-link</code></td>
+<td>registers the synthetic sources (DP-005), then follows UAT 02: onboarding, facility files, packages 1.0.0 to 1.2.0, submissions with a conflict; the data is set up through the API in the checklist's order, so changeset and facility numbers match it</td>
+</tr>
+</tbody>
+</table>
+<p>They never touch the stacks of <code>make up</code> (project <code>solidaritynode</code>, ports 8080/8000/5432),
+<code>make uat-hub</code> (8180, 8280) or <code>make test-e2e</code>, or their data. They need the Playwright image
+(<code>PLAYWRIGHT_IMAGE</code>).</p>
 <table>
 <thead>
 <tr>
@@ -2820,7 +2842,7 @@ imports 1.1.0 on the way, and removes the stack. It never touches the stack of <
 </tr>
 <tr>
 <td>Size</td>
-<td>1400 px wide, scale 1, full page (the height follows the page)</td>
+<td>1400 px wide, scale 1, full page (the height follows the page); the hub-connection panel of UAT 02 (<code>51-new-version-available</code>) is captured alone</td>
 </tr>
 <tr>
 <td>Language</td>
@@ -2834,16 +2856,28 @@ imports 1.1.0 on the way, and removes the stack. It never touches the stack of <
 <td>Map</td>
 <td>blank basemap, so no tiles are fetched (<code>SHOTS_BASEMAP=osm</code> for OpenStreetMap)</td>
 </tr>
+<tr>
+<td>Hub link</td>
+<td>development installation token, sync every 10 s, as <code>make uat-hub</code> (30 s there)</td>
+</tr>
+<tr>
+<td>Compression</td>
+<td>lossless, with oxipng (MIT) in its own image (<code>OXIPNG_IMAGE</code>, pinned by tag and digest), <code>--opt 4 --strip safe</code>: same pixels and size, about 27% smaller, same bytes on every run</td>
+</tr>
 </tbody>
 </table>
-<p>On a Greek screen the walk <strong>fails</strong> if a fixed English UI or server text is left (a message
-of <code>frontend/src/i18n/en.json</code> whose Greek text differs). Texts written in a data package (names
-of groups, services, units and municipalities, changelog, attribution) are shown as written, in
-any UI language (maintainer decision, 2026-12-01): the demo packages are written in English, so
-the Greek screenshots show them in English. Dates, run ids and the
-commit in the footer change from one run to the next; everything else is the same. Commit first:
-with uncommitted changes the footer says <code>-dirty</code>.</p>
-<p><code>02-hub-onboarding/</code> (UAT 02) is still captured by hand.</p>
+<p>The compression step is also a target of its own, for any screenshots folder:
+<code>make compress-screenshots SCREENSHOTS_DIR=docs/uat/screenshots/02-hub-onboarding</code>
+(default: every folder under <code>docs/uat/screenshots/</code>). Running it again on compressed files
+changes nothing.</p>
+<p>On a Greek screen the walks <strong>fail</strong> if a fixed English UI or server text is left (a message
+of <code>frontend/src/i18n/en.json</code> whose Greek text differs). Texts written in a data package or a
+source (names of groups, services, units, municipalities and facilities, changelog,
+attribution) are shown as written, in any UI language (maintainer decision, 2026-12-01): the
+demo data are written in English, so the Greek screenshots show them in English. Dates, run ids,
+pseudonymous ids, package checksums and the commit in the footer change from one run to the
+next; everything else is the same. Commit first: with uncommitted changes the footer says
+<code>-dirty</code>.</p>
 
 
 

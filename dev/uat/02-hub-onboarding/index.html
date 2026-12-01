@@ -2711,8 +2711,10 @@ method is involved.</p>
 <p>Before you start, complete the one-time setup in <a href="../#1-one-time-setup-on-a-fresh-machine-windows-with-wsl2-and-podman"><code>README.md</code></a>.
 Tick each step when the result matches. If a step does not match, stop and report it (step
 number, what you saw, build commit from the footer) as a comment on the PR.</p>
-<p>Screenshots of the main screens, taken on the synthetic data while walking through this
-checklist, are in <a href="https://github.com/SolidarityNode/snode/tree/main/docs/uat/screenshots/02-hub-onboarding"><code>screenshots/02-hub-onboarding/</code></a>.</p>
+<p>Screenshots of the main screens, taken on the synthetic data by an automated walk through this
+checklist (<code>make uat-screenshots-02</code>, see <a href="../#7-regenerating-the-user-guide-screenshots"><code>README.md</code></a>),
+are in <a href="https://github.com/SolidarityNode/snode/tree/main/docs/uat/screenshots/02-hub-onboarding"><code>screenshots/02-hub-onboarding/</code></a>, and with the UI in
+Greek in <a href="https://github.com/SolidarityNode/snode/tree/main/docs/uat/screenshots/02-hub-onboarding/el"><code>screenshots/02-hub-onboarding/el/</code></a>.</p>
 <p>You use two installations side by side: the <strong>hub</strong> at <a href="http://127.0.0.1:8180">http://127.0.0.1:8180</a> and an empty
 <strong>municipal installation</strong> at <a href="http://127.0.0.1:8280">http://127.0.0.1:8280</a>. Use a normal browser window for one and a
 private window for the other, so both stay signed in. Your own stack from <code>make up</code>
