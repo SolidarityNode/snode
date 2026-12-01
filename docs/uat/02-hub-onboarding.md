@@ -15,8 +15,10 @@ Before you start, complete the one-time setup in [`README.md`](README.md#1-one-t
 Tick each step when the result matches. If a step does not match, stop and report it (step
 number, what you saw, build commit from the footer) as a comment on the PR.
 
-Screenshots of the main screens, taken on the synthetic data while walking through this
-checklist, are in [`screenshots/02-hub-onboarding/`](screenshots/02-hub-onboarding/).
+Screenshots of the main screens, taken on the synthetic data by an automated walk through this
+checklist (`make uat-screenshots-02`, see [`README.md`](README.md#7-regenerating-the-user-guide-screenshots)),
+are in [`screenshots/02-hub-onboarding/`](screenshots/02-hub-onboarding/), and with the UI in
+Greek in [`screenshots/02-hub-onboarding/el/`](screenshots/02-hub-onboarding/el/).
 
 You use two installations side by side: the **hub** at <http://127.0.0.1:8180> and an empty
 **municipal installation** at <http://127.0.0.1:8280>. Use a normal browser window for one and a

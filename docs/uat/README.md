@@ -152,42 +152,49 @@ locks before they expire:
 
 ## 7. Regenerating the user-guide screenshots
 
-The user guide shows the screens of UAT 01 ([`screenshots/01-platform/`](screenshots/01-platform/)
-in English, [`screenshots/01-platform/el/`](screenshots/01-platform/el/) in Greek). After a UI
-change, regenerate them all with one command:
+The user guide shows the screens of UAT 01 ([`screenshots/01-platform/`](screenshots/01-platform/))
+and UAT 02 ([`screenshots/02-hub-onboarding/`](screenshots/02-hub-onboarding/)), in English, and
+in Greek in their `el/` folders. After a UI change, regenerate them with one command:
 
 ```bash
-make uat-screenshots                 # English and Greek
-make uat-screenshots SHOTS_LANGS=el  # one language only
+make uat-screenshots                    # UAT 01 and UAT 02, English and Greek
+make uat-screenshots-01                 # UAT 01 only (about 10 minutes)
+make uat-screenshots-02                 # UAT 02 only (about 8 minutes)
+make uat-screenshots SHOTS_LANGS=el     # one language only
 ```
 
-For each language it starts a **fresh, throw-away stack** (compose project `solidaritynode-shots`,
-ports 18280, 18200 and 15434, its own volumes), imports demo package 1.0.0, walks the states of
-UAT 01 with Playwright ([`frontend/e2e/uat-01.shots.ts`](../../frontend/e2e/uat-01.shots.ts)),
-imports 1.1.0 on the way, and removes the stack. It never touches the stack of `make up`
-(project `solidaritynode`, ports 8080/8000/5432) or its data. It needs the Playwright image
-(`PLAYWRIGHT_IMAGE`) and takes about 10 minutes.
+For each language each walk starts **fresh, throw-away stacks** with their own volumes, walks
+the states of its checklist with Playwright and removes the stacks:
+
+| Walk | Stacks (compose project, ports) | What it does |
+| --- | --- | --- |
+| UAT 01, [`uat-01.shots.ts`](../../frontend/e2e/uat-01.shots.ts) | `solidaritynode-shots` (18280, 18200, 15434) | imports demo package 1.0.0, walks UAT 01, imports 1.1.0 on the way |
+| UAT 02, [`uat-02.shots.ts`](../../frontend/e2e/uat-02.shots.ts) | hub `solidaritynode-shots-hub` (18380, 18300, 15436) and an empty municipal installation `solidaritynode-shots-municipality` (18480, 18400, 15437), linked on the network `solidaritynode-shots-hub-link` | registers the synthetic sources (DP-005), then follows UAT 02: onboarding, facility files, packages 1.0.0 to 1.2.0, submissions with a conflict; the data is set up through the API in the checklist's order, so changeset and facility numbers match it |
+
+They never touch the stacks of `make up` (project `solidaritynode`, ports 8080/8000/5432),
+`make uat-hub` (8180, 8280) or `make test-e2e`, or their data. They need the Playwright image
+(`PLAYWRIGHT_IMAGE`).
 
 | Setting | Value |
 | --- | --- |
 | Browser | Chromium in the Playwright image, so fonts are the same on every machine |
-| Size | 1400 px wide, scale 1, full page (the height follows the page) |
+| Size | 1400 px wide, scale 1, full page (the height follows the page); the hub-connection panel of UAT 02 (`51-new-version-available`) is captured alone |
 | Language | set before the page loads (`sn-lang` in localStorage), not with the language menu |
 | Runs | seed 1 (results), seed 2 with a 60 s pause per step ("running", then cancelled) |
 | Map | blank basemap, so no tiles are fetched (`SHOTS_BASEMAP=osm` for OpenStreetMap) |
+| Hub link | development installation token, sync every 10 s, as `make uat-hub` (30 s there) |
 | Compression | lossless, with oxipng (MIT) in its own image (`OXIPNG_IMAGE`, pinned by tag and digest), `--opt 4 --strip safe`: same pixels and size, about 27% smaller, same bytes on every run |
 
-The compression step is also a target of its own, for any screenshots folder (UAT 02 too):
+The compression step is also a target of its own, for any screenshots folder:
 `make compress-screenshots SCREENSHOTS_DIR=docs/uat/screenshots/02-hub-onboarding`
 (default: every folder under `docs/uat/screenshots/`). Running it again on compressed files
 changes nothing.
 
-On a Greek screen the walk **fails** if a fixed English UI or server text is left (a message
-of `frontend/src/i18n/en.json` whose Greek text differs). Texts written in a data package (names
-of groups, services, units and municipalities, changelog, attribution) are shown as written, in
-any UI language (maintainer decision, 2026-12-01): the demo packages are written in English, so
-the Greek screenshots show them in English. Dates, run ids and the
-commit in the footer change from one run to the next; everything else is the same. Commit first:
-with uncommitted changes the footer says `-dirty`.
-
-`02-hub-onboarding/` (UAT 02) is still captured by hand.
+On a Greek screen the walks **fail** if a fixed English UI or server text is left (a message
+of `frontend/src/i18n/en.json` whose Greek text differs). Texts written in a data package or a
+source (names of groups, services, units, municipalities and facilities, changelog,
+attribution) are shown as written, in any UI language (maintainer decision, 2026-12-01): the
+demo data are written in English, so the Greek screenshots show them in English. Dates, run ids,
+pseudonymous ids, package checksums and the commit in the footer change from one run to the
+next; everything else is the same. Commit first: with uncommitted changes the footer says
+`-dirty`.
