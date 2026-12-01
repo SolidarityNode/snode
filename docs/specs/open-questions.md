@@ -53,6 +53,10 @@
 | OQ-43 | method of sensitivity analysis, §12 | open |
 | OQ-44 | meaning of an accessibility change in a what-if scenario, §13 | open |
 | OQ-45 | distributions of uncertain inputs for Monte Carlo, §11 | open |
+| OQ-46 | accessibility indicator on the maps, §5, §15.1 | open |
+| OQ-47 | maximum waiting time in the static weekly gap, §8 | open |
+| OQ-48 | population change of a group in a scenario, §13, §15.7 | open |
+| OQ-49 | group gap from the two car-access classes, §8 | open |
 
 Future-work notes (`N-…`): N-2a 3SFCA, N-2b constrained allocation for sensitivity, N-2c constrained allocation in Paper 4, N-8a intensity of hidden need, N-8b small area estimation, N-8c direct validation of hidden need, N-24a severity weighting, N-24b breadth as BN parent.
 
@@ -220,6 +224,41 @@ Future-work notes (`N-…`): N-2a 3SFCA, N-2b constrained allocation for sensiti
 **OQ-45 (distributions of uncertain inputs for Monte Carlo, §11; raised 2026-12-01 with OQ-4).** §11 lists uncertain inputs (demand, capacity, accessibility, availability, demand rate) without their distributions. Principle decided in OQ-4 (each input's distribution from its best available source; Beta for shares, triangular or PERT for three-point judgements, lognormal for measured positive quantities; independent draws unless a dependence is known). To decide per input: the distribution and its source, how much wider each lower level of the source ladders is (OQ-3, OQ-5, OQ-42), the elicitation protocol (for example SHELF, O'Hagan et al. 2006, to verify), and which dependences between inputs are modelled. Status: open.
 
 **OQ-44 (meaning of an accessibility change in a what-if scenario, §13; raised 2026-12-01 from reading the text).** Scenario D is "Accessibility −20 %". The scenario schema (ADR 0016) has only per-edge changes. To decide before that scenario ticket: whether −20 % means travel times +20 %, access weights −20 % or `T₀` −20 %; for all modes or one; for the whole area or part of it. Status: open.
+
+**OQ-46 (accessibility indicator on the maps, §5, §15.1; raised 2026-12-02 with Spec 01).** §5 turns travel times into access weights and maps `Accessibility^{g,m}` per group and per mode, but does not say which quantity is mapped. Facilities offer different services, so it is also unclear whether the indicator is per service. Status: open.
+
+- **Options.**
+  1. **2SFCA accessibility per mode**: `Σ_f R_{f,s} · w_if^{g,m}`, with `R_{f,s}` from the baseline competition step (OQ-2, OQ-6): service units per unit of demand that the group would receive if it used only mode `m`; per service.
+  2. **Weighted count of reachable facilities** `Σ_f w_if^{g,m}` offering the service: ignores capacity and competition.
+  3. **Travel time to the nearest facility** offering the service: simple and close to Paper 2 access deterrence (OQ-11), but ignores capacity and alternatives.
+  4. Capacity-weighted `Σ_f C_f · w_if^{g,m}`: the original effective capacity, rejected for supply by OQ-2 because it counts a facility once per area.
+- **Recommendation:** option 1 per service, since it is the standard 2SFCA accessibility and consistent with supply; option 3 shown next to it as an explanation ("nearest facility 78 min on foot").
+- **Spec impact.** Spec 01 §4.3, R14; Paper 1 §5, §15.1.
+
+**OQ-47 (maximum acceptable waiting time in the static weekly gap, §8; raised 2026-12-02 with Spec 01).** OQ-8 and OQ-26 define unmet expressed need as requests not fulfilled within the service's maximum acceptable waiting time, while the Paper 1 gap is a weekly balance `max(0, D − S)` without queues. With waiting times longer than a week (14 days for the demo desk), it is unclear whether the waiting time changes the Paper 1 gap. Status: open.
+
+- **Options.**
+  1. **No role in Paper 1:** in a typical week at steady state, demand above supply is unmet every week regardless of the threshold; the threshold takes effect where queues are observed (tickets, Paper 4).
+  2. Allow carry-over: capacity of a week may serve requests of earlier weeks within the threshold, which in a steady state changes nothing but matters for scenarios with temporary changes (not modelled in Paper 1).
+- **Recommendation:** option 1, stated as a Paper 1 limitation (§16); revisit with Paper 4.
+- **Spec impact.** Spec 01 §2 item 8; Paper 1 §8, §16.
+
+**OQ-48 (population change of a group in a what-if scenario, §13, §15.7; raised 2026-12-02 with Spec 01).** Scenarios may change population per unit and group (ADR 0016). Since all residents compete for capacity (OQ-6), a change to a group may or may not change the all-residents population. Status: open.
+
+- **Options.**
+  1. The group change adds or removes the same people from all residents (new residents).
+  2. All residents unchanged (composition change, for example ageing).
+  3. The scenario states both changes explicitly; the platform checks group ≤ total.
+- **Recommendation:** option 3; it needs a field for an all-residents change in the scenario schema (ADR 0016).
+- **Spec impact.** Spec 01 R28; ADR 0016.
+
+**OQ-49 (group gap from the two car-access classes, §8; raised 2026-12-02 with Spec 01).** OQ-5 splits each group into classes with and without car access and breaks the gap down by class. If one class receives more supply than its demand and the other less, the group gap differs depending on whether it is computed on the group totals or as the sum of the class gaps. Status: open.
+
+- **Options.**
+  1. **Sum of class gaps:** surplus of the car class does not cover people without a car, since supply follows the people who can reach it; the class breakdown then adds up to the group gap.
+  2. **Gap of group totals** `max(0, D − S)`: surplus of one class offsets the gap of the other; the breakdown does not add up.
+- **Recommendation:** option 1, consistent with "the gap here is mostly a gap of people without a car" (OQ-5); the same rule then applies to the all-residents lens.
+- **Spec impact.** Spec 01 R22, §4.3; Paper 1 §8, §15.
 
 ## Paper 2 (hidden need)
 

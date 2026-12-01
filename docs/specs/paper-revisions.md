@@ -29,7 +29,7 @@
 | §14 | CPT updating from observed data is a future direction (Paper 4) | parameter learning belongs to Paper 4 | OQ-16, OQ-27 |
 | Final diagram | Demand does not derive from supply; the BBN learns from the simulated Service Gap and explains it | the diagram contradicts §6–9 | OQ-4 |
 
-Open items affecting Paper 1: group definitions and demand rates (OQ-6, open part), discretisation and BN engine (OQ-7), edge-effect test and missing neighbours (OQ-28, open parts), spatial unit for large municipalities (OQ-37), spatial dependence between units (OQ-35), method of sensitivity analysis (OQ-43), meaning of an accessibility change in a scenario (OQ-44), distributions of uncertain inputs (OQ-45). Future work: 3SFCA (N-2a); constrained allocation as a sensitivity alternative (N-2b).
+Open items affecting Paper 1: group definitions and demand rates (OQ-6, open part), discretisation and BN engine (OQ-7), edge-effect test and missing neighbours (OQ-28, open parts), spatial unit for large municipalities (OQ-37), spatial dependence between units (OQ-35), method of sensitivity analysis (OQ-43), meaning of an accessibility change in a scenario (OQ-44), distributions of uncertain inputs (OQ-45), accessibility indicator on the maps (OQ-46), role of the maximum waiting time in the weekly gap (OQ-47), population changes in scenarios (OQ-48), group gap from the car-access classes (OQ-49). Spec: [`01-accessibility-capacity.md`](01-accessibility-capacity.md). Future work: 3SFCA (N-2a); constrained allocation as a sensitivity alternative (N-2b).
 
 ## Paper 2: Hidden need
 
