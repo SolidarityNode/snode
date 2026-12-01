@@ -8,7 +8,7 @@ translated_from_sha256: 82884ffb9816eb0198c31fbfe089eb906accc4c765b79c8c7f869f56
 
 Ένα **σενάριο** είναι ένα «τι θα γινόταν αν»: μια λίστα αλλαγών πάνω στα δεδομένα ([Βασικές έννοιες](../concepts.md#scenario-what-if)). Η σελίδα **Σενάρια** (Scenarios) δείχνει όλα τα σενάρια που έχετε δικαίωμα να δείτε.
 
-![Η λίστα σεναρίων](../uat/screenshots/01-platform/08-scenarios-list.png)
+![Η λίστα σεναρίων](../uat/screenshots/01-platform/el/08-scenarios-list.png)
 
 ## Ενότητες { #sections }
 
