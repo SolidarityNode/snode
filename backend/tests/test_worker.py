@@ -1,19 +1,27 @@
-"""Worker lease (heartbeat), stale-job sweep, maximum runtime and claim transaction (ADR 0006)."""
+"""Worker lease (heartbeat), stale-job sweep, maximum runtime, claim transaction (ADR 0006) and
+reconnecting after a dropped database connection (#18)."""
 
 from __future__ import annotations
 
+import logging
+import os
+import threading
 import time
 import uuid
-from collections.abc import Mapping
-from typing import Any
+from collections.abc import Callable, Mapping
+from typing import Any, cast
 
 import pytest
-from sqlalchemy import Engine, text
+from sqlalchemy import Engine, create_engine, text
+from sqlalchemy.engine import make_url
+from sqlalchemy.exc import OperationalError, ProgrammingError
 from sqlalchemy.orm import Session
 
+from solidaritynode_backend import worker as worker_module
 from solidaritynode_backend.config import Settings
 from solidaritynode_backend.jobs import JobContext, PostgresJobRunner
 from solidaritynode_backend.worker import Handler, Worker
+from tests.conftest import DEFAULT_SERVER
 
 
 def _submit(engine: Engine, kind: str = "test") -> uuid.UUID:
@@ -137,3 +145,162 @@ def test_job_timing_settings() -> None:
         Settings(job_max_runtime_seconds="run")
     with pytest.raises(ValueError, match="twice"):
         Settings(job_heartbeat_seconds=100, job_stale_seconds=120)
+
+
+# --- Reconnecting after a dropped database connection (#18) ---------------------------------
+
+WORKER_APP = "sn-test-worker-18"
+
+
+def _wait_for(condition: Callable[[], bool], timeout_s: float = 10.0) -> None:
+    deadline = time.monotonic() + timeout_s
+    while not condition():
+        assert time.monotonic() < deadline, "condition not met in time"
+        time.sleep(0.02)
+
+
+def _connection_records(caplog: pytest.LogCaptureFixture) -> list[logging.LogRecord]:
+    return [
+        r
+        for r in caplog.records
+        if r.name == "solidaritynode.worker" and "database connection" in r.getMessage()
+    ]
+
+
+def _serve(worker: Worker, stop: threading.Event, poll_s: float) -> threading.Thread:
+    thread = threading.Thread(target=worker.serve, args=(stop, poll_s), daemon=True)
+    thread.start()
+    return thread
+
+
+class _FlakyEngine:
+    """An engine whose first ``failures`` transactions fail as if the connection dropped."""
+
+    def __init__(self, engine: Engine, failures: int) -> None:
+        self._engine = engine
+        self.failures = failures
+        self.calls = 0
+
+    def begin(self) -> Any:
+        self.calls += 1
+        if self.calls <= self.failures:
+            raise OperationalError("SELECT 1", {}, Exception("connection refused"))
+        return self._engine.begin()
+
+
+class _RecordingStop(threading.Event):
+    """A stop event that records each wait instead of sleeping, and stops at the poll wait."""
+
+    def __init__(self, poll_s: float) -> None:
+        super().__init__()
+        self.poll_s = poll_s
+        self.waits: list[float] = []
+
+    def wait(self, timeout: float | None = None) -> bool:
+        assert timeout is not None
+        self.waits.append(timeout)
+        if timeout == self.poll_s:  # connected and idle again: end the loop
+            self.set()
+        return self.is_set()
+
+
+def test_worker_reconnects_after_its_connections_are_killed(
+    database_url: str,
+    engine: Engine,
+    caplog: pytest.LogCaptureFixture,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(worker_module, "RECONNECT_FIRST_S", 0.05)
+    monkeypatch.setattr(worker_module, "RECONNECT_MAX_S", 0.2)
+    caplog.set_level(logging.INFO, logger="solidaritynode.worker")
+    worker_engine = create_engine(
+        database_url, pool_pre_ping=True, connect_args={"application_name": WORKER_APP}
+    )
+    stop = threading.Event()
+    worker = _worker(worker_engine, "w", {"test": _noop}, heartbeat_s=0.05, stale_s=1)
+    # A database cannot refuse connections to itself: change it from the server's database.
+    server = create_engine(
+        os.environ.get("SOLIDARITYNODE_TEST_DATABASE_URL", DEFAULT_SERVER),
+        isolation_level="AUTOCOMMIT",
+    )
+    name = make_url(database_url).database
+    thread = _serve(worker, stop, poll_s=0.02)
+    try:
+        first = _submit(engine)
+        _wait_for(lambda: _job(engine, first).status == "succeeded")
+        with server.connect() as admin:
+            # Refuse new connections, then kill the worker's: it cannot reconnect until allowed.
+            admin.execute(text(f'ALTER DATABASE "{name}" ALLOW_CONNECTIONS false'))
+            try:
+                killed = admin.execute(
+                    text(
+                        "SELECT count(pg_terminate_backend(pid)) FROM pg_stat_activity "
+                        "WHERE application_name = :app"
+                    ),
+                    {"app": WORKER_APP},
+                ).scalar_one()
+                assert killed >= 1
+                _wait_for(lambda: len(_connection_records(caplog)) >= 1)
+                time.sleep(0.5)  # several failed retries while the database refuses
+                assert thread.is_alive()
+            finally:
+                admin.execute(text(f'ALTER DATABASE "{name}" ALLOW_CONNECTIONS true'))
+        second = _submit(engine)
+        _wait_for(lambda: _job(engine, second).status == "succeeded")
+        assert thread.is_alive()
+    finally:
+        stop.set()
+        thread.join(timeout=5)
+        worker_engine.dispose()
+        server.dispose()
+    assert not thread.is_alive()
+    records = _connection_records(caplog)
+    assert [(r.levelno, r.getMessage().split(" (")[0].split(";")[0]) for r in records] == [
+        (logging.WARNING, "database connection lost"),
+        (logging.INFO, "database connection restored"),
+    ]
+    assert all(r.exc_info is None for r in caplog.records if r.name == "solidaritynode.worker")
+
+
+def test_reconnect_backoff_doubles_up_to_the_cap_and_logs_once_each(
+    engine: Engine, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level(logging.INFO, logger="solidaritynode.worker")
+    flaky = _FlakyEngine(engine, failures=7)
+    worker = _worker(cast(Engine, flaky), "w", {"test": _noop})
+    stop = _RecordingStop(poll_s=0.001)
+    worker.serve(stop, stop.poll_s)
+    assert stop.waits == [1.0, 2.0, 4.0, 8.0, 16.0, 30.0, 30.0, 0.001]
+    records = _connection_records(caplog)
+    assert [r.levelno for r in records] == [logging.WARNING, logging.INFO]
+    assert records[0].getMessage() == (
+        "database connection lost (Exception); retrying with backoff"
+    )
+    assert records[1].getMessage() == "database connection restored"
+    assert all(r.exc_info is None for r in records)
+
+
+def test_stop_during_the_backoff_ends_the_worker_at_once(
+    engine: Engine, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(worker_module, "RECONNECT_FIRST_S", 60.0)
+    flaky = _FlakyEngine(engine, failures=1_000_000)
+    stop = threading.Event()
+    thread = _serve(_worker(cast(Engine, flaky), "w", {}), stop, poll_s=0.01)
+    _wait_for(lambda: flaky.calls >= 1)
+    time.sleep(0.05)  # now inside the 60 s backoff wait
+    assert thread.is_alive()
+    started = time.monotonic()
+    stop.set()
+    thread.join(timeout=5)
+    assert not thread.is_alive()
+    assert time.monotonic() - started < 1.0
+
+
+def test_a_statement_error_is_not_retried(engine: Engine) -> None:
+    class Broken:
+        def begin(self) -> Any:
+            raise ProgrammingError("SELECT x", {}, Exception("bad statement"))
+
+    with pytest.raises(ProgrammingError):
+        _worker(cast(Engine, Broken()), "w", {}).serve(threading.Event(), 0.01)

@@ -149,7 +149,9 @@ Model runs never execute inside a request handler. The run lifecycle (sequence d
   implementation `PostgresJobRunner`; worker `python -m solidaritynode_backend.worker` (ADR 0006).
 - A stopped worker marks its running job failed. A running job holds a lease (`jobs.heartbeat_at`,
   renewed by its worker); any worker fails a job whose lease expired, for example after `SIGKILL`.
-  An optional maximum runtime per job kind stops a job and marks it failed.
+  An optional maximum runtime per job kind stops a job and marks it failed. A worker that loses
+  its database connection retries with backoff instead of exiting (a job it was running is left
+  to the stale-job rule).
 - Runs record every reproducibility field and an input hash (ADR 0017); models come from the core
   registry (`solidaritynode_core.model.get_registry`), which holds only `diagnostic-v0`.
 

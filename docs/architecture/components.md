@@ -67,7 +67,7 @@ The module map and what each module will compute: [domain model §6](../specs/00
 
 ## worker
 
-**Responsibility.** Claims queued jobs from PostgreSQL (`FOR UPDATE SKIP LOCKED`), runs the model from the `core` registry, reports progress, honours cancel requests, writes result summaries to the database and samples to the results volume. A running job holds a lease (`jobs.heartbeat_at`); any worker fails a job whose lease expired.
+**Responsibility.** Claims queued jobs from PostgreSQL (`FOR UPDATE SKIP LOCKED`), runs the model from the `core` registry, reports progress, honours cancel requests, writes result summaries to the database and samples to the results volume. A running job holds a lease (`jobs.heartbeat_at`); any worker fails a job whose lease expired. A lost database connection is retried with backoff (1 s doubling to 30 s) and logged once when lost and once when restored; errors at start still end the process.
 
 **Entry point.** `python -m solidaritynode_backend.worker` (`worker.py`), the `worker` service in `compose.yaml`, same image as the backend.
 

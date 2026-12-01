@@ -12,7 +12,13 @@ Runs as its own compose service (``python -m solidaritynode_backend.worker``). O
   failed with a clear message and exits;
 * at start and periodically it marks **any** running job whose heartbeat is older than
   ``job_stale_seconds`` as failed (its worker died, for example after ``SIGKILL``). The worker
-  name is only recorded for logs.
+  name is only recorded for logs;
+* when its database connection drops while it runs (database restart, network blip, connection
+  killed), it logs one warning, waits with exponential backoff (1 s doubling to 30 s) and
+  reconnects, then logs one line when the connection is back and sweeps stale jobs at once. A
+  job that was running when the connection dropped stays ``running`` until the stale-job sweep
+  fails it (no new state). Errors at start (role check, first sweep), for example a wrong
+  database URL or password, still end the process.
 """
 
 from __future__ import annotations
@@ -31,6 +37,7 @@ from types import FrameType
 from typing import Any
 
 from sqlalchemy import Engine, create_engine, text
+from sqlalchemy.exc import DBAPIError, OperationalError
 
 from solidaritynode_backend.config import Settings, get_settings
 from solidaritynode_backend.jobs import JobCancelledError, JobContext, JobStatus, JobTimedOutError
@@ -46,6 +53,15 @@ type Handler = Callable[[JobContext, Mapping[str, Any]], None]
 
 INTERRUPTED = BACKEND_MESSAGES["run.interrupted"]
 TIMED_OUT = BACKEND_MESSAGES["run.timed_out"]
+
+# Backoff while the database cannot be reached (issue #18): first wait, then doubled up to the cap.
+RECONNECT_FIRST_S = 1.0
+RECONNECT_MAX_S = 30.0
+
+
+def _connection_lost(exc: DBAPIError) -> bool:
+    """Whether a database error means the connection is gone (retry), not a bad statement."""
+    return isinstance(exc, OperationalError) or exc.connection_invalidated
 
 
 def _utc(moment: datetime | None = None) -> str:
@@ -275,21 +291,46 @@ class Worker:
         return count
 
     def serve(self, stop: Event, poll_s: float) -> None:
-        """Poll the queue until ``stop`` is set, failing stale jobs every ``heartbeat_s``."""
+        """Poll the queue until ``stop`` is set, failing stale jobs every ``heartbeat_s``.
+
+        A lost database connection does not end the loop: it is logged once, retried with
+        exponential backoff (``RECONNECT_FIRST_S`` doubling to ``RECONNECT_MAX_S``; ``stop``
+        interrupts the wait), and logged once more when it is back, followed by a stale sweep.
+        """
         last_sweep = float("-inf")
         last_tick = [float("-inf")] * len(self.periodic)
+        backoff: float | None = None  # None while connected
         while not stop.is_set():
-            if time.monotonic() - last_sweep >= self.heartbeat_s:
-                self.fail_stale()
-                last_sweep = time.monotonic()
-            for i, (interval, function) in enumerate(self.periodic):
-                if time.monotonic() - last_tick[i] >= interval:
-                    last_tick[i] = time.monotonic()
-                    try:
-                        function()
-                    except Exception:  # a failed tick must not stop the worker
-                        log.warning("periodic task failed", exc_info=True)
-            if not self.run_once():
+            try:
+                if time.monotonic() - last_sweep >= self.heartbeat_s:
+                    self.fail_stale()
+                    last_sweep = time.monotonic()
+                    if backoff is not None:  # every retry starts with this sweep
+                        backoff = None
+                        log.info("database connection restored")
+                for i, (interval, function) in enumerate(self.periodic):
+                    if time.monotonic() - last_tick[i] >= interval:
+                        last_tick[i] = time.monotonic()
+                        try:
+                            function()
+                        except Exception:  # a failed tick must not stop the worker
+                            log.warning("periodic task failed", exc_info=True)
+                ran = self.run_once()
+            except DBAPIError as exc:
+                if not _connection_lost(exc):
+                    raise
+                if backoff is None:
+                    backoff = RECONNECT_FIRST_S
+                    log.warning(
+                        "database connection lost (%s); retrying with backoff",
+                        type(exc.orig).__name__ if exc.orig is not None else type(exc).__name__,
+                    )
+                else:
+                    backoff = min(2 * backoff, RECONNECT_MAX_S)
+                last_sweep = float("-inf")  # sweep again as soon as the connection is back
+                stop.wait(backoff)
+                continue
+            if not ran:
                 stop.wait(poll_s)
 
 
