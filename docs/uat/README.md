@@ -180,8 +180,7 @@ On a Greek screen the walk **fails** if a fixed English UI or server text is lef
 of `frontend/src/i18n/en.json` whose Greek text differs). Texts written in a data package (names
 of groups, services, units and municipalities, changelog, attribution) are shown as written, in
 any UI language (maintainer decision, 2026-12-01): the demo packages are written in English, so
-the Greek screenshots show them in English. The browser's own file button ("Choose File", from
-Chromium) also stays in English. Dates, run ids and the
+the Greek screenshots show them in English. Dates, run ids and the
 commit in the footer change from one run to the next; everything else is the same. Commit first:
 with uncommitted changes the footer says `-dirty`.
 
