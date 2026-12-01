@@ -47,11 +47,12 @@
 | §4 | Demand profile: likelihood of **requesting** the service under average conditions, not of needing it | consistent with visible use (Paper 1) and need (Paper 2) | OQ-8 |
 | §4, §6, §7, §15.4 | Groups are lenses on the whole population: all residents compete for capacity, each group receives its supply, groups are not summed; the overall result is computed for the whole population | avoids double counting and the omission of residents outside the groups | OQ-6 (partly) |
 | §5, §7, §11–12 | `w(T)` is a Gaussian decay with cut-off `T₀` (per mode, optionally per group and service); a plain cut-off only as a sensitivity alternative | same data as a plain cut-off, without its steps | OQ-3 |
+| §9–11, closing paragraph | `P(SG)` comes from Monte Carlo on 2SFCA; the BBN's CPTs are learned from the draws and checked by experts; the BBN explains (it is no longer "the main probabilistic mechanism"); experts give input distributions | coverage stays a network computation and Papers 1–3 treat gaps alike | OQ-4 |
 | §14 | CPT updating from observed data is a future direction (Paper 4) | parameter learning belongs to Paper 4 | OQ-16, OQ-27 |
-| Final diagram | Demand does not derive from supply, and the BBN is not downstream of Service Gap; diagram to be corrected | the diagram contradicts §6–9 | OQ-4 (open) |
+| Final diagram | Demand does not derive from supply; the BBN learns from the simulated Service Gap and explains it | the diagram contradicts §6–9 | OQ-4 |
 
 ### Open items affecting Paper 1
-- Relation of the deterministic gap to the BBN (OQ-4), group definitions and demand rates (OQ-6, open part), discretisation and BN engine (OQ-7), edge-effect test and missing neighbours (OQ-28, open parts), spatial unit for large municipalities (OQ-37), spatial dependence between units (OQ-35), method of sensitivity analysis (OQ-43), meaning of an accessibility change in a scenario (OQ-44).
+- Group definitions and demand rates (OQ-6, open part), discretisation and BN engine (OQ-7), edge-effect test and missing neighbours (OQ-28, open parts), spatial unit for large municipalities (OQ-37), spatial dependence between units (OQ-35), method of sensitivity analysis (OQ-43), meaning of an accessibility change in a scenario (OQ-44), distributions of uncertain inputs (OQ-45).
 
 ## Paper 2: Hidden need
 

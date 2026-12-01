@@ -11,7 +11,7 @@
 | OQ-1 | indices, §5–8 | decided (2026-11-23) |
 | OQ-2 | capacity allocation, §7 | decided (2026-11-23) |
 | OQ-3 | access weight, §5 | decided (2026-12-01) |
-| OQ-4 | service gap vs BBN, §8–9 | open |
+| OQ-4 | service gap vs BBN, §8–9 | decided (2026-12-01) |
 | OQ-5 | modes, §3.4–5 | decided (2026-12-01) |
 | OQ-6 | groups, §4 | partly decided (2026-12-01) |
 | OQ-7 | BN engine and discretisation, §9–10 | open |
@@ -52,6 +52,7 @@
 | OQ-42 | capacity from places, staff and opening hours, §7 | decided (2026-12-01) |
 | OQ-43 | method of sensitivity analysis, §12 | open |
 | OQ-44 | meaning of an accessibility change in a what-if scenario, §13 | open |
+| OQ-45 | distributions of uncertain inputs for Monte Carlo, §11 | open |
 
 Future-work notes (`N-…`): N-2a 3SFCA, N-2b constrained allocation for sensitivity, N-2c constrained allocation in Paper 4, N-8a intensity of hidden need, N-8b small area estimation, N-8c direct validation of hidden need, N-24a severity weighting, N-24b breadth as BN parent.
 
@@ -104,7 +105,23 @@ Future-work notes (`N-…`): N-2a 3SFCA, N-2b constrained allocation for sensiti
 - **References to verify before citing:** Luo & Wang (2003); Luo & Qi (2009); Dai (2010); Wang (2012).
 - **Spec impact.** Paper 1 §5 and §7 (form of `w`, three levels of `T₀`), §11–12 (`T₀` uncertain; plain cut-off as sensitivity alternative). Covers way 4 of OQ-36.
 
-**OQ-4 (service gap vs BBN, §8–9).** Service Gap is defined by a deterministic formula, then discretised, and also appears as a BBN node. It is unclear whether the BBN reproduces the formula, refines it, or models something beyond it, and how thresholds, CPTs and Monte Carlo interact. **Also (2026-12-01, from reading the text):** the closing paragraph calls the BBN "the main probabilistic mechanism", while §11 obtains `P(SG)` from Monte Carlo "without changing the BBN"; decide which produces the distribution users see. Status: open.
+**OQ-4 (service gap vs BBN, §8–9).** Service Gap is defined by a deterministic formula, then discretised, and also appears as a BBN node. It is unclear whether the BBN reproduces the formula, refines it, or models something beyond it, and how thresholds, CPTs and Monte Carlo interact. **Also (2026-12-01, from reading the text):** the closing paragraph calls the BBN "the main probabilistic mechanism", while §11 obtains `P(SG)` from Monte Carlo "without changing the BBN"; decide which produces the distribution users see. **Status: decided (2026-12-01).**
+
+- **Decision: "simulation computes, the BBN explains"** (Monte Carlo on 2SFCA).
+  1. The `P(SG)` users see comes from **Monte Carlo on the 2SFCA model**: in each draw the uncertain inputs are sampled, the gap is computed on the network, classified Low / Medium / High (thresholds: OQ-7), and the probability is the frequency over draws.
+  2. The **BBN's CPTs are learned from the same draws**; experts **check** them for plausibility rather than write them from scratch.
+  3. **Experts enter through the uncertain inputs** (demand rate, `k`, `T₀`, car access share, productivity, availability) where data are missing.
+  4. The BBN is used for **explanation** (diagnostic queries such as "given a high gap, which cause is most likely?", §9) and as the **structure that Paper 4 updates with observations**.
+  5. **How the probability arises.** Paper 1 has no observations of the gap (§14), so its probability is not measured directly: it is **propagated** from the uncertainty of the inputs through 2SFCA (forward uncertainty propagation). Each input gets a distribution from its best available source (a measurement with its error; the spread of disagreeing sources; a regulatory value with a range for practice; expert judgement as low, most likely and high values). Values near the most likely are drawn more often, so the result weights the possibilities by their probability. The specific distributions are OQ-45.
+- **Rationale.**
+  1. **Coverage is computed at network level** (invariant 3). An expert CPT that sees "high demand, low capacity" in a unit would say "high gap" for a unit such as demo A3, which has no facility of its own but two facilities 18 min away; 2SFCA gives it enough supply.
+  2. **Consistent with Papers 2 and 3**, where gaps and losses enter the BNs as evidence computed outside them.
+  3. **No 81-row expert tables** for the Service Gap node.
+  4. **Keeps the explainability of §9** and links to the sensitivity analysis of §12.
+- **Example** (demo unit A1, older people, desk, 2,000 draws; demand rate 8–14 %, walking `T₀` 35–55 min, car access 15–45 %, availability 75–100 %, thresholds 20 % and 40 %; all invented). `P(SG)`: Low 10 %, Medium 41 %, High 49 %. A CPT row learned from the draws: "few with a car, short `T₀`" gives High 64 %; "many with a car, long `T₀`" gives High 35 %. Diagnostic query: among draws with High, high demand 82 % (48 % overall), few with a car 63 % (50 %), low availability 55 % (41 %), short `T₀` 52 % (51 %, no effect, since the nearest facility is 30 min away).
+- **Rejected.** The BBN computes the gap from expert CPTs (risks invariant 3; 81 rows to elicit); two parallel computations shown to users (two numbers, confusing when they disagree).
+- **Limitations.** The BBN adds no information to the computation, only explanation and the basis for Paper 4; discretisation loses detail (maps also show continuous intervals); the probability is **conditional on the input distributions** (hence sensitivity analysis); inputs are drawn independently unless a dependence is known (for example demand rate and `k`); with data (Paper 4) the distributions narrow.
+- **Spec impact.** Paper 1 §9–11, §10 (experts give input distributions and check CPTs; CPTs learned from simulation), closing paragraph and final diagram. Platform: Monte Carlo stores, per draw, the states of the inputs so that CPTs can be learned; known-answer test with a fixed seed and a small number of draws.
 
 **OQ-5 (modes, §3.4–5).** Accessibility is computed per mode, but supply and gap are per group. How modes combine for a group (mode shares, best mode, weighting) is not specified. **Status: decided (2026-12-01).**
 
@@ -199,6 +216,8 @@ Future-work notes (`N-…`): N-2a 3SFCA, N-2b constrained allocation for sensiti
 - **Spec impact.** Paper 1 §3.2 (facility data and the source ladder), §7 (the bottleneck rule; `Availability` as typical-week availability, distinct from disruption), §11 (capacity uncertainty by source quality), §14 (actual throughput as a check). Platform: hub facility template explains `throughput` as units delivered in a typical week (a check) and gains staff hours per week, optional maximum capacity per week and the source per component; per-service configuration of components and productivity; a warning when actual throughput exceeds capacity; one data ticket per scraped source with its `DP-NNN` note.
 
 **OQ-43 (method of sensitivity analysis, §12; raised 2026-12-01 from reading the text).** §12 reports shares of influence per factor (for example demand 38 %, accessibility 27 %, capacity 21 %, staff 9 %, operating hours 5 %), which presupposes a method that apportions output variance (for example variance-based Sobol indices). The text does not name one. To decide before the sensitivity ticket: the method, the output it is applied to (gap, `P(High SG)`), and whether factors are grouped (for example staff and opening hours inside capacity, OQ-42). Status: open.
+
+**OQ-45 (distributions of uncertain inputs for Monte Carlo, §11; raised 2026-12-01 with OQ-4).** §11 lists uncertain inputs (demand, capacity, accessibility, availability, demand rate) without their distributions. Principle decided in OQ-4 (each input's distribution from its best available source; Beta for shares, triangular or PERT for three-point judgements, lognormal for measured positive quantities; independent draws unless a dependence is known). To decide per input: the distribution and its source, how much wider each lower level of the source ladders is (OQ-3, OQ-5, OQ-42), the elicitation protocol (for example SHELF, O'Hagan et al. 2006, to verify), and which dependences between inputs are modelled. Status: open.
 
 **OQ-44 (meaning of an accessibility change in a what-if scenario, §13; raised 2026-12-01 from reading the text).** Scenario D is "Accessibility −20 %". The scenario schema (ADR 0016) has only per-edge changes. To decide before that scenario ticket: whether −20 % means travel times +20 %, access weights −20 % or `T₀` −20 %; for all modes or one; for the whole area or part of it. Status: open.
 
