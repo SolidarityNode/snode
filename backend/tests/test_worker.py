@@ -12,6 +12,7 @@ from collections.abc import Callable, Mapping
 from typing import Any, cast
 
 import pytest
+from psycopg import errors
 from sqlalchemy import Engine, create_engine, text
 from sqlalchemy.engine import make_url
 from sqlalchemy.exc import OperationalError, ProgrammingError
@@ -304,3 +305,74 @@ def test_a_statement_error_is_not_retried(engine: Engine) -> None:
 
     with pytest.raises(ProgrammingError):
         _worker(cast(Engine, Broken()), "w", {}).serve(threading.Event(), 0.01)
+
+
+def test_a_job_that_loses_the_connection_is_left_running_without_a_traceback(
+    engine: Engine, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level(logging.INFO, logger="solidaritynode.worker")
+
+    def cut_off(ctx: JobContext, payload: Mapping[str, Any]) -> None:
+        raise OperationalError("UPDATE jobs", {}, Exception("server closed the connection"))
+
+    job_id = _submit(engine)
+    stop = _RecordingStop(poll_s=0.001)
+    _worker(engine, "w", {"test": cut_off}).serve(stop, stop.poll_s)
+    assert stop.waits == [1.0, 0.001]  # one backoff wait, then connected and idle
+    assert _job(engine, job_id).status == "running"  # left to the stale-job sweep
+    records = [r for r in caplog.records if r.name == "solidaritynode.worker"]
+    assert not [r for r in records if r.levelno >= logging.ERROR]
+    assert all(r.exc_info is None for r in records)
+    assert [r.getMessage().split(" (")[0] for r in _connection_records(caplog)] == [
+        "database connection lost",
+        "database connection restored",
+    ]
+
+
+def _psycopg_error(cls: type[Exception], sqlstate: str | None) -> Exception:
+    error = cls("error")
+    if sqlstate is not None:
+        assert getattr(error, "sqlstate", None) == sqlstate
+    return error
+
+
+@pytest.mark.parametrize(
+    ("error", "lost"),
+    [
+        (OperationalError("SELECT 1", {}, Exception("connection refused")), True),
+        (OperationalError("SELECT 1", {}, _psycopg_error(errors.AdminShutdown, "57P01")), True),
+        (
+            OperationalError("SELECT 1", {}, _psycopg_error(errors.TooManyConnections, "53300")),
+            True,
+        ),
+        (OperationalError("SELECT 1", {}, _psycopg_error(errors.ConnectionFailure, "08006")), True),
+        (OperationalError("SELECT 1", {}, _psycopg_error(errors.QueryCanceled, "57014")), False),
+        (OperationalError("SELECT 1", {}, _psycopg_error(errors.DeadlockDetected, "40P01")), False),
+        (
+            OperationalError("SELECT 1", {}, _psycopg_error(errors.SerializationFailure, "40001")),
+            False,
+        ),
+        (ProgrammingError("SELECT x", {}, Exception("bad statement")), False),
+        (
+            ProgrammingError("SELECT 1", {}, Exception("closed"), connection_invalidated=True),
+            True,
+        ),
+        (RuntimeError("not a database error"), False),
+    ],
+)
+def test_which_errors_count_as_a_lost_connection(error: Exception, lost: bool) -> None:
+    assert worker_module._connection_lost(error) is lost
+
+
+def test_a_heartbeat_that_loses_the_connection_logs_no_traceback(
+    engine: Engine, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level(logging.INFO, logger="solidaritynode.worker")
+    flaky = _FlakyEngine(engine, failures=1_000_000)
+    beat = worker_module._Heartbeat(cast(Engine, flaky), uuid.uuid4(), 0.01)
+    with beat.running():
+        _wait_for(lambda: flaky.calls >= 2)
+    records = [r for r in caplog.records if "heartbeat failed" in r.getMessage()]
+    assert records
+    assert not any(r.exc_info for r in records)
+    assert records[0].getMessage().endswith("heartbeat failed (OperationalError)")
