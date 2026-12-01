@@ -110,6 +110,8 @@ The maintainer tests every PR by hand before merging. `make uat` gives a fresh, 
 
 Every issue that belongs to a paper carries **both** the label `paper:N` and the field **Paper** of the [Kintsugi](https://github.com/orgs/SolidarityNode/projects/6) project with the **same value** (for example `paper:2` and Paper = P2 Hidden need), and the paper's milestone (`v0.3 Paper 1 Accessibility`, `v0.4 Paper 2 Hidden need`, `v0.5 Paper 3 Vulnerability`, `v0.6 Paper 4 Resilience`). Reason: labels make the issue search links in the README and the roadmap work; the field drives the project views. If they disagree, fix the one that is wrong.
 
+**Issues belong to their paper.** Issues are created for the paper being worked on, not ahead for later papers. A story may prepare for a later paper (for example store an output that Paper 2 will read, or accept an argument that Paper 3 will pass) only if skipping it now would force rework; it says "prepares Paper N" and why. It never implements another paper's method or decides its open questions. Reason: each paper's spec decides its own method; issues written earlier would guess at decisions not yet taken.
+
 ### Commits and DCO sign-off
 
 Use [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `docs:`, `test:`, `refactor:`, `chore:`), and sign off every commit:
@@ -154,8 +156,12 @@ Scientific methods (formulas, CPTs, thresholds, inference schemes) are **specifi
 
 1. Open a **Research question** issue (template provided) citing the paper section and the relevant `OQ-n`, if any.
 2. Describe the options, their consequences, and references (verify every reference).
-3. Once agreed, the decision is recorded in `docs/specs/open-questions.md` (status `decided`, with reasoning and rejected options), the paper changes in `docs/specs/paper-revisions.md`, and the model in `docs/specs/00-domain-model.md`. Technical choices go into an ADR under `docs/adr/`.
+3. Once agreed, the decision is recorded in `docs/specs/open-questions.md` (status `decided`, with reasoning and rejected options), one line per paper change in `docs/specs/paper-revisions.md` (section, what changes in the method, why in one line, `OQ-n`), and the model in `docs/specs/00-domain-model.md`. Technical choices go into an ADR under `docs/adr/`.
 4. Only then is an implementation ticket opened, referencing the decision.
+
+### Paper texts and drafts
+
+The texts of Papers 1–4 and any draft wording for them (arguments written for the papers, commented literature, limitations "to discuss") stay **outside the repository**, with the maintainer. Specs restate the method in their own words and cite sections as `Paper N §n`; they never quote the text. `paper-revisions.md` keeps one line per change; the full reasoning is in the OQ or ADR. Reason: the papers are unpublished work whose text belongs to the maintainer and to the journals that will publish them; the repository needs the method, not the prose. `make lint` fails if a file other than `README.md` appears in `docs/specs/source/`.
 
 ## How open questions are handled
 

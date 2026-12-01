@@ -96,6 +96,7 @@ lint-repo:
 	python3 scripts/version.py check
 	python3 scripts/docs_indexes.py --check
 	python3 scripts/docs_i18n.py --check
+	python3 scripts/check_specs_source.py
 
 # `make help` must list target names even when MAKEFILE_LIST holds a second file, as it does
 # when .env exists (#19). MAKEFILES adds /dev/null so CI, which has no .env, catches it too.
@@ -571,10 +572,11 @@ docs-build: docs-setup docs-check ## Build the documentation site into site/ wit
 docs-generate: ## Regenerate the ADR index, specs index and open-question counts
 	python3 scripts/docs_indexes.py
 
-docs-check: ## Check the generated docs blocks, the version and the Greek pages are current
+docs-check: ## Check the generated docs blocks, the version, the Greek pages and docs/specs/source
 	python3 scripts/version.py check
 	python3 scripts/docs_indexes.py --check
 	python3 scripts/docs_i18n.py --check
+	python3 scripts/check_specs_source.py
 
 docs-stamp: ## Record that a Greek page matches its English source again (PAGE=docs/x.el.md)
 	@test -n "$(PAGE)" || { echo "usage: make docs-stamp PAGE=docs/user-guide/run.el.md" >&2; exit 1; }

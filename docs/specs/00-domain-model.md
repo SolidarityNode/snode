@@ -1,6 +1,6 @@
 # Domain model (v0 draft)
 
-> **Status: DRAFT for human review.** This is a digest of Papers 1–4. The original texts will be stored verbatim in `docs/specs/source/` and as per-paper specs `01`–`04`. Where this digest and a paper disagree, the paper wins and this file must be corrected. Anything the papers leave unspecified is listed in `open-questions.md` as `OQ-n` and must **not** be resolved in code or in this file.
+> **Status: DRAFT for human review.** This is a digest of Papers 1–4. The original texts are kept outside the repository by the maintainer (`docs/specs/source/README.md`); the method is restated in per-paper specs `01`–`04`. Where this digest and a paper disagree, the paper wins and this file must be corrected. Anything the papers leave unspecified is listed in `open-questions.md` as `OQ-n` and must **not** be resolved in code or in this file.
 
 ## 1. Pipeline
 

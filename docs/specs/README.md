@@ -26,16 +26,16 @@ Planned per-paper specs, not yet written: `01-accessibility-capacity.md` (Paper 
 | --- | --- |
 | [`00-domain-model.md`](00-domain-model.md) | **The current model.** A digest of Papers 1–4: pipeline, notation (OQ-1), entities, the variable catalogue with each variable's kind (input, parameter, computed, evidence, BN node, output) and dimensions, and the module map for `core/`. Where it and a paper disagree, the paper wins and this file is corrected. |
 | [`open-questions.md`](open-questions.md) | **Decisions and open questions, with full reasoning.** Every gap or inconsistency found in the papers is an `OQ-n` with status `open`, `partly decided` or `decided`. Decided entries keep the rationale, the rejected options and the spec impact. Code never resolves an open question. |
-| [`paper-revisions.md`](paper-revisions.md) | **What must change in the paper texts**, and why, per paper and section. **Update it whenever a decision changes the method**, so the papers and the implementation stay consistent. |
+| [`paper-revisions.md`](paper-revisions.md) | **What changes in the method of each paper**, one line per change: section, what changes, why in one line, `OQ-n`. **Add a line whenever a decision changes the method**, so the papers and the implementation stay consistent. The full reasoning is in the OQ or ADR; draft wording for the papers stays outside the repository. |
 | `NN-name.md` | Per-paper specs, written from the originals: `01-accessibility-capacity.md` (Paper 1), `02-hidden-need.md` (Paper 2), `03-vulnerability.md` (Paper 3), `04-resilience.md` (Paper 4). Not yet written. |
-| [`source/`](source/README.md) | The original paper texts, stored **verbatim**. |
+| [`source/`](source/README.md) | Where the paper texts would be: they are **kept outside the repository** by the maintainer; only the README is here. |
 
 ## How a paper becomes a spec
 
-1. The original text is stored unchanged in `docs/specs/source/` (see its README).
-2. A per-paper spec `docs/specs/NN-name.md` restates the paper section by section in implementable form: definitions, inputs and outputs with units and dimensions, formulas **as decided**, and the paper section each item comes from (for example `Paper 1 §7`). It uses the OQ-1 notation.
+1. The paper text stays outside the repository (see [`source/README.md`](source/README.md)); the spec states which version it was written from.
+2. A per-paper spec `docs/specs/NN-name.md` restates the paper section by section, **in its own words** and in implementable form, without quoting it: definitions, inputs and outputs with units and dimensions, formulas **as decided**, and the paper section each item comes from (for example `Paper 1 §7`). It uses the OQ-1 notation.
 3. Every per-paper spec ends with an **"Open questions"** section listing the `OQ-n` that affect it and what remains undefined.
-4. When a decision is taken: update `open-questions.md` (status and reasoning), `paper-revisions.md` (text changes), `00-domain-model.md` (model), the per-paper spec, and, if behaviour changes, the code and its docstrings.
+4. When a decision is taken: update `open-questions.md` (status and reasoning), `paper-revisions.md` (one line per change), `00-domain-model.md` (model), the per-paper spec, and, if behaviour changes, the code and its docstrings.
 
 ## How code refers to the spec
 
