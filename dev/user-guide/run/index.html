@@ -2627,6 +2627,7 @@
 <ul>
 <li><strong>Cancel run</strong> stops it at its next step: "Cancelled by a user while running." No results are kept.</li>
 <li>If the worker stops during the run, it ends as <strong>failed</strong> with a message saying so; <strong>start the run again</strong> (a failed run is never reused).</li>
+<li>If the worker loses its connection to the database during the run (for example while the database restarts), the run is marked <strong>failed</strong> with the same message about two minutes later. The worker reconnects on its own and goes on with the next queued runs.</li>
 </ul>
 <p><img alt="A cancelled run" src="../../uat/screenshots/01-platform/09-run-cancelled.png" /></p>
 <h2 id="read-the-results">Read the results<a class="headerlink" href="#read-the-results" title="Permanent link">&para;</a></h2>

@@ -2843,7 +2843,9 @@
   implementation <code>PostgresJobRunner</code>; worker <code>python -m solidaritynode_backend.worker</code> (ADR 0006).</li>
 <li>A stopped worker marks its running job failed. A running job holds a lease (<code>jobs.heartbeat_at</code>,
   renewed by its worker); any worker fails a job whose lease expired, for example after <code>SIGKILL</code>.
-  An optional maximum runtime per job kind stops a job and marks it failed.</li>
+  An optional maximum runtime per job kind stops a job and marks it failed. A worker that loses
+  its database connection retries with backoff instead of exiting (a job it was running is left
+  to the stale-job rule).</li>
 <li>Runs record every reproducibility field and an input hash (ADR 0017); models come from the core
   registry (<code>solidaritynode_core.model.get_registry</code>), which holds only <code>diagnostic-v0</code>.</li>
 </ul>
