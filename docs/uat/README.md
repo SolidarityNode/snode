@@ -177,9 +177,11 @@ imports 1.1.0 on the way, and removes the stack. It never touches the stack of `
 | Map | blank basemap, so no tiles are fetched (`SHOTS_BASEMAP=osm` for OpenStreetMap) |
 
 On a Greek screen the walk **fails** if a fixed English UI or server text is left (a message
-of `frontend/src/i18n/en.json` whose Greek text differs). Names in the demo packages (groups,
-services, changelog, attribution) are package data and stay in English, and so does the
-browser's own file button ("Choose File", from Chromium). Dates, run ids and the
+of `frontend/src/i18n/en.json` whose Greek text differs). Texts written in a data package (names
+of groups, services, units and municipalities, changelog, attribution) are shown as written, in
+any UI language (maintainer decision, 2026-12-01): the demo packages are written in English, so
+the Greek screenshots show them in English. The browser's own file button ("Choose File", from
+Chromium) also stays in English. Dates, run ids and the
 commit in the footer change from one run to the next; everything else is the same. Commit first:
 with uncommitted changes the footer says `-dirty`.
 
