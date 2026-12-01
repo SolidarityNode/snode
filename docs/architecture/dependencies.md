@@ -135,13 +135,13 @@
 | @jridgewell/trace-mapping | 0.3.31 | MIT | dev only: frontend |
 | @keyv/bigmap | 1.3.1 | MIT | dev only: frontend |
 | @keyv/serialize | 1.1.1 | MIT | dev only: frontend |
-| @oxc-project/types | 0.156.0 | MIT | dev only: frontend |
+| @oxc-project/types | 0.160.0 | MIT | dev only: frontend |
 | @playwright/test | 1.65.1 | Apache-2.0 | dev only: frontend |
 | @redocly/ajv | 8.11.2 | MIT | dev only: frontend |
 | @redocly/config | 0.22.0 | MIT | dev only: frontend |
 | @redocly/openapi-core | 1.34.24 | MIT | dev only: frontend |
 | @remix-run/route-pattern | 0.22.1 | MIT | frontend |
-| @rolldown/binding-linux-x64-gnu | 1.2.19 | MIT | dev only: frontend |
+| @rolldown/binding-linux-x64-gnu | 1.3.4 | MIT | dev only: frontend |
 | @rolldown/pluginutils | 1.1.1 | MIT | dev only: frontend |
 | @testing-library/dom | 10.4.2 | MIT | dev only: frontend |
 | @testing-library/jest-dom | 8.0.0 | MIT | dev only: frontend |
@@ -154,23 +154,23 @@
 | @types/estree | 1.0.10 | MIT | dev only: frontend |
 | @types/geojson | 7946.0.16 | MIT | dev only: frontend |
 | @types/json-schema | 7.0.15 | MIT | dev only: frontend |
-| @types/leaflet | 1.9.22 | MIT | dev only: frontend |
-| @types/node | 26.6.6 | MIT | dev only: frontend |
-| @types/react | 19.3.0 | MIT | dev only: frontend |
+| @types/leaflet | 1.9.23 | MIT | dev only: frontend |
+| @types/node | 26.6.11 | MIT | dev only: frontend |
+| @types/react | 19.3.3 | MIT | dev only: frontend |
 | @types/react-dom | 19.3.0 | MIT | dev only: frontend |
-| @typescript-eslint/eslint-plugin | 8.73.0 | MIT | dev only: frontend |
-| @typescript-eslint/parser | 8.73.0 | MIT | dev only: frontend |
-| @typescript-eslint/project-service | 8.73.0 | MIT | dev only: frontend |
-| @typescript-eslint/scope-manager | 8.73.0 | MIT | dev only: frontend |
-| @typescript-eslint/tsconfig-utils | 8.73.0 | MIT | dev only: frontend |
-| @typescript-eslint/type-utils | 8.73.0 | MIT | dev only: frontend |
-| @typescript-eslint/types | 8.73.0 | MIT | dev only: frontend |
-| @typescript-eslint/typescript-estree | 8.73.0 | MIT | dev only: frontend |
-| @typescript-eslint/utils | 8.73.0 | MIT | dev only: frontend |
-| @typescript-eslint/visitor-keys | 8.73.0 | MIT | dev only: frontend |
+| @typescript-eslint/eslint-plugin | 8.74.0 | MIT | dev only: frontend |
+| @typescript-eslint/parser | 8.74.0 | MIT | dev only: frontend |
+| @typescript-eslint/project-service | 8.74.0 | MIT | dev only: frontend |
+| @typescript-eslint/scope-manager | 8.74.0 | MIT | dev only: frontend |
+| @typescript-eslint/tsconfig-utils | 8.74.0 | MIT | dev only: frontend |
+| @typescript-eslint/type-utils | 8.74.0 | MIT | dev only: frontend |
+| @typescript-eslint/types | 8.74.0 | MIT | dev only: frontend |
+| @typescript-eslint/typescript-estree | 8.74.0 | MIT | dev only: frontend |
+| @typescript-eslint/utils | 8.74.0 | MIT | dev only: frontend |
+| @typescript-eslint/visitor-keys | 8.74.0 | MIT | dev only: frontend |
 | @vitejs/plugin-react | 6.3.0 | MIT | dev only: frontend |
-| @vitest/mocker | 5.1.1 | MIT | dev only: frontend |
-| @vitest/spy | 5.1.1 | MIT | dev only: frontend |
+| @vitest/mocker | 5.1.2 | MIT | dev only: frontend |
+| @vitest/spy | 5.1.2 | MIT | dev only: frontend |
 | acorn | 8.19.0 | MIT | dev only: frontend |
 | acorn-jsx | 5.3.2 | MIT | dev only: frontend |
 | agent-base | 7.1.4 | MIT | dev only: frontend |
@@ -312,7 +312,7 @@
 | react-router | 8.5.2 | MIT | frontend |
 | redent | 3.0.0 | MIT | dev only: frontend |
 | require-from-string | 2.0.2 | MIT | dev only: frontend |
-| rolldown | 1.2.19 | MIT | dev only: frontend |
+| rolldown | 1.3.4 | MIT | dev only: frontend |
 | saxes | 6.0.0 | ISC | dev only: frontend |
 | scheduler | 0.28.0 | MIT | frontend |
 | semver | 6.3.2 | ISC | dev only: frontend |
@@ -334,14 +334,14 @@
 | type-check | 0.4.0 | MIT | dev only: frontend |
 | type-fest | 4.41.0 | (MIT OR CC0-1.0) | dev only: frontend |
 | typescript | 6.0.3 | Apache-2.0 | dev only: frontend |
-| typescript-eslint | 8.73.0 | MIT | dev only: frontend |
+| typescript-eslint | 8.74.0 | MIT | dev only: frontend |
 | undici | 8.13.1 | MIT | dev only: frontend |
 | undici-types | 8.9.0 | MIT | dev only: frontend |
 | update-browserslist-db | 1.4.0 | MIT | dev only: frontend |
 | uri-js | 4.4.1 | BSD-2-Clause | dev only: frontend |
 | uri-js-replace | 1.0.3 | MIT | dev only: frontend |
-| vite | 8.3.8 | MIT | dev only: frontend |
-| vitest | 5.1.1 | MIT | dev only: frontend |
+| vite | 8.4.0 | MIT | dev only: frontend |
+| vitest | 5.1.2 | MIT | dev only: frontend |
 | w3c-xmlserializer | 6.0.0 | MIT | dev only: frontend |
 | webidl-conversions | 8.0.1 | BSD-2-Clause | dev only: frontend |
 | whatwg-mimetype | 5.0.0 | MIT | dev only: frontend |
