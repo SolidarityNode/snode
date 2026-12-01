@@ -30,7 +30,7 @@
 | ghp-import | 2.1.0 | Apache-2.0 | dev only: docs tooling |
 | h11 | 0.16.0 | MIT | backend |
 | httpcore | 1.0.9 | BSD-3-Clause | dev only: backend |
-| httpx | 0.28.1 | BSD-3-Clause | dev only: backend |
+| httpx | 0.29.0 | BSD-3-Clause | dev only: backend |
 | idna | 3.20 | BSD-3-Clause | backend; dev only: docs tooling |
 | iniconfig | 2.3.1 | MIT | dev only: backend, core |
 | inversion | 1.0.1 | BSD-3-Clause OR Apache-2.0 | dev only: docs tooling |
