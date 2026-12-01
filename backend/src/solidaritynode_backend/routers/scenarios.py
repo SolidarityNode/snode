@@ -363,7 +363,7 @@ def duplicate_scenario(scenario_id: uuid.UUID, user: CurrentUser, db: Db) -> Sce
         ScenarioVersion(
             scenario_id=copy.id,
             version=1,
-            name=f"Copy of {latest.name}",
+            name=msg("scenario.copy_name", name=latest.name),
             description=latest.description,
             schema_version=latest.schema_version,
             body=latest.body,

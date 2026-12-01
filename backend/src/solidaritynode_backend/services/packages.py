@@ -35,11 +35,13 @@ from pathlib import Path, PurePosixPath
 from typing import Any
 
 from solidaritynode_core.model import WeeklyHours
+from solidaritynode_core.model.messages import message
 from sqlalchemy import select, text, update
 from sqlalchemy.orm import Session
 
 from solidaritynode_backend.config import Settings
 from solidaritynode_backend.gpkg import GeoPackageError, read_geopackage
+from solidaritynode_backend.messages import msg
 from solidaritynode_backend.orm import DataVersion, Scenario, ScenarioVersion
 from solidaritynode_backend.schemas.scenario import SCENARIO_SCHEMA_VERSION, ScenarioBody
 from solidaritynode_backend.services.runs import create_run, reference_problems
@@ -605,7 +607,7 @@ class ImportOutcome:
     revalidation: list[dict[str, Any]]
 
 
-BASELINE_NAME = "Baseline (no changes)"
+BASELINE_NAME = message("scenario.baseline_name")
 
 
 def _baseline(
@@ -624,7 +626,7 @@ def _baseline(
         scenario_id=scenario.id,
         version=scenario.latest_version,
         name=BASELINE_NAME,
-        description=f"Empty overlay on data {dv.package_id} {dv.version}.",
+        description=msg("scenario.baseline_description", package=dv.package_id, version=dv.version),
         schema_version=SCENARIO_SCHEMA_VERSION,
         body=ScenarioBody().model_dump(),
         data_version_id=dv.id,

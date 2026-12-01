@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 
 import { getHealth, getVersion, type Version } from "../api/client";
 import { useT } from "../i18n/context";
+import { serverText } from "../i18n/server";
 
 type State =
   | { kind: "loading" }
@@ -41,7 +42,7 @@ export function HealthPage() {
       )}
       {state.kind === "error" && (
         <p role="alert" data-testid="health-status">
-          {t("health.unreachable", { message: state.message })}
+          {t("health.unreachable", { message: serverText(t, state.message) })}
         </p>
       )}
     </section>

@@ -352,9 +352,9 @@ def compare_runs(
             )
         )
     label = (
-        f"Same scenario across data versions {b.package_version} → {a.package_version}"
+        msg("compare.cross_versions", b=b.package_version, a=a.package_version)
         if cross
-        else f"Same data version {a.package_version}"
+        else msg("compare.same_version", version=a.package_version)
     )
     return CompareOut(
         run_a=run_out(db, a, user),

@@ -22,7 +22,7 @@ import { defaultSelection, type Selection } from "../components/selection";
 import { ScaleLegend } from "../components/ScaleLegend";
 import { intervalLabel, intervalText, isProbability, label, num } from "../components/labels";
 import { useT } from "../i18n/context";
-import { serverText } from "../i18n/server";
+import { platformText, serverText } from "../i18n/server";
 import { MapView, type MapLayer } from "../map/MapView";
 import {
   intervalWidth,
@@ -260,7 +260,10 @@ export function RunPage() {
   return (
     <section aria-labelledby="run-title">
       <h2 id="run-title">
-        {t("run.title", { name: run.scenario_name, version: run.scenario_version })}
+        {t("run.title", {
+          name: platformText(t, run.scenario_name),
+          version: run.scenario_version,
+        })}
       </h2>
       {run.diagnostic && <DiagnosticBanner />}
       <RunStatus run={run} onCancel={() => void cancel()} cancelling={cancelling} />
@@ -513,7 +516,10 @@ export function RunPage() {
       <dl className="repro">
         {(
           [
-            ["scenario", `${run.scenario_name} (v${String(run.scenario_version)})`],
+            [
+              "scenario",
+              `${platformText(t, run.scenario_name)} (v${String(run.scenario_version)})`,
+            ],
             ["data", `${run.package_id} ${run.package_version}`],
             ["code", run.code_version],
             ["model", `${run.model_id} ${run.model_version}`],

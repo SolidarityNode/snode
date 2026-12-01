@@ -149,3 +149,28 @@ export function serverText(
   }
   return t(key as MessageKey, vars);
 }
+
+/**
+ * Names and labels the platform writes into stored data (issue #13): the baseline scenario's
+ * name and description, the name of a duplicated scenario and the coverage version of a layer
+ * last changed by a changeset. Rows stored before these became catalogue codes have the same
+ * English wording, so they translate too.
+ */
+const PLATFORM_TEXTS = new Set([
+  "scenario.baseline_name",
+  "scenario.baseline_description",
+  "scenario.copy_name",
+  "hub.coverage.changeset",
+]);
+
+/**
+ * Translate a name or label the platform wrote (see `PLATFORM_TEXTS`); any other text, such as
+ * a scenario name a user typed, is returned unchanged even if it looks like a server message.
+ */
+export function platformText(t: Translate, text: string): string {
+  const parsed = parseServerText(text);
+  if (!parsed || !PLATFORM_TEXTS.has(parsed.code)) return text;
+  const vars = { ...parsed.params };
+  if (parsed.code === "scenario.copy_name") vars.name = platformText(t, vars.name ?? "");
+  return t(`server.${parsed.code}` as MessageKey, vars);
+}

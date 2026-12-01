@@ -6,7 +6,7 @@ import { useSession } from "../app/session";
 import { ErrorMessage } from "../components/ErrorMessage";
 import { label } from "../components/labels";
 import { useT } from "../i18n/context";
-import { serverText } from "../i18n/server";
+import { platformText, serverText } from "../i18n/server";
 import { HubLinkPanel } from "./HubLinkPanel";
 import { formatDate, formatDateTime } from "../components/dates";
 
@@ -412,7 +412,7 @@ function Packages() {
               <ul>
                 {outcome.revalidation.map((r) => (
                   <li key={r.scenario_id}>
-                    <Link to={`/scenarios/${r.scenario_id}`}>{r.name}</Link>:{" "}
+                    <Link to={`/scenarios/${r.scenario_id}`}>{platformText(t, r.name)}</Link>:{" "}
                     {r.problems.map((x) => serverText(t, x)).join("; ")}
                   </li>
                 ))}

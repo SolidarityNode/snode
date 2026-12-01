@@ -26,6 +26,7 @@ import {
   valueScale,
   widthScale,
 } from "../map/styles";
+import { platformText, serverText } from "../i18n/server";
 
 type Row = Schemas["CompareRow"];
 
@@ -172,12 +173,21 @@ export function ComparePage() {
       <h2 id="compare-title">{t("compare.title")}</h2>
       {(data.run_a.diagnostic || data.run_b.diagnostic) && <DiagnosticBanner />}
       <p className={data.cross_data_version ? "banner banner--warning" : ""} role="note">
-        {data.cross_data_version ? t("compare.cross", { label: data.label }) : data.label}
+        {data.cross_data_version
+          ? t("compare.cross", { label: serverText(t, data.label) })
+          : serverText(t, data.label)}
       </p>
       <p>
-        {t("compare.a", { name: data.run_a.scenario_name, version: data.run_a.package_version })} ·{" "}
-        {t("compare.b", { name: data.run_b.scenario_name, version: data.run_b.package_version })} ·{" "}
-        <Link to={`/runs/${data.run_a.id}`}>{t("compare.back")}</Link>
+        {t("compare.a", {
+          name: platformText(t, data.run_a.scenario_name),
+          version: data.run_a.package_version,
+        })}{" "}
+        ·{" "}
+        {t("compare.b", {
+          name: platformText(t, data.run_b.scenario_name),
+          version: data.run_b.package_version,
+        })}{" "}
+        · <Link to={`/runs/${data.run_a.id}`}>{t("compare.back")}</Link>
       </p>
       <ResultSelectors
         catalog={catalog}
@@ -188,18 +198,18 @@ export function ComparePage() {
       <MapOptions value={options} onChange={setOptions} />
       <div className="compare-grid">
         <div>
-          <h3>{t("compare.map_a", { name: data.run_a.scenario_name })}</h3>
+          <h3>{t("compare.map_a", { name: platformText(t, data.run_a.scenario_name) })}</h3>
           <MapView
-            label={t("compare.map_a", { name: data.run_a.scenario_name })}
+            label={t("compare.map_a", { name: platformText(t, data.run_a.scenario_name) })}
             layers={layers.a}
             basemap={basemap}
             height={300}
           />
         </div>
         <div>
-          <h3>{t("compare.map_b", { name: data.run_b.scenario_name })}</h3>
+          <h3>{t("compare.map_b", { name: platformText(t, data.run_b.scenario_name) })}</h3>
           <MapView
-            label={t("compare.map_b", { name: data.run_b.scenario_name })}
+            label={t("compare.map_b", { name: platformText(t, data.run_b.scenario_name) })}
             layers={layers.b}
             basemap={basemap}
             height={300}

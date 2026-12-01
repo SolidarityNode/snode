@@ -67,7 +67,9 @@ _TOLERANCE = 1e-6
 _MAX_SAMPLES = 10_000
 
 EMPTY_SCENARIO = Scenario(
-    id=ScenarioId("baseline"), name="Baseline (no changes)", kind=ScenarioKind.COUNTERFACTUAL
+    id=ScenarioId("baseline"),
+    name=message("scenario.baseline_name"),
+    kind=ScenarioKind.COUNTERFACTUAL,
 )
 """The empty overlay: running it gives the baseline."""
 

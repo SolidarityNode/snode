@@ -194,6 +194,8 @@ HUB_MESSAGES: Final[Mapping[str, str]] = MappingProxyType(
         "hub.publish.summary": "published {id} {version}",
         "hub.publish.status_note": "published in {id} {version}",
         "hub.publish.initial": "First version of study area {id}.",
+        # Coverage version of a layer last changed by a changeset (hub matrix, package coverage)
+        "hub.coverage.changeset": "changeset {id}",
         # Submissions from municipal installations (ADR 0014 Part A)
         "hub.submission.not_core": (
             "municipality {municipality} is not a core municipality of this installation's "
@@ -294,7 +296,10 @@ BACKEND_MESSAGES: Final[Mapping[str, str]] = MappingProxyType(
         "error.user_not_found": "user not found",
         "error.self_demote": "you cannot demote or disable yourself",
         "error.last_admin": "the last active administrator cannot be disabled or demoted",
+        # Health
+        "error.database_unavailable": "database unavailable",
         # Data
+        "error.package_or_staging": "give a package name or a staging id",
         "error.no_data": "no data package imported yet",
         "error.data_version_not_found": "data version not found",
         "error.unknown_layer": "unknown layer {layer}",
@@ -316,7 +321,12 @@ BACKEND_MESSAGES: Final[Mapping[str, str]] = MappingProxyType(
         "error.hard_delete_has_runs": (
             "the scenario has {runs} run(s); it can only be deleted softly"
         ),
+        # Scenarios the platform names (stored in scenario versions; translated by template)
+        "scenario.copy_name": "Copy of {name}",
+        "scenario.baseline_description": "Empty overlay on data {package} {version}.",
         # Runs
+        "compare.cross_versions": "Same scenario across data versions {b} → {a}",
+        "compare.same_version": "Same data version {version}",
         "error.run_not_found": "run not found",
         "error.only_starter_cancel": "only who started the run or an admin",
         "error.no_results": "the run has no results (not succeeded)",

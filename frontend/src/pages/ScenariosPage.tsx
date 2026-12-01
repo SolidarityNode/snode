@@ -7,7 +7,7 @@ import { ErrorMessage } from "../components/ErrorMessage";
 import { LatestRun } from "../components/LatestRun";
 import { label } from "../components/labels";
 import { useT } from "../i18n/context";
-import { serverText } from "../i18n/server";
+import { platformText, serverText } from "../i18n/server";
 
 type Item = Schemas["ScenarioListItem"];
 
@@ -65,7 +65,7 @@ export function ScenariosPage() {
           {rows.map((s) => (
             <tr key={s.id}>
               <th scope="row">
-                <Link to={`/scenarios/${s.id}`}>{s.name}</Link>
+                <Link to={`/scenarios/${s.id}`}>{platformText(t, s.name)}</Link>
                 {s.problems.length > 0 && (
                   <p className="warning" role="note">
                     {t("scenarios.needs_attention", {
@@ -117,7 +117,11 @@ export function ScenariosPage() {
                   <button
                     type="button"
                     onClick={() => {
-                      if (window.confirm(t("scenarios.confirm_delete", { name: s.name }))) {
+                      if (
+                        window.confirm(
+                          t("scenarios.confirm_delete", { name: platformText(t, s.name) }),
+                        )
+                      ) {
                         void act(() =>
                           api.DELETE("/scenarios/{scenario_id}", {
                             params: { path: { scenario_id: s.id } },
