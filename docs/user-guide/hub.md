@@ -61,7 +61,7 @@ On **Facilities**, choose an onboarded municipality. Download the **import templ
 
 3. Read the **preview of changes**: facilities added (they get an id such as `HF-000001` when approved), updated (each changed field with its old and new value) and closed.
 
-   ![Changeset preview](../uat/screenshots/02-hub-onboarding/07-changeset-preview-complete-list.png)
+   ![Changeset preview](../uat/screenshots/02-hub-onboarding/07-changeset-preview.png)
 
 4. An administrator **approves** or **rejects** it. For a complete list, the approval asks you to type how many facilities will be closed. Nothing is deleted: a closed facility keeps an end date.
 

@@ -46,7 +46,8 @@ BACKEND_URL := http://127.0.0.1:$(BACKEND_HOST_PORT)
         test-db test-e2e e2e-setup import-package activate-version create-admin schemas \
         clear-login-locks version version-sync docs docs-setup docs-build docs-generate docs-check docs-stamp docs-links \
         deps-report deps-report-check hub-up hub-down hub-seed hub-register-source hub-export-package \
-        uat-hub hub-link-network uat-screenshots compress-screenshots
+        uat-hub hub-link-network uat-screenshots uat-screenshots-01 uat-screenshots-02 \
+        compress-screenshots
 
 help: ## Show this help
 	@grep -E '^[a-zA-Z0-9_-]+:.*?## ' $(THIS_MAKEFILE) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2}'
@@ -216,41 +217,68 @@ test-e2e: check-engine ## End-to-end tests (Playwright) in throw-away stacks (mu
 	$(CONTAINER_ENGINE) network rm $(E2E_LINK_NETWORK) >/dev/null 2>&1 || true; \
 	exit $$status
 
-# User-guide screenshots (issue #12): the UAT 01 walk (frontend/e2e/uat-01.shots.ts) on a fresh,
-# throw-away stack per language (compose project $(SHOTS_PROJECT), its own volumes and ports,
-# seeded with demo package 1.0.0, removed afterwards), once with the UI in English and once in
-# Greek. Playwright runs in its official image so fonts are the same on every machine; the
-# basemap is blank by default, so no map tiles are fetched and maps look the same on every run
-# (SHOTS_BASEMAP=osm shows OpenStreetMap tiles, which need internet). Writes $(SHOTS_DIR)/NN-name.png and
-# $(SHOTS_DIR)/el/NN-name.png, compressed losslessly (compress-screenshots). SHOTS_LANGS=el
-# regenerates one language only.
+# User-guide screenshots: the walks of UAT 01 (issue #12, frontend/e2e/uat-01.shots.ts) and UAT 02
+# (issue #30, frontend/e2e/uat-02.shots.ts), each on fresh, throw-away stacks per language (their
+# own compose projects, volumes, ports and hub-link network, removed afterwards), once with the
+# UI in English and once in Greek. They never touch the stacks of `make up`, `make uat-hub` or
+# `make test-e2e`. Playwright runs in its official image so fonts are the same on every machine;
+# the basemap is blank by default, so no map tiles are fetched and maps look the same on every
+# run (SHOTS_BASEMAP=osm shows OpenStreetMap tiles, which need internet). Each walk writes
+# <folder>/NN-name.png and <folder>/el/NN-name.png, compressed losslessly (compress-screenshots).
+# SHOTS_LANGS=el regenerates one language only.
+SHOTS_LANGS ?= en el
+SHOTS_BASEMAP ?= blank
+SHOTS_ROOT := docs/uat/screenshots
+# The build commit, ignoring the screenshots themselves: regenerating them twice in a row does
+# not mark the second build (and its run pages) "-dirty".
+SHOTS_GIT_COMMIT := $(shell git rev-parse --short=12 HEAD 2>/dev/null || echo unknown)$(shell git diff --quiet HEAD -- . ':!$(SHOTS_ROOT)' 2>/dev/null || echo -dirty)
+# UAT 01: one municipal installation seeded with demo package 1.0.0.
 SHOTS_PROJECT ?= solidaritynode-shots
 SHOTS_FRONTEND_PORT ?= 18280
 SHOTS_BACKEND_PORT ?= 18200
 SHOTS_DB_PORT ?= 15434
-SHOTS_LANGS ?= en el
-SHOTS_BASEMAP ?= blank
-SHOTS_DIR := docs/uat/screenshots/01-platform
+SHOTS_DIR := $(SHOTS_ROOT)/01-platform
 SHOTS_COMPOSE := $(COMPOSE) -p $(SHOTS_PROJECT) -f compose.yaml
-# The build commit, ignoring the screenshots themselves: regenerating them twice in a row does
-# not mark the second build (and its run pages) "-dirty".
-SHOTS_GIT_COMMIT := $(shell git rev-parse --short=12 HEAD 2>/dev/null || echo unknown)$(shell git diff --quiet HEAD -- . ':!$(SHOTS_DIR)' 2>/dev/null || echo -dirty)
 SHOTS_ENV := FRONTEND_HOST_PORT=$(SHOTS_FRONTEND_PORT) BACKEND_HOST_PORT=$(SHOTS_BACKEND_PORT) \
   DB_HOST_PORT=$(SHOTS_DB_PORT) SOLIDARITYNODE_BASEMAP=$(SHOTS_BASEMAP)
+# UAT 02: a hub with the synthetic sources registered and an empty municipal installation
+# connected to it (development token, 10 s sync), as `make uat-hub` sets them up.
+SHOTS_HUB_PROJECT ?= solidaritynode-shots-hub
+SHOTS_HUB_FRONTEND_PORT ?= 18380
+SHOTS_HUB_BACKEND_PORT ?= 18300
+SHOTS_HUB_DB_PORT ?= 15436
+SHOTS_MUNI_PROJECT ?= solidaritynode-shots-municipality
+SHOTS_MUNI_FRONTEND_PORT ?= 18480
+SHOTS_MUNI_BACKEND_PORT ?= 18400
+SHOTS_MUNI_DB_PORT ?= 15437
+SHOTS_LINK_NETWORK ?= solidaritynode-shots-hub-link
+SHOTS_HUB_DIR := $(SHOTS_ROOT)/02-hub-onboarding
+SHOTS_HUB_COMPOSE := $(COMPOSE) -p $(SHOTS_HUB_PROJECT) $(HUB_LINK_HUB_FILES)
+SHOTS_MUNI_COMPOSE := $(COMPOSE) -p $(SHOTS_MUNI_PROJECT) $(HUB_LINK_MUNI_FILES)
+SHOTS_HUB_ENV := DEPLOYMENT_MODE=hub FRONTEND_HOST_PORT=$(SHOTS_HUB_FRONTEND_PORT) \
+  BACKEND_HOST_PORT=$(SHOTS_HUB_BACKEND_PORT) DB_HOST_PORT=$(SHOTS_HUB_DB_PORT) \
+  HUB_LINK_NETWORK=$(SHOTS_LINK_NETWORK) SOLIDARITYNODE_BASEMAP=$(SHOTS_BASEMAP)
+SHOTS_MUNI_ENV := DEPLOYMENT_MODE=municipality FRONTEND_HOST_PORT=$(SHOTS_MUNI_FRONTEND_PORT) \
+  BACKEND_HOST_PORT=$(SHOTS_MUNI_BACKEND_PORT) DB_HOST_PORT=$(SHOTS_MUNI_DB_PORT) \
+  HUB_LINK_NETWORK=$(SHOTS_LINK_NETWORK) SOLIDARITYNODE_BASEMAP=$(SHOTS_BASEMAP) \
+  SOLIDARITYNODE_HUB_URL=http://$(HUB_LINK_HOST):8080/api \
+  SOLIDARITYNODE_HUB_TOKEN=$(HUB_LINK_DEV_TOKEN) SOLIDARITYNODE_HUB_SYNC_SECONDS=10
+SHOTS_PLAYWRIGHT := $(CONTAINER_ENGINE) run --rm --network host -v "$(CURDIR)/frontend:/work:Z" -w /work
 
-uat-screenshots: check-engine ## Regenerate the UAT 01 / user-guide screenshots (English and Greek) on throw-away stacks
+uat-screenshots: uat-screenshots-01 uat-screenshots-02 ## Regenerate every user-guide screenshot (UAT 01 and 02, English and Greek) on throw-away stacks
+
+uat-screenshots-01: check-engine ## Regenerate the UAT 01 (platform) screenshots on a throw-away stack
 	@status=0; \
 	for lang in $(SHOTS_LANGS); do \
-	  echo "== Screenshots ($$lang) on a fresh stack ($(SHOTS_PROJECT))"; \
+	  echo "== UAT 01 screenshots ($$lang) on a fresh stack ($(SHOTS_PROJECT))"; \
 	  $(SHOTS_ENV) $(SHOTS_COMPOSE) down --volumes >/dev/null 2>&1 || true; \
 	  $(MAKE) --no-print-directory up wait seed COMPOSE="$(SHOTS_COMPOSE)" $(SHOTS_ENV) \
 	    GIT_COMMIT=$(SHOTS_GIT_COMMIT) || status=$$?; \
 	  if [ $$status -eq 0 ]; then \
-	    $(CONTAINER_ENGINE) run --rm --network host -v "$(CURDIR)/frontend:/work:Z" \
-	      -v "$(CURDIR)/$(SHOTS_DIR):/shots:Z" -w /work \
+	    $(SHOTS_PLAYWRIGHT) -v "$(CURDIR)/$(SHOTS_DIR):/shots:Z" \
 	      -e SHOTS_BASE_URL=http://127.0.0.1:$(SHOTS_FRONTEND_PORT) -e SHOTS_OUT=/shots -e SHOTS_LANG=$$lang \
 	      $(PLAYWRIGHT_IMAGE) npx playwright test --config playwright.screenshots.config.ts --trace off \
-	      || status=$$?; \
+	      uat-01.shots.ts || status=$$?; \
 	  fi; \
 	  $(SHOTS_ENV) $(SHOTS_COMPOSE) down --volumes >/dev/null 2>&1 || true; \
 	  [ $$status -eq 0 ] || break; \
@@ -259,6 +287,52 @@ uat-screenshots: check-engine ## Regenerate the UAT 01 / user-guide screenshots 
 	  $(MAKE) --no-print-directory compress-screenshots SCREENSHOTS_DIR=$(SHOTS_DIR) || status=$$?; \
 	fi; \
 	[ $$status -eq 0 ] && echo "Screenshots written to $(SHOTS_DIR) and $(SHOTS_DIR)/el."; \
+	exit $$status
+
+uat-screenshots-02: check-engine ## Regenerate the UAT 02 (hub) screenshots on a throw-away hub and municipal installation
+	@status=0; \
+	down() { \
+	  $(SHOTS_HUB_ENV) $(SHOTS_HUB_COMPOSE) down --volumes >/dev/null 2>&1 || true; \
+	  $(SHOTS_MUNI_ENV) $(SHOTS_MUNI_COMPOSE) down --volumes >/dev/null 2>&1 || true; \
+	}; \
+	for lang in $(SHOTS_LANGS); do \
+	  echo "== UAT 02 screenshots ($$lang) on fresh stacks ($(SHOTS_HUB_PROJECT), $(SHOTS_MUNI_PROJECT))"; \
+	  down; \
+	  $(MAKE) --no-print-directory hub-link-network HUB_LINK_NETWORK=$(SHOTS_LINK_NETWORK) || status=$$?; \
+	  if [ $$status -eq 0 ]; then \
+	    $(MAKE) --no-print-directory up wait hub-seed COMPOSE="$(SHOTS_HUB_COMPOSE)" $(SHOTS_HUB_ENV) \
+	      GIT_COMMIT=$(SHOTS_GIT_COMMIT) || status=$$?; \
+	  fi; \
+	  if [ $$status -eq 0 ]; then \
+	    $(SHOTS_HUB_ENV) $(SHOTS_HUB_COMPOSE) exec -T -e SOLIDARITYNODE_DEV_INSTALLATION_TOKEN=$(HUB_LINK_DEV_TOKEN) \
+	      backend python -m solidaritynode_backend.cli hub-dev-installation "$(UAT_INSTALLATION)" \
+	      study-area-a || status=$$?; \
+	  fi; \
+	  if [ $$status -eq 0 ]; then \
+	    $(MAKE) --no-print-directory up wait COMPOSE="$(SHOTS_MUNI_COMPOSE)" $(SHOTS_MUNI_ENV) \
+	      GIT_COMMIT=$(SHOTS_GIT_COMMIT) || status=$$?; \
+	  fi; \
+	  if [ $$status -eq 0 ]; then \
+	    $(SHOTS_MUNI_ENV) $(SHOTS_MUNI_COMPOSE) exec -T backend \
+	      python -m solidaritynode_backend.cli seed-demo-users || status=$$?; \
+	  fi; \
+	  if [ $$status -eq 0 ]; then \
+	    $(SHOTS_PLAYWRIGHT) -v "$(CURDIR)/$(SHOTS_HUB_DIR):/shots:Z" \
+	      -v "$(CURDIR)/data/synthetic/demo/hub:/hub-demo:ro,Z" \
+	      -e SHOTS_HUB_URL=http://127.0.0.1:$(SHOTS_HUB_FRONTEND_PORT) \
+	      -e SHOTS_MUNI_URL=http://127.0.0.1:$(SHOTS_MUNI_FRONTEND_PORT) -e SHOTS_HUB_DEMO=/hub-demo \
+	      -e SHOTS_OUT=/shots -e SHOTS_LANG=$$lang \
+	      $(PLAYWRIGHT_IMAGE) npx playwright test --config playwright.screenshots.config.ts --trace off \
+	      uat-02.shots.ts || status=$$?; \
+	  fi; \
+	  down; \
+	  $(CONTAINER_ENGINE) network rm $(SHOTS_LINK_NETWORK) >/dev/null 2>&1 || true; \
+	  [ $$status -eq 0 ] || break; \
+	done; \
+	if [ $$status -eq 0 ]; then \
+	  $(MAKE) --no-print-directory compress-screenshots SCREENSHOTS_DIR=$(SHOTS_HUB_DIR) || status=$$?; \
+	fi; \
+	[ $$status -eq 0 ] && echo "Screenshots written to $(SHOTS_HUB_DIR) and $(SHOTS_HUB_DIR)/el."; \
 	exit $$status
 
 # Lossless PNG compression of generated screenshots (issue #31), for any screenshots folder:

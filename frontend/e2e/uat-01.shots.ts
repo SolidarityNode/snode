@@ -1,104 +1,30 @@
-import { mkdirSync } from "node:fs";
-import { join } from "node:path";
+import { expect, test, type Page } from "@playwright/test";
 
-import { expect, test, type Browser, type Locator, type Page } from "@playwright/test";
-
-import el from "../src/i18n/el.json" with { type: "json" };
-import en from "../src/i18n/en.json" with { type: "json" };
+import {
+  ADMIN,
+  ANALYST,
+  LANG,
+  control,
+  expectNoEnglishLeft,
+  greek,
+  logIn as signIn,
+  newPage,
+  select,
+  shot,
+  t,
+  type User,
+} from "./shots-helpers";
 
 // User-guide screenshots (issue #12): walks the states of UAT 01 (docs/uat/01-platform.md) on a
 // fresh stack seeded with demo package 1.0.0 and writes NN-name.png, in English to SHOTS_OUT and
 // in Greek to SHOTS_OUT/el. Run by `make uat-screenshots` (one fresh stack per language); never
 // against your own `make up` data. Selectors come from the translation files, so the same walk
 // works in both languages.
-const LANG = process.env.SHOTS_LANG === "el" ? "el" : "en";
-const BASE_OUT = process.env.SHOTS_OUT ?? join(process.cwd(), "screenshots-out");
-const OUT = LANG === "el" ? join(BASE_OUT, "el") : BASE_OUT;
-const catalog: Record<string, string | undefined> = LANG === "el" ? el : en;
-const english: Record<string, string> = en;
+const VIEWER: User = { username: "uat-viewer", password: "uat-viewer-pass" };
 
-const ANALYST = { username: "demo-analyst", password: "demo-analyst-pass" };
-const ADMIN = { username: "demo-admin", password: "demo-admin-pass" };
-const VIEWER = { username: "uat-viewer", password: "uat-viewer-pass" };
-
-/** The UI text of a message key in the walk's language, with {placeholders} filled in. */
-function t(key: string, vars: Record<string, string | number> = {}): string {
-  const text = catalog[key];
-  if (text === undefined) throw new Error(`unknown message key ${key}`);
-  return text.replace(/\{(\w+)\}/g, (_, name: string) => String(vars[name] ?? `{${name}}`));
-}
-
-// English fragments that must not appear on a Greek screen: the fixed parts (between
-// placeholders) of every message whose Greek text differs. Package data (group and service
-// names, changelog) is in English in the demo packages and is not checked.
-const ENGLISH_FRAGMENTS = Object.entries(english)
-  .filter(([key, value]) => el[key as keyof typeof el] !== value)
-  .flatMap(([, value]) => value.split(/\{\w+\}/))
-  .map((fragment) => fragment.trim())
-  .filter((fragment) => fragment.length >= 16 && /[a-z]{4}/.test(fragment));
-const englishLeft: string[] = [];
-
-async function newPage(browser: Browser): Promise<Page> {
-  const context = await browser.newContext({
-    viewport: { width: 1400, height: 1000 },
-    deviceScaleFactor: 1,
-    locale: LANG === "el" ? "el-GR" : "en-GB",
-    timezoneId: "UTC",
-  });
-  // The UI language is read from localStorage on load (frontend/src/i18n/I18nProvider.tsx).
-  await context.addInitScript((lang) => {
-    if (sessionStorage.getItem("sn-shots-lang-set") === null) {
-      localStorage.setItem("sn-lang", lang);
-      sessionStorage.setItem("sn-shots-lang-set", "1");
-    }
-  }, LANG);
-  return context.newPage();
-}
-
-/**
- * The form control of a label. Labels wrap their control, so a select's accessible name also
- * holds its selected option and a label can match several elements: keep the kind asked for.
- */
-function control(page: Page, text: string, kind: "select" | "input" | "textarea"): Locator {
-  return page.getByLabel(text).and(page.locator(kind));
-}
-
-function select(page: Page, text: string): Locator {
-  return control(page, text, "select");
-}
-
-async function logIn(page: Page, user: { username: string; password: string }): Promise<void> {
-  await page.goto("/login");
-  await page.getByLabel(t("login.username"), { exact: true }).fill(user.username);
-  await page.getByLabel(t("login.password"), { exact: true }).fill(user.password);
-  await page.getByRole("button", { name: t("login.submit") }).click();
+async function logIn(page: Page, user: User): Promise<void> {
+  await signIn(page, user);
   await expect(page.getByRole("heading", { name: t("study.title") })).toBeVisible();
-}
-
-/** Wait until the page is quiet: no requests in flight, map layers drawn, no animation. */
-async function settle(page: Page): Promise<void> {
-  await page.waitForLoadState("networkidle");
-  for (const map of await page.locator(".leaflet-container").all()) {
-    await expect(map.locator(".leaflet-overlay-pane path").first()).toBeAttached();
-  }
-  await page.waitForTimeout(500);
-}
-
-async function shot(page: Page, name: string): Promise<void> {
-  await settle(page);
-  mkdirSync(OUT, { recursive: true });
-  await page.screenshot({
-    path: join(OUT, `${name}.png`),
-    fullPage: true,
-    animations: "disabled",
-    caret: "hide",
-  });
-  if (LANG === "el") {
-    const text = await page.locator("body").innerText();
-    for (const fragment of ENGLISH_FRAGMENTS) {
-      if (text.includes(fragment)) englishLeft.push(`${name}: "${fragment}"`);
-    }
-  }
 }
 
 interface Run {
@@ -154,9 +80,9 @@ test("UAT 01 screenshots", async ({ browser }) => {
   await shot(page, "02-study-area");
   if (LANG === "en") {
     await select(page, t("nav.language")).selectOption("el");
-    await expect(page.getByRole("heading", { name: el["study.title"] })).toBeVisible();
+    await expect(page.getByRole("heading", { name: greek["study.title"] })).toBeVisible();
     await shot(page, "03-study-area-greek");
-    await select(page, el["nav.language"]).selectOption("en");
+    await select(page, greek["nav.language"]).selectOption("en");
     await expect(page.getByRole("heading", { name: t("study.title") })).toBeVisible();
   }
 
@@ -286,8 +212,5 @@ test("UAT 01 screenshots", async ({ browser }) => {
   await show(viewer, "travel_time_walk_min");
   await shot(viewer, "16-viewer-run");
 
-  if (englishLeft.length > 0) {
-    console.log(`English text on Greek screens:\n  ${englishLeft.join("\n  ")}`);
-  }
-  expect(englishLeft, "English UI text on a Greek screen").toEqual([]);
+  expectNoEnglishLeft();
 });
