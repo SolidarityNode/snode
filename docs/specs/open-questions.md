@@ -10,10 +10,10 @@
 | --- | --- | --- |
 | OQ-1 | indices, §5–8 | decided (2026-11-23) |
 | OQ-2 | capacity allocation, §7 | decided (2026-11-23) |
-| OQ-3 | access weight, §5 | open |
+| OQ-3 | access weight, §5 | decided (2026-12-01) |
 | OQ-4 | service gap vs BBN, §8–9 | open |
-| OQ-5 | modes, §3.4–5 | open |
-| OQ-6 | groups, §4 | open |
+| OQ-5 | modes, §3.4–5 | decided (2026-12-01) |
+| OQ-6 | groups, §4 | partly decided (2026-12-01) |
 | OQ-7 | BN engine and discretisation, §9–10 | open |
 | OQ-8 | from probability to quantity, §12 | decided (2026-11-23) |
 | OQ-9 | susceptibility index, §6–7 vs Paper 3 §12 | decided (2026-11-23) |
@@ -32,10 +32,10 @@
 | OQ-22 | terminology | open |
 | OQ-23 | Digital Twin wording | open |
 | OQ-24 | unit of need and depth of loss | decided (2026-11-23) |
-| OQ-25 | reference period | open |
+| OQ-25 | reference period | decided (2026-12-01) |
 | OQ-26 | delay versus loss | approach decided (2026-11-23), values open |
 | OQ-27 | weight of expert priors against observed data | open |
-| OQ-28 | study-area buffer and cross-border demand | open |
+| OQ-28 | study-area buffer and cross-border demand | partly decided (2026-12-01) |
 | OQ-29 | facility on anonymous tickets | decided (2026-11-24) |
 | OQ-30 | order of applying interventions and disruptions | proposed (2026-11-25) |
 | OQ-31 | forecasting in Paper 4: users, levels, platform | decided (2026-11-26) |
@@ -43,12 +43,15 @@
 | OQ-33 | DBN time step: two time scales | decided (2026-11-26) |
 | OQ-34 | one-month forecast and conditional forecasts | decided (2026-11-26) |
 | OQ-35 | spatial dependence and neighbourhood definition | open |
-| OQ-36 | group-specific travel time | open |
+| OQ-36 | group-specific travel time | decided (2026-12-01) |
 | OQ-37 | spatial unit for large municipalities | open |
 | OQ-38 | sparse hourly observations in crisis mode | open |
 | OQ-39 | facility calendars | open |
 | OQ-40 | external hazard sources, licences and conversion to disruption probabilities | open |
 | OQ-41 | evaluation of forecasts | open |
+| OQ-42 | capacity from places, staff and opening hours, §7 | decided (2026-12-01) |
+| OQ-43 | method of sensitivity analysis, §12 | open |
+| OQ-44 | meaning of an accessibility change in a what-if scenario, §13 | open |
 
 Future-work notes (`N-…`): N-2a 3SFCA, N-2b constrained allocation for sensitivity, N-2c constrained allocation in Paper 4, N-8a intensity of hidden need, N-8b small area estimation, N-8c direct validation of hidden need, N-24a severity weighting, N-24b breadth as BN parent.
 
@@ -78,13 +81,71 @@ Future-work notes (`N-…`): N-2a 3SFCA, N-2b constrained allocation for sensiti
   - **N-2c: Paper 4.** Constrained allocation is a natural candidate for modelling redistribution and resource mobilisation in Paper 4, where redistribution is part of the resilience mechanism.
 - **Spec impact.** Paper 1 §7 formulas for effective capacity and supply must be rewritten to the 2SFCA form. The access weight `w(T)` remains open (OQ-3).
 
-**OQ-3 (access weight, §5).** Functional form and parameters of `w(T)` (decay, cut-offs), and whether they differ by group and mode, are not specified. Status: open.
+**OQ-3 (access weight, §5).** Functional form and parameters of `w(T)` (decay, cut-offs), and whether they differ by group and mode, are not specified. **Status: decided (2026-12-01).**
 
-**OQ-4 (service gap vs BBN, §8–9).** Service Gap is defined by a deterministic formula, then discretised, and also appears as a BBN node. It is unclear whether the BBN reproduces the formula, refines it, or models something beyond it, and how thresholds, CPTs and Monte Carlo interact. Status: open.
+- **Criterion stated by the maintainer.** The option that will not make it hard to find data tomorrow.
+- **Decision: Gaussian decay with a cut-off `T₀`** (Gaussian 2SFCA).
+  1. `w(T) = [exp(−½ (T/T₀)²) − exp(−½)] / [1 − exp(−½)]` for `T ≤ T₀`, and `w(T) = 0` for `T > T₀`. So `w(0) = 1`, `w(T₀) = 0`, and the weight is one half at about `0.66 · T₀` (for `T₀` = 45 min, at about 30 min).
+  2. The same `w` is used in both steps of the 2SFCA allocation (OQ-2).
+  3. **Three levels of `T₀`:** (a) **per mode**, required; (b) **per group**, an optional correction (for example a shorter walking `T₀` for older people); (c) **per service**, only where a source gives one. Where a value is missing, the value of the level above applies, with a **wider** uncertainty range (the same source-ladder logic as OQ-42).
+  4. `T₀` is an uncertain parameter sampled in Monte Carlo.
+  5. A plain cut-off (`w = 1` up to `T₀`, then 0) is computed **as an alternative form in sensitivity analysis**, not as the baseline, to show that conclusions do not depend on the shape of the curve.
+- **Rationale.**
+  1. Needs **the same data as a plain cut-off**: one time limit, "beyond this nobody goes".
+  2. **Small change in an assumption, small change in the result.** On the synthetic demo (older people, social services desk, walking; capacities and demand rate invented for the example), moving a plain cut-off from 29 to 31 min changes the gap of unit A1 from 31 to 7 appointments a week, because facility F1 is exactly 30 min away; with the Gaussian form it changes from 31 to 29.
+  3. **Honest uncertainty.** With a plain cut-off and `T₀` drawn between 25 and 35 min, the gap of unit A2 takes only two values (0 or 12), about half the time each: artificial uncertainty from the step, not from the data.
+  4. **Reliable sensitivity analysis**: without steps, the ranking of factors does not depend on where travel times fall relative to the cut-off.
+  5. **Keeps the cut-off**, so units without access stay visible (demo unit A4, 78 min or more on foot from every facility, gets no spurious supply).
+- **Rejected.**
+  - Plain cut-off (classic 2SFCA): step, artificial uncertainty, distorted sensitivity; kept only as a sensitivity alternative.
+  - Stepwise zones (enhanced 2SFCA): a stepped approximation of the Gaussian form, with steps at more points and more values without a source (zone bounds and weights).
+  - Continuous decay without a cut-off (exponential or gravity): its parameter must be estimated from observed trips to services, which do not exist in Greece for social services; every unit "reaches" every facility a little; harder to explain.
+- **Candidate sources for `T₀`** (to check): Greek urban planning standards (service radii of social facilities); literature on walking distances of older people and on cut-offs used in 2SFCA studies; expert elicitation, one question per value ("up to how many minutes would a person of this group travel by this mode to reach the service?").
+- **References to verify before citing:** Luo & Wang (2003); Luo & Qi (2009); Dai (2010); Wang (2012).
+- **Spec impact.** Paper 1 §5 and §7 (form of `w`, three levels of `T₀`), §11–12 (`T₀` uncertain; plain cut-off as sensitivity alternative). Covers way 4 of OQ-36.
 
-**OQ-5 (modes, §3.4–5).** Accessibility is computed per mode, but supply and gap are per group. How modes combine for a group (mode shares, best mode, weighting) is not specified. Status: open.
+**OQ-4 (service gap vs BBN, §8–9).** Service Gap is defined by a deterministic formula, then discretised, and also appears as a BBN node. It is unclear whether the BBN reproduces the formula, refines it, or models something beyond it, and how thresholds, CPTs and Monte Carlo interact. **Also (2026-12-01, from reading the text):** the closing paragraph calls the BBN "the main probabilistic mechanism", while §11 obtains `P(SG)` from Monte Carlo "without changing the BBN"; decide which produces the distribution users see. Status: open.
 
-**OQ-6 (groups, §4).** Group definitions and thresholds, demand rates and their sources are not fixed. Groups can overlap (for example an elderly person with low income), so summing groups may double count population and demand. Overlap handling is not specified. **Also (added 2026-11-23):** tickets record a social group; decide whether a ticket can carry several groups or a priority rule applies, consistently with how population and demand handle overlap. Status: open.
+**OQ-5 (modes, §3.4–5).** Accessibility is computed per mode, but supply and gap are per group. How modes combine for a group (mode shares, best mode, weighting) is not specified. **Status: decided (2026-12-01).**
+
+- **Decision: two classes per group, with and without access to a car.**
+  1. The population of each group (and its demand) is split by the **share with access to a car** `a_g` (`a_{i,g}` where local data exist).
+  2. People **with** access use the better of car and walking (the larger `w`); people **without** access use the better of walking and public transport. Where no public transport data (GTFS) exist, the class without a car has walking only; this is recorded in the package and shown in the platform.
+  3. Both classes **compete for the same capacity** in the 2SFCA allocation (OQ-2).
+  4. `a` is an uncertain parameter in Monte Carlo, with a source ladder (national value, then a value per area), as in OQ-42 and OQ-3.
+  5. The **per-mode** accessibility maps of §5 stay; the combination concerns supply and gap.
+  6. The gap is **broken down by class** in the platform ("the gap here is mostly a gap of people without a car").
+- **Decision: "who travels" per service** (the client or the staff). For services where the **staff** travels (outreach, for example home care), the mode and `T₀` are those **of the service** (for example car, operating radius of the care team); the car classes, speed and passability of the group do not apply.
+- **Rationale.**
+  1. **Constraint, not behaviour:** the model represents what a person *can* use, not what they *choose*. Car access is a measurable constraint; mode choice is behaviour for which there are no data.
+  2. **Consistent with 2SFCA (OQ-2):** no assumption about choice beyond `w(T)`.
+  3. **One parameter per group**, from public data.
+  4. **Explainability (§9):** the gap splits by class. Demo (older people, desk, `T₀` 45 min walking and 20 min by car, `a` = 30 %, all invented): unit A4 has demand 19 and gap 15, almost all from the ~13 appointments of people without a car (nearest facility 78 min on foot), while the ~6 of people with a car (facilities 13–21 min away) are mostly covered. Allows policy scenarios such as demand-responsive transport for people without a car.
+  5. **Large effect:** total gap on the demo 35 (walking only), 22 (`a` = 30 %), 10 (everyone with a car), an effect as large as the choice of `w(T)`.
+  6. **"Who travels":** in home care the worker travels; using the client's mode would be wrong. Needs almost no data.
+- **Rejected.**
+  - Best mode for everyone: assumes everyone has a car; hides the gap exactly in the vulnerable groups.
+  - Mode shares: need knowledge of choice, which does not exist (travel surveys only for Athens and Thessaloniki, not for trips to social services); shares depend on accessibility itself, so the argument is circular.
+  - One reference mode per group: assumes nobody has a car; overstates the gap; the choice of mode is arbitrary.
+- **Limitations.** Access is not only ownership (for mobility-limited people, being driven by family also counts); taxis and demand-responsive transport are not modelled; public transport only where GTFS exists.
+- **Candidate sources** (to check): car availability of households in the ELSTAT census (if published per area); Eurostat EU-SILC (cannot afford a car, by age or income, national); open GTFS feeds (for example OASA).
+- **Reference to verify before citing:** Lucas (2012), *Transport Policy* (transport poverty, transport-related social exclusion).
+- **Spec impact.** Paper 1 §3.4, §4 (mobility profile: car access share), §5 (classes; outreach services), §8 and §15 (gap by class). New service attribute "who travels" (client | staff, with mode and `T₀` for staff).
+
+**OQ-6 (groups, §4).** Group definitions and thresholds, demand rates and their sources are not fixed. Groups can overlap (for example an elderly person with low income), so summing groups may double count population and demand. Overlap handling is not specified. **Also (added 2026-11-23):** tickets record a social group; decide whether a ticket can carry several groups or a priority rule applies, consistently with how population and demand handle overlap. **Status: partly decided (2026-12-01): overlap decided; group definitions, demand rates and their sources open.**
+
+- **Problem found (2026-12-01).** Two risks with opposite signs: (a) people in several groups are counted twice, which overstates competition and the gap; (b) residents outside the selected groups also use the services: if only the groups compete, they "take" capacity that others actually take, and the gap is understated, possibly by much. Example (invented): a facility with 100 appointments a week; sum of groups 65 gives ratio 1.54 and no gap; groups without double counting 50 gives 2.00 and no gap; **all residents 140 gives 0.71, a 29 % gap for the groups**. Double counting matters little here; leaving out the other residents removes the gap.
+- **Decision: groups as "lenses" on the whole population.**
+  1. **Competition** (step 1 of 2SFCA) uses the demand of **all residents** for the service, `Population_i × DemandRate_s^{all} × k_s^{all}`, each person counted once, with a whole-population `w` (general `T₀` per mode, OQ-3; average car access, OQ-5).
+  2. **Supply per group** (step 2) uses the group's own demand and its own `w` (`T₀`, car classes, passability: OQ-3, OQ-5, OQ-36).
+  3. **Groups are not summed.** The **overall result** (Paper 1 §15.4) is computed directly for the whole population, never as a sum of groups.
+  4. **Check:** group demand ≤ total demand, per unit and service.
+- **Rationale.** Solves both risks; needs the easiest data (population per ΤΚ, and a **total** demand rate per service, the figure municipal activity reports publish: how many people were served); each group keeps its natural meaning ("all older people"); gives §15.4 a definition; matches §4, where groups are "not need, but characteristics" through which the same system is seen.
+- **Rejected.** Cross-classified cells (exact, but needs joint distributions per ΤΚ such as age × income × disability, which ELSTAT does not publish at that resolution); a priority rule (needs the same overlap shares and changes the meaning of groups, for example "older people without mobility limitation"); ignoring overlap with only groups competing (both risks).
+- **Limitation.** The whole-population `w` of step 1 is an approximation. Group results do not add up to the total; the platform must say so.
+- **Still open here.** Group definitions and thresholds (for example 65+ or 75+, which income threshold) are proposed as configuration per application with ELSTAT categories, not a method decision; demand rates per group and their sources stay open.
+- **Tickets (Paper 4).** Only the principle follows from this decision: a ticket may belong to **several** groups (flags, not one value) and counts once in the total. Details and the re-identification risk of several flags (OQ-21) are decided with Paper 4.
+- **Spec impact.** Paper 1 §4, §6 (two levels of demand: all residents and per group), §7 (competition with total demand), §15.4 (overall result). Population per unit for all residents is a new input; the synthetic demo needs it (DP-001, DP-002).
 
 **OQ-7 (BN engine and discretisation, §9–10).** Discretisation of continuous inputs, CPT size for nodes with many parents, the elicitation protocol and the choice of inference engine are open. Decide through ADRs. Status: open.
 
@@ -97,7 +158,17 @@ Future-work notes (`N-…`): N-2a 3SFCA, N-2b constrained allocation for sensiti
 
 - **Recommendation in the notes:** a new OQ in the Paper 1 spec; no choice between the four ways is made.
 - **Interactions.** Options 3 and 4 are already open as OQ-5 and OQ-3; options 1 and 2 need group attributes on network edges or a group speed table, and the data to fill them.
-- Status: open.
+- **Status: decided (2026-12-01).**
+- **Decision.**
+  1. **Speed per group (way 1) through `T₀`.** A constant speed factor is mathematically the same as a smaller `T₀` (with the Gaussian `w` of OQ-3, `w(T/v; T₀) = w(T; v·T₀)`), so **no parameter is added**. The per-group correction of `T₀` (level b of OQ-3) may come from a **published walking-speed ratio** (for example older people against the general population) instead of an expert question. Demo: A1 to F1 is 30 min; at speed 0.8 the time is 37.5 min with `T₀` = 45 min, or stays 30 min with `T₀` = 36 min; the weight is 0.39 in both cases.
+  2. **Passability (way 2):** (a) **slope for all pedestrians** from a DEM, with a speed–slope function (for example Tobler 1993, to verify); (b) **steps impassable for the mobility-limited group**, from OpenStreetMap (`highway=steps`), with its own walking travel-time matrix. OpenStreetMap **completeness** is recorded and shown.
+  3. **Ways 3 and 4** are covered by OQ-5 (car access) and OQ-3 (`T₀` per group).
+  4. For services where the **staff travels** (OQ-5), the group's speed and passability do not apply.
+  5. **Order of implementation:** the first ticket uses the same travel times for all groups (the demo has no elevation); slope and steps follow in later tickets, with a data ticket and a `DP-NNN` note.
+- **Rationale.** Public data only (Copernicus DEM, open; possibly the Hellenic Cadastre DEM, to check; OpenStreetMap, ODbL; walking-speed literature); gives the DEM listed in Paper 1 §3.3 a role; captures a real exclusion that no `T₀` can show, because passability varies by edge (it affects only routes through a slope or steps) and cannot be absorbed into a constant factor; does not delay the first result.
+- **Rejected.** No network differences as the final answer (understates walking times in hilly towns and on islands, most for those who struggle; leaves the DEM unused), kept only as the first step; slope only (misses the exclusion of mobility-limited people by steps); a full passability profile with pavements, crossings and lighting (no consistent data in Greece).
+- **Limitations.** The slope function is for healthy adults; accuracy depends on DEM resolution; OpenStreetMap does not hold all steps (completeness varies by town); pavements and ramps are not modelled.
+- **Spec impact.** Paper 1 §3.3 (DEM and OpenStreetMap roles), §4 (mobility profile: car access, `T₀`, passability), §5 (how `T_if^{g,m}` differs per group). Platform: slope per edge and a steps flag computed in the hub at onboarding; one extra walking matrix per group with different passability; the demo gains elevation and one flight of steps in a later data ticket (DP-001).
 
 **OQ-37 (spatial unit for large municipalities; raised 2026-11-25 in UAT 01, recorded in ADR 0013 "Open for later", and 2026-11-26 in the maintainer's notes).** The first application uses the Local Community (ΤΚ) as spatial unit. For a large municipality this is too coarse: Athens has 7 municipal communities (δημοτικές κοινότητες) for about 640,000 residents, so differences in access within it are hidden.
 
@@ -105,6 +176,31 @@ Future-work notes (`N-…`): N-2a 3SFCA, N-2b constrained allocation for sensiti
 - **Already in place.** The platform carries whatever unit a source holds (ADR 0013; the hub's base step, DP-003), so this is a method choice for the Paper 1 spec, not a format question. The choice affects population disaggregation, small-number uncertainty (OQ-35, OQ-21) and computation time.
 - **Recommendation in the notes:** a new OQ in the Paper 1 spec; no option is chosen.
 - Status: open.
+
+**OQ-42 (capacity from places, staff and opening hours, §7; raised 2026-12-01).** Paper 1 §7 derives physical capacity "from places, staff, throughput, etc." without a rule, while §12, §13 and §15.7 treat staff and opening hours as separate factors ("Staff +1", "Operating hours"). How do these become service units per week (OQ-25), and what is `Availability`? **Status: decided (2026-12-01).**
+
+- **Criterion stated by the maintainer.** The rule must work with data that can be found publicly, even by scraping.
+- **Decision: bottleneck (Leontief) rule with a source ladder.**
+  1. `C_physical = min(places × units per place, staff hours × units per staff hour, opening hours × units per opening hour)`, using only the components that apply to the service (configured per service; for example home care is not limited by places or office hours, a day centre is limited by places).
+  2. `C_functional = C_physical × Availability`, with `Availability ∈ [0, 1]` the share of nominal capacity available in a typical week (leave, vacancies, sickness); an uncertain parameter. It is **not** a disruption: the severities `DS` of Paper 3 apply on top.
+  3. **Source ladder per facility**, using the best available, with uncertainty growing as quality falls: (1) maximum capacity declared by the municipality; (2) the rule with the facility's actual data; (3) the rule with regulatory data (operating licence, approved posts, programme specifications); (4) an expert estimate per facility type. The source is recorded per facility and component and shown in the platform.
+  4. **Actual throughput (what was delivered) is a check, not capacity:** actual ≤ capacity must hold; otherwise a warning (the assumed productivity is too low). In Paper 4 it becomes an observation of use.
+  5. Productivity parameters per service and component are uncertain, from **regulatory ratios** where they exist (for example beneficiaries per worker in programme specifications), otherwise from experts.
+- **Rationale.**
+  1. **Always computable**, even from public data only; throughput is rarely published, while places, staff and opening hours can be found.
+  2. **Scenarios and sensitivity have an effect** (§12, §13, §15.7): "Staff +1" changes capacity when staff is the bottleneck, as in practice. Demo (F1, home care; 30 direct care hours per worker per week, assumed): declared throughput 160 gives 160 with or without "Staff +1"; the rule gives 4 × 30 = 120, and 5 × 30 = 150 (+25 %). The declared 160 does not match 4 × 30: the rule makes such inconsistencies visible.
+  3. **Explainability** (§9): "capacity is limited by staff".
+  4. **Uncertainty shows data quality** (invariant 6).
+  5. **Use does not enter supply** (invariant 4). Throughput has two meanings: maximum (= capacity) and actual (= use = min(demand, capacity)). Taken as capacity, actual throughput would make the gap small where people do not come, the opposite of what the method should show, and would lose in 2SFCA the spare capacity that serves neighbours.
+- **Rejected.** Declared throughput as capacity (rarely available, usually use, and staff and hours scenarios would have no effect); throughput as baseline with the rule only for changes (correct only if throughput is the maximum, while in practice it is actual use); staff only, as is common in 2SFCA literature (physicians per population; Luo & Wang 2003), which ignores places and opening hours.
+- **Candidate public sources** (to check): places from operating licences, lists of facilities in EETAA programmes and municipal websites; staff from Diavgeia (hiring decisions, approved posts for home care and community centres), Government Gazette (organisational charts: posts, not filled posts) and ESPA calls; regulatory ratios from programme and licence specifications; opening hours from municipal websites and OpenStreetMap (`opening_hours`, ODbL); throughput from municipal activity reports (rarely).
+- **Scraping constraints.** Diavgeia hiring decisions contain names: **only counts are kept**, never names, not even temporarily. Each source's terms apply (Google Maps forbids scraping). Every source is recorded in `docs/data-sources.md` and a `DP-NNN` note. Scraping runs in the hub, never in `core`.
+- **Still open.** How much wider the uncertainty is at each level of the source ladder (with the Monte Carlo inputs of §11).
+- **Spec impact.** Paper 1 §3.2 (facility data and the source ladder), §7 (the bottleneck rule; `Availability` as typical-week availability, distinct from disruption), §11 (capacity uncertainty by source quality), §14 (actual throughput as a check). Platform: hub facility template explains `throughput` as units delivered in a typical week (a check) and gains staff hours per week, optional maximum capacity per week and the source per component; per-service configuration of components and productivity; a warning when actual throughput exceeds capacity; one data ticket per scraped source with its `DP-NNN` note.
+
+**OQ-43 (method of sensitivity analysis, §12; raised 2026-12-01 from reading the text).** §12 reports shares of influence per factor (for example demand 38 %, accessibility 27 %, capacity 21 %, staff 9 %, operating hours 5 %), which presupposes a method that apportions output variance (for example variance-based Sobol indices). The text does not name one. To decide before the sensitivity ticket: the method, the output it is applied to (gap, `P(High SG)`), and whether factors are grouped (for example staff and opening hours inside capacity, OQ-42). Status: open.
+
+**OQ-44 (meaning of an accessibility change in a what-if scenario, §13; raised 2026-12-01 from reading the text).** Scenario D is "Accessibility −20 %". The scenario schema (ADR 0016) has only per-edge changes. To decide before that scenario ticket: whether −20 % means travel times +20 %, access weights −20 % or `T₀` −20 %; for all modes or one; for the whole area or part of it. Status: open.
 
 ## Paper 2 (hidden need)
 
@@ -227,7 +323,21 @@ Future-work notes (`N-…`): N-2a 3SFCA, N-2b constrained allocation for sensiti
   - **N-24b: Breadth as BN parent ("option C").** Consider breadth as an extra parent of Vulnerability only if sensitivity analysis shows it matters. It enlarges the expert table and correlates with Group Exposure.
 - **Spec impact.** Paper 1 §6–8 (demand, capacity and gap expressed in service units with `N` and `k`), Paper 2 §12 (hidden need in the same units), Paper 3 §13–15 (loss in units, rationing scenarios, secondary indicators), Paper 4 §4.2, §9 (observed rationing from tickets).
 
-**OQ-25 (reference period).** Need and capacity must be measured over the same period (for example week or month). The choice also relates to the DBN time step in Paper 4 (OQ-17). Status: open.
+**OQ-25 (reference period).** Need and capacity must be measured over the same period (for example week or month). The choice also relates to the DBN time step in Paper 4 (OQ-17). **Status: decided (2026-12-01).**
+
+- **Decision.** The reference period is **one week (`P1W`), the same for all services**. The Paper 1 baseline describes the **typical week** of the data year. Demand, capacity, supply and gap are service units per week.
+- **Rationale.**
+  1. **The goal is a weekly forecast** (maintainer): the baseline has the same step as the weekly DBN of Paper 4 (OQ-33), so no conversion is needed between papers.
+  2. **Services cannot be stored:** a long period offsets shortages against surpluses and hides gaps. Example (invented): capacity 110 hours a week, demand 130 in 26 winter weeks and 90 in 26 summer weeks; per year the gap is 0, per week it is 20 hours in every winter week, 520 hours a year never delivered.
+  3. **On the scale of the maximum acceptable waiting time** (OQ-26; 7 and 14 days in the demo).
+  4. **Matches how facilities are organised:** weekly opening hours (already structured, OQ-39), staff hours per week.
+- **Rejected.** Year (hides seasonal gaps and long waits); month (longer than the waiting thresholds; a month is about 4.35 weeks, which does not match the Paper 4 step); a period per service (more complex for no gain, since sources are converted anyway; maps of two services not directly comparable).
+- **Consequences.**
+  1. `DemandRate` is the share of the group that uses the service in a typical week; `k` is units per person per week.
+  2. Sources over other periods are converted **in service units**, which is linear (annual hours / 52). Converting **shares of people** is not linear (a long-term client counts once a year and in every week): it needs the mean duration of service, recorded in the `DP-NNN` note and sampled in Monte Carlo as an uncertain parameter.
+  3. **Seasonality is not part of the Paper 1 baseline**; Paper 4 covers it (OQ-34).
+  4. The hub facility template (`docs/data-processing/facility-import.md`, `throughput` "per reference period") must say "per week" (see also OQ-42 on what throughput means).
+- **Spec impact.** Paper 1 §3 or notation section (period), §6 (conversion of sources), §16 (limitation: no seasonality). Platform: `ReferencePeriod("P1W")` in run settings.
 
 **OQ-26 (delay versus loss).** When does a late service count as lost? **Status: approach decided (2026-11-23), values open.**
 
@@ -346,7 +456,24 @@ Future-work notes (`N-…`): N-2a 3SFCA, N-2b constrained allocation for sensiti
 
 **OQ-23 (Digital Twin wording).** Paper 1's conclusion calls the result a "probabilistic baseline Digital Twin", while the research description says a Digital Twin is not assumed from the start. Keep wording consistent in README and docs. Status: open.
 
-**OQ-28 (study-area buffer and cross-border demand; raised 2026-11-24 with the deployment model).** People near a municipal boundary use facilities in neighbouring municipalities, and neighbouring residents use facilities inside it. A municipal installation therefore needs its municipality **plus a buffer** of neighbouring units, facilities and network. Open: buffer definition (fixed distance, travel-time threshold, or whole neighbouring municipalities); whether demand from buffer units competes for capacity in the 2SFCA allocation (OQ-2) while results are reported only for the municipality's own units; and how edge effects are tested. **Added:** when a buffer municipality is not yet onboarded (for example `facilities: missing`), results near that boundary are biased; decide whether to report a warning only (current platform behaviour), widen uncertainty, or use open-data facility estimates for the buffer. Status: open.
+**OQ-28 (study-area buffer and cross-border demand; raised 2026-11-24 with the deployment model).** People near a municipal boundary use facilities in neighbouring municipalities, and neighbouring residents use facilities inside it. A municipal installation therefore needs its municipality **plus a buffer** of neighbouring units, facilities and network. Open: buffer definition (fixed distance, travel-time threshold, or whole neighbouring municipalities); whether demand from buffer units competes for capacity in the 2SFCA allocation (OQ-2) while results are reported only for the municipality's own units; and how edge effects are tested. **Added:** when a buffer municipality is not yet onboarded (for example `facilities: missing`), results near that boundary are biased; decide whether to report a warning only (current platform behaviour), widen uncertainty, or use open-data facility estimates for the buffer. **Status: partly decided (2026-12-01): buffer definition and competition decided; edge-effect test and missing neighbours open.**
+
+- **Decision 1: buffer from travel time, in spatial units (ΤΚ).**
+  1. The buffer contains **the ΤΚ and facilities of neighbours that interact with the municipality through 2SFCA**: (a) facilities that the municipality's residents reach within `T₀`; (b) ΤΚ that reach those facilities within `T₀` (competitors). Anything farther away does not change the municipality's results.
+  2. **Whole neighbouring municipalities are not needed**, since the spatial unit is the ΤΚ. Onboarding status is still tracked per municipality in the hub; facilities are imported for the whole municipality and the package carries those inside the buffer.
+  3. The hub builds the buffer with a **generous time limit** (the upper value of the car `T₀`) and records it in the package `manifest.json`. If an installation uses a larger `T₀`, the platform **warns** that the buffer may be too small, so a package does not change with every parameter change.
+- **Rationale (decision 1).** Complete (no competitor or facility that changes the result is missing); no useless parts, so smaller packages (matters with large neighbours); works on islands through the network, ferries included; justified by the method itself (OQ-2, OQ-3); no new data. The demo does not change (B1, B2 and F4 stay in).
+- **Rejected (decision 1).** Whole neighbouring municipalities, today's hub placeholder (a municipality behind a small neighbour may be missing, or a large neighbour adds useless parts; not justified by the method); a fixed distance (ignores the network, wrong in mountains and on islands); whole municipalities touched by the travel-time buffer (complete but larger for no reason, since the unit is the ΤΚ).
+- **Decision 2: everything counts, only the municipality is reported.**
+  1. Buffer ΤΚ **compete** normally in 2SFCA, with all their residents (OQ-6).
+  2. Buffer facilities **serve** normally.
+  3. Results are **reported only for the municipality's ΤΚ** (`role = core`). Buffer ΤΚ are computed but not shown, since their own neighbours beyond the buffer are missing from the package and their results are biased.
+- **Rationale (decision 2).** The only option that gives a correct result for the municipality; the same logic as OQ-6 (everyone who uses the facilities competes); the municipality's results are reliable because the buffer was defined to contain everyone who affects them; the edge problem moves to the outer edge of the buffer, where nothing is reported. Demo (older people, desk, walking, `T₀` 45 min, demand rate 13 %, all invented): gap of municipality A 57 with this option, 50 if buffer demand is ignored (understated), 60 without a buffer (overstated); supply of A3 (18 min from F4) 59, 83 and 40 respectively.
+- **Rejected (decision 2).** Buffer facilities serve but buffer residents do not compete (understates the gap, like leaving out residents in OQ-6); no buffer (overstates the gap near the boundary and ignores neighbours who use the municipality's facilities).
+- **Still open.**
+  - **Edge-effect test:** proposed (not decided) as a validation ticket showing how much the municipality's gap changes when the buffer grows.
+  - **Missing neighbour** (`facilities: missing`): today a warning only. Idea under discussion (not decided): facility locations from open data (OpenStreetMap, municipal websites) and capacity from level 4 of the OQ-42 source ladder (estimate per facility type) with a wide range, so the bias becomes visible uncertainty. To be decided with the first real buffer.
+- **Spec impact.** Paper 1 §3 (study area), §7, §15 (maps show the municipality only), §16 (limitation when a neighbour has no facility data). Platform: new buffer rule `travel_time` in the hub (ADR 0013, DP-003), with the time limit in the manifest; 2SFCA runs over all package ΤΚ and facilities; maps, tables and totals include `role = core` only.
 
 **OQ-29 (facility on anonymous tickets; raised 2026-11-24 in the bootstrap PR).** Paper 4 §4.1 and the privacy rule list spatial unit, group, service and timestamps, but not the facility. Facility functional state (Paper 4 §5), facility operational output (§14) and recording coverage (OQ-8) are per facility, so they cannot be computed without it. **Status: decided (2026-11-24).**
 

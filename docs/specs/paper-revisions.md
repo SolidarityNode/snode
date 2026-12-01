@@ -12,7 +12,7 @@
 ### Units of measurement (OQ-24)
 - **Change:** state that need, capacity, supply, gap and loss are measured in **service units per reference period** (visits, appointments or hours, defined per service), and that need is `people with need × intensity` (`N × k`). Quantities of different services are never summed.
 - **Why:** capacity data (places, staff, throughput) is naturally in service units, and intensity differs strongly between groups; counting only people hides intensity, counting only units hides how many people are affected.
-- **Methods text:** introduce `N`, `k` and the reference period (open, OQ-25) in the data and notation section of Paper 1 and reuse them in Papers 2–4.
+- **Methods text:** introduce `N`, `k` and the reference period (one week, OQ-25) in the data and notation section of Paper 1 and reuse them in Papers 2–4.
 - **Limitation to discuss:** severity differences between services are not weighted (N-24a).
 
 ### Delay counts as loss beyond a threshold (OQ-26)
@@ -35,8 +35,23 @@
 - **Limitations to discuss:** demand inflation when a unit lies in several catchments; a unit may receive more supply than its demand while capacity elsewhere is short.
 - **Future work to mention:** 3SFCA as a refinement (N-2a); capacity-constrained allocation as an alternative model in sensitivity analysis, noting it assumes coordinated allocation and understates the gap (N-2b).
 
+### Decisions of 2026-12-01 (one line each; reasoning, rejected options and limitations in the OQ)
+
+| Section | What changes in the method | Why, in one line | Decision |
+| --- | --- | --- | --- |
+| §3, notation | Reference period is one week; all quantities are service units per week; the baseline is a typical week | services cannot be stored, so longer periods hide gaps; same step as the weekly forecast of Paper 4 | OQ-25 |
+| §3 (study area), §7, §15 | The study area is the municipality plus a buffer of neighbouring ΤΚ defined by travel time; buffer residents compete and buffer facilities serve; only the municipality is reported | the buffer holds exactly what interacts with the municipality through 2SFCA | OQ-28 (partly) |
+| §3.2, §7 | Physical capacity by a bottleneck rule over places, staff hours and opening hours, with a source ladder per facility; `Availability` is typical-week availability, not disruption; actual throughput is a check, not capacity | computable from public data; staff and hours scenarios take effect; use is not capacity | OQ-42 |
+| §3.3, §4, §5 | Group travel time: speed through `T₀`; slope from a DEM for all pedestrians; steps impassable for the mobility-limited group | a constant speed factor equals a smaller `T₀`; passability varies by edge | OQ-36 |
+| §3.4, §4, §5 | Two classes per group, with and without car access, each using the fastest available mode; for outreach services the staff travels | models the constraint, not mode choice; consistent with 2SFCA | OQ-5 |
+| §4 | Demand profile: likelihood of **requesting** the service under average conditions, not of needing it | consistent with visible use (Paper 1) and need (Paper 2) | OQ-8 |
+| §4, §6, §7, §15.4 | Groups are lenses on the whole population: all residents compete for capacity, each group receives its supply, groups are not summed; the overall result is computed for the whole population | avoids double counting and the omission of residents outside the groups | OQ-6 (partly) |
+| §5, §7, §11–12 | `w(T)` is a Gaussian decay with cut-off `T₀` (per mode, optionally per group and service); a plain cut-off only as a sensitivity alternative | same data as a plain cut-off, without its steps | OQ-3 |
+| §14 | CPT updating from observed data is a future direction (Paper 4) | parameter learning belongs to Paper 4 | OQ-16, OQ-27 |
+| Final diagram | Demand does not derive from supply, and the BBN is not downstream of Service Gap; diagram to be corrected | the diagram contradicts §6–9 | OQ-4 (open) |
+
 ### Open items affecting Paper 1
-- Access weight `w(T)` (OQ-3), relation of the deterministic gap to the BBN (OQ-4), combining transport modes (OQ-5), group definitions and overlap (OQ-6), discretisation and BN engine (OQ-7), group-specific travel time `T_if^{g,m}` (OQ-36), spatial unit for large municipalities (OQ-37), spatial dependence between units (OQ-35).
+- Relation of the deterministic gap to the BBN (OQ-4), group definitions and demand rates (OQ-6, open part), discretisation and BN engine (OQ-7), edge-effect test and missing neighbours (OQ-28, open parts), spatial unit for large municipalities (OQ-37), spatial dependence between units (OQ-35), method of sensitivity analysis (OQ-43), meaning of an accessibility change in a scenario (OQ-44).
 
 ## Paper 2: Hidden need
 
