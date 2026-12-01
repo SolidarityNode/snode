@@ -4,6 +4,10 @@
 #   CONTAINER_ENGINE=docker COMPOSE="docker compose" make up
 # Never hard-code an engine elsewhere; use these variables.
 
+# This file, captured before any include (.env) adds to MAKEFILE_LIST; `help` reads only it (#19).
+# lastword, not firstword: files in MAKEFILES are read before this one.
+THIS_MAKEFILE := $(lastword $(MAKEFILE_LIST))
+
 CONTAINER_ENGINE ?= podman
 COMPOSE ?= podman compose
 UV ?= uv
@@ -36,7 +40,7 @@ FRONTEND_URL := http://127.0.0.1:$(FRONTEND_HOST_PORT)
 BACKEND_URL := http://127.0.0.1:$(BACKEND_HOST_PORT)
 
 .PHONY: help check-tools check-engine env check-config setup setup-core setup-backend setup-frontend \
-        lint lint-repo lint-core lint-backend lint-frontend \
+        lint lint-repo lint-make-help lint-core lint-backend lint-frontend \
         test test-core test-backend test-frontend \
         fmt stop up down logs ps wait db-shell seed reset uat images licenses labels clean distclean \
         test-db test-e2e e2e-setup import-package activate-version create-admin schemas \
@@ -45,7 +49,7 @@ BACKEND_URL := http://127.0.0.1:$(BACKEND_HOST_PORT)
         uat-hub hub-link-network
 
 help: ## Show this help
-	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2}'
+	@grep -E '^[a-zA-Z_-]+:.*?## ' $(THIS_MAKEFILE) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2}'
 
 # --- Setup -------------------------------------------------------------------------------
 
@@ -85,12 +89,20 @@ setup-frontend:
 
 # --- Lint and type check -----------------------------------------------------------------
 
-lint: lint-core lint-backend lint-frontend lint-repo ## ruff, mypy, eslint, prettier, tsc, version and generated docs
+lint: lint-core lint-backend lint-frontend lint-repo lint-make-help ## ruff, mypy, eslint, prettier, tsc, version, generated docs, make help
 
 lint-repo:
 	python3 scripts/version.py check
 	python3 scripts/docs_indexes.py --check
 	python3 scripts/docs_i18n.py --check
+
+# `make help` must list target names even when MAKEFILE_LIST holds a second file, as it does
+# when .env exists (#19). MAKEFILES adds /dev/null so CI, which has no .env, catches it too.
+lint-make-help:
+	@out="$$(MAKEFILES=/dev/null $(MAKE) --no-print-directory help | sed 's/\x1b\[[0-9;]*m//g')"; \
+	if [ -z "$$out" ]; then echo "make help printed nothing" >&2; exit 1; fi; \
+	if grep -E '^[[:space:]]*Makefile' <<<"$$out" >&2; then \
+	  echo "make help prints file names instead of target names (#19)" >&2; exit 1; fi
 
 lint-core:
 	cd core && $(UV_RUN) ruff check . && $(UV_RUN) ruff format --check . && $(UV_RUN) mypy

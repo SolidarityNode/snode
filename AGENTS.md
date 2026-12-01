@@ -45,7 +45,7 @@ Source of truth for the science: `docs/specs/` (research description and per-mod
 Requires `uv`, Node.js 26 with `pnpm` 12, and Podman (or Docker). `make help` lists all targets.
 
 - `make setup` — check that `uv`, `node` and `pnpm` are on PATH (names any missing), create `.env` from `.env.example` if missing (warns about missing keys), then install locked dependencies (`uv sync --locked` in `core/` and `backend/`, `pnpm install --frozen-lockfile` in `frontend/`)
-- `make lint` — ruff check, ruff format --check and mypy (strict) for core and backend; eslint, prettier --check and `tsc` for frontend; the platform version and the generated docs blocks are current; Greek docs pages exist for the user guide (stale ones are a warning)
+- `make lint` — ruff check, ruff format --check and mypy (strict) for core and backend; eslint, prettier --check and `tsc` for frontend; the platform version and the generated docs blocks are current; Greek docs pages exist for the user guide (stale ones are a warning); `make help` lists target names when a second makefile is read (as with `.env`)
 - `make test` — fast, no container engine: unit and integration tests only, pytest (core; backend on a throw-away database on an existing PostGIS server: the `db` service of `make up` or `make test-db`, or `SOLIDARITYNODE_TEST_DATABASE_URL`) and Vitest (frontend)
 - `make test-e2e` — the Playwright end-to-end test, also run in CI: a separate throw-away stack (compose project `solidaritynode-e2e` on ports 18080/18000/15432, seeded with demo package 1.0.0 and removed afterwards); Playwright runs in its official image, `E2E_LOCAL=1` uses a host browser
 - `make fmt` — ruff fix/format, prettier, eslint --fix

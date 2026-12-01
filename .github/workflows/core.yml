@@ -25,4 +25,5 @@ jobs:
           python-version: "3.12"
       - run: make setup-core
       - run: make lint-core
+      - run: make lint-make-help
       - run: make test-core
