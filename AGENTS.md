@@ -19,7 +19,7 @@ Source of truth for the science: `docs/specs/` (research description and per-mod
 7. **Operational support is a system response**, not an independent resilience measure.
 8. **Digital Twin is a future direction**, not an assumption. Do not build twin-specific machinery yet.
 9. **Keep variable kinds distinct.** BN nodes, computed simulation variables and scenario parameters are different things (see `docs/specs/00-domain-model.md`, section 4). Do not turn one into another without an ADR.
-10. **Decisions feed the papers.** When a ticket or ADR changes the method, update `docs/specs/paper-revisions.md` (what changes in which paper section, and why) in the same PR.
+10. **Decisions feed the papers.** When a ticket or ADR changes the method, add a one-line entry to `docs/specs/paper-revisions.md` (paper section, what changes in the method, why in one line, `OQ-n`) in the same PR. The reasoning stays in the OQ or ADR.
 11. **Open questions are not yours to resolve.** `docs/specs/open-questions.md` lists what the papers leave unspecified. Implement only what a spec states; reference `OQ-n` in code and tickets; if a ticket needs an unresolved answer, stop and comment on the issue.
 
 ## Architecture rules
@@ -45,7 +45,7 @@ Source of truth for the science: `docs/specs/` (research description and per-mod
 Requires `uv`, Node.js 26 with `pnpm` 12, and Podman (or Docker). `make help` lists all targets.
 
 - `make setup` — check that `uv`, `node` and `pnpm` are on PATH (names any missing), create `.env` from `.env.example` if missing (warns about missing keys), then install locked dependencies (`uv sync --locked` in `core/` and `backend/`, `pnpm install --frozen-lockfile` in `frontend/`)
-- `make lint` — ruff check, ruff format --check and mypy (strict) for core and backend; eslint, prettier --check and `tsc` for frontend; the platform version and the generated docs blocks are current; Greek docs pages exist for the user guide (stale ones are a warning); `make help` lists target names when a second makefile is read (as with `.env`)
+- `make lint` — ruff check, ruff format --check and mypy (strict) for core and backend; eslint, prettier --check and `tsc` for frontend; the platform version and the generated docs blocks are current; `docs/specs/source/` holds only its README; Greek docs pages exist for the user guide (stale ones are a warning); `make help` lists target names when a second makefile is read (as with `.env`)
 - `make test` — fast, no container engine: unit and integration tests only, pytest (core; backend on a throw-away database on an existing PostGIS server: the `db` service of `make up` or `make test-db`, or `SOLIDARITYNODE_TEST_DATABASE_URL`) and Vitest (frontend)
 - `make test-e2e` — the Playwright end-to-end test, also run in CI: a separate throw-away stack (compose project `solidaritynode-e2e` on ports 18080/18000/15432, seeded with demo package 1.0.0 and removed afterwards); Playwright runs in its official image, `E2E_LOCAL=1` uses a host browser
 - `make fmt` — ruff fix/format, prettier, eslint --fix
@@ -91,6 +91,7 @@ Run `make lint test` before every commit. Do not mark work done if either fails.
 - Every PR that changes behaviour adds a line under **Unreleased** in `CHANGELOG.md` and updates the user guide page it affects (`docs/user-guide/`).
 - Do not copy what lives elsewhere; link to the single source: issues and plans in GitHub (project Kintsugi, milestones), open questions in `docs/specs/open-questions.md`, decisions in `docs/adr/`, method in `docs/specs/`.
 - Generated content (ADR index, specs index, open-question counts, `docs/architecture/dependencies.md`) comes from scripts and is checked in CI; never edit it by hand.
+- **Paper texts and drafts stay outside the repository.** Never commit the text of the papers, quotations from it, or draft wording for them (arguments written for the papers, commented literature, limitations "to discuss"). Specs restate the method in their own words and cite `Paper N §n`. `make lint` fails if any file other than `README.md` is added to `docs/specs/source/`.
 - Do not move a file under `docs/` that code, tests or `AGENTS.md` link to; change the site navigation in `mkdocs.yml` instead.
 - The user-facing pages (home, user guide, concepts, roadmap) have a Greek version `page.el.md` next to `page.md` (ADR 0019). When you change one of these English pages, update its Greek page (terms from `docs/i18n/glossary.md`, button names as in the Greek UI) and run `make docs-stamp PAGE=<page>.el.md`, or say in the PR that the Greek page is stale. `make lint` warns about stale Greek pages and fails if a user-guide page has no Greek version. Other pages stay in English; Greek pages mark links to them "(στα αγγλικά)".
 
@@ -116,6 +117,8 @@ Run `make lint test` before every commit. Do not mark work done if either fails.
 5. Run `make lint test` (and `make docs-build` when docs changed), then open a PR using the template, assigned to the maintainer who asked for it (`gh pr create --assignee <their-login>`; see "Pull requests" in `CONTRIBUTING.md`). Do not merge your own PR.
 
 Every paper issue carries both the `paper:N` label and the Kintsugi **Paper** field with the same value (the label makes issue search links work; the field drives the project views), plus the paper's milestone (`v0.3 Paper 1 Accessibility` … `v0.6 Paper 4 Resilience`).
+
+**Issues belong to their paper.** Create issues only for the paper being worked on. A story may prepare for a later paper (store an output, accept an argument) only if skipping it now would force rework; mark it "prepares Paper N". Never implement another paper's method or decide its open questions.
 
 ## Definition of done
 
