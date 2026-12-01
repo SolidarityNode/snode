@@ -6,14 +6,14 @@ SolidarityNode needs different kinds of help: researchers, people who prepare da
 - **Needs decision**: it waits for a method decision (OQ) or an ADR; you can help with the discussion, not the implementation yet.
 - **Blocked**: it waits for another issue.
 
-Before you start, read [`CONTRIBUTING.md`](contributing.md) and the rules in [`AGENTS.md`](agents.md). Comment on the issue to say you are taking it, so nobody else starts the same work.
+Before you start, read [`CONTRIBUTING.md`](../../CONTRIBUTING.md) and the rules in [`AGENTS.md`](../../AGENTS.md). Comment on the issue to say you are taking it, so nobody else starts the same work.
 
 ## Research
 
 Method decisions, method ADRs, validation of results, expert elicitation.
 
 - **Typical work:** compare options for an open question with references, design a validation study, prepare an elicitation protocol, check results against known patterns.
-- **Start with:** the [domain model](../specs/00-domain-model.md), the [open questions](../specs/open-questions.md) (each one says what is decided and what is open) and [how a method is proposed](contributing.md#proposing-a-method).
+- **Start with:** the [domain model](../specs/00-domain-model.md), the [open questions](../specs/open-questions.md) (each one says what is decided and what is open) and [how a method is proposed](../../CONTRIBUTING.md#proposing-a-method).
 - **Note:** decisions are taken by the maintainer; a research issue ends with options and a recommendation, never with code that settles a question.
 - **Issues:** [Ready on Kintsugi](https://github.com/orgs/SolidarityNode/projects/6/views/1?filterQuery=track%3AResearch+status%3AReady) · [Waiting for a decision](https://github.com/orgs/SolidarityNode/projects/6/views/1?filterQuery=track%3AResearch+status%3A%22Needs+decision%22) · [All open research issues](https://github.com/SolidarityNode/snode/issues?q=is%3Aopen+label%3Atrack%3Aresearch)
 
@@ -31,7 +31,7 @@ Data preparation, processing notes, QGIS, public sources and scraping.
 Code in `core` (methods), `backend` (API, worker, hub) and `frontend` (screens, maps), with its documentation.
 
 - **Typical work:** implement a story with a known-answer test on the synthetic demo data, add a screen, fix a bug.
-- **Start with:** [development setup](contributing.md#development-setup), the [architecture](../architecture.md), the [ticket workflow](workflow.md) and the area conventions ([core](../conventions/core.md), [backend](../conventions/backend.md), [frontend](../conventions/frontend.md)).
+- **Start with:** [development setup](../../CONTRIBUTING.md#development-setup), the [architecture](../architecture.md), the [ticket workflow](workflow.md) and the area conventions ([core](../conventions/core.md), [backend](../conventions/backend.md), [frontend](../conventions/frontend.md)).
 - **Note:** `make lint test` must pass; every behaviour change has a `CHANGELOG.md` line and an updated user-guide page.
 - **Issues:** [Ready on Kintsugi](https://github.com/orgs/SolidarityNode/projects/6/views/1?filterQuery=track%3ADevelopment+status%3AReady) · [All open development issues](https://github.com/SolidarityNode/snode/issues?q=is%3Aopen+label%3Atrack%3Adevelopment) · [`good first issue`](https://github.com/SolidarityNode/snode/issues?q=is%3Aopen+label%3A%22good+first+issue%22)
 
