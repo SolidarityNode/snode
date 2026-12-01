@@ -2801,7 +2801,7 @@
 </table>
 <p><strong>Unit of analysis (Paper 4 §3): <code>spatial unit × social group × service × time</code>.</strong> The state of one facility is never automatically the state of a spatial unit: a facility can be degraded while the unit stays covered by alternatives.</p>
 <p><strong>Three kinds of need (OQ-8, decided).</strong> <em>Hidden need</em>: need never expressed (Paper 2). <em>Unmet expressed need</em>: requests not fulfilled within the maximum acceptable waiting time (Service Gap, Paper 1; Service Loss, Paper 3). <em>Met need</em>: requests fulfilled. They never overlap, so no unmet need is counted twice.</p>
-<p><strong>Units of measurement (OQ-24, decided).</strong> Need, capacity, supply, gap and loss are measured in <strong>service units per reference period</strong> (visits, appointments or hours, defined per service). Need is <code>people with need × intensity</code>. Quantities of different services are never summed. The reference period is open (OQ-25). A request not fulfilled within the service's maximum acceptable waiting time counts as unmet (OQ-26).</p>
+<p><strong>Units of measurement (OQ-24, decided).</strong> Need, capacity, supply, gap and loss are measured in <strong>service units per reference period</strong> (visits, appointments or hours, defined per service). Need is <code>people with need × intensity</code>. Quantities of different services are never summed. The reference period is <strong>one week</strong>, the same for all services; the Paper 1 baseline is a typical week (OQ-25, decided). A request not fulfilled within the service's maximum acceptable waiting time counts as unmet (OQ-26).</p>
 <h2 id="3-entities">3. Entities<a class="headerlink" href="#3-entities" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>SpatialUnit</strong>: id, geometry, population by group.</li>
@@ -2835,9 +2835,15 @@
 <tbody>
 <tr>
 <td>Population</td>
-<td>population by unit and group (ELSTAT)</td>
+<td>population by unit for <strong>all residents</strong> and by unit and group (ELSTAT). Groups overlap and are not summed; all residents compete for capacity (OQ-6, decided for overlap)</td>
 <td>INPUT</td>
-<td>unit × group</td>
+<td>unit; unit × group</td>
+</tr>
+<tr>
+<td>Car access share <code>a_g</code></td>
+<td>share of the group with access to a car (<code>a_{i,g}</code> where local data exist); splits each group into two classes (OQ-5, decided)</td>
+<td>PARAMETER</td>
+<td>group (unit × group)</td>
 </tr>
 <tr>
 <td>Demand rate <code>DemandRate^g</code></td>
@@ -2865,31 +2871,31 @@
 </tr>
 <tr>
 <td>Travel time <code>T_if^{g,m}</code></td>
-<td>access time from unit <code>i</code> to facility <code>f</code> for group <code>g</code>, mode <code>m</code></td>
+<td>access time from unit <code>i</code> to facility <code>f</code> for group <code>g</code>, mode <code>m</code>. Group differences: speed through <code>T₀</code>; slope from a DEM for all pedestrians; steps impassable for the mobility-limited group (OQ-36, decided). For services where the staff travels, the service's mode (OQ-5)</td>
 <td>COMPUTED</td>
 <td>unit × facility × group × mode</td>
 </tr>
 <tr>
 <td>Access weight <code>w(T)</code></td>
-<td>converts time to a weight (form not given, OQ-3)</td>
+<td>Gaussian decay with cut-off <code>T₀</code>: <code>[exp(−½(T/T₀)²) − exp(−½)] / [1 − exp(−½)]</code> for <code>T ≤ T₀</code>, else 0; <code>T₀</code> per mode, optionally per group and service, uncertain (OQ-3, decided)</td>
 <td>COMPUTED</td>
-<td></td>
+<td>unit × facility × group × mode</td>
 </tr>
 <tr>
 <td>Accessibility <code>Accessibility_i^{g,m}</code></td>
-<td>built from <code>w(T_if^{g,m})</code> (combination of modes: OQ-5)</td>
+<td>built from <code>w(T_if^{g,m})</code>; maps per mode; for supply, each car class uses the fastest mode available to it (OQ-5, decided)</td>
 <td>COMPUTED</td>
-<td></td>
+<td>unit × group × mode</td>
 </tr>
 <tr>
 <td>Physical capacity <code>C_f^physical</code></td>
-<td>from places, staff, throughput, and so on</td>
+<td>bottleneck rule <code>min(places × units per place, staff hours × units per staff hour, opening hours × units per opening hour)</code> over the components that apply to the service, in service units per week, with a source ladder per facility; actual throughput is a check, not capacity (OQ-42, decided)</td>
 <td>INPUT/PARAMETER</td>
-<td>facility</td>
+<td>facility × service</td>
 </tr>
 <tr>
 <td>Availability</td>
-<td>availability of the facility</td>
+<td>share of nominal capacity available in a typical week (leave, vacancies, sickness); not a disruption (OQ-42)</td>
 <td>PARAMETER</td>
 <td>facility</td>
 </tr>
@@ -2907,19 +2913,19 @@
 </tr>
 <tr>
 <td>Supply <code>S_{i,g,s}</code></td>
-<td>sum of the 2SFCA shares a unit and group receive from all facilities (OQ-2)</td>
+<td>sum of the 2SFCA shares a unit and group receive from all facilities (OQ-2); competition uses the demand of all residents, including buffer units, and results are reported for the municipality's units only (OQ-6, OQ-28)</td>
 <td>COMPUTED</td>
 <td>unit × group × service</td>
 </tr>
 <tr>
 <td>Service Gap <code>SG_{i,g,s}</code></td>
-<td><code>max(0, D − S)</code>: unmet <strong>expressed</strong> need (OQ-8); ratio <code>SG/D</code>; states LOW / MEDIUM / HIGH with documented thresholds (relation to the BBN: OQ-4)</td>
+<td><code>max(0, D − S)</code>: unmet <strong>expressed</strong> need (OQ-8); ratio <code>SG/D</code>; states LOW / MEDIUM / HIGH with documented thresholds (OQ-7). <code>P(SG)</code> is the frequency over Monte Carlo draws of the 2SFCA model; the BN node's CPT is learned from the same draws and explains the result (OQ-4, decided)</td>
 <td>COMPUTED + BN node</td>
 <td>unit × group × service</td>
 </tr>
 </tbody>
 </table>
-<p>BBN (Paper 1 §9): Population group → Demand; Accessibility; Infrastructure → Physical capacity → Functional capacity → Effective supply → Service Gap. Supply-related nodes stay <strong>explicit</strong> and are not hidden inside Service Gap, so the network can explain why a gap is high (low capacity, low accessibility or high demand). CPTs are initialised from expert elicitation, literature and deterministic relations of the service model.</p>
+<p>BBN (Paper 1 §9): Population group → Demand; Accessibility; Infrastructure → Physical capacity → Functional capacity → Effective supply → Service Gap. Supply-related nodes stay <strong>explicit</strong> and are not hidden inside Service Gap, so the network can explain why a gap is high (low capacity, low accessibility or high demand). CPTs are learned from the Monte Carlo draws of the service model and checked by experts; experts and literature enter through the distributions of the uncertain inputs (OQ-4, decided; distributions OQ-45). The BBN explains the computed gap and is the structure Paper 4 updates with observations.</p>
 <h3 id="42-paper-2-hidden-need">4.2 Paper 2: hidden need<a class="headerlink" href="#42-paper-2-hidden-need" title="Permanent link">&para;</a></h3>
 <table>
 <thead>

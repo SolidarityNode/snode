@@ -1489,6 +1489,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#decisions-of-2026-12-01-one-line-each-reasoning-rejected-options-and-limitations-in-the-oq" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Decisions of 2026-12-01 (one line each; reasoning, rejected options and limitations in the OQ)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#open-items-affecting-paper-1" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2919,6 +2930,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#decisions-of-2026-12-01-one-line-each-reasoning-rejected-options-and-limitations-in-the-oq" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Decisions of 2026-12-01 (one line each; reasoning, rejected options and limitations in the OQ)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#open-items-affecting-paper-1" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3237,7 +3259,7 @@
 <ul>
 <li><strong>Change:</strong> state that need, capacity, supply, gap and loss are measured in <strong>service units per reference period</strong> (visits, appointments or hours, defined per service), and that need is <code>people with need × intensity</code> (<code>N × k</code>). Quantities of different services are never summed.</li>
 <li><strong>Why:</strong> capacity data (places, staff, throughput) is naturally in service units, and intensity differs strongly between groups; counting only people hides intensity, counting only units hides how many people are affected.</li>
-<li><strong>Methods text:</strong> introduce <code>N</code>, <code>k</code> and the reference period (open, OQ-25) in the data and notation section of Paper 1 and reuse them in Papers 2–4.</li>
+<li><strong>Methods text:</strong> introduce <code>N</code>, <code>k</code> and the reference period (one week, OQ-25) in the data and notation section of Paper 1 and reuse them in Papers 2–4.</li>
 <li><strong>Limitation to discuss:</strong> severity differences between services are not weighted (N-24a).</li>
 </ul>
 <h3 id="delay-counts-as-loss-beyond-a-threshold-oq-26">Delay counts as loss beyond a threshold (OQ-26)<a class="headerlink" href="#delay-counts-as-loss-beyond-a-threshold-oq-26" title="Permanent link">&para;</a></h3>
@@ -3263,9 +3285,88 @@
 <li><strong>Limitations to discuss:</strong> demand inflation when a unit lies in several catchments; a unit may receive more supply than its demand while capacity elsewhere is short.</li>
 <li><strong>Future work to mention:</strong> 3SFCA as a refinement (N-2a); capacity-constrained allocation as an alternative model in sensitivity analysis, noting it assumes coordinated allocation and understates the gap (N-2b).</li>
 </ul>
+<h3 id="decisions-of-2026-12-01-one-line-each-reasoning-rejected-options-and-limitations-in-the-oq">Decisions of 2026-12-01 (one line each; reasoning, rejected options and limitations in the OQ)<a class="headerlink" href="#decisions-of-2026-12-01-one-line-each-reasoning-rejected-options-and-limitations-in-the-oq" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Section</th>
+<th>What changes in the method</th>
+<th>Why, in one line</th>
+<th>Decision</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>§3, notation</td>
+<td>Reference period is one week; all quantities are service units per week; the baseline is a typical week</td>
+<td>services cannot be stored, so longer periods hide gaps; same step as the weekly forecast of Paper 4</td>
+<td>OQ-25</td>
+</tr>
+<tr>
+<td>§3 (study area), §7, §15</td>
+<td>The study area is the municipality plus a buffer of neighbouring ΤΚ defined by travel time; buffer residents compete and buffer facilities serve; only the municipality is reported</td>
+<td>the buffer holds exactly what interacts with the municipality through 2SFCA</td>
+<td>OQ-28 (partly)</td>
+</tr>
+<tr>
+<td>§3.2, §7</td>
+<td>Physical capacity by a bottleneck rule over places, staff hours and opening hours, with a source ladder per facility; <code>Availability</code> is typical-week availability, not disruption; actual throughput is a check, not capacity</td>
+<td>computable from public data; staff and hours scenarios take effect; use is not capacity</td>
+<td>OQ-42</td>
+</tr>
+<tr>
+<td>§3.3, §4, §5</td>
+<td>Group travel time: speed through <code>T₀</code>; slope from a DEM for all pedestrians; steps impassable for the mobility-limited group</td>
+<td>a constant speed factor equals a smaller <code>T₀</code>; passability varies by edge</td>
+<td>OQ-36</td>
+</tr>
+<tr>
+<td>§3.4, §4, §5</td>
+<td>Two classes per group, with and without car access, each using the fastest available mode; for outreach services the staff travels</td>
+<td>models the constraint, not mode choice; consistent with 2SFCA</td>
+<td>OQ-5</td>
+</tr>
+<tr>
+<td>§4</td>
+<td>Demand profile: likelihood of <strong>requesting</strong> the service under average conditions, not of needing it</td>
+<td>consistent with visible use (Paper 1) and need (Paper 2)</td>
+<td>OQ-8</td>
+</tr>
+<tr>
+<td>§4, §6, §7, §15.4</td>
+<td>Groups are lenses on the whole population: all residents compete for capacity, each group receives its supply, groups are not summed; the overall result is computed for the whole population</td>
+<td>avoids double counting and the omission of residents outside the groups</td>
+<td>OQ-6 (partly)</td>
+</tr>
+<tr>
+<td>§5, §7, §11–12</td>
+<td><code>w(T)</code> is a Gaussian decay with cut-off <code>T₀</code> (per mode, optionally per group and service); a plain cut-off only as a sensitivity alternative</td>
+<td>same data as a plain cut-off, without its steps</td>
+<td>OQ-3</td>
+</tr>
+<tr>
+<td>§9–11, closing paragraph</td>
+<td><code>P(SG)</code> comes from Monte Carlo on 2SFCA; the BBN's CPTs are learned from the draws and checked by experts; the BBN explains (it is no longer "the main probabilistic mechanism"); experts give input distributions</td>
+<td>coverage stays a network computation and Papers 1–3 treat gaps alike</td>
+<td>OQ-4</td>
+</tr>
+<tr>
+<td>§14</td>
+<td>CPT updating from observed data is a future direction (Paper 4)</td>
+<td>parameter learning belongs to Paper 4</td>
+<td>OQ-16, OQ-27</td>
+</tr>
+<tr>
+<td>Final diagram</td>
+<td>Demand does not derive from supply; the BBN learns from the simulated Service Gap and explains it</td>
+<td>the diagram contradicts §6–9</td>
+<td>OQ-4</td>
+</tr>
+</tbody>
+</table>
 <h3 id="open-items-affecting-paper-1">Open items affecting Paper 1<a class="headerlink" href="#open-items-affecting-paper-1" title="Permanent link">&para;</a></h3>
 <ul>
-<li>Access weight <code>w(T)</code> (OQ-3), relation of the deterministic gap to the BBN (OQ-4), combining transport modes (OQ-5), group definitions and overlap (OQ-6), discretisation and BN engine (OQ-7), group-specific travel time <code>T_if^{g,m}</code> (OQ-36), spatial unit for large municipalities (OQ-37), spatial dependence between units (OQ-35).</li>
+<li>Group definitions and demand rates (OQ-6, open part), discretisation and BN engine (OQ-7), edge-effect test and missing neighbours (OQ-28, open parts), spatial unit for large municipalities (OQ-37), spatial dependence between units (OQ-35), method of sensitivity analysis (OQ-43), meaning of an accessibility change in a scenario (OQ-44), distributions of uncertain inputs (OQ-45).</li>
 </ul>
 <h2 id="paper-2-hidden-need">Paper 2: Hidden need<a class="headerlink" href="#paper-2-hidden-need" title="Permanent link">&para;</a></h2>
 <h3 id="11-2-10-12-hidden-need-as-non-take-up-oq-8">§1.1, §2, §10, §12 Hidden need as non-take-up (OQ-8)<a class="headerlink" href="#11-2-10-12-hidden-need-as-non-take-up-oq-8" title="Permanent link">&para;</a></h3>
