@@ -91,6 +91,15 @@ describe("ComparePage", () => {
     },
   );
 
+  it("names the group and service in the table caption, not their codes", async () => {
+    stub("min", false);
+    show();
+    const table = await screen.findByTestId("compare-table");
+    const caption = within(table).getByText(/for group/);
+    expect(caption).toHaveTextContent("for group Group 1, service Service 1");
+    expect(caption).not.toHaveTextContent("G1");
+  });
+
   it("uses a fixed 0–1 scale labelled as a probability", async () => {
     stub("probability", false);
     show();

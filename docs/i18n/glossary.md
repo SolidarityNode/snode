@@ -88,6 +88,9 @@ concept's term the same everywhere; do not translate one concept two ways.
 | active data (version) | ενεργά δεδομένα / ενεργή έκδοση δεδομένων | in use | Admin, scenario editor, run page |
 | data quality / data coverage / layer | ποιότητα δεδομένων / κάλυψη δεδομένων / επίπεδο | in use | study area, results |
 | processing note | σημείωση επεξεργασίας | in use | study area |
+| geometry (of a feature) | γεωμετρία | proposed | Admin package preview (changed fields) |
+| kind (of a network node) | είδος | proposed | Admin package preview (changed fields) |
+| choose file / no file chosen | Επιλογή αρχείου / Δεν επιλέχθηκε αρχείο | proposed | every file upload (Admin, submissions, hub) |
 | licence / attribution | άδεια / αναφορά πηγής | in use | study area |
 | feature (map) | στοιχείο | in use | study area |
 | owner | κάτοχος (never ιδιοκτήτης) | decided | scenarios, scenario editor, server messages |

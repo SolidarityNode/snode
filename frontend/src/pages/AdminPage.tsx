@@ -9,6 +9,7 @@ import { useT } from "../i18n/context";
 import { platformText, serverText } from "../i18n/server";
 import { HubLinkPanel } from "./HubLinkPanel";
 import { formatDate, formatDateTime } from "../components/dates";
+import { FileInput } from "../components/FileInput";
 
 type Role = Schemas["UserOut"]["role"];
 
@@ -369,18 +370,14 @@ function Packages() {
           </li>
         ))}
       </ul>
-      <label>
-        {t("admin.upload")}{" "}
-        <input
-          type="file"
-          accept=".zip,.tar,.tar.gz,.tgz"
-          disabled={busy}
-          onChange={(e) => {
-            const file = e.target.files?.[0];
-            if (file) upload(file);
-          }}
-        />
-      </label>
+      <FileInput
+        label={t("admin.upload")}
+        accept=".zip,.tar,.tar.gz,.tgz"
+        disabled={busy}
+        onFile={(file) => {
+          if (file) upload(file);
+        }}
+      />
       <ErrorMessage error={error} />
       {preview && (
         <PreviewView
@@ -490,7 +487,11 @@ function PreviewView({
             <tr key={layer}>
               <th scope="row">{label(t, "layer", layer)}</th>
               <td>{d.added.join(", ") || "—"}</td>
-              <td>{d.changed.map((c) => `${c.id} (${c.fields.join(", ")})`).join("; ") || "—"}</td>
+              <td>
+                {d.changed
+                  .map((c) => `${c.id} (${c.fields.map((f) => label(t, "attr", f)).join(", ")})`)
+                  .join("; ") || "—"}
+              </td>
               <td>{d.closed.join(", ") || "—"}</td>
               <td>{d.unchanged}</td>
             </tr>

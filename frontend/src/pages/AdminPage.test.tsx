@@ -1,6 +1,6 @@
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 
 import { renderWithSession, stubApi } from "../test/utils";
 import { AdminPage } from "./AdminPage";
@@ -139,5 +139,64 @@ describe("AdminPage package of another study area", () => {
     await screen.findByTestId("import-outcome");
     const sent = calls.find((c) => c.path === "/packages/import");
     expect(sent?.body).toEqual({ name: "other-1.0.0", confirm_package_id: "other-area" });
+  });
+});
+
+describe("AdminPage in Greek", () => {
+  afterEach(() => {
+    localStorage.clear();
+  });
+
+  it("names changed fields and the file button in Greek", async () => {
+    localStorage.setItem("sn-lang", "el");
+    stubApi({
+      "GET /data-versions": () => [version(1, "1.0.0", true)],
+      "GET /packages/available": () => [
+        { name: "demo-1.1.0", package_id: "demo", version: "1.1.0", created: "2026-12-01" },
+      ],
+      "GET /users": () => [],
+      "GET /storage": () => ({
+        results_dir: "/data/results",
+        runs_with_samples: 0,
+        samples_files: 0,
+        samples_bytes: 0,
+        total_bytes: 1,
+        free_bytes: 1,
+      }),
+      "POST /packages/preview": () => ({
+        staging_id: null,
+        source: "demo-1.1.0",
+        package_id: "demo",
+        version: "1.1.0",
+        schema_version: "2.0",
+        created: "2026-12-01",
+        synthetic: true,
+        changelog: [],
+        active: { package_id: "demo", version: "1.0.0" },
+        status: "update",
+        layers: {
+          facilities: {
+            added: ["F4"],
+            changed: [{ id: "F2", fields: ["services", "geometry"] }],
+            closed: [],
+            removed: [],
+            total: 4,
+            unchanged: 1,
+          },
+        },
+        coverage_changes: [],
+        problems: [],
+        warnings: [],
+      }),
+    });
+    renderWithSession(<AdminPage />, {
+      session: { user: { id: 1, username: "admin", role: "admin", active: true } },
+    });
+    expect(await screen.findByText("Επιλογή αρχείου")).toBeVisible();
+    expect(screen.getByText("Δεν επιλέχθηκε αρχείο")).toBeVisible();
+    await userEvent.click(await screen.findByRole("button", { name: "Προεπισκόπηση demo-1.1.0" }));
+    const panel = await screen.findByTestId("package-preview");
+    expect(panel).toHaveTextContent("F2 (Υπηρεσίες και στοιχεία δυναμικότητας, Γεωμετρία)");
+    expect(panel).not.toHaveTextContent("services");
   });
 });

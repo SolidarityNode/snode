@@ -98,6 +98,28 @@ const LABELLED: Record<string, string> = {
   quantity: "quantity",
 };
 
+/**
+ * Parameters that are quantities (capacity before and after, amounts, severity, minutes,
+ * distances, population counts). The server writes them with a decimal point; in Greek the
+ * decimal separator is a comma (4.8 → 4,8). Ids and versions (1.0.0, schema 2.0) are other
+ * parameters and are never changed.
+ */
+const QUANTITIES = new Set([
+  "before",
+  "after",
+  "amount",
+  "severity",
+  "minutes",
+  "distance",
+  "stored",
+  "total",
+]);
+
+/** A quantity written by the server, with the decimal separator of the language. */
+function quantity(t: Translate, value: string): string {
+  return t("i18n.lang") === "el" && /^-?\d+\.\d+$/.test(value) ? value.replace(".", ",") : value;
+}
+
 /** Return the code and parameters of a server text, or `null` if it matches no template. */
 export function parseServerText(
   text: string,
@@ -143,6 +165,8 @@ export function serverText(
         : serverText(t, value);
     } else if (name in LABELLED) {
       vars[name] = label(t, LABELLED[name] ?? name, value);
+    } else if (QUANTITIES.has(name)) {
+      vars[name] = quantity(t, value);
     } else {
       vars[name] = value;
     }
