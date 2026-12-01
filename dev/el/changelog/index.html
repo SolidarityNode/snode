@@ -2742,6 +2742,7 @@
 </ul>
 <h3 id="fixed">Fixed<a class="headerlink" href="#fixed" title="Permanent link">&para;</a></h3>
 <ul>
+<li>Texts the server built in English are now translated in the Greek UI (#13): the comparison label ("Same data version …", "Same scenario across data versions …"), the baseline scenario's name and description, the name of a duplicated scenario ("Copy of …"), the changeset version in the hub coverage matrix and the municipal study-area coverage, and "database unavailable". They come from the message catalogue (<code>make schemas</code>); scenarios stored before keep their English text and are translated too. A backend test fails when an API error text is written inline instead of from the catalogue.</li>
 <li>nginx refused request bodies over 1 MB, so large package uploads failed through the frontend proxy (but not on the API port); uploads are now streamed to the API (<code>NGINX_CLIENT_MAX_BODY_SIZE</code>, default 4096m).</li>
 <li>Greek UI: <em>owner</em> is «κάτοχος» everywhere (four texts said «ιδιοκτήτης»), as in the glossary.</li>
 </ul>
