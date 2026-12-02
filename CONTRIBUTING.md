@@ -217,9 +217,21 @@ The full procedure is in "Maintaining these instructions" in [`AGENTS.md`](AGENT
 Scientific methods (formulas, CPTs, thresholds, inference schemes) are **specification first, code second**:
 
 1. Open a **Research question** issue (template provided) citing the paper section and the relevant `OQ-n`, if any.
-2. Describe the options, their consequences, and references (verify every reference).
-3. Once agreed, the decision is recorded in `docs/specs/open-questions.md` (status `decided`, with reasoning and rejected options), one line per paper change in `docs/specs/paper-revisions.md` (section, what changes in the method, why in one line, `OQ-n`), and the model in `docs/specs/00-domain-model.md`. Technical choices go into an ADR under `docs/adr/`.
+2. Describe the options, their consequences, and references, each with its DOI where it has one ([Sources and references](#sources-and-references)).
+3. Once agreed, the decision is recorded in `docs/specs/open-questions.md` (status `decided`, with reasoning and rejected options), one line per paper change in `docs/specs/paper-revisions.md` (section, what changes in the method, why in one line, `OQ-n`; the `rules` workflow fails without it, unless a commit carries the trailer `Paper-revisions: none (<why>)`), and the model in `docs/specs/00-domain-model.md`. Technical choices go into an ADR under `docs/adr/`.
 4. Only then is an implementation ticket opened, referencing the decision.
+
+### Sources and references
+
+Every source a decision relies on is an entry in [`docs/references.bib`](docs/references.bib) (BibTeX: authors, year, title, journal or publisher, volume, pages, DOI). The decision cites it as a link to the generated page, for example `[Dai (2010)](references.md#dai2010)` from an open question or `[Dai (2010)](../specs/references.md#dai2010)` from an ADR. The page [References](docs/specs/references.md) shows each source in full with the decisions that cite it.
+
+- `status = {proposed}`: the details are checked but the maintainer has not read the source yet; `status = {verified}`: read by the maintainer. A proposed source can support a discussion; only verified sources go into a paper.
+- `make refs` regenerates the page after you change the `.bib` or a citation; `make lint` fails if the page is stale, a link names an unknown key, or an entry is cited nowhere.
+- `make refs-doi` checks every DOI at Crossref (same year and first author); run it when you add a source and record the date in `doichecked`.
+- `make refs PAPER=1` lists the sources behind the decisions of Paper 1 (those named in its section of `paper-revisions.md`); `BIB=1` prints them as BibTeX for the paper's draft.
+- Only bibliographic details go into the repository: summaries, comments and quotations belong with the drafts ([Paper texts and drafts](#paper-texts-and-drafts)).
+
+Reason: a reader of a decision can check its sources, the paper reuses the same entries without copying them, and an agent that suggests a source cannot slip an unchecked one into a paper (`proposed` until a person has read it).
 
 ### Paper texts and drafts
 

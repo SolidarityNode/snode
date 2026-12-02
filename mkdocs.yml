@@ -171,6 +171,7 @@ nav:
       - Specifications index: specs/README.md
       - Open questions: specs/open-questions.md
       - Paper revisions: specs/paper-revisions.md
+      - References: specs/references.md
       - Original paper texts: specs/source/README.md
       - Data processing notes:
           - data-processing/README.md

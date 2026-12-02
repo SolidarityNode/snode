@@ -11,6 +11,7 @@ The specification is the **source of truth for the science** (AGENTS.md). If cod
 | [`01-accessibility-capacity.md`](01-accessibility-capacity.md) | Spec 01: Accessibility and service capacity (Paper 1) | DRAFT for review |
 | [`open-questions.md`](open-questions.md) | Open questions | 50 questions: **21 decided**, 4 partly decided, 1 proposed, **24 open**. |
 | [`paper-revisions.md`](paper-revisions.md) | Paper revision notes | living document |
+| [`references.md`](references.md) | References | living document |
 | [`source/README.md`](source/README.md) | Original paper texts | living document |
 <!-- END GENERATED: specs-index -->
 

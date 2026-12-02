@@ -42,7 +42,7 @@ BACKEND_URL := http://127.0.0.1:$(BACKEND_HOST_PORT)
 .PHONY: help check-tools check-engine env check-config setup setup-core setup-backend setup-frontend \
         lint lint-repo lint-make-help lint-core lint-backend lint-frontend \
         test test-core test-backend test-frontend \
-        fmt stop up down logs ps wait db-shell seed reset uat images licenses labels next-issue sync-status clean distclean \
+        fmt stop up down logs ps wait db-shell seed reset uat images licenses labels next-issue sync-status refs refs-doi clean distclean \
         test-db test-e2e e2e-setup import-package activate-version create-admin schemas \
         clear-login-locks version version-sync docs docs-setup docs-build docs-generate docs-check docs-stamp docs-links \
         deps-report deps-report-check hub-up hub-down hub-seed hub-register-source hub-export-package \
@@ -99,6 +99,9 @@ lint-repo:
 	python3 scripts/check_specs_source.py
 	python3 scripts/next_issue.py --self-test
 	python3 scripts/sync_blocked_status.py --self-test
+	python3 scripts/references.py --self-test
+	python3 scripts/check_paper_revisions.py --self-test
+	python3 scripts/references.py --check
 
 # `make help` must list target names even when MAKEFILE_LIST holds a second file, as it does
 # when .env exists (#19). MAKEFILES adds /dev/null so CI, which has no .env, catches it too.
@@ -571,14 +574,22 @@ docs: docs-setup ## Serve the documentation site on http://127.0.0.1:$(DOCS_PORT
 docs-build: docs-setup docs-check ## Build the documentation site into site/ with --strict
 	$(DOCS_RUN) mkdocs build --strict -f ../../mkdocs.yml
 
-docs-generate: ## Regenerate the ADR index, specs index and open-question counts
+docs-generate: ## Regenerate the ADR index, specs index, open-question counts and the references page
 	python3 scripts/docs_indexes.py
+	python3 scripts/references.py
 
-docs-check: ## Check the generated docs blocks, the version, the Greek pages and docs/specs/source
+refs: ## Regenerate docs/specs/references.md from docs/references.bib (PAPER=N: list that paper's sources; BIB=1: as BibTeX)
+	python3 scripts/references.py $(if $(PAPER),--paper $(PAPER)) $(if $(BIB),--bib)
+
+refs-doi: ## Check every DOI in docs/references.bib at Crossref (needs the network)
+	python3 scripts/references.py --check-doi
+
+docs-check: ## Check the generated docs blocks, the version, the Greek pages and docs/specs/source, the references page
 	python3 scripts/version.py check
 	python3 scripts/docs_indexes.py --check
 	python3 scripts/docs_i18n.py --check
 	python3 scripts/check_specs_source.py
+	python3 scripts/references.py --check
 
 docs-stamp: ## Record that a Greek page matches its English source again (PAGE=docs/x.el.md)
 	@test -n "$(PAGE)" || { echo "usage: make docs-stamp PAGE=docs/user-guide/run.el.md" >&2; exit 1; }
