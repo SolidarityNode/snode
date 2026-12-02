@@ -83,7 +83,11 @@ def gh_graphql(query: str, **variables: str | int) -> dict[str, Any]:
     args = ["gh", "api", "graphql", "-f", f"query={query}"]
     for key, value in variables.items():
         args += ["-F" if isinstance(value, int) else "-f", f"{key}={value}"]
-    result: dict[str, Any] = json.loads(subprocess.run(args, check=True, capture_output=True, text=True).stdout)
+    done = subprocess.run(args, capture_output=True, text=True)
+    if done.returncode != 0:
+        # Show GitHub's own message (for example a missing token scope), not only the exit code.
+        sys.exit(f"gh api graphql failed: {(done.stderr or done.stdout).strip()}")
+    result: dict[str, Any] = json.loads(done.stdout)
     return result
 
 
