@@ -19,7 +19,7 @@ Paper 1 asks how much service the existing network of social facilities can actu
 5. **Estimated demand** (§6, OQ-8, OQ-24, OQ-6). Demand is **visible use under average conditions**: population × demand rate (the share that makes requests in a typical week) × intensity `k` (service units per person per week). It is labelled **Estimated**, never Observed, and is not need, which Paper 2 estimates. Demand is computed at two levels: **all residents** (for competition) and **per group** (for the group's result). Group demand must not exceed total demand.
 6. **Capacity** (§3.2, §7, OQ-42). Physical capacity per facility and service follows a **bottleneck rule**: the smallest of places, staff hours and opening hours, each multiplied by its productivity, over the components that apply to the service. Each facility records which level of a **source ladder** each value comes from (declared maximum, actual facility data, regulatory data, expert estimate per facility type); lower levels carry wider uncertainty. Functional capacity is physical capacity × **availability**, the share of nominal capacity available in a typical week; availability is not a disruption. Actual throughput is **a check** (it must not exceed capacity), never capacity.
 7. **Effective capacity and supply** (§7, OQ-2, OQ-6, OQ-28). A two-step floating catchment area (**2SFCA**) allocation replaces the original effective-capacity formula, which counted a facility's capacity once for every area that reaches it. Step 1: each facility's functional capacity is divided by the access-weighted demand of **all residents** of every unit (core and buffer) that reaches it. Step 2: each unit and group receives that ratio times its own access-weighted demand, summed over facilities. Shares a facility gives out to all residents sum to its capacity. Demand is not redistributed after a capacity change.
-8. **Service Gap** (§8, OQ-8, OQ-26). The gap is unmet **expressed** need: `max(0, D − S)`, and the gap ratio `SG / D`. Hidden need (never expressed) is Paper 2 and never overlaps with it. The gap is broken down by car-access class (OQ-5). States Low / Medium / High need thresholds that are open (OQ-7); until then the continuous gap and its interval are shown.
+8. **Service Gap** (§8, OQ-8, OQ-26). The gap is unmet **expressed** need: `max(0, D − S)` for each car-access class, summed over the two classes for the group (OQ-5, OQ-49), and the gap ratio `SG / D`. Hidden need (never expressed) is Paper 2 and never overlaps with it. States Low / Medium / High need thresholds that are open (OQ-7); until then the continuous gap and its interval are shown.
 9. **Uncertainty** (§11, OQ-4, OQ-45). The probability users see comes from **Monte Carlo on the 2SFCA model**: in each joint draw the uncertain inputs (demand rates, `k`, `T₀`, car access share, productivity, availability) are sampled, the gap is computed on the network, classified (once OQ-7 is decided), and the probability is the frequency over draws. The input distributions are open (OQ-45); experts and literature enter through them.
 10. **BBN** (§9–10, OQ-4). The Bayesian belief network keeps supply-related nodes explicit (population group → demand; accessibility; infrastructure → physical capacity → functional capacity → effective supply → Service Gap). Its CPTs are **learned from the Monte Carlo draws** and **checked by experts**; experts do not write them from scratch. The BBN **explains** the computed gap (diagnostic queries such as "given a high gap, which cause is most likely?") and is the structure that Paper 4 later updates with observations. It does not produce a second gap figure.
 11. **Sensitivity** (§12, OQ-43). Factors are ranked by their influence on the gap; the method is open (OQ-43). The plain cut-off form of `w(T)` is computed as an alternative in sensitivity analysis, never as the baseline (OQ-3).
@@ -139,7 +139,7 @@ Kinds as in Spec 00 §4. Dimensions: `i` unit, `f` facility, `g` group (includin
 | Competition ratio `R_{f,s}` | COMPUTED | `f × s` | service units per unit of demand | `C_{f,s}^{fun} / Σ_i Σ_κ D_{i,s}^{all,κ} · w_if^{all,κ}` over **all package units** (core and buffer); classes of all residents use `ā` | Effective capacity |
 | Effective capacity (share) | COMPUTED | `f × i × g × s` | service units per week | `R_{f,s} · Σ_κ D_{i,g,s}^{κ} · w_if^{g,κ}`; all-residents shares of a facility sum to `C^{fun}` when any demand reaches it | Effective capacity |
 | Supply `S_{i,g,s}` | COMPUTED | `i × g × s` (and `× κ`) | service units per week | sum of shares over `f` (OQ-2) | Supply |
-| Service Gap `SG_{i,g,s}` | COMPUTED | `i × g × s` (and `× κ`) | service units per week | `max(0, D − S)`; aggregation over classes: OQ-49 | Service Gap |
+| Service Gap `SG_{i,g,s}` | COMPUTED | `i × g × s` (and `× κ`) | service units per week | per class `max(0, D^κ − S^κ)`; group gap = sum over classes (OQ-49) | Service Gap |
 | Gap ratio | COMPUTED | `i × g × s` | [0, 1] | `SG / D`; not computable when `D = 0` | Service Gap |
 | Gap state | COMPUTED (discretised) | `i × g × s × n` | Low / Medium / High | thresholds OQ-7 | Service Gap |
 | Capacity check | COMPUTED | `f × s` | flag | warning when actual throughput > `C^{phys}` (OQ-42) | Physical capacity |
@@ -154,10 +154,10 @@ Kinds as in Spec 00 §4. Dimensions: `i` unit, `f` facility, `g` group (includin
 | Infrastructure | BN-PARENT | — | OQ-7 | §9 |
 | Physical capacity | BN node | Infrastructure | OQ-7 | §9 |
 | Functional capacity | BN node | Physical capacity | OQ-7 | §9 |
-| Effective supply | BN node | Functional capacity, Accessibility | OQ-7 | §9; Accessibility → supply edge as in the §2 framework |
+| Effective supply | BN node | Functional capacity; Accessibility (candidate, OQ-50) | OQ-7 | §9; §2 |
 | Service Gap | BN-TARGET | Effective supply, Demand | Low / Medium / High | CPT learned from the draws, checked by experts (OQ-4) |
 
-CPTs are learned from the per-draw input states and gap states of the Monte Carlo run; the BBN is evaluated only for explanation queries (§9). The edge Accessibility → Effective supply follows the §2 framework, where accessibility feeds effective capacity; the §9 diagram draws accessibility without an outgoing edge. Exact structure to be confirmed with OQ-7 (Spec 01 §7.3).
+CPTs are learned from the per-draw input states and gap states of the Monte Carlo run; the BBN is evaluated only for explanation queries (§9). The structure is **open (OQ-50)**: §2 has accessibility feeding effective capacity, the §9 diagram draws it without an outgoing edge; the table shows the candidate.
 
 ### 4.5 Outputs
 
@@ -215,15 +215,15 @@ Each requirement cites its source. "First slice" marks what the first vertical s
 
 - **R19** (OQ-2, OQ-6). 2SFCA: step 1 divides functional capacity by the access-weighted demand of all residents of all package units; step 2 gives each unit and group the ratio times its own access-weighted demand, summed over facilities. The same `w` is used in both steps (OQ-3). The allocation sits behind `CapacityAllocator` so that N-2a and N-2b can be added later. *First slice.*
 - **R20** (OQ-2). Conservation: for every facility reached by any demand, the all-residents shares sum to its functional capacity (to floating-point tolerance). A facility no demand reaches allocates nothing and is reported.
-- **R21** (§8, OQ-8). Service Gap `max(0, D − S)` and gap ratio `SG / D` per unit, group and service; a ratio with `D = 0` is reported as not computable. *First slice.*
-- **R22** (OQ-5). The gap is broken down by car-access class; how class gaps combine into the group gap is OQ-49.
+- **R21** (§8, OQ-8). Service Gap `max(0, D − S)` per class (R22) and gap ratio `SG / D` per unit, group and service; a ratio with `D = 0` is reported as not computable. *First slice.*
+- **R22** (OQ-5, OQ-49). The gap is computed per car-access class and the group gap is the sum of the class gaps (a surplus of one class never offsets the other); the breakdown is shown. *First slice.*
 
 **Uncertainty, BBN, sensitivity**
 
 - **R23** (OQ-4; ADR 0008). Monte Carlo with joint draws: draw `n` uses the same value of every shared parameter across all units, groups and services; randomness only from the run's seed. Every output keeps its draws (Parquet) and a summary (mean, median, interval). *First slice: continuous gap with its interval.*
-- **R24** (OQ-4, OQ-45). Input distributions are read from a versioned parameter set (family, parameters, source and source-ladder level per input), never hard-coded; the run records the parameter-set version. The demo parameter set is synthetic.
+- **R24** (OQ-4, OQ-45; ADR 0021). Input distributions are read from a versioned parameter set (family, parameters, source and source-ladder level per input), never hard-coded; the run records the parameter-set version. The demo parameter set is synthetic.
 - **R25** (OQ-4, OQ-7). Once thresholds are decided, each draw's gap ratio is classified and `P(SG = state)` is the frequency over draws.
-- **R26** (OQ-4). The run stores, per draw, the state of each uncertain input and the gap state, so that BBN CPTs can be learned from them; CPT learning, expert checking and explanation queries follow OQ-7 and ADR 0004 / 0005.
+- **R26** (OQ-4, OQ-50). The run stores, per draw, the state of each uncertain input and the gap state, so that BBN CPTs can be learned from them; CPT learning, expert checking and explanation queries follow OQ-7 and ADR 0004 / 0005.
 - **R27** (§12, OQ-43). Sensitivity ranks factors by influence on the gap using the method decided in OQ-43; it includes the plain cut-off alternative (R10).
 
 **Scenarios**
@@ -271,6 +271,7 @@ All demo values stay synthetic and labelled as placeholders (DP-001). Each real 
 | --- | --- | --- |
 | OQ-6 (open part) | group definitions and thresholds; demand rates per group and their sources | real-data runs; not the demo |
 | OQ-7 | BN engine, discretisation thresholds, elicitation protocol (ADR 0004, ADR 0005) | gap states, `P(SG)`, CPT learning (R25, R26) |
+| OQ-50 | structure of the BBN | CPT learning and explanation queries (R26) |
 | OQ-22, OQ-23 | terminology; "digital twin" wording in §17 | wording only |
 | OQ-26 (values) | maximum acceptable waiting time per service; see OQ-47 for its role in Paper 1 | — |
 | OQ-28 (open parts) | edge-effect test; what to do when a neighbour has no facility data (warning only today) | validation of the buffer |
@@ -281,19 +282,20 @@ All demo values stay synthetic and labelled as placeholders (DP-001). Each real 
 | OQ-44 | meaning of "accessibility −20 %" | scenario D |
 | OQ-45 | distribution and source of each uncertain input; dependences; elicitation protocol | real-data runs; not the demo |
 
-### 7.2 New open questions proposed with this spec
+### 7.2 New open questions raised with this spec
 
-Recorded in [`open-questions.md`](open-questions.md) with options and a recommendation; the maintainer decides.
+Recorded in [`open-questions.md`](open-questions.md) with options and a recommendation.
 
 - **OQ-46**: which accessibility indicator the §5 and §15.1 maps show, and whether it is per service.
 - **OQ-47**: what role the maximum acceptable waiting time (OQ-26) has in the static weekly gap of Paper 1.
 - **OQ-48**: whether a scenario's population change for a group also changes the all-residents population.
-- **OQ-49**: how the gaps of the two car-access classes combine into the group gap.
+- **OQ-49**: how the gaps of the two car-access classes combine into the group gap. **Decided 2026-12-02: sum of class gaps.**
+- **OQ-50**: structure of the BBN (edges of accessibility and population group, nodes for uncertain inputs); open, to investigate.
 
 ### 7.3 Inconsistencies found (reported, not merged)
 
 - **OQ-36 worked example (corrected).** The example gave a weight of 0.39 for 37.5 min with `T₀` = 45 min and for 30 min with `T₀` = 36 min; the OQ-3 formula gives **0.254** for both. The equivalence and the decision are unaffected; the number is corrected in `open-questions.md`.
-- **§9 diagram vs §2 framework.** In §9 accessibility has no outgoing edge, while §2 has accessibility feeding effective capacity. This spec draws Accessibility → Effective supply (Spec 01 §4.4); to confirm with OQ-7.
+- **§9 diagram vs §2 framework.** In §9 accessibility has no outgoing edge, while §2 has accessibility feeding effective capacity. Raised as OQ-50 (open, to investigate).
 - **§13 vs OQ-4.** §13 says what-if analysis need not use Monte Carlo, but the compared quantity, `P(High SG)`, comes from Monte Carlo after OQ-4. This spec runs the same Monte Carlo for scenarios (R28); the consequence of OQ-4 is recorded in `paper-revisions.md`.
 - **Code docstrings** described OQ-3, OQ-4, OQ-5 and OQ-25 as open; updated with this spec (interfaces only, no behaviour change).
 
@@ -316,12 +318,12 @@ Recorded in [`open-questions.md`](open-questions.md) with options and a recommen
 
 ### 8.2 Model registry
 
-- A new model **`paper1-service-gap`** (version `0.1.0` with the first slice; bumped whenever outputs can change) **joins** `diagnostic-v0`, which stays for checking platform mechanics and keeps its label. Once the first slice is merged, the baseline run queued at package import uses the Paper 1 model (maintainer to confirm in the first story).
+- A new model **`paper1-service-gap`** (version `0.1.0` with the first slice; bumped whenever outputs can change) **joins** `diagnostic-v0`, which stays for checking platform mechanics and keeps its label. Once the first slice is merged, the baseline run queued at package import uses the Paper 1 model (maintainer decision, 2026-12-02).
 - Indicators (`IndicatorSpec`): `estimated_demand`, `supply`, `service_gap`, `service_gap_ratio` (first slice); `service_gap_car`, `service_gap_no_car`; `accessibility_<mode>` (OQ-46); `p_gap_low`, `p_gap_medium`, `p_gap_high` (unit `probability`, after OQ-7). The all-residents lens is reported as a reserved group id (`all`, "All residents").
 
 ### 8.3 Parameter set
 
-Uncertain parameters (Spec 01 §4.2) and service configuration (who travels, components, productivity) come from a **versioned parameter set** recorded on each run (ADR 0017, "model and parameter version"). Where it lives (in the data package, in the installation, or both) and its schema need an ADR before the first slice; the demo ships a synthetic parameter set.
+Uncertain parameters (Spec 01 §4.2) and service configuration (who travels, components, productivity) come from a **versioned parameter set** recorded on each run (ADR 0017, "model and parameter version"). It lives in **both** the data package (defaults from the hub, with source and source-ladder level) and the installation (local overrides), as decided in [ADR 0021](../adr/0021-paper-1-parameter-sets.md); its schema is specified with the first slice. The demo ships a synthetic parameter set.
 
 ### 8.4 Platform
 
@@ -354,7 +356,7 @@ Known-answer cases use invented numbers, for tests only. `w(30; 45) = 0.49358`, 
 | Gap `car` / `no_car` (demand 6 / 14) | 2.486 / 5.802 | 2.761 / 9.954 |
 | Group gap; ratio | 8.288; 0.4144 | 12.715; 0.6357 |
 
-(Both classes have a gap here, so the OQ-49 options agree; a test of OQ-49 needs a class with surplus.)
+**KA-3b, sum of class gaps (OQ-49).** KA-3 with functional capacity 200: `R = 1.171172`. U2: supply `car` 6.478 (demand 6, surplus 0.478), `no_car` 8.093 (demand 14, gap 5.907). Group gap = 0 + 5.907 = **5.907**, not the 5.430 of the group totals.
 
 **KA-4, staff travels (OQ-5).** Same as KA-3 for a service with "who travels = staff", mode car, `T₀ = 20`: every class and group uses the car weight (U1 1, U2 0.92181), so `a_g` has no effect.
 

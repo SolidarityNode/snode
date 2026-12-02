@@ -56,7 +56,8 @@
 | OQ-46 | accessibility indicator on the maps, §5, §15.1 | open |
 | OQ-47 | maximum waiting time in the static weekly gap, §8 | open |
 | OQ-48 | population change of a group in a scenario, §13, §15.7 | open |
-| OQ-49 | group gap from the two car-access classes, §8 | open |
+| OQ-49 | group gap from the two car-access classes, §8 | decided (2026-12-02) |
+| OQ-50 | structure of the Paper 1 BBN, §2, §9 | open |
 
 Future-work notes (`N-…`): N-2a 3SFCA, N-2b constrained allocation for sensitivity, N-2c constrained allocation in Paper 4, N-8a intensity of hidden need, N-8b small area estimation, N-8c direct validation of hidden need, N-24a severity weighting, N-24b breadth as BN parent.
 
@@ -257,8 +258,19 @@ Future-work notes (`N-…`): N-2a 3SFCA, N-2b constrained allocation for sensiti
 - **Options.**
   1. **Sum of class gaps:** surplus of the car class does not cover people without a car, since supply follows the people who can reach it; the class breakdown then adds up to the group gap.
   2. **Gap of group totals** `max(0, D − S)`: surplus of one class offsets the gap of the other; the breakdown does not add up.
-- **Recommendation:** option 1, consistent with "the gap here is mostly a gap of people without a car" (OQ-5); the same rule then applies to the all-residents lens.
-- **Spec impact.** Spec 01 R22, §4.3; Paper 1 §8, §15.
+- **Status: decided (2026-12-02): option 1, sum of class gaps.**
+- **Decision.** `SG_{i,g,s} = Σ_κ max(0, D_{i,g,s}^κ − S_{i,g,s}^κ)` over the classes with and without car access; the gap ratio is `SG / D`. The same rule applies to the all-residents lens.
+- **Rationale.** Supply follows the people who can reach it, so a surplus of people with a car does not serve people without one; the class breakdown adds up to the group gap, which keeps the explanation of OQ-5 ("mostly a gap of people without a car") exact.
+- **Rejected.** Gap of group totals (hides the gap of people without a car behind the surplus of people with one; the breakdown would not add up).
+- **Limitation.** The group gap is never smaller, and can be larger, than the gap of group totals; the difference is surplus that stays with the car class.
+- **Example** (Spec 01 §9, KA-3b): group demand 6 with a car and 14 without; supply 6.48 and 8.09. Sum of class gaps 0 + 5.91 = 5.91; gap of totals would be 5.43.
+- **Spec impact.** Spec 01 R22, §4.3, §9; Paper 1 §8, §15.
+
+**OQ-50 (structure of the Paper 1 BBN, §2, §9; raised 2026-12-02 with Spec 01).** The §2 framework has accessibility feeding effective capacity, while the §9 network draws accessibility with no outgoing edge, and population group feeding demand only. Since the CPTs are learned from the Monte Carlo draws (OQ-4), the structure decides which explanation queries can be answered (§9: is a high gap due to low capacity, low accessibility or high demand?). Status: open (the maintainer asked for investigation before deciding).
+
+- **To investigate.** Which parents Effective supply has (functional capacity, accessibility, competing demand of all residents, OQ-6); whether accessibility is one node or one per mode or car-access class (OQ-5); whether population group is a node or the network is built per group (as Paper 3 runs vulnerability per group); which uncertain inputs (Spec 01 §4.2) become nodes so that their per-draw states can be stored (OQ-4); CPT size for the chosen structure (with OQ-7).
+- **Candidate.** Accessibility → Effective supply, as in §2 and in the 2SFCA computation, with the network built per group; to be checked on the demo draws (how much each structure explains, size of CPTs).
+- **Spec impact.** Spec 01 §4.4, R26; Paper 1 §2, §9, final diagram.
 
 ## Paper 2 (hidden need)
 

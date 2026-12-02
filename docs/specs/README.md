@@ -9,14 +9,14 @@ The specification is the **source of truth for the science** (AGENTS.md). If cod
 | --- | --- | --- |
 | [`00-domain-model.md`](00-domain-model.md) | Domain model (v0 draft) | DRAFT for human review |
 | [`01-accessibility-capacity.md`](01-accessibility-capacity.md) | Spec 01: Accessibility and service capacity (Paper 1) | DRAFT for review |
-| [`open-questions.md`](open-questions.md) | Open questions | 49 questions: **20 decided**, 4 partly decided, 1 proposed, **24 open**. |
+| [`open-questions.md`](open-questions.md) | Open questions | 50 questions: **21 decided**, 4 partly decided, 1 proposed, **24 open**. |
 | [`paper-revisions.md`](paper-revisions.md) | Paper revision notes | living document |
 | [`source/README.md`](source/README.md) | Original paper texts | living document |
 <!-- END GENERATED: specs-index -->
 
 Open questions ([`open-questions.md`](open-questions.md), its summary table is the single source):
 <!-- BEGIN GENERATED: oq-counts (scripts/docs_indexes.py) -->
-49 questions: **20 decided**, 4 partly decided, 1 proposed, **24 open**.
+50 questions: **21 decided**, 4 partly decided, 1 proposed, **24 open**.
 <!-- END GENERATED: oq-counts -->
 
 Per-paper specs: [`01-accessibility-capacity.md`](01-accessibility-capacity.md) (Paper 1, draft); not yet written: `02-hidden-need.md` (Paper 2), `03-vulnerability.md` (Paper 3), `04-resilience.md` (Paper 4). Their work is tracked in the milestones [v0.3 Paper 1 Accessibility](https://github.com/SolidarityNode/snode/milestone/3) to [v0.6 Paper 4 Resilience](https://github.com/SolidarityNode/snode/milestone/6).
