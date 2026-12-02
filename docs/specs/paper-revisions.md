@@ -26,6 +26,7 @@
 | §7 | Effective capacity and supply by 2SFCA: each facility's capacity is shared among the units and groups that reach it, in proportion to access-weighted demand | the original formula counts a facility's capacity once per area that reaches it | OQ-2 |
 | §8 | The Service Gap covers unmet **expressed** need only; need never expressed is Paper 2 | hidden, unmet expressed and met need never overlap | OQ-8 |
 | §9–11, closing paragraph | `P(SG)` comes from Monte Carlo on 2SFCA; the BBN's CPTs are learned from the draws and checked by experts; the BBN explains; experts give input distributions | coverage stays a network computation and Papers 1–3 treat gaps alike | OQ-4 |
+| §13 | What-if scenarios rerun the same Monte Carlo with the scenario overlay, and `P(High SG)` is compared with the baseline | after OQ-4 the probability of a gap comes only from Monte Carlo | OQ-4 |
 | §14 | CPT updating from observed data is a future direction (Paper 4) | parameter learning belongs to Paper 4 | OQ-16, OQ-27 |
 | Final diagram | Demand does not derive from supply; the BBN learns from the simulated Service Gap and explains it | the diagram contradicts §6–9 | OQ-4 |
 

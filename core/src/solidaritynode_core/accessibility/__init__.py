@@ -1,8 +1,9 @@
 """Accessibility: travel times, access weights, group- and mode-specific accessibility.
 
-Implements (later) Paper 1 §5 and the disrupted network of Paper 3 §7–10. Interfaces only.
-Open: access weight form ``w(T)`` (OQ-3), combination of transport modes (OQ-5), network
-data sources (ADR 0009).
+Implements (later) Paper 1 §5 and the disrupted network of Paper 3 §7–10 (Spec 01 §4.3).
+Interfaces only. Decided: Gaussian access weight with cut-off ``T₀`` (OQ-3), car-access classes
+and "who travels" (OQ-5), group travel time (OQ-36). Open: the accessibility indicator mapped
+(OQ-46), network data sources (ADR 0009).
 """
 
 from __future__ import annotations
@@ -53,10 +54,11 @@ class TravelTimeModel(Protocol):
 
 
 class AccessWeight(Protocol):
-    """Access weight ``w(T)`` converting time to a weight (Paper 1 §5; **OQ-3 open**).
+    """Access weight ``w(T)`` converting time to a weight (Paper 1 §5; OQ-3 decided; Spec 01 R9).
 
-    Functional form, decay parameters, cut-offs and their dependence on group and mode are
-    not specified.
+    Gaussian decay with cut-off: ``w(T) = [exp(-T²/(2T₀²)) - exp(-1/2)] / [1 - exp(-1/2)]`` for
+    ``T ≤ T₀``, else 0. ``T₀`` per mode, optionally per group and service, uncertain. A plain
+    cut-off is an alternative for sensitivity analysis only (Spec 01 R10).
     """
 
     def weight(self, travel_times: IndexedValues) -> IndexedValues:
@@ -67,7 +69,9 @@ class AccessWeight(Protocol):
 class AccessibilityModel(Protocol):
     """Group- and mode-specific accessibility ``Accessibility_i^{g,m}`` (Paper 1 §5).
 
-    How modes combine for a group (mode shares, best mode, weighting) is **OQ-5 (open)**.
+    Modes combine through car-access classes (OQ-5 decided; Spec 01 R11): with a car, the
+    better of car and walking; without, the better of walking and public transport. The
+    indicator itself is **OQ-46 (open)**.
     """
 
     def accessibility(self, weights: IndexedValues) -> IndexedValues:
@@ -77,6 +81,6 @@ class AccessibilityModel(Protocol):
             weights: ``w(T_if^{g,m})``, dims ``(unit, facility, group, mode)``.
 
         Returns:
-            Dims ``(unit, group, mode)``; units of measure depend on OQ-3.
+            Dims ``(unit, group, mode)``; units of measure depend on OQ-46.
         """
         ...

@@ -187,7 +187,10 @@ class Service:
 
 
 class TransportMode(StrEnum):
-    """Transport mode ``m`` (Spec 00 §2; Paper 1 §3.4). Combination of modes: OQ-5 (open)."""
+    """Transport mode ``m`` (Spec 00 §2; Paper 1 §3.4).
+
+    Modes combine for a group through car-access classes (OQ-5).
+    """
 
     WALK = "walk"
     PUBLIC_TRANSPORT = "public_transport"
@@ -198,12 +201,13 @@ class TransportMode(StrEnum):
 class CapacityInputs:
     """Inputs to physical capacity ``C_f^physical`` (Paper 1 §7).
 
-    How these inputs combine into capacity in service units is not specified here.
+    They combine by the bottleneck rule of OQ-42 (Spec 01 R15), implemented in ``capacity``.
 
     Attributes:
         places: Places or beds, if relevant.
         staff: Staff (for example full-time equivalents).
-        throughput: Service units the facility can deliver per reference period, if known.
+        throughput: Service units actually delivered in a typical week, if known; a check
+            against capacity, never capacity itself (OQ-42).
     """
 
     places: float | None = None

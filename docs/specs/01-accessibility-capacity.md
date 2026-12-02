@@ -292,10 +292,10 @@ Recorded in [`open-questions.md`](open-questions.md) with options and a recommen
 
 ### 7.3 Inconsistencies found (reported, not merged)
 
-- **OQ-36 worked example.** The decision states that 30 min at speed 0.8 (37.5 min) with `T₀` = 45 min, or 30 min with `T₀` = 36 min, gives a weight of 0.39. With the OQ-3 formula both give **0.254** (the equivalence holds; the number does not). The decision itself is unaffected; the example needs correcting by the maintainer.
+- **OQ-36 worked example (corrected).** The example gave a weight of 0.39 for 37.5 min with `T₀` = 45 min and for 30 min with `T₀` = 36 min; the OQ-3 formula gives **0.254** for both. The equivalence and the decision are unaffected; the number is corrected in `open-questions.md`.
 - **§9 diagram vs §2 framework.** In §9 accessibility has no outgoing edge, while §2 has accessibility feeding effective capacity. This spec draws Accessibility → Effective supply (Spec 01 §4.4); to confirm with OQ-7.
-- **§13 vs OQ-4.** §13 says what-if analysis need not use Monte Carlo, but the compared quantity, `P(High SG)`, comes from Monte Carlo after OQ-4. This spec runs the same Monte Carlo for scenarios (R28).
-- **Code docstrings** still describe OQ-3, OQ-4 and OQ-5 as open (`core/.../accessibility/__init__.py`, `service_gap/__init__.py`) and OQ-25 implicitly ("per reference period"); they must be updated by the first Paper 1 story.
+- **§13 vs OQ-4.** §13 says what-if analysis need not use Monte Carlo, but the compared quantity, `P(High SG)`, comes from Monte Carlo after OQ-4. This spec runs the same Monte Carlo for scenarios (R28); the consequence of OQ-4 is recorded in `paper-revisions.md`.
+- **Code docstrings** described OQ-3, OQ-4, OQ-5 and OQ-25 as open; updated with this spec (interfaces only, no behaviour change).
 
 ## 8. Integration
 
