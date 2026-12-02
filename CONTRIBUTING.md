@@ -108,7 +108,7 @@ The maintainer tests every PR by hand before merging. `make uat` gives a fresh, 
 
 ### Paper issues
 
-Every issue that belongs to a paper carries **both** the label `paper:N` and the field **Paper** of the [Kintsugi](https://github.com/orgs/SolidarityNode/projects/6) project with the **same value** (for example `paper:2` and Paper = P2 Hidden need), and the paper's milestone (`v0.3 Paper 1 Accessibility`, `v0.4 Paper 2 Hidden need`, `v0.5 Paper 3 Vulnerability`, `v0.6 Paper 4 Resilience`). Reason: labels make the issue search links in the README and the roadmap work; the field drives the project views. If they disagree, fix the one that is wrong.
+Every issue that belongs to a paper carries **both** the label `paper:N` and the field **Paper** of the [Kintsugi](https://github.com/orgs/SolidarityNode/projects/6) project with the **same value** (for example `paper:2` and Paper = P2 Hidden need), and a milestone of that paper (for example `v0.3 Paper 1 Accessibility` or `v0.4 Paper 1 Application`). A paper may have several milestones, and a paper's milestone is created only when its work is planned ([roadmap](docs/roadmap.md)), so later papers have none yet. Reason: labels make the issue search links in the README and the roadmap work; the field drives the project views. If they disagree, fix the one that is wrong.
 
 ### Tracks and readiness
 

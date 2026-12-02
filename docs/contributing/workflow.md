@@ -30,7 +30,7 @@ flowchart TB
 | In review | a pull request is open |
 | Done | merged; listed under **Unreleased** in the changelog until the next release |
 
-Every ticket has a track, label `track:…` and Kintsugi field **Track** with the same value (research, data, development, operations), so each team finds its work: [Contribute by team](teams.md). Tickets that wait for a decision also carry `needs-spec` or `blocked`; per-paper work carries the label `paper:N` **and** the Kintsugi field **Paper** with the same value, plus the paper's milestone, `v0.3 Paper 1 Accessibility` … `v0.6 Paper 4 Resilience` ([roadmap](../roadmap.md), [rule](../../CONTRIBUTING.md#paper-issues)).
+Every ticket has a track, label `track:…` and Kintsugi field **Track** with the same value (research, data, development, operations), so each team finds its work: [Contribute by team](teams.md). Tickets that wait for a decision also carry `needs-spec` or `blocked`; per-paper work carries the label `paper:N` **and** the Kintsugi field **Paper** with the same value, plus a milestone of that paper (for example `v0.3 Paper 1 Accessibility`, `v0.4 Paper 1 Application`; later papers get theirs when planned) ([roadmap](../roadmap.md), [rule](../../CONTRIBUTING.md#paper-issues)).
 
 ## Releases
 

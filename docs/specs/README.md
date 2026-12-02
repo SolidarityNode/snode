@@ -19,7 +19,7 @@ Open questions ([`open-questions.md`](open-questions.md), its summary table is t
 50 questions: **21 decided**, 4 partly decided, 1 proposed, **24 open**.
 <!-- END GENERATED: oq-counts -->
 
-Per-paper specs: [`01-accessibility-capacity.md`](01-accessibility-capacity.md) (Paper 1, draft); not yet written: `02-hidden-need.md` (Paper 2), `03-vulnerability.md` (Paper 3), `04-resilience.md` (Paper 4). Their work is tracked in the milestones [v0.3 Paper 1 Accessibility](https://github.com/SolidarityNode/snode/milestone/3) to [v0.6 Paper 4 Resilience](https://github.com/SolidarityNode/snode/milestone/6).
+Per-paper specs: [`01-accessibility-capacity.md`](01-accessibility-capacity.md) (Paper 1, draft); not yet written: `02-hidden-need.md` (Paper 2), `03-vulnerability.md` (Paper 3), `04-resilience.md` (Paper 4). Paper 1 is tracked in the milestones [v0.3 Paper 1 Accessibility](https://github.com/SolidarityNode/snode/milestone/3) (method on synthetic data) and [v0.4 Paper 1 Application](https://github.com/SolidarityNode/snode/milestone/8) (first municipality); later papers get their milestones when they are planned ([roadmap](../roadmap.md)).
 
 ## Files
 
