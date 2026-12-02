@@ -1,0 +1,35 @@
+name: kintsugi-status
+
+# Keeps the Kintsugi Status Blocked / Ready in step with the issues' "blocked by" links
+# (AGENTS.md, scripts/sync_blocked_status.py). Runs when an issue closes or reopens, once a day
+# (for links added or removed, which raise no event), and by hand. Needs the KINTSUGI_TOKEN
+# secret: a token with Projects read and write on the organisation (CONTRIBUTING.md).
+
+on:
+  issues:
+    types: [closed, reopened]
+  schedule:
+    - cron: "17 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kintsugi-status
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: Sync Status with the blocked-by links
+        env:
+          GH_TOKEN: ${{ secrets.KINTSUGI_TOKEN }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::warning::KINTSUGI_TOKEN is not set; Status not synced (see CONTRIBUTING.md)."
+            exit 0
+          fi
+          python3 scripts/sync_blocked_status.py

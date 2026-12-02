@@ -24,7 +24,7 @@ flowchart TB
 | Column | Meaning |
 | --- | --- |
 | Needs decision | waits for an open question (OQ) or an ADR |
-| Blocked | waits for another issue |
+| Blocked | has an open "blocked by" link; set and cleared automatically ([how](../../CONTRIBUTING.md#dependencies-and-the-blocked-status)) |
 | Ready | spec clear, nothing blocking: anyone on its track can take it |
 | In progress | someone has a branch for it |
 | In review | a pull request is open |
@@ -32,7 +32,7 @@ flowchart TB
 
 To pick a ticket, run `make next-issue` ([how it ranks](../../CONTRIBUTING.md#choosing-the-next-issue)); newcomers start from the [good first issues that are Ready](https://github.com/orgs/SolidarityNode/projects/6/views/1?filterQuery=label%3A%22good+first+issue%22+status%3AReady).
 
-Every ticket has a track, label `track:…` and Kintsugi field **Track** with the same value (research, data, development, operations), so each team finds its work: [Contribute by team](teams.md). Tickets that wait for a decision also carry `needs-spec` or `blocked`; per-paper work carries the label `paper:N` **and** the Kintsugi field **Paper** with the same value, plus a milestone of that paper (for example `v0.3 Paper 1 Accessibility`, `v0.4 Paper 1 Application`; later papers get theirs when planned) ([roadmap](../roadmap.md), [rule](../../CONTRIBUTING.md#paper-issues)).
+Every ticket has a track, label `track:…` and Kintsugi field **Track** with the same value (research, data, development, operations), so each team finds its work: [Contribute by team](teams.md). Tickets that wait for a decision also carry `needs-spec` (a ticket that waits for another one has a "blocked by" link, never a label); per-paper work carries the label `paper:N` **and** the Kintsugi field **Paper** with the same value, plus a milestone of that paper (for example `v0.3 Paper 1 Accessibility`, `v0.4 Paper 1 Application`; later papers get theirs when planned) ([roadmap](../roadmap.md), [rule](../../CONTRIBUTING.md#paper-issues)).
 
 ## Releases
 

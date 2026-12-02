@@ -4,7 +4,7 @@ SolidarityNode needs different kinds of help: researchers, people who prepare da
 
 - **Ready**: everything it needs is decided; you can start.
 - **Needs decision**: it waits for a method decision (OQ) or an ADR; you can help with the discussion, not the implementation yet.
-- **Blocked**: it waits for another issue.
+- **Blocked**: it waits for another issue (set automatically from its "blocked by" links; it becomes Ready when they close).
 
 **New here?** Start with a [good first issue that is Ready](https://github.com/orgs/SolidarityNode/projects/6/views/1?filterQuery=label%3A%22good+first+issue%22+status%3AReady): small, fully specified, with a *How to start* section. Not sure what to take? `make next-issue` lists what can start now, blockers and easy issues first ([how it ranks](../../CONTRIBUTING.md#choosing-the-next-issue)).
 

@@ -13,7 +13,9 @@ Usage:
     python3 scripts/next_issue.py [--track development] [--milestone "v0.3 …"] [-n 10]
     python3 scripts/next_issue.py --self-test     # offline check of the ranking (make lint)
 
-Needs the GitHub CLI (`gh auth login`); reads only, changes nothing.
+Needs the GitHub CLI (`gh auth login`); reads only, changes nothing. At the end it warns about
+issues that still carry a `blocked` label (not used: AGENTS.md) and about a Kintsugi Status
+that does not match the "blocked by" links (fixed by `make sync-status`).
 """
 
 from __future__ import annotations
@@ -23,6 +25,8 @@ import json
 import subprocess
 import sys
 from dataclasses import dataclass, field
+
+from sync_blocked_status import Item, target
 
 REPO_OWNER, REPO_NAME, PROJECT_NUMBER = "SolidarityNode", "snode", 6
 SIZE_RANK = {"S": 1, "M": 2, "L": 3}
@@ -124,6 +128,18 @@ def rank(issues: list[Issue], track: str = "", milestone: str = "") -> list[tupl
     return out
 
 
+def warnings(issues: list[Issue]) -> list[str]:
+    """Return one line per issue whose labels or Status disagree with its "blocked by" links."""
+    out = []
+    for i in sorted(issues, key=lambda i: i.number):
+        if "blocked" in i.labels:
+            out.append(f"#{i.number} has the label `blocked`; remove it (dependencies are links only)")
+        new = target(Item("", i.number, i.title, i.status, i.labels, i.blocked_by))
+        if new:
+            out.append(f"#{i.number} Status {i.status}, should be {new}: run `make sync-status`")
+    return out
+
+
 def self_test() -> None:
     """Offline check of the ranking rules."""
     a = Issue(1, "easy leaf", size="S")
@@ -136,6 +152,12 @@ def self_test() -> None:
     got = [i.number for i, _ in rank([a, b, c, d, e, f, g])]
     assert got == [3, 2, 1], got
     assert unblocks(c, {i.number: i for i in [a, b, c, d, e]}) == 2
+    h = Issue(8, "labelled", labels={"blocked"}, status="Blocked", blocked_by={2})
+    k = Issue(9, "stale", status="Blocked")
+    assert warnings([a, h, k]) == [
+        "#8 has the label `blocked`; remove it (dependencies are links only)",
+        "#9 Status Blocked, should be Ready: run `make sync-status`",
+    ], warnings([a, h, k])
     print("next_issue self-test passed")
 
 
@@ -149,9 +171,12 @@ def main() -> int:
     if a.self_test:
         self_test()
         return 0
-    ranked = rank(fetch(), a.track, a.milestone)
+    issues = fetch()
+    ranked = rank(issues, a.track, a.milestone)
+    notes = warnings(issues)
     if not ranked:
         print("No startable issue matches.")
+        print_warnings(notes)
         return 0
     print("| Rank | Issue | Title | Track | Size | Unblocks | Milestone |")
     print("| --- | --- | --- | --- | --- | --- | --- |")
@@ -160,7 +185,13 @@ def main() -> int:
         print(f"| {r} | #{i.number}{gfi} | {i.title} | {i.track or '?'} | {i.size or '?'} | {u} | {i.milestone or '-'} |")
     top = ranked[0][0]
     print(f"\nNext: #{top.number} {top.title}\nhttps://github.com/{REPO_OWNER}/{REPO_NAME}/issues/{top.number}")
+    print_warnings(notes)
     return 0
+
+
+def print_warnings(notes: list[str]) -> None:
+    if notes:
+        print("\nWarnings:\n" + "\n".join(f"- {n}" for n in notes))
 
 
 if __name__ == "__main__":
