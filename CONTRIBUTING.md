@@ -121,6 +121,19 @@ Run `make next-issue` (optionally `TRACK=development`, `MILESTONE="v0.3 Paper 1 
 
 For a `research-question` issue, status **Needs decision** is the work itself (options and a recommendation), so it can be listed. In Claude Code, `/next-issue` runs the same list and opens the first issue. The order is computed from GitHub every time, so it needs the **Size** field and the "blocked by" links on every issue.
 
+### Dependencies and the Blocked status
+
+Record a dependency only as a "blocked by" link (the issue's **Relationships** panel), never as a `blocked` label, and never set the Kintsugi Status **Blocked** or move it back to **Ready** by hand. `make sync-status` sets it from the links: **Blocked** with no open blocker becomes **Ready** (or **Needs decision** when the issue carries `needs-spec`), and **Ready** with an open blocker becomes **Blocked**; other statuses are left alone. The `kintsugi-status` workflow runs it when an issue closes or reopens and once a day (adding a link raises no event); `make next-issue` warns about any `blocked` label or a Status that disagrees with the links. Reason: a label or a hand-set status copies the links and goes stale when a blocker closes (#61 stayed Blocked after #50 closed); the links are what `make next-issue` reads, and GitHub shows the blocked state from them.
+
+The workflow needs the repository secret `KINTSUGI_TOKEN`, because the token GitHub gives a workflow cannot write to an organisation project. A maintainer creates it once:
+
+1. GitHub → your avatar → **Settings** → **Developer settings** → **Personal access tokens** → **Fine-grained tokens** → **Generate new token**.
+2. **Resource owner**: `SolidarityNode`; an expiry (for example one year; put the date in your calendar); **Repository access**: only `SolidarityNode/snode`.
+3. **Permissions**: Repository → **Issues**: Read-only (Metadata: Read-only is added by itself); Organization → **Projects**: Read and write.
+4. **Generate token** and copy it. If the organisation requires approval of fine-grained tokens, an owner approves it under Organization settings → Personal access tokens → Pending requests.
+5. Repository `snode` → **Settings** → **Secrets and variables** → **Actions** → **New repository secret**: name `KINTSUGI_TOKEN`, value the token. Or from a terminal: `gh secret set KINTSUGI_TOKEN --repo SolidarityNode/snode` and paste it.
+6. Check: Actions → **kintsugi-status** → **Run workflow**; the log lists the issues it changed. Without the secret the workflow only warns and changes nothing.
+
 ### Good first issues
 
 An issue gets the label `good first issue` only when it:
@@ -144,7 +157,7 @@ Every issue carries a **track**, as both the label and the Kintsugi field **Trac
 | `track:development` | code in `core`, `backend`, `frontend`, with its docs |
 | `track:operations` | deployment, security, backups, infrastructure, admin guides |
 
-Documentation follows the track of what it documents. An issue that needs two tracks is usually two issues. The Kintsugi **Status** says whether it can be picked up: **Needs decision** (waits for an OQ or ADR), **Blocked** (waits for another issue), **Ready** (everything it needs is decided), then In progress, In review, Done. Each track has a section with where to start and links to its issues in [Contribute by team](docs/contributing/teams.md). Reason: different teams (researchers, GIS and data people, developers, a municipality's IT staff) can each open one view, for example "Track = Data, Status = Ready", or the label search, and find work they can take without knowing the whole project.
+Documentation follows the track of what it documents. An issue that needs two tracks is usually two issues. The Kintsugi **Status** says whether it can be picked up: **Needs decision** (waits for an OQ or ADR), **Blocked** (has an open "blocked by" link; set automatically, see [Dependencies and the Blocked status](#dependencies-and-the-blocked-status)), **Ready** (everything it needs is decided), then In progress, In review, Done. Each track has a section with where to start and links to its issues in [Contribute by team](docs/contributing/teams.md). Reason: different teams (researchers, GIS and data people, developers, a municipality's IT staff) can each open one view, for example "Track = Data, Status = Ready", or the label search, and find work they can take without knowing the whole project.
 
 **Issues belong to their paper.** Issues are created for the paper being worked on, not ahead for later papers. A story may prepare for a later paper (for example store an output that Paper 2 will read, or accept an argument that Paper 3 will pass) only if skipping it now would force rework; it says "prepares Paper N" and why. It never implements another paper's method or decides its open questions. Reason: each paper's spec decides its own method; issues written earlier would guess at decisions not yet taken.
 
