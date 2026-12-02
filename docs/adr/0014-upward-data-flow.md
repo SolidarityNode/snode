@@ -33,7 +33,8 @@ decided (2026-11-26):
 ### What may leave an installation (decision 16)
 
 - **Reference data about organisations**: facility rows in the import template, after the
-  personal-data columns and values have been dropped locally (A7). Nothing else.
+  personal-data columns and values have been dropped locally (A7), and **local overrides of
+  the parameter set** (A10, added 2026-12-02 with ADR 0021). Nothing else.
 - **Never**: data about people or about individual requests (for example the request log of the
   Paper 4 pilot, tickets), and **never scenario results**, except what Part B may decide later.
   Part A does not relax Part B: aggregated indicators still do not leave an installation until
@@ -185,6 +186,20 @@ draft | sent | received | pending_review (before review starts) → withdrawn
 - Allowed: the municipal UI asks for the same confirmation as the hub (type the number of
   facilities that will be closed); the hub review shows the closures prominently and asks for the
   count again before approving.
+
+### A10. Parameter overrides (added 2026-12-02, ADR 0021, #50)
+
+- Every saved override set of an installation's parameter set (ADR 0021, "Local overrides")
+  is sent as a submission of kind `parameters`: the changed rows with their keys,
+  distributions and sources, and the package version they override. Connection, token,
+  offline file, lifecycle, review and idempotency are those of A1 to A5.
+- The token's scope gains: submit parameter overrides for its own study area.
+- The override applies in the installation at once; the submission is a proposal. A hub
+  administrator may adopt a value as a default in a later package version; the hub never
+  changes an installation's overrides.
+- Overrides computed from the installation's own operation data (for example a demand rate
+  from the request log) are aggregated indicators: they are marked as such and do **not**
+  leave the installation until Part B and ADR 0010 are decided.
 
 ### Consequences (Part A)
 

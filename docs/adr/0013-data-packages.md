@@ -60,7 +60,8 @@ licence, attribution), `processing_notes`
 Files: `layers.gpkg` with tables `municipalities`, `spatial_units`, `facilities`,
 `network_nodes`, `network_edges` (geometry column `geom`, 2D, every table in the manifest CRS:
 a layer in another CRS is refused with a message naming both), `tables/{groups,services,
-population,facility_services}.csv`, `checks/hand_check_travel_times.csv` (optional). The reader
+population,facility_services}.csv`, `checks/hand_check_travel_times.csv` (optional),
+`parameters/{values,services}.csv` (optional, schema 2.1, below). The reader
 opens the GeoPackage read-only with `trusted_schema` off, runs `quick_check`, and refuses
 non-GeoPackage files, Z/M coordinates and extended geometry blobs.
 
@@ -101,6 +102,17 @@ Edge effects (OQ-28, **warning only**): a core unit whose geometry touches a buf
 with `facilities: missing` carries an edge-effect warning on maps and results.
 
 The temporary `demo` schema is dropped by migration 0003.
+
+**Schema 2.1 (2026-12-02, ADR 0021, #50): parameter set layer.** Schema 2.1 adds the optional
+`parameters/` layer: `parameters/values.csv` (the uncertain parameters of the Paper 1 model,
+each with its distribution, source and source-ladder level) and `parameters/services.csv` (the
+service configuration: who travels, the staff's mode, the capacity components). Columns, keys
+and checks are in [ADR 0021](0021-paper-1-parameter-sets.md#schema). Both files are listed in
+`files` like every other file, and their `source` values must be names in `sources`. The
+change is **additive**, so the minor version rises: an installation that reads 2.x imports 2.0
+packages as before (they have no parameter set, and a model that needs one refuses to run with a
+message), and imports 2.1 packages with or without the layer. A package with only one of the two
+files is refused.
 
 **Why:** opens in QGIS, keeps the projected CRS properly declared, simple to check by hand,
 needs no new library to read or write.

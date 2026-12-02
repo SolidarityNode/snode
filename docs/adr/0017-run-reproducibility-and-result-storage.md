@@ -104,6 +104,12 @@ Spec 00 §3: a **run** is one **immutable** execution of a scenario and records 
 - A dirty working tree gives a `-dirty` commit; such runs are reproducible only on that machine
   (development only).
 - Parameter versions (CPTs, priors) will join the hash when models have them (ADR 0004, OQ-27).
+- **Parameter set (2026-12-02, ADR 0021, #50).** A run of a model that reads the parameter set
+  (declared per model in the registry; `paper1-service-gap` does, `diagnostic-v0` does not)
+  records `parameter_set_version` (`<package_id> <version>+local.<N>`) and
+  `parameter_set_sha256`, and `metadata.json` holds the effective rows. For those models only,
+  `parameter_set_sha256` joins the input hash; the hashes and reuse of other models are
+  unchanged. The hash covers what is drawn, not sources or notes (ADR 0021). Implemented in #72.
 - The comparison shows a **difference of medians** (labelled so in the UI, the API field
   `difference_of_medians` and its description). There is no comparison export yet; the run
   export has no difference column.
