@@ -35,6 +35,7 @@ Every pull request that changes behaviour adds a line under **Unreleased** (AGEN
 
 ### Fixed
 
+- The link check (`make docs-links`, docs workflow) skips `doi.org` links, which publishers answer with 403 for bots; DOIs are checked against Crossref by `make refs-doi`.
 - `make sync-status` and the `kintsugi-status` workflow print GitHub's error message (for example a missing token permission) instead of only a Python traceback.
 - English left on Greek screens (found by the screenshot walk of #12): every file upload (Admin, submissions, hub) wrote the browser's own "Choose File / No file chosen" whatever the UI language, and now shows a translated button and file name (still reachable with Tab and by its label); the package preview names changed fields in the UI language ("F2 (Υπηρεσίες και στοιχεία δυναμικότητας)" instead of "F2 (services)"); quantities in server texts use the decimal comma in Greek ("4 → 4,8", "DS = 0,5"; ids and versions unchanged); the comparison table names the group and service instead of their codes, as the run page does. New Greek terms (proposed) in `docs/i18n/glossary.md`.
 - A map lost all its layers after switching the **Language** (Study area, scenario editor, run and compare pages): the map was rebuilt in the new language but nothing was drawn on it until the page was reloaded (found by the screenshot walk of #12).

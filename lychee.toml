@@ -18,6 +18,9 @@ exclude = [
   '^https?://sn-hub[:/]',
   # GitHub edit links of the docs site need a sign-in.
   '^https://github\.com/SolidarityNode/snode/edit/',
+  # DOI links of docs/specs/references.md: publishers answer bots with 403; the DOIs are checked
+  # against Crossref by `make refs-doi` instead.
+  '^https://doi\.org/',
 ]
 
 exclude_path = ["docs/schemas", "node_modules", "site"]
