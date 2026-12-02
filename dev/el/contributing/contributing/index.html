@@ -3339,13 +3339,42 @@ make<span class="w"> </span>down
 <h3 id="paper-issues">Paper issues<a class="headerlink" href="#paper-issues" title="Permanent link">&para;</a></h3>
 <p>Every issue that belongs to a paper carries <strong>both</strong> the label <code>paper:N</code> and the field <strong>Paper</strong> of the <a href="https://github.com/orgs/SolidarityNode/projects/6">Kintsugi</a> project with the <strong>same value</strong> (for example <code>paper:2</code> and Paper = P2 Hidden need), and a milestone of that paper (for example <code>v0.3 Paper 1 Accessibility</code> or <code>v0.4 Paper 1 Application</code>). A paper may have several milestones, and a paper's milestone is created only when its work is planned (<a href="../../roadmap/">roadmap</a>), so later papers have none yet. Reason: labels make the issue search links in the README and the roadmap work; the field drives the project views. If they disagree, fix the one that is wrong.</p>
 <h3 id="choosing-the-next-issue">Choosing the next issue<a class="headerlink" href="#choosing-the-next-issue" title="Permanent link">&para;</a></h3>
-<p>Run <code>make next-issue</code> (optionally <code>TRACK=development</code>, <code>MILESTONE="v0.3 Paper 1 Accessibility"</code>, <code>N=20</code>). It lists the issues that can start now (open, not an epic, not in progress or in review, no open "blocked by") in this order:</p>
+<p>Run <code>make next-issue</code> (optionally <code>TRACK=development</code>, <code>MILESTONE="v0.3 Paper 1 Accessibility"</code>, <code>N=20</code>). It reads GitHub and Kintsugi (it changes nothing) and lists the issues that can start now (open, not an epic, not in progress or in review, no open "blocked by").</p>
+<p>Each issue costs points from its Kintsugi <strong>Size</strong>, and <strong>releases</strong> the points of every open issue that waits on it, directly or through others. The list is ordered by:</p>
 <ol>
-<li>issues that unblock others come first, so blocked work gets moving;</li>
-<li>then the easiest first, by the Kintsugi <strong>Size</strong> field (S, M, L);</li>
-<li>then the one that unblocks more issues (counted through chains of dependencies);</li>
+<li>released points per point of cost, highest first: small issues that many others wait on come first, then larger ones that release a lot, and last the issues nobody waits on (Weighted Shortest Job First);</li>
+<li>then the longer chain of dependent work that runs through the issue;</li>
 <li>then the oldest.</li>
 </ol>
+<p>The table shows, for each issue, its size, the points it releases and that number per point of cost. Below it, <code>make next-issue</code> prints the <strong>critical path</strong>: the longest chain of remaining work, in points; delaying any issue on it delays the end of the work. Reason: a small blocker that frees one small issue should not come before a medium one that frees thirty; and the issue that holds up the most work should never wait.</p>
+<p>Give every issue a <strong>Size</strong> when you write it (an issue without one counts as M, and <code>make next-issue</code> warns). The points live only in <code>scripts/next_issue.py</code> (<code>SIZE_POINTS</code>):</p>
+<table>
+<thead>
+<tr>
+<th>Size</th>
+<th>Points</th>
+<th>Means</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>S</strong></td>
+<td>1</td>
+<td>one area (for example only <code>core</code>, or only data), no open decision, up to about a day</td>
+</tr>
+<tr>
+<td><strong>M</strong></td>
+<td>3</td>
+<td>a few days, or two areas (for example backend and frontend), or an ADR or OQ to decide</td>
+</tr>
+<tr>
+<td><strong>L</strong></td>
+<td>8</td>
+<td>more than a week, a new external tool (for example an identity provider), or many areas; split it if you can</td>
+</tr>
+</tbody>
+</table>
+<p><strong>One issue at a time per person</strong>: start the next one when the current one is in review. To work in parallel, each team takes the top of its own list (<code>make next-issue TRACK=data</code>, <code>TRACK=research</code>, …); the ranking is the same within a track.</p>
 <p>For a <code>research-question</code> issue, status <strong>Needs decision</strong> is the work itself (options and a recommendation), so it can be listed. In Claude Code, <code>/next-issue</code> runs the same list and opens the first issue. The order is computed from GitHub every time, so it needs the <strong>Size</strong> field and the "blocked by" links on every issue.</p>
 <h3 id="dependencies-and-the-blocked-status">Dependencies and the Blocked status<a class="headerlink" href="#dependencies-and-the-blocked-status" title="Permanent link">&para;</a></h3>
 <p>Record a dependency only as a "blocked by" link (the issue's <strong>Relationships</strong> panel), never as a <code>blocked</code> label, and never set the Kintsugi Status <strong>Blocked</strong> or move it back to <strong>Ready</strong> by hand. <code>make sync-status</code> sets it from the links: <strong>Blocked</strong> with no open blocker becomes <strong>Ready</strong> (or <strong>Needs decision</strong> when the issue carries <code>needs-spec</code>), and <strong>Ready</strong> with an open blocker becomes <strong>Blocked</strong>; other statuses are left alone. The <code>kintsugi-status</code> workflow runs it when an issue closes or reopens and once a day (adding a link raises no event); <code>make next-issue</code> warns about any <code>blocked</code> label or a Status that disagrees with the links. Reason: a label or a hand-set status copies the links and goes stale when a blocker closes (#61 stayed Blocked after #50 closed); the links are what <code>make next-issue</code> reads, and GitHub shows the blocked state from them.</p>
