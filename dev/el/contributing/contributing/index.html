@@ -2214,6 +2214,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#dependencies-and-the-blocked-status" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Dependencies and the Blocked status
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#good-first-issues" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2831,6 +2842,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#dependencies-and-the-blocked-status" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Dependencies and the Blocked status
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#good-first-issues" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3325,6 +3347,17 @@ make<span class="w"> </span>down
 <li>then the oldest.</li>
 </ol>
 <p>For a <code>research-question</code> issue, status <strong>Needs decision</strong> is the work itself (options and a recommendation), so it can be listed. In Claude Code, <code>/next-issue</code> runs the same list and opens the first issue. The order is computed from GitHub every time, so it needs the <strong>Size</strong> field and the "blocked by" links on every issue.</p>
+<h3 id="dependencies-and-the-blocked-status">Dependencies and the Blocked status<a class="headerlink" href="#dependencies-and-the-blocked-status" title="Permanent link">&para;</a></h3>
+<p>Record a dependency only as a "blocked by" link (the issue's <strong>Relationships</strong> panel), never as a <code>blocked</code> label, and never set the Kintsugi Status <strong>Blocked</strong> or move it back to <strong>Ready</strong> by hand. <code>make sync-status</code> sets it from the links: <strong>Blocked</strong> with no open blocker becomes <strong>Ready</strong> (or <strong>Needs decision</strong> when the issue carries <code>needs-spec</code>), and <strong>Ready</strong> with an open blocker becomes <strong>Blocked</strong>; other statuses are left alone. The <code>kintsugi-status</code> workflow runs it when an issue closes or reopens and once a day (adding a link raises no event); <code>make next-issue</code> warns about any <code>blocked</code> label or a Status that disagrees with the links. Reason: a label or a hand-set status copies the links and goes stale when a blocker closes (#61 stayed Blocked after #50 closed); the links are what <code>make next-issue</code> reads, and GitHub shows the blocked state from them.</p>
+<p>The workflow needs the repository secret <code>KINTSUGI_TOKEN</code>, because the token GitHub gives a workflow cannot write to an organisation project. A maintainer creates it once:</p>
+<ol>
+<li>GitHub → your avatar → <strong>Settings</strong> → <strong>Developer settings</strong> → <strong>Personal access tokens</strong> → <strong>Fine-grained tokens</strong> → <strong>Generate new token</strong>.</li>
+<li><strong>Resource owner</strong>: <code>SolidarityNode</code>; an expiry (for example one year; put the date in your calendar); <strong>Repository access</strong>: only <code>SolidarityNode/snode</code>.</li>
+<li><strong>Permissions</strong>: Repository → <strong>Issues</strong>: Read-only (Metadata: Read-only is added by itself); Organization → <strong>Projects</strong>: Read and write.</li>
+<li><strong>Generate token</strong> and copy it. If the organisation requires approval of fine-grained tokens, an owner approves it under Organization settings → Personal access tokens → Pending requests.</li>
+<li>Repository <code>snode</code> → <strong>Settings</strong> → <strong>Secrets and variables</strong> → <strong>Actions</strong> → <strong>New repository secret</strong>: name <code>KINTSUGI_TOKEN</code>, value the token. Or from a terminal: <code>gh secret set KINTSUGI_TOKEN --repo SolidarityNode/snode</code> and paste it.</li>
+<li>Check: Actions → <strong>kintsugi-status</strong> → <strong>Run workflow</strong>; the log lists the issues it changed. Without the secret the workflow only warns and changes nothing.</li>
+</ol>
 <h3 id="good-first-issues">Good first issues<a class="headerlink" href="#good-first-issues" title="Permanent link">&para;</a></h3>
 <p>An issue gets the label <code>good first issue</code> only when it:</p>
 <ul>
@@ -3363,7 +3396,7 @@ make<span class="w"> </span>down
 </tr>
 </tbody>
 </table>
-<p>Documentation follows the track of what it documents. An issue that needs two tracks is usually two issues. The Kintsugi <strong>Status</strong> says whether it can be picked up: <strong>Needs decision</strong> (waits for an OQ or ADR), <strong>Blocked</strong> (waits for another issue), <strong>Ready</strong> (everything it needs is decided), then In progress, In review, Done. Each track has a section with where to start and links to its issues in <a href="../teams/">Contribute by team</a>. Reason: different teams (researchers, GIS and data people, developers, a municipality's IT staff) can each open one view, for example "Track = Data, Status = Ready", or the label search, and find work they can take without knowing the whole project.</p>
+<p>Documentation follows the track of what it documents. An issue that needs two tracks is usually two issues. The Kintsugi <strong>Status</strong> says whether it can be picked up: <strong>Needs decision</strong> (waits for an OQ or ADR), <strong>Blocked</strong> (has an open "blocked by" link; set automatically, see <a href="#dependencies-and-the-blocked-status">Dependencies and the Blocked status</a>), <strong>Ready</strong> (everything it needs is decided), then In progress, In review, Done. Each track has a section with where to start and links to its issues in <a href="../teams/">Contribute by team</a>. Reason: different teams (researchers, GIS and data people, developers, a municipality's IT staff) can each open one view, for example "Track = Data, Status = Ready", or the label search, and find work they can take without knowing the whole project.</p>
 <p><strong>Issues belong to their paper.</strong> Issues are created for the paper being worked on, not ahead for later papers. A story may prepare for a later paper (for example store an output that Paper 2 will read, or accept an argument that Paper 3 will pass) only if skipping it now would force rework; it says "prepares Paper N" and why. It never implements another paper's method or decides its open questions. Reason: each paper's spec decides its own method; issues written earlier would guess at decisions not yet taken.</p>
 <h3 id="commits-and-dco-sign-off">Commits and DCO sign-off<a class="headerlink" href="#commits-and-dco-sign-off" title="Permanent link">&para;</a></h3>
 <p>Use <a href="https://www.conventionalcommits.org/">Conventional Commits</a> (<code>feat:</code>, <code>fix:</code>, <code>docs:</code>, <code>test:</code>, <code>refactor:</code>, <code>chore:</code>), and sign off every commit:</p>
