@@ -25,6 +25,7 @@ on:
       - "scripts/docs_indexes.py"
       - "scripts/docs_i18n.py"
       - "scripts/check_specs_source.py"
+      - "scripts/references.py"
       - "scripts/deps_report.py"
       - "scripts/version.py"
       - "scripts/check_licenses.py"

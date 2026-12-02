@@ -19,7 +19,7 @@ Source of truth for the science: `docs/specs/` (research description and per-mod
 7. **Operational support is a system response**, not an independent resilience measure.
 8. **Digital Twin is a future direction**, not an assumption. Do not build twin-specific machinery yet.
 9. **Keep variable kinds distinct.** BN nodes, computed simulation variables and scenario parameters are different things (see `docs/specs/00-domain-model.md`, section 4). Do not turn one into another without an ADR.
-10. **Decisions feed the papers.** When a ticket or ADR changes the method, add a one-line entry to `docs/specs/paper-revisions.md` (paper section, what changes in the method, why in one line, `OQ-n`) in the same PR. The reasoning stays in the OQ or ADR.
+10. **Decisions feed the papers.** When a ticket or ADR changes the method, add a one-line entry to `docs/specs/paper-revisions.md` (paper section, what changes in the method, why in one line, `OQ-n`) in the same PR. The reasoning stays in the OQ or ADR. CI fails when an OQ becomes decided without one, unless a commit says `Paper-revisions: none (<why>)`.
 11. **Open questions are not yours to resolve.** `docs/specs/open-questions.md` lists what the papers leave unspecified. Implement only what a spec states; reference `OQ-n` in code and tickets; if a ticket needs an unresolved answer, stop and comment on the issue.
 
 ## Architecture rules
@@ -64,7 +64,8 @@ Requires `uv`, Node.js 26 with `pnpm` 12, and Podman (or Docker). `make help` li
 - `make images` — build images with `$(CONTAINER_ENGINE)`
 - `make licenses` — fail on dependency licences incompatible with AGPL-3.0
 - `make docs` / `make docs-build` — serve the documentation site on http://127.0.0.1:8001 / build it with `--strict` (CI); `make docs-links` checks links with lychee
-- `make docs-generate` — regenerate the ADR index, the specs index and the open-question counts (never edit those blocks by hand)
+- `make docs-generate` — regenerate the ADR index, the specs index, the open-question counts and the references page (never edit those by hand)
+- `make refs` — regenerate `docs/specs/references.md` from `docs/references.bib` (`PAPER=N` lists the sources behind paper N, `BIB=1` as BibTeX); `make refs-doi` checks every DOI at Crossref
 - `make docs-stamp PAGE=docs/<page>.el.md` — record that a Greek page matches its English source again (ADR 0019)
 - `make deps-report` — regenerate `docs/architecture/dependencies.md` from the lock files (after `make setup`); CI fails if it is stale or a licence is not allowed
 - `make version` / `make version-sync` — print the platform version / write `VERSION` into the manifests and locks (`VERSION` is the only place to change it; `docs/releasing.md`)
@@ -92,7 +93,8 @@ Run `make lint test` before every commit. Do not mark work done if either fails.
 - Diagrams in docs are Mermaid code blocks in the Markdown files (flowcharts for structure and data flow, sequence diagrams for lifecycles, state diagrams for statuses, entity-relationship diagrams for data models). No image files and no other diagram tools for diagrams. Update a diagram in the same PR as the change it describes.
 - Every PR that changes behaviour adds a line under **Unreleased** in `CHANGELOG.md` and updates the user guide page it affects (`docs/user-guide/`).
 - Do not copy what lives elsewhere; link to the single source: issues and plans in GitHub (project Kintsugi, milestones), open questions in `docs/specs/open-questions.md`, decisions in `docs/adr/`, method in `docs/specs/`.
-- Generated content (ADR index, specs index, open-question counts, `docs/architecture/dependencies.md`) comes from scripts and is checked in CI; never edit it by hand.
+- Generated content (ADR index, specs index, open-question counts, `docs/specs/references.md`, `docs/architecture/dependencies.md`) comes from scripts and is checked in CI; never edit it by hand.
+- **Sources go into `docs/references.bib`.** A source behind a decision (OQ, ADR, spec) is a BibTeX entry with `status = {proposed}` until the maintainer has read it, then `{verified}`; cite it as a link to `docs/specs/references.md#<key>` (`make refs` regenerates that page; `make lint` fails on an unknown or uncited key). Only bibliographic details: summaries, comments and quotations stay outside the repository. Check DOIs with `make refs-doi`.
 - **Paper texts and drafts stay outside the repository.** Never commit the text of the papers, quotations from it, or draft wording for them (arguments written for the papers, commented literature, limitations "to discuss"). Specs restate the method in their own words and cite `Paper N §n`. `make lint` fails if any file other than `README.md` is added to `docs/specs/source/`.
 - Do not move a file under `docs/` that code, tests or `AGENTS.md` link to; change the site navigation in `mkdocs.yml` instead.
 - The user-facing pages (home, user guide, concepts, roadmap) have a Greek version `page.el.md` next to `page.md` (ADR 0019). When you change one of these English pages, update its Greek page (terms from `docs/i18n/glossary.md`, button names as in the Greek UI) and run `make docs-stamp PAGE=<page>.el.md`, or say in the PR that the Greek page is stale. `make lint` warns about stale Greek pages and fails if a user-guide page has no Greek version. Other pages stay in English; Greek pages mark links to them "(στα αγγλικά)".

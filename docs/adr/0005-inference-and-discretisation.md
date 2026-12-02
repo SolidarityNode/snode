@@ -13,7 +13,7 @@ Continuous quantities (service gap ratio, Group Exposure, Service Loss, need-bas
 1. **Fixed thresholds** per variable, documented in configuration (simple; sensitive to the cut points).
 2. **Soft/virtual evidence** from the continuous value (likelihoods over states) instead of hard discretisation.
 3. **Quantile-based** thresholds from the baseline distribution (data-driven; not comparable across areas).
-4. For large CPTs: **intermediate nodes** (for example combining access deterrence and outside alternatives), **ranked nodes** or other parametric elicitation (Fenton et al.; verify reference), or noisy-OR/MAX style models.
+4. For large CPTs: **intermediate nodes** (for example combining access deterrence and outside alternatives), **ranked nodes** or other parametric elicitation ([Fenton, Neil & Caballero, 2007](../specs/references.md#fenton2007)), or noisy-OR/MAX style models.
 5. Exact inference (enumeration / variable elimination) vs sampling; with networks this small, exact is likely feasible.
 
 ## Questions to answer before deciding
