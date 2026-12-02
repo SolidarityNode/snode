@@ -2,12 +2,15 @@
 """Suggest the next issue to take, so nobody has to choose by hand (CONTRIBUTING.md).
 
 Candidates are open issues that are not epics, not already in progress or in review, and have
-no open "blocked by" dependency. They are ranked by:
+no open "blocked by" dependency. Each has a cost in points from the Kintsugi Size field
+(SIZE_POINTS: S = 1, M = 3, L = 8; no Size counts as M) and releases the points of every open
+issue that waits on it, directly or through others. They are ranked by (CONTRIBUTING.md):
 
-1. issues that unblock others come first (blockers take priority);
-2. then the easiest first, by the Kintsugi Size field (S, M, L);
-3. then the one that unblocks more issues (counted transitively);
-4. then the oldest (lowest number).
+1. released points per point of cost, highest first (Weighted Shortest Job First);
+2. then the longer remaining chain of dependent work through the issue (critical path);
+3. then the oldest (lowest number).
+
+The output ends with the critical path: the longest chain of remaining work, in points.
 
 Usage:
     python3 scripts/next_issue.py [--track development] [--milestone "v0.3 …"] [-n 10]
@@ -29,7 +32,8 @@ from dataclasses import dataclass, field
 from sync_blocked_status import Item, target
 
 REPO_OWNER, REPO_NAME, PROJECT_NUMBER = "SolidarityNode", "snode", 6
-SIZE_RANK = {"S": 1, "M": 2, "L": 3}
+SIZE_POINTS = {"S": 1, "M": 3, "L": 8}  # CONTRIBUTING.md, "Choosing the next issue"
+DEFAULT_POINTS = SIZE_POINTS["M"]
 BUSY = {"In progress", "In review", "Done"}
 
 QUERY = """
@@ -99,8 +103,13 @@ def fetch() -> list[Issue]:
         after = page["pageInfo"]["endCursor"]
 
 
-def unblocks(issue: Issue, by_number: dict[int, Issue]) -> int:
-    """Count the open issues that wait on this one, directly or through others."""
+def points(issue: Issue) -> int:
+    """Cost of an issue in points, from its Size (no Size counts as M)."""
+    return SIZE_POINTS.get(issue.size, DEFAULT_POINTS)
+
+
+def waiting(issue: Issue, by_number: dict[int, Issue]) -> set[int]:
+    """Return the open issues that wait on this one, directly or through others."""
     seen: set[int] = set()
     stack = list(issue.blocking)
     while stack:
@@ -109,12 +118,42 @@ def unblocks(issue: Issue, by_number: dict[int, Issue]) -> int:
             continue
         seen.add(n)
         stack.extend(by_number[n].blocking)
-    return len(seen)
+    return seen
 
 
-def rank(issues: list[Issue], track: str = "", milestone: str = "") -> list[tuple[Issue, int]]:
-    """Return startable issues with the number they unblock, best first (see module docstring)."""
+def released(issue: Issue, by_number: dict[int, Issue]) -> int:
+    """Points of all the open issues that wait on this one."""
+    return sum(points(by_number[n]) for n in waiting(issue, by_number))
+
+
+def chain(issue: Issue, by_number: dict[int, Issue], memo: dict[int, list[int]] | None = None) -> list[int]:
+    """Longest chain of open issues by points, starting at this one (issue numbers, in order)."""
+    memo = {} if memo is None else memo
+    if issue.number in memo:
+        return memo[issue.number]
+    memo[issue.number] = [issue.number]  # guards against a cycle in the links
+    tails = [chain(by_number[n], by_number, memo) for n in sorted(issue.blocking) if n in by_number]
+    best = max(tails, key=lambda t: (sum(points(by_number[n]) for n in t), -t[0]), default=[])
+    memo[issue.number] = [issue.number, *best]
+    return memo[issue.number]
+
+
+def chain_points(numbers: list[int], by_number: dict[int, Issue]) -> int:
+    return sum(points(by_number[n]) for n in numbers)
+
+
+@dataclass
+class Ranked:
+    issue: Issue
+    released: int
+    ratio: float
+    chain: int
+
+
+def rank(issues: list[Issue], track: str = "", milestone: str = "") -> list[Ranked]:
+    """Return startable issues, best first (see module docstring)."""
     by_number = {i.number: i for i in issues}
+    memo: dict[int, list[int]] = {}
     out = []
     for i in issues:
         if "epic" in i.labels or i.status in BUSY or i.blocked_by:
@@ -123,9 +162,19 @@ def rank(issues: list[Issue], track: str = "", milestone: str = "") -> list[tupl
             continue
         if milestone and i.milestone != milestone:
             continue
-        out.append((i, unblocks(i, by_number)))
-    out.sort(key=lambda p: (0 if p[1] else 1, SIZE_RANK.get(p[0].size, 2), -p[1], p[0].number))
+        r = released(i, by_number)
+        out.append(Ranked(i, r, r / points(i), chain_points(chain(i, by_number, memo), by_number)))
+    out.sort(key=lambda x: (-x.ratio, -x.chain, x.issue.number))
     return out
+
+
+def critical_path(issues: list[Issue]) -> list[int]:
+    """Longest chain of remaining work that can start now (epics excluded)."""
+    by_number = {i.number: i for i in issues if "epic" not in i.labels}
+    memo: dict[int, list[int]] = {}
+    starts = [i for i in by_number.values() if not i.blocked_by]
+    chains = [chain(i, by_number, memo) for i in sorted(starts, key=lambda i: i.number)]
+    return max(chains, key=lambda c: chain_points(c, by_number), default=[])
 
 
 def warnings(issues: list[Issue]) -> list[str]:
@@ -134,6 +183,8 @@ def warnings(issues: list[Issue]) -> list[str]:
     for i in sorted(issues, key=lambda i: i.number):
         if "blocked" in i.labels:
             out.append(f"#{i.number} has the label `blocked`; remove it (dependencies are links only)")
+        if not i.size and "epic" not in i.labels:
+            out.append(f"#{i.number} has no Size; counted as M ({DEFAULT_POINTS} points)")
         new = target(Item("", i.number, i.title, i.status, i.labels, i.blocked_by))
         if new:
             out.append(f"#{i.number} Status {i.status}, should be {new}: run `make sync-status`")
@@ -145,19 +196,33 @@ def self_test() -> None:
     a = Issue(1, "easy leaf", size="S")
     b = Issue(2, "hard blocker", size="L", blocking={4})
     c = Issue(3, "easy blocker", size="S", blocking={4})
-    d = Issue(4, "waits", size="S", blocked_by={2, 3}, blocking={5})
-    e = Issue(5, "waits more", size="S", blocked_by={4})
+    d = Issue(4, "waits", size="M", blocked_by={2, 3}, blocking={5})
+    e = Issue(5, "waits more", size="L", blocked_by={4})
     f = Issue(6, "epic", size="S", labels={"epic"})
     g = Issue(7, "in progress", size="S", blocking={4}, status="In progress")
-    got = [i.number for i, _ in rank([a, b, c, d, e, f, g])]
-    assert got == [3, 2, 1], got
-    assert unblocks(c, {i.number: i for i in [a, b, c, d, e]}) == 2
-    h = Issue(8, "labelled", labels={"blocked"}, status="Blocked", blocked_by={2})
-    k = Issue(9, "stale", status="Blocked")
-    assert warnings([a, h, k]) == [
-        "#8 has the label `blocked`; remove it (dependencies are links only)",
-        "#9 Status Blocked, should be Ready: run `make sync-status`",
-    ], warnings([a, h, k])
+    m = Issue(8, "medium big blocker", size="M", blocking={9, 10, 11})
+    n9, n10, n11 = (Issue(k, "waits on 8", size="L", blocked_by={8}) for k in (9, 10, 11))
+    small = Issue(12, "small, releases little", size="S", blocking={13})
+    n13 = Issue(13, "waits on 12", size="S", blocked_by={12})
+    everything = [a, b, c, d, e, f, g, m, n9, n10, n11, small, n13]
+    by = {i.number: i for i in everything}
+    ranked = rank(everything)
+    # 3 releases 4 and 5 (3 + 8 = 11 points) for 1 point; 8 releases 24 for 3 (ratio 8): a
+    # medium issue that releases much comes before a small one that releases little (12: ratio 1).
+    assert [r.issue.number for r in ranked] == [3, 8, 2, 12, 1], [r.issue.number for r in ranked]
+    assert [r.released for r in ranked] == [11, 24, 11, 1, 0]
+    assert released(c, by) == 11 and waiting(c, by) == {4, 5}
+    assert chain(b, by) == [2, 4, 5] and chain_points(chain(b, by), by) == 19
+    assert critical_path(everything) == [2, 4, 5]  # 8 + 3 + 8 points
+    assert points(Issue(14, "no size")) == 3
+    h = Issue(15, "labelled", size="S", labels={"blocked"}, status="Blocked", blocked_by={2})
+    k = Issue(16, "stale", size="S", status="Blocked")
+    z = Issue(17, "no size", status="Ready")
+    assert warnings([a, h, k, z]) == [
+        "#15 has the label `blocked`; remove it (dependencies are links only)",
+        "#16 Status Blocked, should be Ready: run `make sync-status`",
+        "#17 has no Size; counted as M (3 points)",
+    ], warnings([a, h, k, z])
     print("next_issue self-test passed")
 
 
@@ -178,13 +243,22 @@ def main() -> int:
         print("No startable issue matches.")
         print_warnings(notes)
         return 0
-    print("| Rank | Issue | Title | Track | Size | Unblocks | Milestone |")
-    print("| --- | --- | --- | --- | --- | --- | --- |")
-    for r, (i, u) in enumerate(ranked[: a.n], 1):
+    print("| Rank | Issue | Title | Track | Size | Releases | Per point | Milestone |")
+    print("| --- | --- | --- | --- | --- | --- | --- | --- |")
+    for r, x in enumerate(ranked[: a.n], 1):
+        i = x.issue
         gfi = " 🌱" if "good first issue" in i.labels else ""
-        print(f"| {r} | #{i.number}{gfi} | {i.title} | {i.track or '?'} | {i.size or '?'} | {u} | {i.milestone or '-'} |")
-    top = ranked[0][0]
+        print(
+            f"| {r} | #{i.number}{gfi} | {i.title} | {i.track or '?'} | {i.size or '?'} | {x.released} "
+            f"| {x.ratio:.0f} | {i.milestone or '-'} |"
+        )
+    top = ranked[0].issue
     print(f"\nNext: #{top.number} {top.title}\nhttps://github.com/{REPO_OWNER}/{REPO_NAME}/issues/{top.number}")
+    path = critical_path(issues)
+    if path:
+        by_number = {i.number: i for i in issues}
+        steps = " → ".join(f"#{n}" for n in path)
+        print(f"\nCritical path ({chain_points(path, by_number)} points): {steps}")
     print_warnings(notes)
     return 0
 

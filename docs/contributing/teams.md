@@ -6,7 +6,7 @@ SolidarityNode needs different kinds of help: researchers, people who prepare da
 - **Needs decision**: it waits for a method decision (OQ) or an ADR; you can help with the discussion, not the implementation yet.
 - **Blocked**: it waits for another issue (set automatically from its "blocked by" links; it becomes Ready when they close).
 
-**New here?** Start with a [good first issue that is Ready](https://github.com/orgs/SolidarityNode/projects/6/views/1?filterQuery=label%3A%22good+first+issue%22+status%3AReady): small, fully specified, with a *How to start* section. Not sure what to take? `make next-issue` lists what can start now, blockers and easy issues first ([how it ranks](../../CONTRIBUTING.md#choosing-the-next-issue)).
+**New here?** Start with a [good first issue that is Ready](https://github.com/orgs/SolidarityNode/projects/6/views/1?filterQuery=label%3A%22good+first+issue%22+status%3AReady): small, fully specified, with a *How to start* section. Not sure what to take? `make next-issue` lists what can start now, small issues that many others wait on first ([how it ranks](../../CONTRIBUTING.md#choosing-the-next-issue)).
 
 Before you start, read [`CONTRIBUTING.md`](../../CONTRIBUTING.md) and the rules in [`AGENTS.md`](../../AGENTS.md). Comment on the issue to say you are taking it, so nobody else starts the same work.
 

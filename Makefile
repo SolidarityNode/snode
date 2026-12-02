@@ -613,7 +613,7 @@ version-sync: ## Write VERSION into pyproject.toml, package.json and the uv lock
 labels: ## Create or update GitHub labels from .github/labels.yml (needs gh auth)
 	scripts/create-labels.sh
 
-next-issue: ## List startable issues, blockers and easiest first (TRACK=, MILESTONE=, N=; needs gh auth)
+next-issue: ## List startable issues, most released work per point first, and the critical path (TRACK=, MILESTONE=, N=; needs gh auth)
 	python3 scripts/next_issue.py $(if $(TRACK),--track "$(TRACK)") $(if $(MILESTONE),--milestone "$(MILESTONE)") $(if $(N),-n $(N))
 
 sync-status: ## Set Kintsugi Status Blocked/Ready from the "blocked by" links (DRY_RUN=1 only prints; needs gh auth)
