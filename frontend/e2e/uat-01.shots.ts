@@ -167,6 +167,15 @@ test("UAT 01 screenshots", async ({ browser }) => {
   const created = await admin.request.post("/api/users", { data: { ...VIEWER, role: "viewer" } });
   expect(created.ok(), await created.text()).toBe(true);
   await admin.goto("/admin");
+  // The Users panel with the form filled in for a new analyst (onboarding guide, issue #38).
+  const users = admin.locator('section[aria-labelledby="users-title"]');
+  const form = users.locator("form");
+  await form.getByLabel(t("admin.username")).fill("uat-analyst");
+  await form.getByLabel(t("admin.password")).fill("uat-analyst-pass");
+  await form.getByLabel(t("admin.role")).selectOption("analyst");
+  await shot(admin, "17-admin-users", users);
+  await form.getByRole("button", { name: t("admin.create_user") }).click();
+  await expect(users.getByRole("rowheader", { name: "uat-analyst" })).toBeVisible();
   await admin.getByRole("button", { name: t("admin.preview", { name: "demo-1.1.0" }) }).click();
   await expect(admin.getByTestId("package-preview")).toBeVisible();
   await shot(admin, "11-admin-preview");
@@ -211,6 +220,14 @@ test("UAT 01 screenshots", async ({ browser }) => {
   await waitForRun(viewer, run1, "succeeded");
   await show(viewer, "travel_time_walk_min");
   await shot(viewer, "16-viewer-run");
+
+  // M. Rollback: make data 1.0.0 active again (onboarding guide, issue #38).
+  await admin.goto("/admin");
+  await admin.getByRole("button", { name: t("admin.activate", { version: "1.0.0" }) }).click();
+  await expect(admin.getByRole("alertdialog")).toBeVisible();
+  await shot(admin, "18-admin-rollback");
+  await admin.getByRole("button", { name: t("admin.activate_yes") }).click();
+  await expect(admin.getByText(t("admin.activated", { version: "1.0.0" }))).toBeVisible();
 
   expectNoEnglishLeft();
 });
