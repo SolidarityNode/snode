@@ -2,6 +2,8 @@
 
 > Describes platform version **0.2**. For administrators only; other users see "This page is for administrators."
 
+New installation? Start with [First steps for the municipal administrator](onboarding.md): first administrator, users, first import and rollback, sign-in locks, in order.
+
 ## Data packages
 
 ![Preview of a data package before import](../uat/screenshots/01-platform/11-admin-preview.png)

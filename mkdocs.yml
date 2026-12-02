@@ -102,6 +102,7 @@ plugins:
             Run: Εκτέλεση
             Compare: Σύγκριση
             Admin: Διαχείριση
+            First steps for administrators: Πρώτα βήματα για διαχειριστές
             Data packages and updates: Πακέτα δεδομένων και ενημερώσεις
             Working with the hub: Συνεργασία με την κεντρική εγκατάσταση
             Hub: Κεντρική εγκατάσταση
@@ -151,6 +152,7 @@ nav:
       - Run: user-guide/run.md
       - Compare: user-guide/compare.md
       - Admin: user-guide/admin.md
+      - First steps for administrators: user-guide/onboarding.md
       - Data packages and updates: user-guide/data-updates.md
       - Working with the hub: user-guide/hub-updates.md
       - Hub: user-guide/hub.md
