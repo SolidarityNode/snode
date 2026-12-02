@@ -8,70 +8,96 @@ Sources behind the method decisions ([open questions](open-questions.md) and [AD
 
 Bruneau, M., Chang, S.E., Eguchi, R.T., Lee, G.C., O'Rourke, T.D., Reinhorn, A.M., Shinozuka, M., Tierney, K., Wallace, W.A., von Winterfeldt, D. (2003). A Framework to Quantitatively Assess and Enhance the Seismic Resilience of Communities. *Earthquake Spectra*, 19(4), 733–752. <https://doi.org/10.1193/1.1623497>
 
-Status: **proposed** · DOI checked 2026-12-02 · Cited in: OQ-12 · Key: `bruneau2003`
+Status: **proposed** · DOI checked 2026-12-02 · Key: `bruneau2003`
+
+- **OQ-12**: loss of performance is measured against pre-event performance, so loss starts at 0 and returns to 0 on full recovery. Where: *not yet located: find it when reading*
 
 ### Dai (2010) { #dai2010 }
 
 Dai, D. (2010). Black residential segregation, disparities in spatial access to health care facilities, and late-stage breast cancer diagnosis in metropolitan Detroit. *Health & Place*, 16(5), 1038–1052. <https://doi.org/10.1016/j.healthplace.2010.06.012>
 
-Status: **proposed** · DOI checked 2026-12-02 · Cited in: OQ-3 · Key: `dai2010`
+Status: **proposed** · DOI checked 2026-12-02 · Key: `dai2010`
+
+- **OQ-3**: a Gaussian distance decay with a catchment cut-off in the two-step floating catchment area method (Gaussian 2SFCA). Where: *not yet located: find it when reading*
 
 ### Fenton et al. (2007) { #fenton2007 }
 
 Fenton, N.E., Neil, M., Caballero, J.G. (2007). Using Ranked Nodes to Model Qualitative Judgments in Bayesian Networks. *IEEE Transactions on Knowledge and Data Engineering*, 19(10), 1420–1432. <https://doi.org/10.1109/TKDE.2007.1073>
 
-Status: **proposed** · DOI checked 2026-12-02 · Cited in: OQ-11, ADR 0005 · Key: `fenton2007`
+Status: **proposed** · DOI checked 2026-12-02 · Key: `fenton2007`
+
+- **OQ-11**: ranked nodes as parametric elicitation of large conditional probability tables. Where: *not yet located: find it when reading*
+- **ADR 0005**: ranked nodes as parametric elicitation of large conditional probability tables. Where: *not yet located: find it when reading*
 
 ### Foster et al. (1984) { #foster1984 }
 
 Foster, J., Greer, J., Thorbecke, E. (1984). A Class of Decomposable Poverty Measures. *Econometrica*, 52(3), 761–766. <https://doi.org/10.2307/1913475>
 
-Status: **proposed** · DOI checked 2026-12-02 · Cited in: OQ-24 · Key: `foster1984`
+Status: **proposed** · DOI checked 2026-12-02 · Key: `foster1984`
+
+- **OQ-24**: the Foster–Greer–Thorbecke family of decomposable measures of breadth, depth and severity of shortfall. Where: *not yet located: find it when reading*
 
 ### Koller & Friedman (2009) { #koller2009 }
 
 Koller, D., Friedman, N. (2009). Probabilistic Graphical Models: Principles and Techniques. MIT Press.
 
-Status: **proposed** · Cited in: OQ-16 · Key: `koller2009`
+Status: **proposed** · Key: `koller2009`
+
+- **OQ-16**: learning the parameters of a Bayesian network from data, with Dirichlet priors per conditional distribution. Where: *not yet located: find it when reading*
 
 ### Lucas (2012) { #lucas2012 }
 
 Lucas, K. (2012). Transport and social exclusion: Where are we now? *Transport Policy*, 20, 105–113. <https://doi.org/10.1016/j.tranpol.2012.01.013>
 
-Status: **proposed** · DOI checked 2026-12-02 · Cited in: OQ-5 · Key: `lucas2012`
+Status: **proposed** · DOI checked 2026-12-02 · Key: `lucas2012`
+
+- **OQ-5**: access to a car as an axis of transport poverty and transport-related social exclusion. Where: *not yet located: find it when reading*
 
 ### Luo & Wang (2003) { #luo2003 }
 
 Luo, W., Wang, F. (2003). Measures of Spatial Accessibility to Health Care in a GIS Environment: Synthesis and a Case Study in the Chicago Region. *Environment and Planning B: Planning and Design*, 30(6), 865–884. <https://doi.org/10.1068/b29120>
 
-Status: **proposed** · DOI checked 2026-12-02 · Cited in: OQ-3, OQ-42 · Key: `luo2003`
+Status: **proposed** · DOI checked 2026-12-02 · Key: `luo2003`
+
+- **OQ-3**: the two-step floating catchment area method (2SFCA) with a plain catchment cut-off. Where: *not yet located: find it when reading*
+- **OQ-42**: 2SFCA measuring supply as physicians (staff) per population. Where: *not yet located: find it when reading*
 
 ### Luo & Qi (2009) { #luo2009 }
 
 Luo, W., Qi, Y. (2009). An enhanced two-step floating catchment area (E2SFCA) method for measuring spatial accessibility to primary care physicians. *Health & Place*, 15(4), 1100–1107. <https://doi.org/10.1016/j.healthplace.2009.06.002>
 
-Status: **proposed** · DOI checked 2026-12-02 · Cited in: OQ-3 · Key: `luo2009`
+Status: **proposed** · DOI checked 2026-12-02 · Key: `luo2009`
+
+- **OQ-3**: the enhanced 2SFCA, with distance-decay weights by travel-time zones. Where: *not yet located: find it when reading*
 
 ### O'Hagan et al. (2006) { #ohagan2006 }
 
 O'Hagan, A., Buck, C.E., Daneshkhah, A., Eiser, J.R., Garthwaite, P.H., Jenkinson, D.J., Oakley, J.E., Rakow, T. (2006). Uncertain Judgements: Eliciting Experts' Probabilities. Wiley. <https://doi.org/10.1002/0470033312>
 
-Status: **proposed** · DOI checked 2026-12-02 · Cited in: OQ-45 · Key: `ohagan2006`
+Status: **proposed** · DOI checked 2026-12-02 · Key: `ohagan2006`
+
+- **OQ-45**: structured elicitation of probability distributions from experts. Where: *not yet located: find it when reading*
 
 ### Tobler (1993) { #tobler1993 }
 
 Tobler, W. (1993). Three presentations on geographical analysis and modeling. National Center for Geographic Information and Analysis, report 93-1.
 
-Status: **proposed** · Cited in: OQ-36 · Key: `tobler1993`
+Status: **proposed** · Key: `tobler1993`
+
+- **OQ-36**: a walking-speed function of slope (hiking function). Where: *not yet located: find it when reading*
 
 ### Wan et al. (2012) { #wan2012 }
 
 Wan, N., Zou, B., Sternberg, T. (2012). A three-step floating catchment area method for analyzing spatial access to health services. *International Journal of Geographical Information Science*, 26(6), 1073–1089. <https://doi.org/10.1080/13658816.2011.624987>
 
-Status: **proposed** · DOI checked 2026-12-02 · Cited in: OQ-2 · Key: `wan2012`
+Status: **proposed** · DOI checked 2026-12-02 · Key: `wan2012`
+
+- **OQ-2**: the three-step floating catchment area method (3SFCA), with selection probabilities that correct the demand inflation of 2SFCA. Where: *not yet located: find it when reading*
 
 ### Wang (2012) { #wang2012 }
 
 Wang, F. (2012). Measurement, Optimization, and Impact of Health Care Accessibility: A Methodological Review. *Annals of the Association of American Geographers*, 102(5), 1104–1112. <https://doi.org/10.1080/00045608.2012.657146>
 
-Status: **proposed** · DOI checked 2026-12-02 · Cited in: OQ-3 · Key: `wang2012`
+Status: **proposed** · DOI checked 2026-12-02 · Key: `wang2012`
+
+- **OQ-3**: a review of floating catchment area methods and of distance-decay choices. Where: *not yet located: find it when reading*

@@ -5,9 +5,11 @@ Decisions (open questions, ADRs, specs) cite a source as a link to `references.m
 (`../specs/references.md#<key>` from an ADR). This script:
 
 - writes the page `docs/specs/references.md`: every source with authors, year, title, journal or
-  publisher, DOI, status (proposed: not yet read by the maintainer; verified: read) and the
-  decisions that cite it, computed from the links;
-- `--check` (make lint): the page is current, every cited key exists, every source is cited;
+  publisher, DOI, status (proposed: not yet read by the maintainer; verified: read) and, for each
+  decision that cites it, what the source supports and where (its `claims` field);
+- `--check` (make lint): the page is current, every cited key exists, every source is cited, each
+  citing decision has exactly one claim and each claim a citing decision, and a verified source
+  has a location (page or section) for every claim;
 - `--paper N`: the sources behind the decisions of paper N (those named in the "Paper N" section of
   docs/specs/paper-revisions.md), `--bib` to print them as BibTeX for the paper's draft;
 - `--check-doi` (make refs-doi; needs the network): each DOI exists at Crossref with the same year
@@ -33,6 +35,7 @@ PAGE = ROOT / "docs" / "specs" / "references.md"
 DOCS = ROOT / "docs"
 REVISIONS = ROOT / "docs" / "specs" / "paper-revisions.md"
 LINK = re.compile(r"references\.md#([a-z0-9_-]+)\)")
+UNKNOWN = "?"  # location of a claim nobody has found in the source yet
 OQ_HEAD = re.compile(r"^\*\*(OQ-\d+)\b")
 
 
@@ -42,6 +45,19 @@ class Entry:
     kind: str
     fields: dict[str, str]
     cited_in: list[str] = field(default_factory=list)
+
+    @property
+    def claims(self) -> list[tuple[str, str, str]]:
+        """(decision, what the source supports, where in the source) from the `claims` field.
+
+        Syntax: ``claims = {OQ-3: what it supports @ pp. 12-14 ;; ADR 0005: … @ ?}``.
+        """
+        out = []
+        for item in filter(None, (c.strip() for c in self.fields.get("claims", "").split(";;"))):
+            where, _, rest = item.partition(":")
+            text, _, location = rest.rpartition(" @ ")
+            out.append((where.strip(), clean(text.strip() or rest.strip()), clean(location.strip()) if text else UNKNOWN))
+        return out
 
 
 def parse_bib(text: str) -> dict[str, Entry]:
@@ -145,17 +161,43 @@ def render(entries: dict[str, Entry]) -> str:
     order = sorted(entries.values(), key=lambda e: (authors(e)[0][0].lower(), e.fields.get("year", ""), e.key))
     for e in order:
         status = e.fields.get("status", "proposed")
-        cited = ", ".join(sorted(e.cited_in, key=lambda c: (not c.startswith("OQ"), int(c[3:]) if c.startswith("OQ") else 0, c)))
         lines += [
             f"### {short(e)} {{ #{e.key} }}",
             "",
             reference(e),
             "",
             f"Status: **{status}**" + (f" · DOI checked {e.fields['doichecked']}" if "doichecked" in e.fields else "")
-            + f" · Cited in: {cited or 'nothing'} · Key: `{e.key}`",
+            + f" · Key: `{e.key}`",
             "",
         ]
+        for where, text, location in sorted(e.claims, key=lambda c: order_key(c[0])):
+            found = f"*{location}*" if location != UNKNOWN else "*not yet located: find it when reading*"
+            lines.append(f"- **{where}**: {text}. Where: {found}")
+        lines.append("")
     return "\n".join(lines).rstrip() + "\n"
+
+
+def order_key(where: str) -> tuple[bool, int, str]:
+    """OQs first, by number; then ADRs and pages."""
+    return (not where.startswith("OQ"), int(where[3:]) if where.startswith("OQ-") else 0, where)
+
+
+def claim_errors(entries: dict[str, Entry]) -> list[str]:
+    """Each citing decision has one claim, each claim a citing decision; verified needs locations."""
+    errors = []
+    for e in entries.values():
+        claimed = [c[0] for c in e.claims]
+        for where in sorted(set(e.cited_in) - set(claimed), key=order_key):
+            errors.append(f"docs/references.bib: {e.key} is cited by {where} but has no claim for it (add '{where}: what it supports @ ?')")
+        for where in sorted(set(claimed) - set(e.cited_in), key=order_key):
+            errors.append(f"docs/references.bib: {e.key} has a claim for {where}, which does not cite it")
+        for where in {w for w in claimed if claimed.count(w) > 1}:
+            errors.append(f"docs/references.bib: {e.key} has more than one claim for {where}")
+        if e.fields.get("status") == "verified":
+            for where, _, location in e.claims:
+                if location == UNKNOWN:
+                    errors.append(f"docs/references.bib: {e.key} is verified but its claim for {where} has no location (page or section)")
+    return errors
 
 
 def paper_keys(entries: dict[str, Entry], paper: int) -> list[Entry]:
@@ -203,7 +245,8 @@ def self_test() -> None:
   title  = {Measures in a {GIS} Environment},
   journal = {Environment and Planning B},
   year = {2003}, volume = {30}, number = {6}, pages = {865--884},
-  doi = {10.1068/b29120}, status = {proposed}
+  doi = {10.1068/b29120}, status = {proposed},
+  claims = {OQ-3: the plain-cut-off 2SFCA @ pp. 867-869 ;; OQ-42: capacity as physicians @ ?}
 }
 @book{ohagan2006,
   author = {O'Hagan, Anthony and Buck, Caitlin E. and Rakow, Tim},
@@ -221,6 +264,18 @@ def self_test() -> None:
     q = Entry("q", "article", {"author": "Lucas, Karen", "title": "Where are we now?", "year": "2012"})
     assert reference(q) == "Lucas, K. (2012). Where are we now?", reference(q)
     assert LINK.findall("see [Luo & Wang](references.md#luo2003) and [x](../specs/references.md#dai2010)") == ["luo2003", "dai2010"]
+    c = e["luo2003"]
+    assert c.claims == [("OQ-3", "the plain-cut-off 2SFCA", "pp. 867-869"), ("OQ-42", "capacity as physicians", "?")], c.claims
+    c.cited_in = ["OQ-3", "OQ-7"]
+    assert claim_errors({"luo2003": c}) == [
+        "docs/references.bib: luo2003 is cited by OQ-7 but has no claim for it (add 'OQ-7: what it supports @ ?')",
+        "docs/references.bib: luo2003 has a claim for OQ-42, which does not cite it",
+    ], claim_errors({"luo2003": c})
+    c.cited_in = ["OQ-3", "OQ-42"]
+    c.fields["status"] = "verified"
+    assert claim_errors({"luo2003": c}) == [
+        "docs/references.bib: luo2003 is verified but its claim for OQ-42 has no location (page or section)"
+    ], claim_errors({"luo2003": c})
     print("references self-test passed")
 
 
@@ -241,9 +296,15 @@ def main() -> int:
         return check_doi(entries)
     if a.paper:
         for e in paper_keys(entries, a.paper):
-            print(to_bibtex(e) if a.bib else f"{short(e)} [{e.fields.get('status', 'proposed')}] {', '.join(e.cited_in)}\n  {reference(e)}")
+            if a.bib:
+                print(to_bibtex(e))
+                continue
+            print(f"{short(e)} [{e.fields.get('status', 'proposed')}]\n  {reference(e)}")
+            for where, text, location in sorted(e.claims, key=lambda c: order_key(c[0])):
+                print(f"  - {where}: {text} (where: {location if location != UNKNOWN else 'not yet located'})")
         return 0
     errors += [f"docs/references.bib: {k} is cited nowhere (remove it, or cite it from a decision)" for k, e in entries.items() if not e.cited_in]
+    errors += claim_errors(entries)
     page = render(entries)
     if a.check:
         if PAGE.read_text(encoding="utf-8") != page if PAGE.exists() else True:

@@ -226,12 +226,13 @@ Scientific methods (formulas, CPTs, thresholds, inference schemes) are **specifi
 Every source a decision relies on is an entry in [`docs/references.bib`](docs/references.bib) (BibTeX: authors, year, title, journal or publisher, volume, pages, DOI). The decision cites it as a link to the generated page, for example `[Dai (2010)](references.md#dai2010)` from an open question or `[Dai (2010)](../specs/references.md#dai2010)` from an ADR. The page [References](docs/specs/references.md) shows each source in full with the decisions that cite it.
 
 - `status = {proposed}`: the details are checked but the maintainer has not read the source yet; `status = {verified}`: read by the maintainer. A proposed source can support a discussion; only verified sources go into a paper.
+- `claims`: one line for each decision that cites the source, separated by `;;`: `OQ-3: what the source supports @ pp. 1040-1041`. The location (page, section, equation or table) is where the claim can be checked in the source; write `@ ?` until someone has actually found it there, and never a page from memory. The References page lists each claim with its location, so reading a source to verify it means checking one place, not the whole text. `make lint` fails if a citing decision has no claim, a claim has no citing decision, or a `verified` source still has a `?`.
 - `make refs` regenerates the page after you change the `.bib` or a citation; `make lint` fails if the page is stale, a link names an unknown key, or an entry is cited nowhere.
 - `make refs-doi` checks every DOI at Crossref (same year and first author); run it when you add a source and record the date in `doichecked`.
 - `make refs PAPER=1` lists the sources behind the decisions of Paper 1 (those named in its section of `paper-revisions.md`); `BIB=1` prints them as BibTeX for the paper's draft.
 - Only bibliographic details go into the repository: summaries, comments and quotations belong with the drafts ([Paper texts and drafts](#paper-texts-and-drafts)).
 
-Reason: a reader of a decision can check its sources, the paper reuses the same entries without copying them, and an agent that suggests a source cannot slip an unchecked one into a paper (`proposed` until a person has read it).
+Reason: a reader of a decision can check its sources, the paper reuses the same entries without copying them, and an agent that suggests a source cannot slip an unchecked one into a paper (`proposed` until a person has read it); the location turns "this source says so" into something a reader can check in a minute.
 
 ### Paper texts and drafts
 
