@@ -1246,6 +1246,8 @@
       
         
       
+        
+      
     
     
     
@@ -1546,6 +1548,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../references/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    References
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../source/" class="md-nav__link">
         
   
@@ -1610,7 +1640,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_7" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_8" >
         
           
           <div class="md-nav__link md-nav__container">
@@ -1632,14 +1662,14 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_5_7" id="__nav_5_7_label" tabindex="">
+              <label class="md-nav__link " for="__nav_5_8" id="__nav_5_8_label" tabindex="">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_7_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_7">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_8_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_8">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -3012,7 +3042,7 @@
 <li>Demand inflation: a unit inside several catchments has its full demand counted in each one.</li>
 <li>A unit can be allocated more supply than its demand while surplus capacity could cover another unit.</li>
 <li><strong>Notes for future work</strong> (tracked as <code>research-question</code> issues, not implemented now):</li>
-<li><strong>N-2a: 3SFCA.</strong> Evaluate a three-step floating catchment area variant (for example Wan, Zou &amp; Sternberg, 2012) that splits each unit's demand among facilities with selection probabilities to correct demand inflation. Compare against 2SFCA on synthetic and real data. Verify references before use.</li>
+<li><strong>N-2a: 3SFCA.</strong> Evaluate a three-step floating catchment area variant (for example <a href="../references/#wan2012">Wan, Zou &amp; Sternberg, 2012</a>) that splits each unit's demand among facilities with selection probabilities to correct demand inflation. Compare against 2SFCA on synthetic and real data. Verify references before use.</li>
 <li><strong>N-2b: Constrained allocation (option C) for sensitivity analysis.</strong> Implement a capacity-constrained allocation (linear programming or capacity-constrained gravity model) with flows bounded by facility capacity and by unit demand. Use it only as an alternative model in sensitivity analysis ("how much would the Service Gap change under coordinated allocation?"), never as the baseline. It assumes a behaviour rule and perfect coordination, which understates the real gap, and it redistributes demand after disruptions, which Paper 3 excludes.</li>
 <li><strong>N-2c: Paper 4.</strong> Constrained allocation is a natural candidate for modelling redistribution and resource mobilisation in Paper 4, where redistribution is part of the resilience mechanism.</li>
 <li><strong>Spec impact.</strong> Paper 1 §7 formulas for effective capacity and supply must be rewritten to the 2SFCA form. The access weight <code>w(T)</code> remains open (OQ-3).</li>
@@ -3037,7 +3067,7 @@
 <li>Stepwise zones (enhanced 2SFCA): a stepped approximation of the Gaussian form, with steps at more points and more values without a source (zone bounds and weights).</li>
 <li>Continuous decay without a cut-off (exponential or gravity): its parameter must be estimated from observed trips to services, which do not exist in Greece for social services; every unit "reaches" every facility a little; harder to explain.</li>
 <li><strong>Candidate sources for <code>T₀</code></strong> (to check): Greek urban planning standards (service radii of social facilities); literature on walking distances of older people and on cut-offs used in 2SFCA studies; expert elicitation, one question per value ("up to how many minutes would a person of this group travel by this mode to reach the service?").</li>
-<li><strong>References to verify before citing:</strong> Luo &amp; Wang (2003); Luo &amp; Qi (2009); Dai (2010); Wang (2012).</li>
+<li><strong>References:</strong> <a href="../references/#luo2003">Luo &amp; Wang (2003)</a>; <a href="../references/#luo2009">Luo &amp; Qi (2009)</a>; <a href="../references/#dai2010">Dai (2010)</a>; <a href="../references/#wang2012">Wang (2012)</a>.</li>
 <li><strong>Spec impact.</strong> Paper 1 §5 and §7 (form of <code>w</code>, three levels of <code>T₀</code>), §11–12 (<code>T₀</code> uncertain; plain cut-off as sensitivity alternative). Covers way 4 of OQ-36.</li>
 </ul>
 <p><strong>OQ-4 (service gap vs BBN, §8–9).</strong> Service Gap is defined by a deterministic formula, then discretised, and also appears as a BBN node. It is unclear whether the BBN reproduces the formula, refines it, or models something beyond it, and how thresholds, CPTs and Monte Carlo interact. <strong>Also (2026-12-01, from reading the text):</strong> the closing paragraph calls the BBN "the main probabilistic mechanism", while §11 obtains <code>P(SG)</code> from Monte Carlo "without changing the BBN"; decide which produces the distribution users see. <strong>Status: decided (2026-12-01).</strong></p>
@@ -3081,7 +3111,7 @@
 <li>One reference mode per group: assumes nobody has a car; overstates the gap; the choice of mode is arbitrary.</li>
 <li><strong>Limitations.</strong> Access is not only ownership (for mobility-limited people, being driven by family also counts); taxis and demand-responsive transport are not modelled; public transport only where GTFS exists.</li>
 <li><strong>Candidate sources</strong> (to check): car availability of households in the ELSTAT census (if published per area); Eurostat EU-SILC (cannot afford a car, by age or income, national); open GTFS feeds (for example OASA).</li>
-<li><strong>Reference to verify before citing:</strong> Lucas (2012), <em>Transport Policy</em> (transport poverty, transport-related social exclusion).</li>
+<li><strong>Reference:</strong> <a href="../references/#lucas2012">Lucas (2012)</a>, <em>Transport Policy</em> (transport poverty, transport-related social exclusion).</li>
 <li><strong>Spec impact.</strong> Paper 1 §3.4, §4 (mobility profile: car access share), §5 (classes; outreach services), §8 and §15 (gap by class). New service attribute "who travels" (client | staff, with mode and <code>T₀</code> for staff).</li>
 </ul>
 <p><strong>OQ-6 (groups, §4).</strong> Group definitions and thresholds, demand rates and their sources are not fixed. Groups can overlap (for example an elderly person with low income), so summing groups may double count population and demand. Overlap handling is not specified. <strong>Also (added 2026-11-23):</strong> tickets record a social group; decide whether a ticket can carry several groups or a priority rule applies, consistently with how population and demand handle overlap. <strong>Status: partly decided (2026-12-01): overlap decided; group definitions, demand rates and their sources open.</strong></p>
@@ -3115,7 +3145,7 @@
 <li><strong>Status: decided (2026-12-01).</strong></li>
 <li><strong>Decision.</strong></li>
 <li><strong>Speed per group (way 1) through <code>T₀</code>.</strong> A constant speed factor is mathematically the same as a smaller <code>T₀</code> (with the Gaussian <code>w</code> of OQ-3, <code>w(T/v; T₀) = w(T; v·T₀)</code>), so <strong>no parameter is added</strong>. The per-group correction of <code>T₀</code> (level b of OQ-3) may come from a <strong>published walking-speed ratio</strong> (for example older people against the general population) instead of an expert question. Demo: A1 to F1 is 30 min; at speed 0.8 the time is 37.5 min with <code>T₀</code> = 45 min, or stays 30 min with <code>T₀</code> = 36 min; the weight is 0.25 in both cases (corrected 2026-12-02 from 0.39, an arithmetic slip; Spec 01 §9 KA-1).</li>
-<li><strong>Passability (way 2):</strong> (a) <strong>slope for all pedestrians</strong> from a DEM, with a speed–slope function (for example Tobler 1993, to verify); (b) <strong>steps impassable for the mobility-limited group</strong>, from OpenStreetMap (<code>highway=steps</code>), with its own walking travel-time matrix. OpenStreetMap <strong>completeness</strong> is recorded and shown.</li>
+<li><strong>Passability (way 2):</strong> (a) <strong>slope for all pedestrians</strong> from a DEM, with a speed–slope function (for example <a href="../references/#tobler1993">Tobler 1993</a>); (b) <strong>steps impassable for the mobility-limited group</strong>, from OpenStreetMap (<code>highway=steps</code>), with its own walking travel-time matrix. OpenStreetMap <strong>completeness</strong> is recorded and shown.</li>
 <li><strong>Ways 3 and 4</strong> are covered by OQ-5 (car access) and OQ-3 (<code>T₀</code> per group).</li>
 <li>For services where the <strong>staff travels</strong> (OQ-5), the group's speed and passability do not apply.</li>
 <li><strong>Order of implementation:</strong> the first ticket uses the same travel times for all groups (the demo has no elevation); slope and steps follow in later tickets, with a data ticket and a <code>DP-NNN</code> note.</li>
@@ -3146,14 +3176,14 @@
 <li><strong>Explainability</strong> (§9): "capacity is limited by staff".</li>
 <li><strong>Uncertainty shows data quality</strong> (invariant 6).</li>
 <li><strong>Use does not enter supply</strong> (invariant 4). Throughput has two meanings: maximum (= capacity) and actual (= use = min(demand, capacity)). Taken as capacity, actual throughput would make the gap small where people do not come, the opposite of what the method should show, and would lose in 2SFCA the spare capacity that serves neighbours.</li>
-<li><strong>Rejected.</strong> Declared throughput as capacity (rarely available, usually use, and staff and hours scenarios would have no effect); throughput as baseline with the rule only for changes (correct only if throughput is the maximum, while in practice it is actual use); staff only, as is common in 2SFCA literature (physicians per population; Luo &amp; Wang 2003), which ignores places and opening hours.</li>
+<li><strong>Rejected.</strong> Declared throughput as capacity (rarely available, usually use, and staff and hours scenarios would have no effect); throughput as baseline with the rule only for changes (correct only if throughput is the maximum, while in practice it is actual use); staff only, as is common in 2SFCA literature (physicians per population; <a href="../references/#luo2003">Luo &amp; Wang 2003</a>), which ignores places and opening hours.</li>
 <li><strong>Candidate public sources</strong> (to check): places from operating licences, lists of facilities in EETAA programmes and municipal websites; staff from Diavgeia (hiring decisions, approved posts for home care and community centres), Government Gazette (organisational charts: posts, not filled posts) and ESPA calls; regulatory ratios from programme and licence specifications; opening hours from municipal websites and OpenStreetMap (<code>opening_hours</code>, ODbL); throughput from municipal activity reports (rarely).</li>
 <li><strong>Scraping constraints.</strong> Diavgeia hiring decisions contain names: <strong>only counts are kept</strong>, never names, not even temporarily. Each source's terms apply (Google Maps forbids scraping). Every source is recorded in <code>docs/data-sources.md</code> and a <code>DP-NNN</code> note. Scraping runs in the hub, never in <code>core</code>.</li>
 <li><strong>Still open.</strong> How much wider the uncertainty is at each level of the source ladder (with the Monte Carlo inputs of §11).</li>
 <li><strong>Spec impact.</strong> Paper 1 §3.2 (facility data and the source ladder), §7 (the bottleneck rule; <code>Availability</code> as typical-week availability, distinct from disruption), §11 (capacity uncertainty by source quality), §14 (actual throughput as a check). Platform: hub facility template explains <code>throughput</code> as units delivered in a typical week (a check) and gains staff hours per week, optional maximum capacity per week and the source per component; per-service configuration of components and productivity; a warning when actual throughput exceeds capacity; one data ticket per scraped source with its <code>DP-NNN</code> note.</li>
 </ul>
 <p><strong>OQ-43 (method of sensitivity analysis, §12; raised 2026-12-01 from reading the text).</strong> §12 reports shares of influence per factor (for example demand 38 %, accessibility 27 %, capacity 21 %, staff 9 %, operating hours 5 %), which presupposes a method that apportions output variance (for example variance-based Sobol indices). The text does not name one. To decide before the sensitivity ticket: the method, the output it is applied to (gap, <code>P(High SG)</code>), and whether factors are grouped (for example staff and opening hours inside capacity, OQ-42). Status: open.</p>
-<p><strong>OQ-45 (distributions of uncertain inputs for Monte Carlo, §11; raised 2026-12-01 with OQ-4).</strong> §11 lists uncertain inputs (demand, capacity, accessibility, availability, demand rate) without their distributions. Principle decided in OQ-4 (each input's distribution from its best available source; Beta for shares, triangular or PERT for three-point judgements, lognormal for measured positive quantities; independent draws unless a dependence is known). To decide per input: the distribution and its source, how much wider each lower level of the source ladders is (OQ-3, OQ-5, OQ-42), the elicitation protocol (for example SHELF, O'Hagan et al. 2006, to verify), and which dependences between inputs are modelled. Status: open.</p>
+<p><strong>OQ-45 (distributions of uncertain inputs for Monte Carlo, §11; raised 2026-12-01 with OQ-4).</strong> §11 lists uncertain inputs (demand, capacity, accessibility, availability, demand rate) without their distributions. Principle decided in OQ-4 (each input's distribution from its best available source; Beta for shares, triangular or PERT for three-point judgements, lognormal for measured positive quantities; independent draws unless a dependence is known). To decide per input: the distribution and its source, how much wider each lower level of the source ladders is (OQ-3, OQ-5, OQ-42), the elicitation protocol (for example SHELF, <a href="../references/#ohagan2006">O'Hagan et al. 2006</a>), and which dependences between inputs are modelled. Status: open.</p>
 <p><strong>OQ-44 (meaning of an accessibility change in a what-if scenario, §13; raised 2026-12-01 from reading the text).</strong> Scenario D is "Accessibility −20 %". The scenario schema (ADR 0016) has only per-edge changes. To decide before that scenario ticket: whether −20 % means travel times +20 %, access weights −20 % or <code>T₀</code> −20 %; for all modes or one; for the whole area or part of it. Status: open.</p>
 <p><strong>OQ-46 (accessibility indicator on the maps, §5, §15.1; raised 2026-12-02 with Spec 01).</strong> §5 turns travel times into access weights and maps <code>Accessibility^{g,m}</code> per group and per mode, but does not say which quantity is mapped. Facilities offer different services, so it is also unclear whether the indicator is per service. Status: open.</p>
 <ul>
@@ -3269,7 +3299,7 @@
 <li><strong>Access deterrence</strong>: accessibility only as a <strong>direct deterrent to seeking</strong> the service (for example travel time to the nearest facility offering it), a different mechanism from how much capacity reaches the unit.</li>
 <li><strong>Alternatives outside the network</strong>: only options <strong>not</strong> among the modelled facilities (private services, family, NGOs, parishes), matching Paper 2 §1.1 ("use alternative solutions"). Where no data exist, start from expert estimates.</li>
 <li><strong>Rejected.</strong> Keeping only susceptibility and the need-based gap: simpler (9 combinations) but loses the "too far to ask" and "covered elsewhere" mechanisms.</li>
-<li><strong>Still to address (with OQ-7).</strong> Four three-state parents give 81 CPT rows. Candidate techniques: intermediate nodes (for example combining access deterrence and outside alternatives) or parametric elicitation such as ranked nodes (Fenton et al.; verify reference). Elicitation should skip or flag implausible combinations.</li>
+<li><strong>Still to address (with OQ-7).</strong> Four three-state parents give 81 CPT rows. Candidate techniques: intermediate nodes (for example combining access deterrence and outside alternatives) or parametric elicitation such as ranked nodes (<a href="../references/#fenton2007">Fenton, Neil &amp; Caballero, 2007</a>). Elicitation should skip or flag implausible combinations.</li>
 <li><strong>Spec impact.</strong> Paper 2 §8 (diagram), §9.3–9.4 (definitions of accessibility and alternatives), §10.</li>
 </ul>
 <h2 id="paper-3-disruption-vulnerability">Paper 3 (disruption, vulnerability)<a class="headerlink" href="#paper-3-disruption-vulnerability" title="Permanent link">&para;</a></h2>
@@ -3287,7 +3317,7 @@
 <li><strong>Rationale.</strong></li>
 <li>Each parent of Vulnerability measures only its own aspect: Group Exposure (how much of the group is affected), Service Loss (how much service the event removes), Social Susceptibility (how prone the group is). The pre-existing condition of the group belongs to susceptibility or Need Pressure, not to the loss.</li>
 <li>Passes the logical check that a zero-severity scenario gives zero loss. With the paper's formula the baseline gap would leak into Vulnerability, contradicting Paper 3 §6, which excludes Need Pressure as a parent to avoid double counting.</li>
-<li>Consistent with Paper 4: loss is measured against pre-event performance (as in the resilience literature, for example Bruneau et al., 2003), so <code>ServiceLoss(t)</code> starts at 0 and returns to 0 on full recovery.</li>
+<li>Consistent with Paper 4: loss is measured against pre-event performance (as in the resilience literature, for example <a href="../references/#bruneau2003">Bruneau et al., 2003</a>), so <code>ServiceLoss(t)</code> starts at 0 and returns to 0 on full recovery.</li>
 <li>Normalising by <code>ETN</code> keeps the paper's wording ("share of estimated need"), matches the logic of Group Exposure (share of the group), and is stable for small values.</li>
 <li><strong>Known limitation.</strong> <code>SL</code> understates the consequence for groups that already had very little coverage (for example <code>AS⁰</code> 100 → 0 with <code>ETN</code> 800 gives <code>SL = 0.125</code> while <code>SL′ = 1.0</code>). This is why <code>SL′</code> is kept as a secondary indicator.</li>
 <li><strong>Expert elicitation note.</strong> Experts filling the Vulnerability CPT must be told that "Service Loss High" means "the disruption left a large additional share of the group's total need uncovered", not "the group lost most of what it was receiving".</li>
@@ -3311,7 +3341,7 @@
 <li><strong>Decision: depth of loss ("option B").</strong></li>
 <li>The BN keeps Service Loss in service units (OQ-12); depth per person is not a BN parent.</li>
 <li>How shortage is spread among people (<strong>rationing</strong>) is a scenario parameter with two bounding cases: <strong>uniform</strong> (everyone receives proportionally less) and <strong>concentrated</strong> (some are fully served, others not at all).</li>
-<li>Secondary indicators are computed and stored for both cases, following the Foster–Greer–Thorbecke family of poverty measures (Foster, Greer &amp; Thorbecke, 1984; verify reference): <strong>breadth</strong> (share of people who lose any service), <strong>depth</strong> (mean loss of those affected) and <strong>severity</strong> (loss weighted towards those who lose most, for example squared per-person loss).</li>
+<li>Secondary indicators are computed and stored for both cases, following the Foster–Greer–Thorbecke family of poverty measures (<a href="../references/#foster1984">Foster, Greer &amp; Thorbecke, 1984</a>): <strong>breadth</strong> (share of people who lose any service), <strong>depth</strong> (mean loss of those affected) and <strong>severity</strong> (loss weighted towards those who lose most, for example squared per-person loss).</li>
 <li>Results report how conclusions change between the two rationing cases.</li>
 <li>In Paper 4 the actual rationing pattern is estimated from tickets (fulfilled, overdue, expired requests per person).</li>
 <li><strong>Rationale.</strong> Capacity data (places, staff, throughput) is naturally in service units, and intensity differs strongly between groups (for example several visits a month for the elderly against one for the unemployed), so counting only people would hide real differences. Counting only units would hide how many people are affected. Rationing is unknown without operational data, so it is bounded by scenarios rather than assumed.</li>
@@ -3349,7 +3379,7 @@
 <li>The vulnerability of a group is <strong>how a disruption is turned into consequences for that group</strong>, given its Social Susceptibility. In the BN it is the conditional relationship <code>P(V | GE, SL, SS)</code>, that is the CPT of the Vulnerability node, by analogy with vulnerability or fragility curves in seismic engineering (damage as a function of intensity, not the damage of one event; verify literature, for example the HAZUS methodology, before citing).</li>
 <li><strong>Paper 3</strong> builds the relationship (CPT initialised by expert elicitation) and <strong>evaluates it at scenarios</strong>. <code>V_{i,g,s,c}</code> means "vulnerability evaluated at scenario <code>c</code>". Paper 3 §2 is kept, with wording adjusted to say that the scenario value is an evaluation of the group's vulnerability relationship.</li>
 <li><strong>Paper 4</strong> evaluates the same relationship at <strong>observed</strong> disruptions: tickets give the functional state, from which observed <code>GE(t)</code> and <code>SL(t)</code> are derived, and the relationship gives the Expected Consequence. The disruption enters <strong>once</strong>, through <code>GE</code> and <code>SL</code>, so there is no double counting.</li>
-<li><strong>Bayesian updating in Paper 4</strong> updates the <strong>parameters of the relationship</strong> (the CPT probabilities), not a state: standard parameter learning in Bayesian networks with the expert-elicited CPT as prior (for example Dirichlet distributions per CPT row; Koller &amp; Friedman, 2009). Paper 4's statement that vulnerability is not a static indicator holds: the relationship learns from real operation.</li>
+<li><strong>Bayesian updating in Paper 4</strong> updates the <strong>parameters of the relationship</strong> (the CPT probabilities), not a state: standard parameter learning in Bayesian networks with the expert-elicited CPT as prior (for example Dirichlet distributions per CPT row; <a href="../references/#koller2009">Koller &amp; Friedman, 2009</a>). Paper 4's statement that vulnerability is not a static indicator holds: the relationship learns from real operation.</li>
 <li>Paper 4 §2.1 inputs are <strong>not</strong> a separate vulnerability concept: demographic and socioeconomic factors enter through Social Susceptibility; baseline accessibility and capacity enter through the simulation that produces <code>GE</code> and <code>SL</code>, and through Need Pressure.</li>
 <li><strong>Vulnerability is not risk.</strong> Averaging vulnerability over scenarios weighted by their probability of occurrence gives <strong>risk</strong>, which is a separate output. Vulnerability results must never depend on which scenarios happen to be included in a run.</li>
 <li><strong>Rationale.</strong> Keeps Paper 3's definition almost unchanged, removes double counting in Paper 4, avoids overlap with Social Susceptibility, makes results independent of the chosen scenario set, and turns Paper 4's updating into standard, well-documented parameter learning. The earlier proposal (vulnerability as an average over scenarios) was rejected because it conflates vulnerability with risk and depends on the scenario set.</li>

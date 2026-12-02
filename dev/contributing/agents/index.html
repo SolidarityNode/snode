@@ -1244,6 +1244,8 @@
       
         
       
+        
+      
     
     
     
@@ -1417,6 +1419,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../specs/references/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    References
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../specs/source/" class="md-nav__link">
         
   
@@ -1478,7 +1508,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_7" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_8" >
         
           
           <div class="md-nav__link md-nav__container">
@@ -1500,14 +1530,14 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_5_7" id="__nav_5_7_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_5_8" id="__nav_5_8_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_7_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_7">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_8_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_8">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -2850,7 +2880,7 @@
 <li><strong>Operational support is a system response</strong>, not an independent resilience measure.</li>
 <li><strong>Digital Twin is a future direction</strong>, not an assumption. Do not build twin-specific machinery yet.</li>
 <li><strong>Keep variable kinds distinct.</strong> BN nodes, computed simulation variables and scenario parameters are different things (see <code>docs/specs/00-domain-model.md</code>, section 4). Do not turn one into another without an ADR.</li>
-<li><strong>Decisions feed the papers.</strong> When a ticket or ADR changes the method, add a one-line entry to <code>docs/specs/paper-revisions.md</code> (paper section, what changes in the method, why in one line, <code>OQ-n</code>) in the same PR. The reasoning stays in the OQ or ADR.</li>
+<li><strong>Decisions feed the papers.</strong> When a ticket or ADR changes the method, add a one-line entry to <code>docs/specs/paper-revisions.md</code> (paper section, what changes in the method, why in one line, <code>OQ-n</code>) in the same PR. The reasoning stays in the OQ or ADR. CI fails when an OQ becomes decided without one, unless a commit says <code>Paper-revisions: none (&lt;why&gt;)</code>.</li>
 <li><strong>Open questions are not yours to resolve.</strong> <code>docs/specs/open-questions.md</code> lists what the papers leave unspecified. Implement only what a spec states; reference <code>OQ-n</code> in code and tickets; if a ticket needs an unresolved answer, stop and comment on the issue.</li>
 </ol>
 <h2 id="architecture-rules">Architecture rules<a class="headerlink" href="#architecture-rules" title="Permanent link">&para;</a></h2>
@@ -2894,7 +2924,8 @@
 <li><code>make images</code> — build images with <code>$(CONTAINER_ENGINE)</code></li>
 <li><code>make licenses</code> — fail on dependency licences incompatible with AGPL-3.0</li>
 <li><code>make docs</code> / <code>make docs-build</code> — serve the documentation site on http://127.0.0.1:8001 / build it with <code>--strict</code> (CI); <code>make docs-links</code> checks links with lychee</li>
-<li><code>make docs-generate</code> — regenerate the ADR index, the specs index and the open-question counts (never edit those blocks by hand)</li>
+<li><code>make docs-generate</code> — regenerate the ADR index, the specs index, the open-question counts and the references page (never edit those by hand)</li>
+<li><code>make refs</code> — regenerate <code>docs/specs/references.md</code> from <code>docs/references.bib</code> (<code>PAPER=N</code> lists the sources behind paper N, <code>BIB=1</code> as BibTeX); <code>make refs-doi</code> checks every DOI at Crossref</li>
 <li><code>make docs-stamp PAGE=docs/&lt;page&gt;.el.md</code> — record that a Greek page matches its English source again (ADR 0019)</li>
 <li><code>make deps-report</code> — regenerate <code>docs/architecture/dependencies.md</code> from the lock files (after <code>make setup</code>); CI fails if it is stale or a licence is not allowed</li>
 <li><code>make version</code> / <code>make version-sync</code> — print the platform version / write <code>VERSION</code> into the manifests and locks (<code>VERSION</code> is the only place to change it; <code>docs/releasing.md</code>)</li>
@@ -2921,7 +2952,8 @@
 <li>Diagrams in docs are Mermaid code blocks in the Markdown files (flowcharts for structure and data flow, sequence diagrams for lifecycles, state diagrams for statuses, entity-relationship diagrams for data models). No image files and no other diagram tools for diagrams. Update a diagram in the same PR as the change it describes.</li>
 <li>Every PR that changes behaviour adds a line under <strong>Unreleased</strong> in <code>CHANGELOG.md</code> and updates the user guide page it affects (<code>docs/user-guide/</code>).</li>
 <li>Do not copy what lives elsewhere; link to the single source: issues and plans in GitHub (project Kintsugi, milestones), open questions in <code>docs/specs/open-questions.md</code>, decisions in <code>docs/adr/</code>, method in <code>docs/specs/</code>.</li>
-<li>Generated content (ADR index, specs index, open-question counts, <code>docs/architecture/dependencies.md</code>) comes from scripts and is checked in CI; never edit it by hand.</li>
+<li>Generated content (ADR index, specs index, open-question counts, <code>docs/specs/references.md</code>, <code>docs/architecture/dependencies.md</code>) comes from scripts and is checked in CI; never edit it by hand.</li>
+<li><strong>Sources go into <code>docs/references.bib</code>.</strong> A source behind a decision (OQ, ADR, spec) is a BibTeX entry with <code>status = {proposed}</code> until the maintainer has read it, then <code>{verified}</code>; cite it as a link to <code>docs/specs/references.md#&lt;key&gt;</code> (<code>make refs</code> regenerates that page; <code>make lint</code> fails on an unknown or uncited key). Only bibliographic details: summaries, comments and quotations stay outside the repository. Check DOIs with <code>make refs-doi</code>.</li>
 <li><strong>Paper texts and drafts stay outside the repository.</strong> Never commit the text of the papers, quotations from it, or draft wording for them (arguments written for the papers, commented literature, limitations "to discuss"). Specs restate the method in their own words and cite <code>Paper N §n</code>. <code>make lint</code> fails if any file other than <code>README.md</code> is added to <code>docs/specs/source/</code>.</li>
 <li>Do not move a file under <code>docs/</code> that code, tests or <code>AGENTS.md</code> link to; change the site navigation in <code>mkdocs.yml</code> instead.</li>
 <li>The user-facing pages (home, user guide, concepts, roadmap) have a Greek version <code>page.el.md</code> next to <code>page.md</code> (ADR 0019). When you change one of these English pages, update its Greek page (terms from <code>docs/i18n/glossary.md</code>, button names as in the Greek UI) and run <code>make docs-stamp PAGE=&lt;page&gt;.el.md</code>, or say in the PR that the Greek page is stale. <code>make lint</code> warns about stale Greek pages and fails if a user-guide page has no Greek version. Other pages stay in English; Greek pages mark links to them "(στα αγγλικά)".</li>

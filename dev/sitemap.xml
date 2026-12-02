@@ -386,6 +386,13 @@
         <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/devel/specs/paper-revisions/"/>
     </url>
     <url>
+        <loc>https://solidaritynode.github.io/snode/dev/specs/references/</loc>
+        <lastmod>2026-12-02</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/dev/specs/references/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/devel/specs/references/"/>
+    </url>
+    <url>
         <loc>https://solidaritynode.github.io/snode/dev/specs/source/</loc>
         <lastmod>2026-12-02</lastmod>
         <changefreq>daily</changefreq>
@@ -902,6 +909,13 @@
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/dev/el/specs/paper-revisions/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/devspecs/paper-revisions/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/dev/el/specs/references/</loc>
+        <lastmod>2026-12-02</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/dev/el/specs/references/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/devspecs/references/"/>
     </url>
     <url>
         <loc>https://solidaritynode.github.io/snode/dev/el/specs/source/</loc>

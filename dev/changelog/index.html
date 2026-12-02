@@ -1242,6 +1242,8 @@
       
         
       
+        
+      
     
     
     
@@ -1415,6 +1417,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../specs/references/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    References
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../specs/source/" class="md-nav__link">
         
   
@@ -1476,7 +1506,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_7" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_8" >
         
           
           <div class="md-nav__link md-nav__container">
@@ -1498,14 +1528,14 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_5_7" id="__nav_5_7_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_5_8" id="__nav_5_8_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_7_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_7">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_8_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_8">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -2840,6 +2870,7 @@
 </ul>
 <h3 id="fixed">Fixed<a class="headerlink" href="#fixed" title="Permanent link">&para;</a></h3>
 <ul>
+<li>The link check (<code>make docs-links</code>, docs workflow) skips <code>doi.org</code> links, which publishers answer with 403 for bots; DOIs are checked against Crossref by <code>make refs-doi</code>.</li>
 <li><code>make sync-status</code> and the <code>kintsugi-status</code> workflow print GitHub's error message (for example a missing token permission) instead of only a Python traceback.</li>
 <li>English left on Greek screens (found by the screenshot walk of #12): every file upload (Admin, submissions, hub) wrote the browser's own "Choose File / No file chosen" whatever the UI language, and now shows a translated button and file name (still reachable with Tab and by its label); the package preview names changed fields in the UI language ("F2 (Υπηρεσίες και στοιχεία δυναμικότητας)" instead of "F2 (services)"); quantities in server texts use the decimal comma in Greek ("4 → 4,8", "DS = 0,5"; ids and versions unchanged); the comparison table names the group and service instead of their codes, as the run page does. New Greek terms (proposed) in <code>docs/i18n/glossary.md</code>.</li>
 <li>A map lost all its layers after switching the <strong>Language</strong> (Study area, scenario editor, run and compare pages): the map was rebuilt in the new language but nothing was drawn on it until the page was reloaded (found by the screenshot walk of #12).</li>
@@ -2851,6 +2882,8 @@
 </ul>
 <h3 id="added-technical">Added: technical<a class="headerlink" href="#added-technical" title="Permanent link">&para;</a></h3>
 <ul>
+<li><strong>Sources of the method decisions</strong> (AGENTS.md, CONTRIBUTING.md "Sources and references"): <code>docs/references.bib</code> holds the 12 sources cited by the open questions and ADR 0005, with DOIs checked at Crossref and <code>status</code> proposed or verified; decisions cite them as links to the generated page <strong>References</strong> (<code>docs/specs/references.md</code>: full reference, status, decisions that cite it). <code>make refs</code> regenerates it (<code>PAPER=N</code> lists a paper's sources, <code>BIB=1</code> as BibTeX), <code>make refs-doi</code> checks the DOIs, and <code>make lint</code> fails on a stale page, an unknown key or an uncited entry. The "verify reference" notes in the open questions become the <code>status</code> field.</li>
+<li><strong>Decisions feed the papers, checked</strong> (invariant 10): the <code>rules</code> workflow fails when a pull request makes an open question decided without a line in <code>docs/specs/paper-revisions.md</code>, unless a commit carries <code>Paper-revisions: none (&lt;why&gt;)</code> (<code>scripts/check_paper_revisions.py</code>).</li>
 <li><strong><code>make next-issue</code> ranks by released work per point</strong> (AGENTS.md, CONTRIBUTING.md): each issue costs points from its Kintsugi Size (S = 1, M = 3, L = 8, now defined in CONTRIBUTING.md) and releases the points of every issue that waits on it; the list is ordered by released points per point of cost (Weighted Shortest Job First), then by the chain of work through the issue. The table shows the released points and the ratio, and the output ends with the critical path. Issues without a Size count as M and are warned about. Rule: one issue at a time per person; teams work in parallel from their own track.</li>
 <li><strong>Blocked status from the "blocked by" links</strong> (AGENTS.md, CONTRIBUTING.md): no <code>blocked</code> label any more (removed from <code>.github/labels.yml</code> and from every issue); the Kintsugi Status <strong>Blocked</strong> / <strong>Ready</strong> is set from the links by <code>make sync-status</code> (<code>scripts/sync_blocked_status.py</code>; <code>DRY_RUN=1</code> only prints) and by the <code>kintsugi-status</code> workflow when an issue closes or reopens and once a day (needs the <code>KINTSUGI_TOKEN</code> secret, see CONTRIBUTING.md). <code>make next-issue</code> warns about a leftover <code>blocked</code> label or a Status that disagrees with the links.</li>
 <li><strong>Access weight <code>w(T)</code></strong> (#65): <code>solidaritynode_core.accessibility.gaussian_weight</code> (Gaussian decay with cut-off <code>T₀</code>, the baseline form of OQ-3) and <code>cutoff_weight</code> (plain cut-off, for sensitivity analysis only), element-wise on NumPy arrays, broadcasting travel times against <code>T₀</code> (minutes; <code>inf</code> gives 0; negative or NaN times and a non-positive <code>T₀</code> are refused). Covered by the known answers KA-1 of Spec 01 §9, including the speed–<code>T₀</code> equivalence (OQ-36). Not yet used by a model: no run output changes.</li>
