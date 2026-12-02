@@ -2173,6 +2173,28 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#choosing-the-next-issue" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Choosing the next issue
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#good-first-issues" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Good first issues
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#tracks-and-readiness" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2768,6 +2790,28 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#choosing-the-next-issue" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Choosing the next issue
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#good-first-issues" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Good first issues
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#tracks-and-readiness" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3242,6 +3286,25 @@ make<span class="w"> </span>down
 </ol>
 <h3 id="paper-issues">Paper issues<a class="headerlink" href="#paper-issues" title="Permanent link">&para;</a></h3>
 <p>Every issue that belongs to a paper carries <strong>both</strong> the label <code>paper:N</code> and the field <strong>Paper</strong> of the <a href="https://github.com/orgs/SolidarityNode/projects/6">Kintsugi</a> project with the <strong>same value</strong> (for example <code>paper:2</code> and Paper = P2 Hidden need), and a milestone of that paper (for example <code>v0.3 Paper 1 Accessibility</code> or <code>v0.4 Paper 1 Application</code>). A paper may have several milestones, and a paper's milestone is created only when its work is planned (<a href="../../roadmap/">roadmap</a>), so later papers have none yet. Reason: labels make the issue search links in the README and the roadmap work; the field drives the project views. If they disagree, fix the one that is wrong.</p>
+<h3 id="choosing-the-next-issue">Choosing the next issue<a class="headerlink" href="#choosing-the-next-issue" title="Permanent link">&para;</a></h3>
+<p>Run <code>make next-issue</code> (optionally <code>TRACK=development</code>, <code>MILESTONE="v0.3 Paper 1 Accessibility"</code>, <code>N=20</code>). It lists the issues that can start now (open, not an epic, not in progress or in review, no open "blocked by") in this order:</p>
+<ol>
+<li>issues that unblock others come first, so blocked work gets moving;</li>
+<li>then the easiest first, by the Kintsugi <strong>Size</strong> field (S, M, L);</li>
+<li>then the one that unblocks more issues (counted through chains of dependencies);</li>
+<li>then the oldest.</li>
+</ol>
+<p>For a <code>research-question</code> issue, status <strong>Needs decision</strong> is the work itself (options and a recommendation), so it can be listed. In Claude Code, <code>/next-issue</code> runs the same list and opens the first issue. The order is computed from GitHub every time, so it needs the <strong>Size</strong> field and the "blocked by" links on every issue.</p>
+<h3 id="good-first-issues">Good first issues<a class="headerlink" href="#good-first-issues" title="Permanent link">&para;</a></h3>
+<p>An issue gets the label <code>good first issue</code> only when it:</p>
+<ul>
+<li>is size <strong>S</strong>;</li>
+<li>needs no open decision (the formula or rule is already in the spec);</li>
+<li>is checked by a known answer or a simple UAT;</li>
+<li>touches one area, without a database migration;</li>
+<li>has a <strong>How to start</strong> section: the files to open, the command to run and the test that must pass.</li>
+</ul>
+<p>The label may stay on a blocked issue; newcomers start from <a href="https://github.com/orgs/SolidarityNode/projects/6/views/1?filterQuery=label%3A%22good+first+issue%22+status%3AReady">good first issues that are Ready</a>.</p>
 <h3 id="tracks-and-readiness">Tracks and readiness<a class="headerlink" href="#tracks-and-readiness" title="Permanent link">&para;</a></h3>
 <p>Every issue carries a <strong>track</strong>, as both the label and the Kintsugi field <strong>Track</strong>, with the same value:</p>
 <table>
