@@ -1,9 +1,11 @@
 """Accessibility: travel times, access weights, group- and mode-specific accessibility.
 
-Implements (later) Paper 1 §5 and the disrupted network of Paper 3 §7–10 (Spec 01 §4.3).
-Interfaces only. Decided: Gaussian access weight with cut-off ``T₀`` (OQ-3), car-access classes
-and "who travels" (OQ-5), group travel time (OQ-36). Open: the accessibility indicator mapped
-(OQ-46), network data sources (ADR 0009).
+Implements Paper 1 §5 and (later) the disrupted network of Paper 3 §7–10 (Spec 01 §4.3).
+Implemented: the access weight ``w(T)``, Gaussian with cut-off ``T₀`` and the plain cut-off for
+sensitivity analysis (:func:`gaussian_weight`, :func:`cutoff_weight`; OQ-3, Spec 01 R9, R10).
+Interfaces only for the rest. Decided: car-access classes and "who travels" (OQ-5), group
+travel time (OQ-36). Open: the accessibility indicator mapped (OQ-46), network data sources
+(ADR 0009).
 """
 
 from __future__ import annotations
@@ -11,6 +13,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import Protocol
 
+from solidaritynode_core.accessibility.weight import cutoff_weight, gaussian_weight
 from solidaritynode_core.model import (
     Facility,
     IndexedValues,
@@ -20,7 +23,13 @@ from solidaritynode_core.model import (
     TransportMode,
 )
 
-__all__ = ["AccessWeight", "AccessibilityModel", "TravelTimeModel"]
+__all__ = [
+    "AccessWeight",
+    "AccessibilityModel",
+    "TravelTimeModel",
+    "cutoff_weight",
+    "gaussian_weight",
+]
 
 
 class TravelTimeModel(Protocol):
@@ -58,7 +67,9 @@ class AccessWeight(Protocol):
 
     Gaussian decay with cut-off: ``w(T) = [exp(-T²/(2T₀²)) - exp(-1/2)] / [1 - exp(-1/2)]`` for
     ``T ≤ T₀``, else 0. ``T₀`` per mode, optionally per group and service, uncertain. A plain
-    cut-off is an alternative for sensitivity analysis only (Spec 01 R10).
+    cut-off is an alternative for sensitivity analysis only (Spec 01 R10). The element-wise
+    forms are :func:`gaussian_weight` and :func:`cutoff_weight`; resolving ``T₀`` by level is
+    left to the implementations of this protocol.
     """
 
     def weight(self, travel_times: IndexedValues) -> IndexedValues:
