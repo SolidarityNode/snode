@@ -112,12 +112,25 @@ Every issue that belongs to a paper carries **both** the label `paper:N` and the
 
 ### Choosing the next issue
 
-Run `make next-issue` (optionally `TRACK=development`, `MILESTONE="v0.3 Paper 1 Accessibility"`, `N=20`). It lists the issues that can start now (open, not an epic, not in progress or in review, no open "blocked by") in this order:
+Run `make next-issue` (optionally `TRACK=development`, `MILESTONE="v0.3 Paper 1 Accessibility"`, `N=20`). It reads GitHub and Kintsugi (it changes nothing) and lists the issues that can start now (open, not an epic, not in progress or in review, no open "blocked by").
 
-1. issues that unblock others come first, so blocked work gets moving;
-2. then the easiest first, by the Kintsugi **Size** field (S, M, L);
-3. then the one that unblocks more issues (counted through chains of dependencies);
-4. then the oldest.
+Each issue costs points from its Kintsugi **Size**, and **releases** the points of every open issue that waits on it, directly or through others. The list is ordered by:
+
+1. released points per point of cost, highest first: small issues that many others wait on come first, then larger ones that release a lot, and last the issues nobody waits on (Weighted Shortest Job First);
+2. then the longer chain of dependent work that runs through the issue;
+3. then the oldest.
+
+The table shows, for each issue, its size, the points it releases and that number per point of cost. Below it, `make next-issue` prints the **critical path**: the longest chain of remaining work, in points; delaying any issue on it delays the end of the work. Reason: a small blocker that frees one small issue should not come before a medium one that frees thirty; and the issue that holds up the most work should never wait.
+
+Give every issue a **Size** when you write it (an issue without one counts as M, and `make next-issue` warns). The points live only in `scripts/next_issue.py` (`SIZE_POINTS`):
+
+| Size | Points | Means |
+| --- | --- | --- |
+| **S** | 1 | one area (for example only `core`, or only data), no open decision, up to about a day |
+| **M** | 3 | a few days, or two areas (for example backend and frontend), or an ADR or OQ to decide |
+| **L** | 8 | more than a week, a new external tool (for example an identity provider), or many areas; split it if you can |
+
+**One issue at a time per person**: start the next one when the current one is in review. To work in parallel, each team takes the top of its own list (`make next-issue TRACK=data`, `TRACK=research`, …); the ranking is the same within a track.
 
 For a `research-question` issue, status **Needs decision** is the work itself (options and a recommendation), so it can be listed. In Claude Code, `/next-issue` runs the same list and opens the first issue. The order is computed from GitHub every time, so it needs the **Size** field and the "blocked by" links on every issue.
 
