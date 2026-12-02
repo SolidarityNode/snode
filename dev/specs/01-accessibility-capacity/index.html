@@ -1,0 +1,4252 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Open-source spatial probabilistic framework for social service accessibility, latent need, vulnerability and resilience.">
+      
+      
+      
+        <link rel="canonical" href="https://solidaritynode.github.io/snode/dev/specs/01-accessibility-capacity/">
+      
+      
+        <link rel="prev" href="../00-domain-model/">
+      
+      
+        <link rel="next" href="../">
+      
+      
+        
+          <link rel="alternate" href="./" hreflang="en">
+        
+          <link rel="alternate" href="../../el/specs/01-accessibility-capacity/" hreflang="el">
+        
+      
+      
+      <link rel="icon" href="../../assets/brand/favicon.svg">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+    
+    
+      
+        <title>Spec 01: accessibility and capacity - SolidarityNode</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/version-banners.css">
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="teal">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#spec-01-accessibility-and-service-capacity-paper-1" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+        <aside class="md-banner">
+          <div class="md-banner__inner md-grid md-typeset">
+            
+              <button class="md-banner__button md-icon" aria-label="Don't show this again">
+                
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+              </button>
+            
+            <p class="sn-banner sn-banner--dev" data-sn-banner="dev"><strong>Development version:</strong> describes work in progress that may not be
+        released yet. For the released platform, see the
+        <a href="#" data-sn-version="latest">latest version</a>.</p>
+          </div>
+          
+            <script>var el=document.querySelector("[data-md-component=announce]");if(el){var content=el.querySelector(".md-typeset");__md_hash(content.innerHTML)===__md_get("__announce")&&(el.hidden=!0)}</script>
+          
+        </aside>
+      
+    </div>
+    
+      <div data-md-color-scheme="default" data-md-component="outdated" hidden>
+        
+          <aside class="md-banner md-banner--warning">
+            <div class="md-banner__inner md-grid md-typeset">
+              You are reading the documentation of an older release (v0.1).
+    <a href="#" data-sn-version="latest"><strong>Go to the latest version.</strong></a>
+            </div>
+            <script>var el=document.querySelector("[data-md-component=outdated]"),base=new URL("../..",location.href),outdated=__md_get("__outdated",sessionStorage,base);!0===outdated&&el&&(el.hidden=!1)</script>
+          </aside>
+        
+      </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="SolidarityNode" class="md-header__button md-logo" aria-label="SolidarityNode" data-md-component="logo">
+      
+  <img src="../../assets/brand/favicon.svg" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            SolidarityNode
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Spec 01: accessibility and capacity
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="teal"  aria-label="Dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="teal"  aria-label="Light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+      <div class="md-header__option">
+  <div class="md-select">
+    
+    <button class="md-header__button md-icon" aria-label="Select language">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m12.87 15.07-2.54-2.51.03-.03A17.5 17.5 0 0 0 14.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2zm-2.62 7 1.62-4.33L19.12 17z"/></svg>
+    </button>
+    <div class="md-select__inner">
+      <ul class="md-select__list">
+        
+          <li class="md-select__item">
+            <a href="./" hreflang="en" class="md-select__link">
+              English
+            </a>
+          </li>
+        
+          <li class="md-select__item">
+            <a href="../../el/specs/01-accessibility-capacity/" hreflang="el" class="md-select__link">
+              Ελληνικά
+            </a>
+          </li>
+        
+      </ul>
+    </div>
+  </div>
+</div>
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/SolidarityNode/snode" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    SolidarityNode/snode
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../.." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../user-guide/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  User guide
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../concepts/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Concepts
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../uat/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Testing (UAT)
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../00-domain-model/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Method
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../architecture/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Architecture
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../adr/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Decisions
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../contributing/contributing/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Contributing
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../changelog/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Changelog
+
+      </a>
+    </li>
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="SolidarityNode" class="md-nav__button md-logo" aria-label="SolidarityNode" data-md-component="logo">
+      
+  <img src="../../assets/brand/favicon.svg" alt="logo">
+
+    </a>
+    SolidarityNode
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/SolidarityNode/snode" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    SolidarityNode/snode
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../user-guide/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    User guide
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_2" id="__nav_2_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    User guide
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/login/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Signing in
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/study-area/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Study area
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/scenarios/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Scenarios list
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/scenario-editor/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Scenario editor
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/run/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Run
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/compare/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Compare
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/admin/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Admin
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/data-updates/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Data packages and updates
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/hub-updates/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Working with the hub
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/hub/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Hub
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/roles/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Roles
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/faq/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    FAQ
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../i18n/glossary/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Greek–English glossary
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../concepts/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Concepts
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../uat/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Testing (UAT)
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4" id="__nav_4_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Testing (UAT)
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../uat/00-bootstrap/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    UAT 00: bootstrap
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../uat/01-platform/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    UAT 01: platform
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../uat/02-hub-onboarding/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    UAT 02: hub onboarding
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Method
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_5" id="__nav_5_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Method
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../00-domain-model/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Domain model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Spec 01: accessibility and capacity
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Spec 01: accessibility and capacity
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-source" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Source
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-summary-as-amended-by-the-decisions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Summary (as amended by the decisions)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-definitions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Definitions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-variables" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Variables
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="4. Variables">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#41-inputs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.1 Inputs
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#42-uncertain-parameters-sampled-in-monte-carlo-distributions-oq-45" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.2 Uncertain parameters (sampled in Monte Carlo; distributions OQ-45)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#43-computed-values" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.3 Computed values
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#44-bn-nodes-oq-4-engine-and-discretisation-oq-7" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.4 BN nodes (OQ-4; engine and discretisation OQ-7)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#45-outputs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.5 Outputs
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-requirements" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Requirements
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-data-needed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. Data needed
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-open-items" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. Open items
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="7. Open items">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#71-open-questions-that-affect-paper-1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7.1 Open questions that affect Paper 1
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#72-new-open-questions-raised-with-this-spec" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7.2 New open questions raised with this spec
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#73-inconsistencies-found-reported-not-merged" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7.3 Inconsistencies found (reported, not merged)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#8-integration" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8. Integration
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="8. Integration">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#81-core-modules" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8.1 Core modules
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#82-model-registry" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8.2 Model registry
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#83-parameter-set" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8.3 Parameter set
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#84-platform" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8.4 Platform
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#9-validation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        9. Validation
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../open-questions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Open questions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../paper-revisions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Paper revisions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../source/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Original paper texts
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_7" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../data-processing/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Data processing notes
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_5_7" id="__nav_5_7_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Data processing notes
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../data-processing/DP-001-synthetic-demo-dataset/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DP-001 synthetic demo dataset
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../data-processing/DP-002-synthetic-demo-packages/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DP-002 synthetic demo packages
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../data-processing/DP-003-hub-base-step/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DP-003 hub base step
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../data-processing/DP-004-facility-imports/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DP-004 facility imports
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../data-processing/DP-005-synthetic-hub-sources/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DP-005 synthetic hub sources
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../data-processing/DP-006-hub-package-assembly/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DP-006 hub package assembly
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../data-processing/facility-import/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Facility import
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../data-sources/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Data sources
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Architecture
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/components/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Components
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/lifecycles/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Lifecycles and data model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/hub/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Hub onboarding
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/dependencies/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dependencies
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../adr/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Decisions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" >
+        
+          
+          <label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Contributing
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_8">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Contributing
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../contributing/contributing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Contributing guide
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../contributing/teams/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Contribute by team
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../contributing/workflow/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ticket workflow
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../releasing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Releasing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../roadmap/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Roadmap
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../contributing/agents/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AGENTS.md (rules)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8_7" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../conventions/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Conventions
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_8_7" id="__nav_8_7_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_8_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_8_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Conventions
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../conventions/core/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    core
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../conventions/backend/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    backend
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../conventions/frontend/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    frontend
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../conventions/data-processing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    data-processing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../changelog/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Changelog
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-source" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. Source
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-summary-as-amended-by-the-decisions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. Summary (as amended by the decisions)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-definitions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Definitions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-variables" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Variables
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="4. Variables">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#41-inputs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.1 Inputs
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#42-uncertain-parameters-sampled-in-monte-carlo-distributions-oq-45" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.2 Uncertain parameters (sampled in Monte Carlo; distributions OQ-45)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#43-computed-values" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.3 Computed values
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#44-bn-nodes-oq-4-engine-and-discretisation-oq-7" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.4 BN nodes (OQ-4; engine and discretisation OQ-7)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#45-outputs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.5 Outputs
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5-requirements" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Requirements
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-data-needed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. Data needed
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#7-open-items" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7. Open items
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="7. Open items">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#71-open-questions-that-affect-paper-1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7.1 Open questions that affect Paper 1
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#72-new-open-questions-raised-with-this-spec" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7.2 New open questions raised with this spec
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#73-inconsistencies-found-reported-not-merged" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        7.3 Inconsistencies found (reported, not merged)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#8-integration" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8. Integration
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="8. Integration">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#81-core-modules" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8.1 Core modules
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#82-model-registry" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8.2 Model registry
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#83-parameter-set" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8.3 Parameter set
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#84-platform" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        8.4 Platform
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#9-validation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        9. Validation
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+    
+      
+    
+    <a href="https://github.com/SolidarityNode/snode/raw/main/docs/specs/01-accessibility-capacity.md" title="View source of this page" class="md-content__button md-icon">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M17 18c.56 0 1 .44 1 1s-.44 1-1 1-1-.44-1-1 .44-1 1-1m0-3c-2.73 0-5.06 1.66-6 4 .94 2.34 3.27 4 6 4s5.06-1.66 6-4c-.94-2.34-3.27-4-6-4m0 6.5a2.5 2.5 0 0 1-2.5-2.5 2.5 2.5 0 0 1 2.5-2.5 2.5 2.5 0 0 1 2.5 2.5 2.5 2.5 0 0 1-2.5 2.5M9.27 20H6V4h7v5h5v4.07c.7.08 1.36.25 2 .49V8l-6-6H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h4.5a8.2 8.2 0 0 1-1.23-2"/></svg>
+    </a>
+  
+
+
+<h1 id="spec-01-accessibility-and-service-capacity-paper-1">Spec 01: Accessibility and service capacity (Paper 1)<a class="headerlink" href="#spec-01-accessibility-and-service-capacity-paper-1" title="Permanent link">&para;</a></h1>
+<blockquote>
+<p><strong>Status: DRAFT for review.</strong> Restates Paper 1 as amended by the decisions in <a href="../open-questions/"><code>open-questions.md</code></a> and <a href="../paper-revisions/"><code>paper-revisions.md</code></a>. Where this spec and a decided <code>OQ-n</code> disagree, the decision wins and this file must be corrected; where the spec is silent, the question is open and code must not resolve it (AGENTS.md invariant 11).</p>
+</blockquote>
+<h2 id="1-source">1. Source<a class="headerlink" href="#1-source" title="Permanent link">&para;</a></h2>
+<ul>
+<li><strong>Paper 1: Accessibility and service capacity</strong> (text kept outside the repository by the maintainer; <a href="../source/"><code>source/README.md</code></a>). Version read: the text given by the maintainer on <strong>2026-12-01</strong>.</li>
+<li>Decisions applied: OQ-1, OQ-2, OQ-3, OQ-4, OQ-5, OQ-6 (overlap), OQ-8, OQ-24, OQ-25, OQ-26 (approach), OQ-28 (parts 1–2), OQ-36, OQ-42. Open questions affecting this paper are listed in section 7.</li>
+<li>Notation: OQ-1 (Spec 00 §2). Sections of the paper are cited as <code>§n</code>; sections of this spec as <code>Spec 01 §n</code>.</li>
+</ul>
+<h2 id="2-summary-as-amended-by-the-decisions">2. Summary (as amended by the decisions)<a class="headerlink" href="#2-summary-as-amended-by-the-decisions" title="Permanent link">&para;</a></h2>
+<p>Paper 1 asks how much service the existing network of social facilities can actually deliver to each population group, how easily each group can reach it, and which conditions contribute most to the shortfall (§1.1, §1.3). It combines accessibility, capacity and estimated demand in one probabilistic framework (§1.2, §1.4, §2) and produces the <strong>baseline</strong> that Papers 2–4 build on.</p>
+<ol>
+<li><strong>Study area</strong> (§3, OQ-28). The municipality (or municipalities) of an installation plus a <strong>buffer</strong> of neighbouring spatial units and facilities that interact with it through the allocation: facilities its residents reach within <code>T₀</code>, and units that reach those facilities within <code>T₀</code>. The buffer is built by the hub with a generous time limit recorded in the package. Everything in the package takes part in the computation; results are <strong>reported for the core units only</strong>. The first application uses the Local Community (ΤΚ, Τοπική Κοινότητα) as spatial unit; the code stays generic (OQ-37 for large municipalities).</li>
+<li><strong>Reference period</strong> (OQ-25). One week, the same for all services; the baseline is the <strong>typical week</strong> of the data year. Every quantity of need, capacity, supply and gap is in <strong>service units per week</strong> (visits, appointments or hours, defined per service; OQ-24). Quantities of different services are never added. Seasonality is outside Paper 1.</li>
+<li><strong>Groups as lenses</strong> (§4, OQ-6). A group (for example older people, mobility-limited people, unemployed people) is a way of looking at the same population, not a measure of need. Each group has a demographic profile (how many people per unit), a mobility profile (car access share, <code>T₀</code>, passability; OQ-5, OQ-36) and a demand profile (how likely its members are to <strong>make requests</strong> for a service under average conditions; OQ-8). Groups overlap and are <strong>never summed</strong>. All residents compete for capacity; each group then receives its own supply; the <strong>overall result</strong> is computed directly for all residents.</li>
+<li><strong>Accessibility</strong> (§5, OQ-3, OQ-5, OQ-36). Travel time <code>T_if^{g,m}</code> from unit <code>i</code> to facility <code>f</code> for group <code>g</code> and mode <code>m</code> (walking, public transport, car) is turned into an access weight by a <strong>Gaussian decay with cut-off <code>T₀</code></strong> (formula in Spec 01 §4.3). <code>T₀</code> is set per mode, optionally corrected per group and per service, and is uncertain. Group differences in walking speed act through <code>T₀</code>; slope (from a DEM) slows all pedestrians; steps are impassable for the mobility-limited group (after the first slice). Each group is split into two <strong>car-access classes</strong>: with access, using the better of car and walking; without access, using the better of walking and public transport (walking only where no public transport data exist). For services where the <strong>staff travels</strong> (outreach, for example home care), the service's own mode and <code>T₀</code> apply and group mobility does not. Per-mode accessibility maps stay (§5, §15.1); the exact indicator mapped is a proposed open question (OQ-46).</li>
+<li><strong>Estimated demand</strong> (§6, OQ-8, OQ-24, OQ-6). Demand is <strong>visible use under average conditions</strong>: population × demand rate (the share that makes requests in a typical week) × intensity <code>k</code> (service units per person per week). It is labelled <strong>Estimated</strong>, never Observed, and is not need, which Paper 2 estimates. Demand is computed at two levels: <strong>all residents</strong> (for competition) and <strong>per group</strong> (for the group's result). Group demand must not exceed total demand.</li>
+<li><strong>Capacity</strong> (§3.2, §7, OQ-42). Physical capacity per facility and service follows a <strong>bottleneck rule</strong>: the smallest of places, staff hours and opening hours, each multiplied by its productivity, over the components that apply to the service. Each facility records which level of a <strong>source ladder</strong> each value comes from (declared maximum, actual facility data, regulatory data, expert estimate per facility type); lower levels carry wider uncertainty. Functional capacity is physical capacity × <strong>availability</strong>, the share of nominal capacity available in a typical week; availability is not a disruption. Actual throughput is <strong>a check</strong> (it must not exceed capacity), never capacity.</li>
+<li><strong>Effective capacity and supply</strong> (§7, OQ-2, OQ-6, OQ-28). A two-step floating catchment area (<strong>2SFCA</strong>) allocation replaces the original effective-capacity formula, which counted a facility's capacity once for every area that reaches it. Step 1: each facility's functional capacity is divided by the access-weighted demand of <strong>all residents</strong> of every unit (core and buffer) that reaches it. Step 2: each unit and group receives that ratio times its own access-weighted demand, summed over facilities. Shares a facility gives out to all residents sum to its capacity. Demand is not redistributed after a capacity change.</li>
+<li><strong>Service Gap</strong> (§8, OQ-8, OQ-26). The gap is unmet <strong>expressed</strong> need: <code>max(0, D − S)</code> for each car-access class, summed over the two classes for the group (OQ-5, OQ-49), and the gap ratio <code>SG / D</code>. Hidden need (never expressed) is Paper 2 and never overlaps with it. States Low / Medium / High need thresholds that are open (OQ-7); until then the continuous gap and its interval are shown.</li>
+<li><strong>Uncertainty</strong> (§11, OQ-4, OQ-45). The probability users see comes from <strong>Monte Carlo on the 2SFCA model</strong>: in each joint draw the uncertain inputs (demand rates, <code>k</code>, <code>T₀</code>, car access share, productivity, availability) are sampled, the gap is computed on the network, classified (once OQ-7 is decided), and the probability is the frequency over draws. The input distributions are open (OQ-45); experts and literature enter through them.</li>
+<li><strong>BBN</strong> (§9–10, OQ-4). The Bayesian belief network keeps supply-related nodes explicit (population group → demand; accessibility; infrastructure → physical capacity → functional capacity → effective supply → Service Gap). Its CPTs are <strong>learned from the Monte Carlo draws</strong> and <strong>checked by experts</strong>; experts do not write them from scratch. The BBN <strong>explains</strong> the computed gap (diagnostic queries such as "given a high gap, which cause is most likely?") and is the structure that Paper 4 later updates with observations. It does not produce a second gap figure.</li>
+<li><strong>Sensitivity</strong> (§12, OQ-43). Factors are ranked by their influence on the gap; the method is open (OQ-43). The plain cut-off form of <code>w(T)</code> is computed as an alternative in sensitivity analysis, never as the baseline (OQ-3).</li>
+<li><strong>What-if scenarios</strong> (§13, §15.7). Controlled interventions (capacity change, staff change, new facility, population change, network change) are applied as an overlay to the baseline and the same Monte Carlo is run again, so the probability of a high gap can be compared with the baseline. "Accessibility −20 %" waits for OQ-44.</li>
+<li><strong>Validation</strong> (§14). With no observed gap data: expert review, plausibility and monotonicity checks, sensitivity, comparison with known spatial patterns. Comparison with observed service records and CPT updating belong to Paper 4 (OQ-16, OQ-27).</li>
+<li><strong>Results</strong> (§15). Accessibility maps per group and mode; supply maps; gap maps per group; the overall result for all residents first, then the breakdown per group; uncertainty maps; sensitivity results; scenario results. Maps, tables and totals cover core units only.</li>
+<li><strong>Limits</strong> (§16). The model does not claim to know true demand: it gives estimates with their uncertainty, conditional on the input distributions. Further limits named by the decisions: whole-population access weight in step 1 is an approximation (OQ-6); 2SFCA demand inflation (OQ-2); no seasonality (OQ-25); results near a neighbour without facility data are biased (OQ-28); the slope function is for healthy adults and OpenStreetMap misses some steps (OQ-36).</li>
+</ol>
+<p>The conclusion's wording about a "digital twin" (§17) is not adopted: a digital twin is a future direction (AGENTS.md invariant 8; OQ-23).</p>
+<pre class="mermaid"><code>flowchart LR
+    subgraph IN["Inputs (package and parameter set)"]
+        POP["Population&lt;br/&gt;all residents; per group"]
+        NET["Networks per mode&lt;br/&gt;DEM, steps (later)"]
+        FAC["Facilities&lt;br/&gt;places, staff hours,&lt;br/&gt;opening hours, source"]
+        PAR["Uncertain parameters&lt;br/&gt;demand rates, k, T₀, a,&lt;br/&gt;productivity, availability"]
+    end
+    NET --&gt; TT["Travel times&lt;br/&gt;T_if^{g,m}"]
+    TT --&gt; W["Access weight w(T)&lt;br/&gt;Gaussian, cut-off T₀"]
+    W --&gt; CLS["Car-access classes&lt;br/&gt;best mode per class"]
+    POP --&gt; D["Estimated demand&lt;br/&gt;all residents; per group"]
+    PAR --&gt; D
+    FAC --&gt; CAP["Physical capacity&lt;br/&gt;bottleneck rule"]
+    PAR --&gt; CAP
+    CAP --&gt; FUN["Functional capacity&lt;br/&gt;× availability"]
+    FUN --&gt; A2["2SFCA&lt;br/&gt;step 1: all residents compete&lt;br/&gt;step 2: supply per group"]
+    CLS --&gt; A2
+    D --&gt; A2
+    A2 --&gt; S["Supply S_i,g,s"]
+    S --&gt; SG["Service Gap&lt;br/&gt;max(0, D − S), ratio"]
+    D --&gt; SG
+    SG --&gt; MC["Monte Carlo&lt;br/&gt;joint draws → intervals, P(state)"]
+    MC --&gt; BBN["BBN&lt;br/&gt;CPTs learned from draws,&lt;br/&gt;explains the gap"]
+    MC --&gt; SEN["Sensitivity&lt;br/&gt;(OQ-43)"]
+    MC --&gt; RES["Results&lt;br/&gt;core units only"]</code></pre>
+<h2 id="3-definitions">3. Definitions<a class="headerlink" href="#3-definitions" title="Permanent link">&para;</a></h2>
+<p>Only terms defined by the paper or by a decision. Greek terms in parentheses where the first application uses them.</p>
+<table>
+<thead>
+<tr>
+<th>Term</th>
+<th>Definition</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Spatial unit <code>i</code></td>
+<td>The unit demand, supply and gap belong to. First application: Local Community (ΤΚ)</td>
+<td>§3.1; OQ-1; OQ-37</td>
+</tr>
+<tr>
+<td>Core unit, buffer unit</td>
+<td>A unit of the installation's municipality (<code>role = core</code>), or a neighbouring unit included because it interacts with the municipality through 2SFCA (<code>role = buffer</code>)</td>
+<td>OQ-28</td>
+</tr>
+<tr>
+<td>Study area</td>
+<td>Core municipalities plus the buffer, as carried by a data package</td>
+<td>OQ-28; ADR 0013</td>
+</tr>
+<tr>
+<td>Facility <code>f</code></td>
+<td>A social infrastructure with location, type, services offered, capacity inputs, opening hours and operational status</td>
+<td>§3.2; Spec 00 §3</td>
+</tr>
+<tr>
+<td>Service <code>s</code></td>
+<td>A type of social service with its own service unit and maximum acceptable waiting time; attribute "who travels" (client or staff)</td>
+<td>OQ-24; OQ-26; OQ-5</td>
+</tr>
+<tr>
+<td>Service unit</td>
+<td>The unit in which a service is counted (visit, appointment, hour)</td>
+<td>OQ-24</td>
+</tr>
+<tr>
+<td>Reference period</td>
+<td>One week (<code>P1W</code>), the typical week of the data year</td>
+<td>OQ-25</td>
+</tr>
+<tr>
+<td>Population group <code>g</code></td>
+<td>A lens on the population defined by a rule (for example age 65 or over); has demographic, mobility and demand profiles; not a measure of need</td>
+<td>§4; OQ-6</td>
+</tr>
+<tr>
+<td>All residents</td>
+<td>Every resident of a unit, counted once; the population that competes for capacity and that the overall result describes</td>
+<td>OQ-6</td>
+</tr>
+<tr>
+<td>Transport mode <code>m</code></td>
+<td>Walking, public transport, car</td>
+<td>§3.4</td>
+</tr>
+<tr>
+<td>Car-access class</td>
+<td>The part of a group with access to a car (share <code>a_g</code>) and the part without</td>
+<td>OQ-5</td>
+</tr>
+<tr>
+<td>"Who travels"</td>
+<td>Whether the client travels to the facility or the staff travels to the client (outreach)</td>
+<td>OQ-5</td>
+</tr>
+<tr>
+<td>Travel time <code>T_if^{g,m}</code></td>
+<td>Access time from unit <code>i</code> to facility <code>f</code> for group <code>g</code> by mode <code>m</code></td>
+<td>§5; OQ-1; OQ-36</td>
+</tr>
+<tr>
+<td>Cut-off <code>T₀</code></td>
+<td>The travel time beyond which nobody of that group travels by that mode to that service; parameter of <code>w</code></td>
+<td>OQ-3</td>
+</tr>
+<tr>
+<td>Access weight <code>w(T)</code></td>
+<td>The Gaussian decay with cut-off that turns a travel time into a weight in <code>[0, 1]</code></td>
+<td>§5; OQ-3</td>
+</tr>
+<tr>
+<td>Demand rate</td>
+<td>Share of a group (or of all residents) that makes requests for a service in a typical week under average conditions: visible use, not need prevalence</td>
+<td>§6; OQ-8; OQ-25</td>
+</tr>
+<tr>
+<td>Intensity <code>k</code></td>
+<td>Service units one person requests per week</td>
+<td>OQ-24; OQ-25</td>
+</tr>
+<tr>
+<td>Estimated demand <code>D</code></td>
+<td>People making requests × <code>k</code>, in service units per week; labelled Estimated, never Observed</td>
+<td>§6; OQ-8; OQ-24</td>
+</tr>
+<tr>
+<td>Physical capacity</td>
+<td>Service units per week a facility can deliver for a service, by the bottleneck rule</td>
+<td>§7; OQ-42</td>
+</tr>
+<tr>
+<td>Availability</td>
+<td>Share of nominal capacity available in a typical week (leave, vacancies, sickness); not a disruption</td>
+<td>§7; OQ-42</td>
+</tr>
+<tr>
+<td>Functional capacity</td>
+<td>Physical capacity × availability</td>
+<td>§7; OQ-42</td>
+</tr>
+<tr>
+<td>Source ladder</td>
+<td>Ordered sources for a value (declared, actual data, regulatory, expert estimate), uncertainty widening as quality falls</td>
+<td>OQ-42; OQ-3; OQ-5</td>
+</tr>
+<tr>
+<td>Actual throughput</td>
+<td>Service units actually delivered in a typical week; a check against capacity</td>
+<td>OQ-42</td>
+</tr>
+<tr>
+<td>Effective capacity (2SFCA share)</td>
+<td>The part of a facility's functional capacity allocated to a unit (and group)</td>
+<td>§7; OQ-2</td>
+</tr>
+<tr>
+<td>Supply <code>S</code></td>
+<td>Sum of the shares a unit and group receive from all facilities</td>
+<td>§7; OQ-2</td>
+</tr>
+<tr>
+<td>Service Gap <code>SG</code></td>
+<td><code>max(0, D − S)</code>: unmet expressed need in service units per week</td>
+<td>§8; OQ-8</td>
+</tr>
+<tr>
+<td>Gap ratio</td>
+<td><code>SG / D</code></td>
+<td>§8</td>
+</tr>
+<tr>
+<td>Gap state</td>
+<td>Low / Medium / High from the gap ratio; thresholds open</td>
+<td>§8; OQ-7</td>
+</tr>
+<tr>
+<td><code>P(SG)</code></td>
+<td>Frequency of each gap state over Monte Carlo draws of the 2SFCA model</td>
+<td>§11; OQ-4</td>
+</tr>
+<tr>
+<td>Edge-effect warning</td>
+<td>Marker on core units next to a buffer municipality without facility data</td>
+<td>OQ-28; ADR 0013</td>
+</tr>
+</tbody>
+</table>
+<h2 id="4-variables">4. Variables<a class="headerlink" href="#4-variables" title="Permanent link">&para;</a></h2>
+<p>Kinds as in Spec 00 §4. Dimensions: <code>i</code> unit, <code>f</code> facility, <code>g</code> group (including the all-residents lens <code>all</code>), <code>s</code> service, <code>m</code> mode, <code>κ</code> car-access class (<code>car</code>, <code>no_car</code>), <code>n</code> Monte Carlo draw. Time is static in Paper 1 (<code>time = static</code>, reference period <code>P1W</code>). All capacities, demands, supplies and gaps are <strong>service units of <code>s</code> per week</strong>.</p>
+<h3 id="41-inputs">4.1 Inputs<a class="headerlink" href="#41-inputs" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Kind</th>
+<th>Dimensions</th>
+<th>Unit</th>
+<th>Notes</th>
+<th>Spec 00 §4.1 row</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Population, all residents <code>Pop_i</code></td>
+<td>INPUT</td>
+<td><code>i</code></td>
+<td>persons</td>
+<td>new input (OQ-6)</td>
+<td>Population</td>
+</tr>
+<tr>
+<td>Population per group <code>Pop_{i,g}</code></td>
+<td>INPUT</td>
+<td><code>i × g</code></td>
+<td>persons</td>
+<td>groups overlap, never summed; <code>Pop_{i,g} ≤ Pop_i</code></td>
+<td>Population</td>
+</tr>
+<tr>
+<td>Network per mode, with node and edge ids</td>
+<td>INPUT</td>
+<td>edges × <code>m</code></td>
+<td>minutes per edge</td>
+<td>walk and car in the hub today; public transport only where GTFS exists (OQ-5)</td>
+<td>Travel time</td>
+</tr>
+<tr>
+<td>Slope per edge, steps flag</td>
+<td>INPUT</td>
+<td>edges</td>
+<td>percent; yes/no</td>
+<td>after the first slice (OQ-36)</td>
+<td>Travel time</td>
+</tr>
+<tr>
+<td>Facility location, services, status</td>
+<td>INPUT</td>
+<td><code>f</code>, <code>f × s</code></td>
+<td>—</td>
+<td>closed facilities (<code>valid_to</code>) take no part</td>
+<td>(Spec 00 §3 Facility)</td>
+</tr>
+<tr>
+<td>Places, staff, staff hours per week, opening hours per week, declared maximum capacity, actual throughput</td>
+<td>INPUT</td>
+<td><code>f × s</code></td>
+<td>places; persons; hours per week; service units per week</td>
+<td>each with its source-ladder level (OQ-42); opening hours from the weekly pattern (OQ-39 weekly part)</td>
+<td>Physical capacity</td>
+</tr>
+<tr>
+<td>Service attributes: service unit, "who travels" (and for staff: mode, <code>T₀</code>), capacity components that apply</td>
+<td>INPUT (configuration)</td>
+<td><code>s</code></td>
+<td>—</td>
+<td>OQ-5, OQ-42, OQ-24</td>
+<td>(Spec 00 §3 Service)</td>
+</tr>
+</tbody>
+</table>
+<h3 id="42-uncertain-parameters-sampled-in-monte-carlo-distributions-oq-45">4.2 Uncertain parameters (sampled in Monte Carlo; distributions OQ-45)<a class="headerlink" href="#42-uncertain-parameters-sampled-in-monte-carlo-distributions-oq-45" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Kind</th>
+<th>Dimensions</th>
+<th>Unit</th>
+<th>Source ladder / notes</th>
+<th>Spec 00 §4.1 row</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Demand rate, all residents <code>r_s^{all}</code></td>
+<td>PARAMETER</td>
+<td><code>s</code> (optionally <code>i × s</code>)</td>
+<td>share per week</td>
+<td>sources open (OQ-6 open part)</td>
+<td>Demand rate</td>
+</tr>
+<tr>
+<td>Demand rate per group <code>r_{g,s}</code></td>
+<td>PARAMETER</td>
+<td><code>g × s</code></td>
+<td>share per week</td>
+<td>visible use (OQ-8); sources open (OQ-6)</td>
+<td>Demand rate</td>
+</tr>
+<tr>
+<td>Intensity <code>k_s^{all}</code>, <code>k_{g,s}</code></td>
+<td>PARAMETER</td>
+<td><code>s</code>; <code>g × s</code></td>
+<td>service units per person per week</td>
+<td>OQ-24; converting from other periods needs mean duration of service (OQ-25)</td>
+<td>Intensity <code>k</code></td>
+</tr>
+<tr>
+<td>Cut-off <code>T₀</code></td>
+<td>PARAMETER</td>
+<td><code>m</code> (required), <code>m × g</code>, <code>m × s</code>, <code>m × g × s</code> (optional)</td>
+<td>minutes</td>
+<td>missing level falls back to the level above with a wider range (OQ-3)</td>
+<td>Access weight</td>
+</tr>
+<tr>
+<td>Car access share <code>a_g</code> (<code>a_{i,g}</code> where local data exist), and <code>ā</code> for all residents</td>
+<td>PARAMETER</td>
+<td><code>g</code> (<code>i × g</code>)</td>
+<td>share</td>
+<td>national, then per area (OQ-5)</td>
+<td>Car access share</td>
+</tr>
+<tr>
+<td>Productivity per capacity component</td>
+<td>PARAMETER</td>
+<td><code>s × component</code></td>
+<td>service units per place, per staff hour, per opening hour</td>
+<td>regulatory ratios, else experts (OQ-42)</td>
+<td>Physical capacity</td>
+</tr>
+<tr>
+<td>Availability</td>
+<td>PARAMETER</td>
+<td><code>f</code></td>
+<td>share</td>
+<td>typical week (OQ-42)</td>
+<td>Availability</td>
+</tr>
+<tr>
+<td>Mean duration of service</td>
+<td>PARAMETER</td>
+<td><code>g × s</code></td>
+<td>weeks</td>
+<td>only where a source of shares of people over another period is converted (OQ-25)</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<h3 id="43-computed-values">4.3 Computed values<a class="headerlink" href="#43-computed-values" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Kind</th>
+<th>Dimensions</th>
+<th>Unit</th>
+<th>Definition</th>
+<th>Spec 00 §4.1 row</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Travel time <code>T_if^{g,m}</code></td>
+<td>COMPUTED</td>
+<td><code>i × f × g × m</code></td>
+<td>minutes</td>
+<td>shortest path; the same for all groups in the first slice; slope and steps later (OQ-36); for staff-travel services the facility-to-unit time by the service's mode</td>
+<td>Travel time</td>
+</tr>
+<tr>
+<td>Access weight <code>w_if^{g,m}</code></td>
+<td>COMPUTED</td>
+<td><code>i × f × g × m (× s)</code></td>
+<td>[0, 1]</td>
+<td><code>w(T) = [exp(−½ (T/T₀)²) − exp(−½)] / [1 − exp(−½)]</code> for <code>T ≤ T₀</code>, else 0 (OQ-3); plain cut-off (<code>1</code> up to <code>T₀</code>) only as sensitivity alternative</td>
+<td>Access weight</td>
+</tr>
+<tr>
+<td>Class weight <code>w_if^{g,κ}</code></td>
+<td>COMPUTED</td>
+<td><code>i × f × g × κ × s</code></td>
+<td>[0, 1]</td>
+<td><code>car</code>: max of car and walking weights; <code>no_car</code>: max of walking and public transport weights (walking only without GTFS) (OQ-5). Staff-travel services: the service's weight for both classes</td>
+<td>Accessibility</td>
+</tr>
+<tr>
+<td>Accessibility indicator <code>Accessibility_i^{g,m}</code></td>
+<td>COMPUTED</td>
+<td><code>i × g × m</code> (× <code>s</code>, OQ-46)</td>
+<td>OQ-46</td>
+<td>definition proposed in OQ-46</td>
+<td>Accessibility</td>
+</tr>
+<tr>
+<td>People making requests</td>
+<td>COMPUTED</td>
+<td><code>i × g × s</code>; <code>i × s</code> (all)</td>
+<td>persons per week</td>
+<td><code>Pop × r</code>; not people with need (OQ-8)</td>
+<td>People making requests</td>
+</tr>
+<tr>
+<td>Estimated demand <code>D_{i,g,s}</code>, <code>D_{i,s}^{all}</code></td>
+<td>COMPUTED</td>
+<td><code>i × g × s</code>; <code>i × s</code></td>
+<td>service units per week</td>
+<td><code>Pop × r × k</code>; per class: <code>D × a</code> and <code>D × (1 − a)</code></td>
+<td>Estimated demand</td>
+</tr>
+<tr>
+<td>Physical capacity <code>C_{f,s}^{phys}</code></td>
+<td>COMPUTED</td>
+<td><code>f × s</code></td>
+<td>service units per week</td>
+<td><code>min</code> over applicable components of (input × productivity); declared maximum used where it is the best source level (OQ-42)</td>
+<td>Physical capacity</td>
+</tr>
+<tr>
+<td>Functional capacity <code>C_{f,s}^{fun}</code></td>
+<td>COMPUTED</td>
+<td><code>f × s</code></td>
+<td>service units per week</td>
+<td><code>C^{phys} × Availability_f</code></td>
+<td>Functional capacity</td>
+</tr>
+<tr>
+<td>Competition ratio <code>R_{f,s}</code></td>
+<td>COMPUTED</td>
+<td><code>f × s</code></td>
+<td>service units per unit of demand</td>
+<td><code>C_{f,s}^{fun} / Σ_i Σ_κ D_{i,s}^{all,κ} · w_if^{all,κ}</code> over <strong>all package units</strong> (core and buffer); classes of all residents use <code>ā</code></td>
+<td>Effective capacity</td>
+</tr>
+<tr>
+<td>Effective capacity (share)</td>
+<td>COMPUTED</td>
+<td><code>f × i × g × s</code></td>
+<td>service units per week</td>
+<td><code>R_{f,s} · Σ_κ D_{i,g,s}^{κ} · w_if^{g,κ}</code>; all-residents shares of a facility sum to <code>C^{fun}</code> when any demand reaches it</td>
+<td>Effective capacity</td>
+</tr>
+<tr>
+<td>Supply <code>S_{i,g,s}</code></td>
+<td>COMPUTED</td>
+<td><code>i × g × s</code> (and <code>× κ</code>)</td>
+<td>service units per week</td>
+<td>sum of shares over <code>f</code> (OQ-2)</td>
+<td>Supply</td>
+</tr>
+<tr>
+<td>Service Gap <code>SG_{i,g,s}</code></td>
+<td>COMPUTED</td>
+<td><code>i × g × s</code> (and <code>× κ</code>)</td>
+<td>service units per week</td>
+<td>per class <code>max(0, D^κ − S^κ)</code>; group gap = sum over classes (OQ-49)</td>
+<td>Service Gap</td>
+</tr>
+<tr>
+<td>Gap ratio</td>
+<td>COMPUTED</td>
+<td><code>i × g × s</code></td>
+<td>[0, 1]</td>
+<td><code>SG / D</code>; not computable when <code>D = 0</code></td>
+<td>Service Gap</td>
+</tr>
+<tr>
+<td>Gap state</td>
+<td>COMPUTED (discretised)</td>
+<td><code>i × g × s × n</code></td>
+<td>Low / Medium / High</td>
+<td>thresholds OQ-7</td>
+<td>Service Gap</td>
+</tr>
+<tr>
+<td>Capacity check</td>
+<td>COMPUTED</td>
+<td><code>f × s</code></td>
+<td>flag</td>
+<td>warning when actual throughput &gt; <code>C^{phys}</code> (OQ-42)</td>
+<td>Physical capacity</td>
+</tr>
+</tbody>
+</table>
+<h3 id="44-bn-nodes-oq-4-engine-and-discretisation-oq-7">4.4 BN nodes (OQ-4; engine and discretisation OQ-7)<a class="headerlink" href="#44-bn-nodes-oq-4-engine-and-discretisation-oq-7" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Node</th>
+<th>Kind</th>
+<th>Parents</th>
+<th>States</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Population group</td>
+<td>BN-PARENT</td>
+<td>—</td>
+<td>the configured groups</td>
+<td>§9</td>
+</tr>
+<tr>
+<td>Demand</td>
+<td>BN node</td>
+<td>Population group</td>
+<td>discretised demand (OQ-7)</td>
+<td>§9</td>
+</tr>
+<tr>
+<td>Accessibility</td>
+<td>BN node</td>
+<td>—</td>
+<td>discretised (OQ-7, OQ-46)</td>
+<td>§9</td>
+</tr>
+<tr>
+<td>Infrastructure</td>
+<td>BN-PARENT</td>
+<td>—</td>
+<td>OQ-7</td>
+<td>§9</td>
+</tr>
+<tr>
+<td>Physical capacity</td>
+<td>BN node</td>
+<td>Infrastructure</td>
+<td>OQ-7</td>
+<td>§9</td>
+</tr>
+<tr>
+<td>Functional capacity</td>
+<td>BN node</td>
+<td>Physical capacity</td>
+<td>OQ-7</td>
+<td>§9</td>
+</tr>
+<tr>
+<td>Effective supply</td>
+<td>BN node</td>
+<td>Functional capacity; Accessibility (candidate, OQ-50)</td>
+<td>OQ-7</td>
+<td>§9; §2</td>
+</tr>
+<tr>
+<td>Service Gap</td>
+<td>BN-TARGET</td>
+<td>Effective supply, Demand</td>
+<td>Low / Medium / High</td>
+<td>CPT learned from the draws, checked by experts (OQ-4)</td>
+</tr>
+</tbody>
+</table>
+<p>CPTs are learned from the per-draw input states and gap states of the Monte Carlo run; the BBN is evaluated only for explanation queries (§9). The structure is <strong>open (OQ-50)</strong>: §2 has accessibility feeding effective capacity, the §9 diagram draws it without an outgoing edge; the table shows the candidate.</p>
+<h3 id="45-outputs">4.5 Outputs<a class="headerlink" href="#45-outputs" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Output</th>
+<th>Kind</th>
+<th>Dimensions</th>
+<th>Unit</th>
+<th>Reported for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Accessibility per group and mode</td>
+<td>OUTPUT</td>
+<td><code>i × g × m</code></td>
+<td>OQ-46</td>
+<td>core units (§15.1)</td>
+</tr>
+<tr>
+<td>Supply</td>
+<td>OUTPUT</td>
+<td><code>i × g × s</code></td>
+<td>service units per week, interval</td>
+<td>core units (§15.2)</td>
+</tr>
+<tr>
+<td>Estimated demand</td>
+<td>OUTPUT</td>
+<td><code>i × g × s</code></td>
+<td>service units per week, interval, labelled Estimated</td>
+<td>core units</td>
+</tr>
+<tr>
+<td>Service Gap and gap ratio</td>
+<td>OUTPUT</td>
+<td><code>i × g × s</code>, with <code>× κ</code> breakdown</td>
+<td>service units per week; share; interval</td>
+<td>core units (§15.3)</td>
+</tr>
+<tr>
+<td><code>P(SG = Low / Medium / High)</code></td>
+<td>OUTPUT</td>
+<td><code>i × g × s</code></td>
+<td>probability</td>
+<td>core units, after OQ-7 (§15.3, §15.5)</td>
+</tr>
+<tr>
+<td>Overall result (all residents)</td>
+<td>OUTPUT</td>
+<td><code>i × s</code> (<code>g = all</code>)</td>
+<td>as above</td>
+<td>computed directly, never a sum of groups (§15.4, OQ-6)</td>
+</tr>
+<tr>
+<td>Municipality totals</td>
+<td>OUTPUT</td>
+<td><code>s</code> (× <code>g</code>)</td>
+<td>service units per week, interval</td>
+<td>draw-by-draw sums over core units (ADR 0017 <code>summarise_total</code>)</td>
+</tr>
+<tr>
+<td>Sensitivity ranking</td>
+<td>OUTPUT</td>
+<td>factors × <code>s</code></td>
+<td>method OQ-43</td>
+<td>§15.6</td>
+</tr>
+<tr>
+<td>Scenario comparison</td>
+<td>OUTPUT</td>
+<td><code>i × g × s</code></td>
+<td>difference of medians; both intervals</td>
+<td>§15.7; ADR 0017</td>
+</tr>
+<tr>
+<td>BBN explanation</td>
+<td>OUTPUT</td>
+<td>per cell or per area</td>
+<td>probabilities of causes given a gap state</td>
+<td>§9</td>
+</tr>
+</tbody>
+</table>
+<h2 id="5-requirements">5. Requirements<a class="headerlink" href="#5-requirements" title="Permanent link">&para;</a></h2>
+<p>Each requirement cites its source. "First slice" marks what the first vertical slice must do (Spec 01 §8.4).</p>
+<p><strong>Study area and units</strong></p>
+<ul>
+<li><strong>R1</strong> (OQ-28, decision 2). All units and facilities of the active data package (core and buffer) take part in the computation; results, maps, tables and totals include <code>role = core</code> units only. <em>First slice.</em></li>
+<li><strong>R2</strong> (OQ-28, decision 1; ADR 0013). The hub builds the buffer with the rule <code>travel_time</code> and records its time limit in <code>manifest.json</code>; an installation warns when any <code>T₀</code> in use exceeds it.</li>
+<li><strong>R3</strong> (OQ-28; ADR 0013). Core units next to a buffer municipality without facility data keep their edge-effect warning on every Paper 1 output.</li>
+</ul>
+<p><strong>Periods and units of measure</strong></p>
+<ul>
+<li><strong>R4</strong> (OQ-24, OQ-25). Every demand, capacity, supply and gap value carries its service and the reference period <code>P1W</code>; the run configuration records <code>P1W</code>. Values of different services are never added. <em>First slice.</em></li>
+</ul>
+<p><strong>Population, groups and demand</strong></p>
+<ul>
+<li><strong>R5</strong> (OQ-6). Population for all residents per unit is an input; group populations are inputs per unit and group; the platform refuses or flags <code>Pop_{i,g} &gt; Pop_i</code>.</li>
+<li><strong>R6</strong> (§6, OQ-8, OQ-24). Estimated demand is <code>Pop × r × k</code> at two levels: all residents per service and each group per service. It is labelled Estimated. <em>First slice.</em></li>
+<li><strong>R7</strong> (OQ-6). Group demand ≤ total demand per unit and service is checked on every draw; a violation is reported, not silently clipped.</li>
+<li><strong>R8</strong> (OQ-6, §15.4). Groups are never summed. The overall result is computed directly for all residents and reported as its own lens, with a note that group results do not add up to it.</li>
+</ul>
+<p><strong>Accessibility</strong></p>
+<ul>
+<li><strong>R9</strong> (OQ-3). <code>w(T)</code> is the Gaussian decay with cut-off <code>T₀</code>; <code>T₀</code> is resolved per mode, then per group, then per service, falling back to the level above with the wider range of that level. <em>First slice (per mode).</em></li>
+<li><strong>R10</strong> (OQ-3). The plain cut-off is available as an alternative form for sensitivity analysis only; runs record which form they used.</li>
+<li><strong>R11</strong> (OQ-5). Each group is split into car-access classes by <code>a_g</code>; the <code>car</code> class uses the larger of the car and walking weights, the <code>no_car</code> class the larger of walking and public transport (walking only without GTFS, recorded in the package and shown). Both classes compete for the same capacity.</li>
+<li><strong>R12</strong> (OQ-5). Services carry "who travels"; for staff-travel services the weight uses the service's mode and <code>T₀</code> for every group and class.</li>
+<li><strong>R13</strong> (OQ-36). First slice: the same travel times for all groups. Later: slope from a DEM for all pedestrians and steps impassable for the mobility-limited group, through a separate walking travel-time matrix; OpenStreetMap completeness of steps recorded and shown.</li>
+<li><strong>R14</strong> (§5, §15.1). Accessibility maps per group and per mode, using the indicator decided in OQ-46.</li>
+</ul>
+<p><strong>Capacity</strong></p>
+<ul>
+<li><strong>R15</strong> (OQ-42). Physical capacity per facility and service is the minimum over the applicable components (configured per service) of input × productivity, in service units per week; the declared maximum is used where it is the best available source level.</li>
+<li><strong>R16</strong> (OQ-42). The source-ladder level is recorded per facility and component and shown in the platform; the uncertainty of a value grows as its level falls (widths: OQ-42 open part, OQ-45).</li>
+<li><strong>R17</strong> (OQ-42). Functional capacity is physical capacity × availability; availability is a typical-week share, separate from Paper 3 disruption severities.</li>
+<li><strong>R18</strong> (OQ-42). Actual throughput is never used as capacity; when it exceeds physical capacity, a warning names the facility and service.</li>
+</ul>
+<p><strong>Allocation, supply and gap</strong></p>
+<ul>
+<li><strong>R19</strong> (OQ-2, OQ-6). 2SFCA: step 1 divides functional capacity by the access-weighted demand of all residents of all package units; step 2 gives each unit and group the ratio times its own access-weighted demand, summed over facilities. The same <code>w</code> is used in both steps (OQ-3). The allocation sits behind <code>CapacityAllocator</code> so that N-2a and N-2b can be added later. <em>First slice.</em></li>
+<li><strong>R20</strong> (OQ-2). Conservation: for every facility reached by any demand, the all-residents shares sum to its functional capacity (to floating-point tolerance). A facility no demand reaches allocates nothing and is reported.</li>
+<li><strong>R21</strong> (§8, OQ-8). Service Gap <code>max(0, D − S)</code> per class (R22) and gap ratio <code>SG / D</code> per unit, group and service; a ratio with <code>D = 0</code> is reported as not computable. <em>First slice.</em></li>
+<li><strong>R22</strong> (OQ-5, OQ-49). The gap is computed per car-access class and the group gap is the sum of the class gaps (a surplus of one class never offsets the other); the breakdown is shown. <em>First slice.</em></li>
+</ul>
+<p><strong>Uncertainty, BBN, sensitivity</strong></p>
+<ul>
+<li><strong>R23</strong> (OQ-4; ADR 0008). Monte Carlo with joint draws: draw <code>n</code> uses the same value of every shared parameter across all units, groups and services; randomness only from the run's seed. Every output keeps its draws (Parquet) and a summary (mean, median, interval). <em>First slice: continuous gap with its interval.</em></li>
+<li><strong>R24</strong> (OQ-4, OQ-45; ADR 0021). Input distributions are read from a versioned parameter set (family, parameters, source and source-ladder level per input), never hard-coded; the run records the parameter-set version. The demo parameter set is synthetic.</li>
+<li><strong>R25</strong> (OQ-4, OQ-7). Once thresholds are decided, each draw's gap ratio is classified and <code>P(SG = state)</code> is the frequency over draws.</li>
+<li><strong>R26</strong> (OQ-4, OQ-50). The run stores, per draw, the state of each uncertain input and the gap state, so that BBN CPTs can be learned from them; CPT learning, expert checking and explanation queries follow OQ-7 and ADR 0004 / 0005.</li>
+<li><strong>R27</strong> (§12, OQ-43). Sensitivity ranks factors by influence on the gap using the method decided in OQ-43; it includes the plain cut-off alternative (R10).</li>
+</ul>
+<p><strong>Scenarios</strong></p>
+<ul>
+<li><strong>R28</strong> (§13, §15.7; ADR 0016). What-if interventions (capacity change, staff change, new facility, population change, network change) are applied as an overlay and the run repeats the same Monte Carlo; comparison with the baseline is allowed on the same data version. Scenario D (accessibility −20 %) waits for OQ-44; population changes wait for OQ-48.</li>
+<li><strong>R29</strong> (OQ-42). A change to staff or opening hours changes capacity only when that component is the bottleneck.</li>
+</ul>
+<p><strong>Results and presentation</strong></p>
+<ul>
+<li><strong>R30</strong> (§15; frontend AGENTS.md). Every displayed value shows its uncertainty (interval or probability); Estimated demand is labelled as such; Paper 1 results are labelled with the model id and version.</li>
+<li><strong>R31</strong> (§15.5). Uncertainty maps show, per core unit, the width of the gap-ratio interval; after OQ-7, also the spread of <code>P(SG)</code>.</li>
+<li><strong>R32</strong> (ADR 0017). A run is reproducible from its record: scenario version, package version, code commit, model id and version, parameter-set version, seed, number of draws, <code>w</code> form, reference period.</li>
+</ul>
+<h2 id="6-data-needed">6. Data needed<a class="headerlink" href="#6-data-needed" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Dataset</th>
+<th>In the synthetic demo</th>
+<th>Public source named in the decisions</th>
+<th>Processing note</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Spatial units (ΤΚ) with <code>role</code></td>
+<td>yes (A1–A6 core, B1–B2 buffer)</td>
+<td>ELSTAT boundaries (hub base step)</td>
+<td>DP-001 (demo), DP-003 (hub)</td>
+</tr>
+<tr>
+<td>Population per unit, <strong>all residents</strong></td>
+<td><strong>no</strong>: needed for R5, R6, R19 (OQ-6)</td>
+<td>ELSTAT census per ΤΚ</td>
+<td>DP-001, DP-002 (demo, to update); new note for the real dataset</td>
+</tr>
+<tr>
+<td>Population per unit and group</td>
+<td>yes (3 placeholder groups)</td>
+<td>ELSTAT categories (group definitions: OQ-6 open part)</td>
+<td>DP-001; new note for the real dataset</td>
+</tr>
+<tr>
+<td>Walking and car networks</td>
+<td>yes (12 nodes, 13 edges)</td>
+<td>OpenStreetMap (ODbL)</td>
+<td>DP-001; DP-003 (hub); new note for the real network</td>
+</tr>
+<tr>
+<td>Public transport (GTFS)</td>
+<td>no (demo: no-car class walks)</td>
+<td>open GTFS feeds where they exist (for example OASA)</td>
+<td>new note when first used</td>
+</tr>
+<tr>
+<td>Elevation (DEM) and slope per edge</td>
+<td><strong>no</strong>: needed for R13</td>
+<td>Copernicus DEM; possibly Hellenic Cadastre DEM, to check</td>
+<td>DP-001 (demo gains elevation, OQ-36); new note for the real DEM</td>
+</tr>
+<tr>
+<td>Steps (<code>highway=steps</code>) and their completeness</td>
+<td><strong>no</strong>: one flight of steps to add (OQ-36)</td>
+<td>OpenStreetMap</td>
+<td>DP-001 (demo); new note for the real data</td>
+</tr>
+<tr>
+<td>Facilities, services offered, status</td>
+<td>yes (F1–F4)</td>
+<td>municipal registers, EETAA programme lists, municipal websites</td>
+<td>DP-001, DP-004 (hub imports), DP-005 (synthetic hub sources)</td>
+</tr>
+<tr>
+<td>Places, staff (persons)</td>
+<td>yes</td>
+<td>operating licences; Diavgeia hiring decisions and approved posts (counts only, never names); Government Gazette; ESPA calls</td>
+<td>DP-001; DP-004; one new note per scraped source (OQ-42)</td>
+</tr>
+<tr>
+<td>Staff hours per week, declared maximum capacity, source per component</td>
+<td><strong>no</strong>: hub template and demo to extend (OQ-42)</td>
+<td>as above</td>
+<td>DP-001, DP-004, DP-005, <code>facility-import.md</code></td>
+</tr>
+<tr>
+<td>Opening hours (weekly pattern)</td>
+<td>not in the demo tables (hub template has it)</td>
+<td>municipal websites; OpenStreetMap <code>opening_hours</code> (ODbL)</td>
+<td>DP-004; DP-001 to extend</td>
+</tr>
+<tr>
+<td>Actual throughput, as a check (units per week)</td>
+<td>yes (<code>throughput</code>, to relabel as actual per week)</td>
+<td>municipal activity reports (rarely)</td>
+<td>DP-001, <code>facility-import.md</code> (OQ-25, OQ-42)</td>
+</tr>
+<tr>
+<td>Services: unit, max waiting time</td>
+<td>yes (S-HC hour, S-SD appointment)</td>
+<td>—</td>
+<td>DP-001</td>
+</tr>
+<tr>
+<td>Services: "who travels" (staff mode and <code>T₀</code>), capacity components that apply, productivity</td>
+<td><strong>no</strong></td>
+<td>programme specifications, licence specifications (productivity)</td>
+<td>DP-001 (demo); parameter set (Spec 01 §8.3)</td>
+</tr>
+<tr>
+<td>Demand rates (all residents; per group) and <code>k</code></td>
+<td><strong>no</strong></td>
+<td>municipal activity reports (people served), administrative statistics, literature, experts (OQ-6 open part, OQ-45)</td>
+<td>new note per real source</td>
+</tr>
+<tr>
+<td><code>T₀</code> per mode (group, service)</td>
+<td><strong>no</strong></td>
+<td>Greek urban planning standards; walking-speed and 2SFCA literature; experts (OQ-3, OQ-36)</td>
+<td>parameter set; new note per source</td>
+</tr>
+<tr>
+<td>Car access share <code>a_g</code></td>
+<td><strong>no</strong></td>
+<td>ELSTAT census car availability (if per area); Eurostat EU-SILC</td>
+<td>new note</td>
+</tr>
+<tr>
+<td>Availability</td>
+<td><strong>no</strong></td>
+<td>experts; staffing records where they exist</td>
+<td>parameter set</td>
+</tr>
+<tr>
+<td>Buffer rule <code>travel_time</code> and its limit in the manifest</td>
+<td><strong>no</strong> (demo buffer is the whole neighbour)</td>
+<td>—</td>
+<td>DP-003, DP-006, DP-002</td>
+</tr>
+</tbody>
+</table>
+<p>All demo values stay synthetic and labelled as placeholders (DP-001). Each real source is added to <code>docs/data-sources.md</code> with its licence.</p>
+<h2 id="7-open-items">7. Open items<a class="headerlink" href="#7-open-items" title="Permanent link">&para;</a></h2>
+<h3 id="71-open-questions-that-affect-paper-1">7.1 Open questions that affect Paper 1<a class="headerlink" href="#71-open-questions-that-affect-paper-1" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>OQ</th>
+<th>What stays open</th>
+<th>Blocks</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>OQ-6 (open part)</td>
+<td>group definitions and thresholds; demand rates per group and their sources</td>
+<td>real-data runs; not the demo</td>
+</tr>
+<tr>
+<td>OQ-7</td>
+<td>BN engine, discretisation thresholds, elicitation protocol (ADR 0004, ADR 0005)</td>
+<td>gap states, <code>P(SG)</code>, CPT learning (R25, R26)</td>
+</tr>
+<tr>
+<td>OQ-50</td>
+<td>structure of the BBN</td>
+<td>CPT learning and explanation queries (R26)</td>
+</tr>
+<tr>
+<td>OQ-22, OQ-23</td>
+<td>terminology; "digital twin" wording in §17</td>
+<td>wording only</td>
+</tr>
+<tr>
+<td>OQ-26 (values)</td>
+<td>maximum acceptable waiting time per service; see OQ-47 for its role in Paper 1</td>
+<td>—</td>
+</tr>
+<tr>
+<td>OQ-28 (open parts)</td>
+<td>edge-effect test; what to do when a neighbour has no facility data (warning only today)</td>
+<td>validation of the buffer</td>
+</tr>
+<tr>
+<td>OQ-35</td>
+<td>spatial dependence; mechanism 1 (shared facilities) is covered by 2SFCA</td>
+<td>nothing in Paper 1</td>
+</tr>
+<tr>
+<td>OQ-37</td>
+<td>spatial unit for large municipalities</td>
+<td>applications to large municipalities</td>
+</tr>
+<tr>
+<td>OQ-42 (open part)</td>
+<td>how much wider the uncertainty is at each source-ladder level</td>
+<td>real-data distributions</td>
+</tr>
+<tr>
+<td>OQ-43</td>
+<td>sensitivity method, output it applies to, grouping of factors</td>
+<td>R27</td>
+</tr>
+<tr>
+<td>OQ-44</td>
+<td>meaning of "accessibility −20 %"</td>
+<td>scenario D</td>
+</tr>
+<tr>
+<td>OQ-45</td>
+<td>distribution and source of each uncertain input; dependences; elicitation protocol</td>
+<td>real-data runs; not the demo</td>
+</tr>
+</tbody>
+</table>
+<h3 id="72-new-open-questions-raised-with-this-spec">7.2 New open questions raised with this spec<a class="headerlink" href="#72-new-open-questions-raised-with-this-spec" title="Permanent link">&para;</a></h3>
+<p>Recorded in <a href="../open-questions/"><code>open-questions.md</code></a> with options and a recommendation.</p>
+<ul>
+<li><strong>OQ-46</strong>: which accessibility indicator the §5 and §15.1 maps show, and whether it is per service.</li>
+<li><strong>OQ-47</strong>: what role the maximum acceptable waiting time (OQ-26) has in the static weekly gap of Paper 1.</li>
+<li><strong>OQ-48</strong>: whether a scenario's population change for a group also changes the all-residents population.</li>
+<li><strong>OQ-49</strong>: how the gaps of the two car-access classes combine into the group gap. <strong>Decided 2026-12-02: sum of class gaps.</strong></li>
+<li><strong>OQ-50</strong>: structure of the BBN (edges of accessibility and population group, nodes for uncertain inputs); open, to investigate.</li>
+</ul>
+<h3 id="73-inconsistencies-found-reported-not-merged">7.3 Inconsistencies found (reported, not merged)<a class="headerlink" href="#73-inconsistencies-found-reported-not-merged" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>OQ-36 worked example (corrected).</strong> The example gave a weight of 0.39 for 37.5 min with <code>T₀</code> = 45 min and for 30 min with <code>T₀</code> = 36 min; the OQ-3 formula gives <strong>0.254</strong> for both. The equivalence and the decision are unaffected; the number is corrected in <code>open-questions.md</code>.</li>
+<li><strong>§9 diagram vs §2 framework.</strong> In §9 accessibility has no outgoing edge, while §2 has accessibility feeding effective capacity. Raised as OQ-50 (open, to investigate).</li>
+<li><strong>§13 vs OQ-4.</strong> §13 says what-if analysis need not use Monte Carlo, but the compared quantity, <code>P(High SG)</code>, comes from Monte Carlo after OQ-4. This spec runs the same Monte Carlo for scenarios (R28); the consequence of OQ-4 is recorded in <code>paper-revisions.md</code>.</li>
+<li><strong>Code docstrings</strong> described OQ-3, OQ-4, OQ-5 and OQ-25 as open; updated with this spec (interfaces only, no behaviour change).</li>
+</ul>
+<h2 id="8-integration">8. Integration<a class="headerlink" href="#8-integration" title="Permanent link">&para;</a></h2>
+<h3 id="81-core-modules">8.1 Core modules<a class="headerlink" href="#81-core-modules" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Module</th>
+<th>Implements</th>
+<th>Public API (indicative; existing protocols kept)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>accessibility</code></td>
+<td>travel times per mode and group (R13), Gaussian and plain-cut-off <code>w</code> (R9, R10), <code>T₀</code> resolution by level, car-access classes and staff-travel services (R11, R12), accessibility indicator (R14, OQ-46)</td>
+<td><code>TravelTimeModel</code>, <code>AccessWeight</code>, <code>AccessibilityModel</code></td>
+</tr>
+<tr>
+<td><code>demand</code></td>
+<td>people making requests and estimated demand for all residents and per group, group ≤ total check (R5–R7)</td>
+<td><code>DemandEstimator</code></td>
+</tr>
+<tr>
+<td><code>capacity</code></td>
+<td>bottleneck rule, source ladder, availability, throughput check (R15–R18); 2SFCA allocation and supply (R19, R20)</td>
+<td><code>FunctionalCapacityModel</code>, <code>CapacityAllocator</code></td>
+</tr>
+<tr>
+<td><code>service_gap</code></td>
+<td>gap, ratio, class breakdown (R21, R22); discretiser and BBN builder after OQ-7 (R25, R26)</td>
+<td><code>ServiceGapCalculator</code>, <code>ServiceGapDiscretiser</code>, <code>ServiceGapNetworkBuilder</code></td>
+</tr>
+<tr>
+<td><code>uncertainty</code></td>
+<td>joint-draw sampler reading the parameter set; Monte Carlo runner; summaries (R23, R24)</td>
+<td><code>ParameterSampler</code>, <code>MonteCarloRunner</code>, <code>summarise_*</code></td>
+</tr>
+<tr>
+<td><code>sensitivity</code></td>
+<td>ranking per OQ-43 (R27)</td>
+<td><code>SensitivityAnalyser</code></td>
+</tr>
+<tr>
+<td><code>bayes</code></td>
+<td>CPT learning from draws and explanation queries (R26)</td>
+<td>after ADR 0004 / 0005</td>
+</tr>
+<tr>
+<td><code>scenarios</code></td>
+<td>applying interventions to capacity, facilities, network and population (R28, R29; ADR 0016 placeholders become effective)</td>
+<td><code>apply_overlay</code></td>
+</tr>
+<tr>
+<td><code>validation</code></td>
+<td>known-answer and monotonicity helpers (Spec 01 §9)</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>model</code></td>
+<td>catalogue rows (Spec 00 §4.1) kept in sync; registry entry</td>
+<td><code>catalogue</code>, <code>registry</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="82-model-registry">8.2 Model registry<a class="headerlink" href="#82-model-registry" title="Permanent link">&para;</a></h3>
+<ul>
+<li>A new model <strong><code>paper1-service-gap</code></strong> (version <code>0.1.0</code> with the first slice; bumped whenever outputs can change) <strong>joins</strong> <code>diagnostic-v0</code>, which stays for checking platform mechanics and keeps its label. Once the first slice is merged, the baseline run queued at package import uses the Paper 1 model (maintainer decision, 2026-12-02).</li>
+<li>Indicators (<code>IndicatorSpec</code>): <code>estimated_demand</code>, <code>supply</code>, <code>service_gap</code>, <code>service_gap_ratio</code> (first slice); <code>service_gap_car</code>, <code>service_gap_no_car</code>; <code>accessibility_&lt;mode&gt;</code> (OQ-46); <code>p_gap_low</code>, <code>p_gap_medium</code>, <code>p_gap_high</code> (unit <code>probability</code>, after OQ-7). The all-residents lens is reported as a reserved group id (<code>all</code>, "All residents").</li>
+</ul>
+<h3 id="83-parameter-set">8.3 Parameter set<a class="headerlink" href="#83-parameter-set" title="Permanent link">&para;</a></h3>
+<p>Uncertain parameters (Spec 01 §4.2) and service configuration (who travels, components, productivity) come from a <strong>versioned parameter set</strong> recorded on each run (ADR 0017, "model and parameter version"). It lives in <strong>both</strong> the data package (defaults from the hub, with source and source-ladder level) and the installation (local overrides), as decided in <a href="../../adr/0021-paper-1-parameter-sets/">ADR 0021</a>; its schema is specified with the first slice. The demo ships a synthetic parameter set.</p>
+<h3 id="84-platform">8.4 Platform<a class="headerlink" href="#84-platform" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Map and table</strong>: supply, estimated demand, gap and gap ratio per core unit, group and service, with intervals; the overall (all residents) result first, then groups (§15.4); class breakdown in the unit's details; edge-effect and source-quality markers (frontend AGENTS.md).</li>
+<li><strong>Explanations</strong>: capacity bottleneck per facility ("limited by staff"), source-ladder level, throughput warnings, buffer <code>T₀</code> warning, "no public transport data" note, BBN explanation queries after OQ-7.</li>
+<li><strong>First slice</strong>: walking and car with the same travel times for all groups (OQ-36), Gaussian <code>w</code> with <code>T₀</code> per mode, car-access classes, all-residents competition, continuous gap with its interval on the demo data. No Low / Medium / High until OQ-7.</li>
+<li><strong>Reproduction</strong>: R32; totals draw by draw (ADR 0017); per-draw input states stored next to the samples (R26; an extension of the ADR 0008 samples layout, to be specified with the story).</li>
+</ul>
+<h2 id="9-validation">9. Validation<a class="headerlink" href="#9-validation" title="Permanent link">&para;</a></h2>
+<p>Known-answer cases use invented numbers, for tests only. <code>w(30; 45) = 0.49358</code>, <code>w(5; 20) = 0.92181</code>.</p>
+<p><strong>KA-1, access weight (OQ-3).</strong> <code>w(0) = 1</code>; <code>w(T₀) = 0</code>; <code>w(T) = 0</code> for <code>T &gt; T₀</code>; <code>w(0.66 · T₀) ≈ 0.50</code>; <code>w(30; T₀ = 45) = 0.49358</code>; <code>w(37.5; 45) = w(30; 36) = 0.25445</code> (speed–<code>T₀</code> equivalence, OQ-36). Plain cut-off: <code>1, 1, 1, 0</code> at <code>T = 0, 30, 45, 60</code> with <code>T₀ = 45</code>.</p>
+<p><strong>KA-2, 2SFCA with all-residents competition (OQ-2, OQ-6).</strong> One facility, functional capacity 100 units per week. Walking only, <code>T₀ = 45</code> for everyone. Unit U1 at 0 min, U2 at 30 min. All-residents demand 100 and 100; group demand 20 and 20.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>U1</th>
+<th>U2</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>R</code></td>
+<td>100 / (100 + 49.358) = 0.669534</td>
+<td>same</td>
+</tr>
+<tr>
+<td>All-residents share</td>
+<td>66.953</td>
+<td>33.047 (sum 100)</td>
+</tr>
+<tr>
+<td>Group supply</td>
+<td>13.391</td>
+<td>6.609</td>
+</tr>
+<tr>
+<td>Group gap; ratio</td>
+<td>6.609; 0.3305</td>
+<td>13.391; 0.6695</td>
+</tr>
+</tbody>
+</table>
+<p><strong>KA-3, car-access classes (OQ-5).</strong> As KA-2, plus car times 0 and 5 min with car <code>T₀ = 20</code>; no public transport. <code>ā = 0.5</code> for all residents, <code>a_g = 0.3</code> for the group. Class weights: U1 <code>car</code> 1, <code>no_car</code> 1; U2 <code>car</code> max(0.92181, 0.49358) = 0.92181, <code>no_car</code> 0.49358. Step 1 denominator 100 + 100 × 0.70769 = 170.769, <code>R = 0.585586</code>.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>U1</th>
+<th>U2</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>All-residents share</td>
+<td>58.559</td>
+<td>41.441 (sum 100)</td>
+</tr>
+<tr>
+<td>Supply <code>car</code> / <code>no_car</code></td>
+<td>3.514 / 8.198</td>
+<td>3.239 / 4.046</td>
+</tr>
+<tr>
+<td>Gap <code>car</code> / <code>no_car</code> (demand 6 / 14)</td>
+<td>2.486 / 5.802</td>
+<td>2.761 / 9.954</td>
+</tr>
+<tr>
+<td>Group gap; ratio</td>
+<td>8.288; 0.4144</td>
+<td>12.715; 0.6357</td>
+</tr>
+</tbody>
+</table>
+<p><strong>KA-3b, sum of class gaps (OQ-49).</strong> KA-3 with functional capacity 200: <code>R = 1.171172</code>. U2: supply <code>car</code> 6.478 (demand 6, surplus 0.478), <code>no_car</code> 8.093 (demand 14, gap 5.907). Group gap = 0 + 5.907 = <strong>5.907</strong>, not the 5.430 of the group totals.</p>
+<p><strong>KA-4, staff travels (OQ-5).</strong> Same as KA-3 for a service with "who travels = staff", mode car, <code>T₀ = 20</code>: every class and group uses the car weight (U1 1, U2 0.92181), so <code>a_g</code> has no effect.</p>
+<p><strong>KA-5, bottleneck capacity (OQ-42, decision example).</strong> Home care, staff component only: 4 workers × 30 hours × 1 hour per staff hour = 120 hours per week; "Staff +1" gives 150 (+25 %). Declared actual throughput 160 &gt; 120 raises the throughput warning. Availability 0.8 gives functional capacity 96.</p>
+<p><strong>KA-6, buffer (OQ-28).</strong> KA-2 with U2 marked <code>buffer</code>: U1's values are unchanged (U2 still competes) and no result row exists for U2.</p>
+<p><strong>KA-7, Monte Carlo against a closed form (OQ-4).</strong> KA-2 with availability drawn uniform on [0.5, 1.0] (test distribution only): U1 gap ratio <code>= 1 − 0.669534 · A</code>, so mean 0.49785, 5th percentile 0.34720, 95th percentile 0.64849; with a fixed seed and enough draws the sample statistics match within a stated tolerance, and the same seed gives identical draws.</p>
+<p><strong>Demo known answers.</strong> The first slice adds hand-computed values on the demo (DP-001, once it has all-residents population and a synthetic parameter set), in the style of the hand-check travel-time table, recomputed by a test.</p>
+<p><strong>Monotonicity and invariants</strong> (property tests on random synthetic inputs):</p>
+<ul>
+<li>raising one facility's capacity or availability never lowers any unit's supply nor raises any gap;</li>
+<li>adding a facility never lowers any unit's supply (other facilities' ratios are unchanged in 2SFCA);</li>
+<li>raising a group's demand with all-residents demand fixed never lowers its gap; its ratio is unchanged;</li>
+<li>conservation (R20); <code>0 ≤ SG ≤ D</code>; <code>0 ≤ ratio ≤ 1</code>;</li>
+<li>group demand ≤ all-residents demand (R7);</li>
+<li>a unit beyond <code>T₀</code> of every facility for a class gets zero supply for that class (demo A4 on foot);</li>
+<li>results do not depend on the order of units, facilities or groups;</li>
+<li>buffer units change core results only through competition and facilities (KA-6).</li>
+</ul>
+<p><strong>Sensitivity and plausibility.</strong> Plain cut-off against Gaussian (R10); OQ-43 ranking once decided; edge-effect test when OQ-28 is decided; expert review of results and of the learned CPTs (OQ-4).</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="../00-domain-model/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Domain model">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                Domain model
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../" class="md-footer__link md-footer__link--next" aria-label="Next: Specifications index">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                Specifications index
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      SolidarityNode 0.1.0 · AGPL-3.0-or-later · synthetic data only in this repository
+    </div>
+  
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.sections", "navigation.indexes", "navigation.top", "navigation.footer", "search.highlight", "search.suggest", "content.code.copy", "content.action.view", "toc.follow", "announce.dismiss"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"default": ["latest", "dev"], "provider": "mike"}}</script>
+    
+    
+  
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  <script>
+    window.SN_DOCS = {
+      channel: "dev",
+      base: "../..",
+      lang: "en"
+    };
+  </script>
+  <script src="../../assets/javascripts/version-banners.js"></script>
+
+  </body>
+</html>

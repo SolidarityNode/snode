@@ -16,7 +16,7 @@
         <link rel="prev" href="../../uat/02-hub-onboarding/">
       
       
-        <link rel="next" href="../">
+        <link rel="next" href="../01-accessibility-capacity/">
       
       
         
@@ -1201,6 +1201,8 @@
         
       
         
+      
+        
           
         
       
@@ -1472,6 +1474,34 @@
               
             
               
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../01-accessibility-capacity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Spec 01: accessibility and capacity
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
             
               
                 
@@ -1600,7 +1630,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_6" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_7" >
         
           
           <div class="md-nav__link md-nav__container">
@@ -1622,14 +1652,14 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_5_6" id="__nav_5_6_label" tabindex="">
+              <label class="md-nav__link " for="__nav_5_7" id="__nav_5_7_label" tabindex="">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_6_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_5_6">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_7">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -2913,7 +2943,7 @@
 </tr>
 <tr>
 <td>Accessibility <code>Accessibility_i^{g,m}</code></td>
-<td>built from <code>w(T_if^{g,m})</code>; maps per mode; for supply, each car class uses the fastest mode available to it (OQ-5, decided)</td>
+<td>built from <code>w(T_if^{g,m})</code>; maps per mode; for supply, each car class uses the fastest mode available to it (OQ-5, decided); the indicator mapped is OQ-46</td>
 <td>COMPUTED</td>
 <td>unit × group × mode</td>
 </tr>
@@ -2949,13 +2979,13 @@
 </tr>
 <tr>
 <td>Service Gap <code>SG_{i,g,s}</code></td>
-<td><code>max(0, D − S)</code>: unmet <strong>expressed</strong> need (OQ-8); ratio <code>SG/D</code>; states LOW / MEDIUM / HIGH with documented thresholds (OQ-7). <code>P(SG)</code> is the frequency over Monte Carlo draws of the 2SFCA model; the BN node's CPT is learned from the same draws and explains the result (OQ-4, decided)</td>
+<td><code>max(0, D − S)</code>: unmet <strong>expressed</strong> need (OQ-8), per car-access class and summed over the classes (OQ-49, decided); ratio <code>SG/D</code>; states LOW / MEDIUM / HIGH with documented thresholds (OQ-7). <code>P(SG)</code> is the frequency over Monte Carlo draws of the 2SFCA model; the BN node's CPT is learned from the same draws and explains the result (OQ-4, decided)</td>
 <td>COMPUTED + BN node</td>
 <td>unit × group × service</td>
 </tr>
 </tbody>
 </table>
-<p>BBN (Paper 1 §9): Population group → Demand; Accessibility; Infrastructure → Physical capacity → Functional capacity → Effective supply → Service Gap. Supply-related nodes stay <strong>explicit</strong> and are not hidden inside Service Gap, so the network can explain why a gap is high (low capacity, low accessibility or high demand). CPTs are learned from the Monte Carlo draws of the service model and checked by experts; experts and literature enter through the distributions of the uncertain inputs (OQ-4, decided; distributions OQ-45). The BBN explains the computed gap and is the structure Paper 4 updates with observations.</p>
+<p>BBN (Paper 1 §9): Population group → Demand; Accessibility; Infrastructure → Physical capacity → Functional capacity → Effective supply → Service Gap. Supply-related nodes stay <strong>explicit</strong> and are not hidden inside Service Gap, so the network can explain why a gap is high (low capacity, low accessibility or high demand). CPTs are learned from the Monte Carlo draws of the service model and checked by experts; experts and literature enter through the distributions of the uncertain inputs (OQ-4, decided; distributions OQ-45). The BBN explains the computed gap and is the structure Paper 4 updates with observations. Exact structure: OQ-50.</p>
 <h3 id="42-paper-2-hidden-need">4.2 Paper 2: hidden need<a class="headerlink" href="#42-paper-2-hidden-need" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
@@ -3377,13 +3407,13 @@ only checks the platform's mechanics and is not a method, in <code>validation</c
         
         
           
-          <a href="../" class="md-footer__link md-footer__link--next" aria-label="Επόμενο: Specifications index">
+          <a href="../01-accessibility-capacity/" class="md-footer__link md-footer__link--next" aria-label="Επόμενο: Spec 01: accessibility and capacity">
             <div class="md-footer__title">
               <span class="md-footer__direction">
                 Επόμενο
               </span>
               <div class="md-ellipsis">
-                Specifications index
+                Spec 01: accessibility and capacity
               </div>
             </div>
             <div class="md-footer__button md-icon">
