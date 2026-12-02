@@ -323,7 +323,7 @@ Recorded in [`open-questions.md`](open-questions.md) with options and a recommen
 
 ### 8.3 Parameter set
 
-Uncertain parameters (Spec 01 §4.2) and service configuration (who travels, components, productivity) come from a **versioned parameter set** recorded on each run (ADR 0017, "model and parameter version"). It lives in **both** the data package (defaults from the hub, with source and source-ladder level) and the installation (local overrides), as decided in [ADR 0021](../adr/0021-paper-1-parameter-sets.md); its schema is specified with the first slice. The demo ships a synthetic parameter set.
+Uncertain parameters (Spec 01 §4.2) and service configuration (who travels, components, productivity) come from a **versioned parameter set** recorded on each run (ADR 0017, "model and parameter version"). It lives in **both** the data package (defaults from the hub, with source and source-ladder level) and the installation (local overrides), as decided in [ADR 0021](../adr/0021-paper-1-parameter-sets.md); its schema (one row per uncertain quantity, keyed by parameter, group, service, mode, component, area and facility, with exact distribution parameters; the most specific row applies; package layer `parameters/`, schema 2.1) is in [ADR 0021, Schema](../adr/0021-paper-1-parameter-sets.md#schema). Every local override is also sent to the hub (ADR 0014 A10). The demo ships a synthetic parameter set (#61).
 
 ### 8.4 Platform
 
