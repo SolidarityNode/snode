@@ -48,7 +48,7 @@ What the platform refuses, and the message you see:
 | You try to | Message |
 | --- | --- |
 | create a username that exists | "user … already exists" |
-| use a password under 12 characters | "password must have at least 12 characters" |
+| use a password under 12 characters | the form does not send it: your browser asks for a longer password |
 | use a common password | "this password is on the list of commonly used passwords; choose another one" |
 | demote or disable yourself | your own row cannot be changed |
 | demote or disable the last active administrator | "the last active administrator cannot be disabled or demoted" |
