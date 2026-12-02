@@ -2585,6 +2585,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#a10-parameter-overrides-added-2026-12-02-adr-0021-50" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A10. Parameter overrides (added 2026-12-02, ADR 0021, #50)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#consequences-part-a" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2742,7 +2753,8 @@ decided (2026-11-26):</p>
 <h3 id="what-may-leave-an-installation-decision-16">What may leave an installation (decision 16)<a class="headerlink" href="#what-may-leave-an-installation-decision-16" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>Reference data about organisations</strong>: facility rows in the import template, after the
-  personal-data columns and values have been dropped locally (A7). Nothing else.</li>
+  personal-data columns and values have been dropped locally (A7), and <strong>local overrides of
+  the parameter set</strong> (A10, added 2026-12-02 with ADR 0021). Nothing else.</li>
 <li><strong>Never</strong>: data about people or about individual requests (for example the request log of the
   Paper 4 pilot, tickets), and <strong>never scenario results</strong>, except what Part B may decide later.
   Part A does not relax Part B: aggregated indicators still do not leave an installation until
@@ -2892,6 +2904,20 @@ draft | sent | received | pending_review (before review starts) → withdrawn
 <li>Allowed: the municipal UI asks for the same confirmation as the hub (type the number of
   facilities that will be closed); the hub review shows the closures prominently and asks for the
   count again before approving.</li>
+</ul>
+<h3 id="a10-parameter-overrides-added-2026-12-02-adr-0021-50">A10. Parameter overrides (added 2026-12-02, ADR 0021, #50)<a class="headerlink" href="#a10-parameter-overrides-added-2026-12-02-adr-0021-50" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Every saved override set of an installation's parameter set (ADR 0021, "Local overrides")
+  is sent as a submission of kind <code>parameters</code>: the changed rows with their keys,
+  distributions and sources, and the package version they override. Connection, token,
+  offline file, lifecycle, review and idempotency are those of A1 to A5.</li>
+<li>The token's scope gains: submit parameter overrides for its own study area.</li>
+<li>The override applies in the installation at once; the submission is a proposal. A hub
+  administrator may adopt a value as a default in a later package version; the hub never
+  changes an installation's overrides.</li>
+<li>Overrides computed from the installation's own operation data (for example a demand rate
+  from the request log) are aggregated indicators: they are marked as such and do <strong>not</strong>
+  leave the installation until Part B and ADR 0010 are decided.</li>
 </ul>
 <h3 id="consequences-part-a">Consequences (Part A)<a class="headerlink" href="#consequences-part-a" title="Permanent link">&para;</a></h3>
 <ul>

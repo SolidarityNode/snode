@@ -2627,7 +2627,8 @@ licence, attribution), <code>processing_notes</code>
 <p>Files: <code>layers.gpkg</code> with tables <code>municipalities</code>, <code>spatial_units</code>, <code>facilities</code>,
 <code>network_nodes</code>, <code>network_edges</code> (geometry column <code>geom</code>, 2D, every table in the manifest CRS:
 a layer in another CRS is refused with a message naming both), <code>tables/{groups,services,
-population,facility_services}.csv</code>, <code>checks/hand_check_travel_times.csv</code> (optional). The reader
+population,facility_services}.csv</code>, <code>checks/hand_check_travel_times.csv</code> (optional),
+<code>parameters/{values,services}.csv</code> (optional, schema 2.1, below). The reader
 opens the GeoPackage read-only with <code>trusted_schema</code> off, runs <code>quick_check</code>, and refuses
 non-GeoPackage files, Z/M coordinates and extended geometry blobs.</p>
 <p><strong>CSV dialect</strong>: UTF-8 (a leading byte-order mark is tolerated), comma delimiter, dot as
@@ -2661,6 +2662,16 @@ review is needed before any package with real data is distributed</strong>.</p>
 <p>Edge effects (OQ-28, <strong>warning only</strong>): a core unit whose geometry touches a buffer municipality
 with <code>facilities: missing</code> carries an edge-effect warning on maps and results.</p>
 <p>The temporary <code>demo</code> schema is dropped by migration 0003.</p>
+<p><strong>Schema 2.1 (2026-12-02, ADR 0021, #50): parameter set layer.</strong> Schema 2.1 adds the optional
+<code>parameters/</code> layer: <code>parameters/values.csv</code> (the uncertain parameters of the Paper 1 model,
+each with its distribution, source and source-ladder level) and <code>parameters/services.csv</code> (the
+service configuration: who travels, the staff's mode, the capacity components). Columns, keys
+and checks are in <a href="../0021-paper-1-parameter-sets/#schema">ADR 0021</a>. Both files are listed in
+<code>files</code> like every other file, and their <code>source</code> values must be names in <code>sources</code>. The
+change is <strong>additive</strong>, so the minor version rises: an installation that reads 2.x imports 2.0
+packages as before (they have no parameter set, and a model that needs one refuses to run with a
+message), and imports 2.1 packages with or without the layer. A package with only one of the two
+files is refused.</p>
 <p><strong>Why:</strong> opens in QGIS, keeps the projected CRS properly declared, simple to check by hand,
 needs no new library to read or write.</p>
 <h2 id="decisions-of-the-hub-onboarding-pr-v02">Decisions of the hub onboarding PR (v0.2)<a class="headerlink" href="#decisions-of-the-hub-onboarding-pr-v02" title="Permanent link">&para;</a></h2>

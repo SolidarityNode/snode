@@ -2670,6 +2670,12 @@
 <li>A dirty working tree gives a <code>-dirty</code> commit; such runs are reproducible only on that machine
   (development only).</li>
 <li>Parameter versions (CPTs, priors) will join the hash when models have them (ADR 0004, OQ-27).</li>
+<li><strong>Parameter set (2026-12-02, ADR 0021, #50).</strong> A run of a model that reads the parameter set
+  (declared per model in the registry; <code>paper1-service-gap</code> does, <code>diagnostic-v0</code> does not)
+  records <code>parameter_set_version</code> (<code>&lt;package_id&gt; &lt;version&gt;+local.&lt;N&gt;</code>) and
+  <code>parameter_set_sha256</code>, and <code>metadata.json</code> holds the effective rows. For those models only,
+  <code>parameter_set_sha256</code> joins the input hash; the hashes and reuse of other models are
+  unchanged. The hash covers what is drawn, not sources or notes (ADR 0021). Implemented in #72.</li>
 <li>The comparison shows a <strong>difference of medians</strong> (labelled so in the UI, the API field
   <code>difference_of_medians</code> and its description). There is no comparison export yet; the run
   export has no difference column.</li>

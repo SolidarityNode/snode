@@ -2485,6 +2485,111 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#schema" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Schema
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Schema">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#what-a-row-is" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What a row is
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#files-in-the-package" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Files in the package
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#parametersvaluescsv" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        parameters/values.csv
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#parameters-and-their-keys" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Parameters and their keys
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#parametersservicescsv" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        parameters/services.csv
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#demo-example-synthetic-placeholders" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Demo example (synthetic placeholders)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#local-overrides-in-an-installation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Local overrides in an installation
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#run-record-and-input-hash-adr-0017" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Run record and input hash (ADR 0017)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#consequences" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2525,10 +2630,10 @@
 
 <h1 id="0021-parameter-sets-for-paper-1-uncertain-inputs-and-service-configuration">0021. Parameter sets for Paper 1 (uncertain inputs and service configuration)<a class="headerlink" href="#0021-parameter-sets-for-paper-1-uncertain-inputs-and-service-configuration" title="Permanent link">&para;</a></h1>
 <ul>
-<li>Status: Accepted (principle, 2026-12-02); schema to be specified with the first Paper 1 slice</li>
+<li>Status: Accepted (principle, 2026-12-02; schema, 2026-12-02, #50)</li>
 <li>Date: 2026-12-02</li>
 <li>Deciders: maintainer</li>
-<li>Related: OQ-3, OQ-4, OQ-5, OQ-6, OQ-24, OQ-25, OQ-42, OQ-45; ADR 0013, ADR 0017; Spec 01 §4.2, §8.3, R24</li>
+<li>Related: OQ-3, OQ-4, OQ-5, OQ-6, OQ-24, OQ-25, OQ-42, OQ-45; ADR 0013, ADR 0014, ADR 0017; Spec 01 §4.2, §8.3, R9, R12, R15, R23, R24, R32</li>
 </ul>
 <h2 id="context">Context<a class="headerlink" href="#context" title="Permanent link">&para;</a></h2>
 <p>The Paper 1 model (Spec 01) needs uncertain parameters with a distribution and a source: demand rates for all residents and per group, intensity <code>k</code>, cut-offs <code>T₀</code> per mode (optionally per group and service), car access share <code>a</code>, productivity per capacity component, availability. It also needs service configuration: "who travels" (with the staff's mode and <code>T₀</code>) and the capacity components that apply to each service (OQ-5, OQ-42). A run must record which values it used (ADR 0017, "model and parameter version"). Values come from national or regional sources and expert judgement (usually prepared in the hub), but a municipality may have better local figures (for example its own activity reports).</p>
@@ -2544,13 +2649,312 @@
 <li>Every value records its distribution (family and parameters, OQ-45), source and source-ladder level (OQ-3, OQ-5, OQ-42).</li>
 <li>The effective parameter set of an installation (package defaults plus local overrides) is versioned; every run records its version and it enters the run's input hash (ADR 0017).</li>
 <li>Local overrides are shown as such and never change the package; a new package version keeps the overrides and reports those whose package default changed.</li>
+<li><strong>The hub is told about every local override</strong> (maintainer, 2026-12-02, #50): an override is also sent to the hub as a submission (ADR 0014 Part A, extended below), so the hub can adopt better local figures as defaults in a later package. The override applies locally at once; it does not wait for the hub.</li>
 <li>The demo packages ship a synthetic parameter set, labelled as placeholders (DP-001, DP-002).</li>
+</ul>
+<h2 id="schema">Schema<a class="headerlink" href="#schema" title="Permanent link">&para;</a></h2>
+<p>Specified with #50 for the first Paper 1 slice. It fixes <strong>how</strong> a value is written, not <strong>which</strong> values hold: real values, how much wider each lower source-ladder level is, dependences between inputs and the elicitation protocol stay with OQ-45 and OQ-42 (open parts).</p>
+<h3 id="what-a-row-is">What a row is<a class="headerlink" href="#what-a-row-is" title="Permanent link">&para;</a></h3>
+<p>One row of the parameter set is <strong>one uncertain quantity</strong>: one random variable. In Monte Carlo draw <code>n</code> the sampler draws every row once and uses that value wherever the row applies (joint draws, R23). Rows are drawn independently of each other (OQ-4); dependences are OQ-45. One known consequence: independent draws of <code>demand_rate</code> for <code>ALL</code> and for a group can give a draw where the group's demand in a unit exceeds the demand of all residents, which Spec 01 §2 (point 5) does not allow. The sampler reports such draws (unit, group, service, draw) instead of correcting them; how to make the two consistent is a dependence for OQ-45. A row is a scenario-independent <strong>parameter</strong> (Spec 00 §4, kind PARAMETER), never a BN node and never an input of a facility (AGENTS.md invariant 9): which drawn inputs become BBN nodes is OQ-50.</p>
+<p>Facility inputs with their own source-ladder level (places, staff hours, opening hours, declared maximum: Spec 01 §4.1, R16) stay in the facility tables of the package (#62), not here.</p>
+<h3 id="files-in-the-package">Files in the package<a class="headerlink" href="#files-in-the-package" title="Permanent link">&para;</a></h3>
+<p>Under <code>parameters/</code> in the package (ADR 0013, schema 2.1), in the package CSV dialect:</p>
+<ul>
+<li><code>parameters/values.csv</code>: the uncertain parameters, one row each.</li>
+<li><code>parameters/services.csv</code>: the service configuration, one row per service of the package.</li>
+</ul>
+<h3 id="parametersvaluescsv"><code>parameters/values.csv</code><a class="headerlink" href="#parametersvaluescsv" title="Permanent link">&para;</a></h3>
+<p><strong>Key columns.</strong> Empty means "not specific" in that dimension.</p>
+<table>
+<thead>
+<tr>
+<th>Column</th>
+<th>Values</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>parameter</code></td>
+<td>code from the parameter table below</td>
+<td>required</td>
+</tr>
+<tr>
+<td><code>group_id</code></td>
+<td>a package group id, or <code>ALL</code> for the all-residents lens</td>
+<td><code>ALL</code> is reserved and is never a package group id</td>
+</tr>
+<tr>
+<td><code>service_id</code></td>
+<td>a package service id</td>
+<td></td>
+</tr>
+<tr>
+<td><code>mode</code></td>
+<td><code>walk</code>, <code>car</code> (public transport where GTFS exists, OQ-5)</td>
+<td></td>
+</tr>
+<tr>
+<td><code>component</code></td>
+<td><code>places</code>, <code>staff_hours</code>, <code>opening_hours</code> (OQ-42)</td>
+<td>productivity only</td>
+</tr>
+<tr>
+<td><code>area_id</code></td>
+<td>a municipality id or a spatial unit id of the package</td>
+<td></td>
+</tr>
+<tr>
+<td><code>facility_id</code></td>
+<td>a package facility id</td>
+<td>availability only</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Distribution columns.</strong> Fill the columns of the row's family and leave the others empty.</p>
+<table>
+<thead>
+<tr>
+<th><code>family</code></th>
+<th>Columns</th>
+<th>Rules</th>
+<th>Typical source (OQ-4)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>pert</code></td>
+<td><code>low</code>, <code>most_likely</code>, <code>high</code></td>
+<td><code>low ≤ most_likely ≤ high</code>, <code>low &lt; high</code>; standard PERT (shape 4)</td>
+<td>expert judgement as three points</td>
+</tr>
+<tr>
+<td><code>triangular</code></td>
+<td><code>low</code>, <code>most_likely</code>, <code>high</code></td>
+<td>as <code>pert</code></td>
+<td>expert judgement as three points</td>
+</tr>
+<tr>
+<td><code>beta</code></td>
+<td><code>alpha</code>, <code>beta</code></td>
+<td>both <code>&gt; 0</code>; shares only</td>
+<td>a measured share, for example 140 of 400 → <code>alpha = 140</code>, <code>beta = 260</code></td>
+</tr>
+<tr>
+<td><code>lognormal</code></td>
+<td><code>median</code>, <code>gsd</code></td>
+<td><code>median &gt; 0</code>, <code>gsd &gt; 1</code> (geometric standard deviation; <code>mu = ln median</code>, <code>sigma = ln gsd</code>)</td>
+<td>a measured positive quantity</td>
+</tr>
+<tr>
+<td><code>fixed</code></td>
+<td><code>value</code></td>
+<td></td>
+<td>a known value</td>
+</tr>
+</tbody>
+</table>
+<p>Every family is stored with <strong>exact parameters</strong>: the sampler draws exactly what is written, with no conversion. Three-point judgements are written as <code>pert</code> or <code>triangular</code>, whose parameters are the judgement itself. Turning a three-point judgement into a Beta or a lognormal needs a choice (are <code>low</code> and <code>high</code> bounds or percentiles?) that belongs to the elicitation protocol (OQ-45). It is not made here. A conversion tool can be added once OQ-45 decides it, and its output fits this schema. The <code>most_likely</code> column is named so that it is not confused with the travel <code>mode</code> key.</p>
+<p><strong>Provenance columns.</strong></p>
+<table>
+<thead>
+<tr>
+<th>Column</th>
+<th>Values</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>unit</code></td>
+<td>the unit of the parameter table below</td>
+<td>must match the parameter</td>
+</tr>
+<tr>
+<td><code>source</code></td>
+<td>a <code>sources[].name</code> of the manifest</td>
+<td>required</td>
+</tr>
+<tr>
+<td><code>source_level</code></td>
+<td>a level of the parameter's source ladder (table below), or empty where no ladder is defined yet</td>
+<td></td>
+</tr>
+<tr>
+<td><code>note</code></td>
+<td>free text</td>
+<td>for example "placeholder"</td>
+</tr>
+</tbody>
+</table>
+<p>Screens show every row with its median and 90 % interval, computed from the distribution, so that a person can check that the written numbers mean what they intended.</p>
+<h3 id="parameters-and-their-keys">Parameters and their keys<a class="headerlink" href="#parameters-and-their-keys" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th><code>parameter</code></th>
+<th>Spec 01 §4.2</th>
+<th>Required key</th>
+<th>Optional key</th>
+<th>Unit</th>
+<th>Allowed families</th>
+<th>Source ladder</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>demand_rate</code></td>
+<td><code>r_s^{all}</code>, <code>r_{g,s}</code></td>
+<td><code>group_id</code> (<code>ALL</code> or a group), <code>service_id</code></td>
+<td><code>area_id</code></td>
+<td>share per week</td>
+<td><code>beta</code>, <code>pert</code>, <code>triangular</code>, <code>fixed</code></td>
+<td>not defined (OQ-6)</td>
+</tr>
+<tr>
+<td><code>intensity</code></td>
+<td><code>k_s^{all}</code>, <code>k_{g,s}</code></td>
+<td><code>group_id</code>, <code>service_id</code></td>
+<td></td>
+<td>service units per person per week</td>
+<td><code>lognormal</code>, <code>pert</code>, <code>triangular</code>, <code>fixed</code></td>
+<td>not defined (OQ-24)</td>
+</tr>
+<tr>
+<td><code>t0</code></td>
+<td><code>T₀</code> of residents</td>
+<td><code>mode</code></td>
+<td><code>group_id</code>, <code>service_id</code></td>
+<td>minutes</td>
+<td><code>lognormal</code>, <code>pert</code>, <code>triangular</code>, <code>fixed</code></td>
+<td>fallback by key (R9)</td>
+</tr>
+<tr>
+<td><code>t0_staff</code></td>
+<td><code>T₀</code> of staff (R12)</td>
+<td><code>service_id</code></td>
+<td></td>
+<td>minutes</td>
+<td><code>lognormal</code>, <code>pert</code>, <code>triangular</code>, <code>fixed</code></td>
+<td>fallback by key (R9)</td>
+</tr>
+<tr>
+<td><code>car_access_share</code></td>
+<td><code>a_g</code>, <code>a_{i,g}</code>, <code>ā</code></td>
+<td><code>group_id</code> (<code>ALL</code> for <code>ā</code>)</td>
+<td><code>area_id</code></td>
+<td>share</td>
+<td><code>beta</code>, <code>pert</code>, <code>triangular</code>, <code>fixed</code></td>
+<td><code>area</code>, <code>national</code> (OQ-5)</td>
+</tr>
+<tr>
+<td><code>productivity</code></td>
+<td>per component</td>
+<td><code>service_id</code>, <code>component</code></td>
+<td></td>
+<td>service units per place, per staff hour or per opening hour per week</td>
+<td><code>lognormal</code>, <code>pert</code>, <code>triangular</code>, <code>fixed</code></td>
+<td><code>regulatory</code>, <code>expert</code> (OQ-42)</td>
+</tr>
+<tr>
+<td><code>availability</code></td>
+<td><code>Availability_f</code></td>
+<td></td>
+<td><code>facility_id</code>, <code>service_id</code></td>
+<td>share</td>
+<td><code>beta</code>, <code>pert</code>, <code>triangular</code>, <code>fixed</code></td>
+<td><code>facility_data</code>, <code>expert</code> (OQ-42)</td>
+</tr>
+<tr>
+<td><code>mean_duration</code></td>
+<td>mean duration of service</td>
+<td><code>group_id</code>, <code>service_id</code></td>
+<td></td>
+<td>weeks</td>
+<td><code>lognormal</code>, <code>pert</code>, <code>triangular</code>, <code>fixed</code></td>
+<td>not defined (OQ-25)</td>
+</tr>
+</tbody>
+</table>
+<p>Shares take values in <code>[0, 1]</code> (<code>pert</code>, <code>triangular</code> and <code>fixed</code> rows are checked against it); <code>lognormal</code> is refused for shares. Key columns not listed for a parameter must be empty.</p>
+<p><strong>Which row applies.</strong> For a cell (unit, group, service, mode, facility), the row with the most specific matching key applies. Key columns are compared in the order <code>facility_id</code>, <code>area_id</code> (a spatial unit before a municipality), <code>service_id</code>, <code>group_id</code>. For <code>t0</code> this gives per mode, then per group, then per service, as R9 states. A cell with no matching row is an error that names the parameter and the cell. The fallback row is used as written: its range is already the range of its own level (R9), and no automatic widening is applied (widths: OQ-42 open part, OQ-45). Two rows with the same key are refused. A cell that falls back to a less specific row shares that row's draw with every other cell that uses it (R23).</p>
+<h3 id="parametersservicescsv"><code>parameters/services.csv</code><a class="headerlink" href="#parametersservicescsv" title="Permanent link">&para;</a></h3>
+<table>
+<thead>
+<tr>
+<th>Column</th>
+<th>Values</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>service_id</code></td>
+<td>a package service id</td>
+<td>one row per service</td>
+</tr>
+<tr>
+<td><code>who_travels</code></td>
+<td><code>residents</code>, <code>staff</code></td>
+<td>R12</td>
+</tr>
+<tr>
+<td><code>staff_mode</code></td>
+<td><code>walk</code>, <code>car</code></td>
+<td>required when <code>who_travels = staff</code>, else empty; its cut-off is the <code>t0_staff</code> row of the service</td>
+</tr>
+<tr>
+<td><code>uses_places</code>, <code>uses_staff_hours</code>, <code>uses_opening_hours</code></td>
+<td><code>true</code>, <code>false</code></td>
+<td>capacity components of the bottleneck rule (R15); at least one <code>true</code>, and each <code>true</code> component needs a <code>productivity</code> row</td>
+</tr>
+</tbody>
+</table>
+<p>Service configuration is configuration, not an uncertain quantity: it is not drawn.</p>
+<h3 id="demo-example-synthetic-placeholders">Demo example (synthetic placeholders)<a class="headerlink" href="#demo-example-synthetic-placeholders" title="Permanent link">&para;</a></h3>
+<p>The demo has groups <code>G-OLD</code>, <code>G-MOB</code>, <code>G-LOW</code>, services <code>S-HC</code> (home care, hours) and <code>S-SD</code> (social services desk, appointments), and modes <code>walk</code> and <code>car</code> (DP-001). Every number below is invented for the example; the demo package files are built in #61.</p>
+<p><code>parameters/services.csv</code>:</p>
+<div class="highlight"><pre><span></span><code>service_id,who_travels,staff_mode,uses_places,uses_staff_hours,uses_opening_hours
+S-HC,staff,car,false,true,false
+S-SD,residents,,false,true,true
+</code></pre></div>
+<p><code>parameters/values.csv</code> (an excerpt; the full set covers every cell):</p>
+<div class="highlight"><pre><span></span><code>parameter,group_id,service_id,mode,component,area_id,facility_id,family,low,most_likely,high,alpha,beta,median,gsd,value,unit,source,source_level,note
+demand_rate,ALL,S-SD,,,,,beta,,,,6,194,,,,share per week,Synthetic demo,,placeholder
+demand_rate,G-OLD,S-SD,,,,,pert,0.02,0.04,0.07,,,,,,share per week,Synthetic demo,,placeholder
+intensity,ALL,S-SD,,,,,fixed,,,,,,,,1,service units per person per week,Synthetic demo,,placeholder
+t0,,,walk,,,,pert,20,30,40,,,,,,minutes,Synthetic demo,,placeholder
+t0,G-OLD,,walk,,,,pert,15,20,30,,,,,,minutes,Synthetic demo,,placeholder: group correction
+t0,,,car,,,,pert,20,30,45,,,,,,minutes,Synthetic demo,,placeholder
+t0_staff,,S-HC,,,,,pert,20,30,40,,,,,,minutes,Synthetic demo,,placeholder
+car_access_share,ALL,,,,,,beta,,,,280,120,,,,share,Synthetic demo,national,placeholder
+car_access_share,G-OLD,,,,M-A,,beta,,,,140,260,,,,share,Synthetic demo,area,placeholder
+productivity,,S-HC,,staff_hours,,,pert,0.7,0.8,0.9,,,,,,service units per staff hour,Synthetic demo,expert,placeholder
+productivity,,S-SD,,opening_hours,,,lognormal,,,,,,2,1.2,,service units per opening hour,Synthetic demo,regulatory,placeholder
+availability,,,,,,,pert,0.8,0.9,0.95,,,,,,share,Synthetic demo,expert,placeholder
+</code></pre></div>
+<p>What these rows say: older people walk up to about 20 minutes, everyone else about 30 (the <code>G-OLD</code> row is more specific than the per-mode row, R9); the home-care staff drive up to about 30 minutes; 70 % of all residents have a car (<code>ā</code>, a national figure), 35 % of older people in M-A (an area figure, more specific); every facility is available about 90 % of a typical week unless a facility row says otherwise.</p>
+<h3 id="local-overrides-in-an-installation">Local overrides in an installation<a class="headerlink" href="#local-overrides-in-an-installation" title="Permanent link">&para;</a></h3>
+<ul>
+<li>An override is a row with the same columns and the same key rules as <code>values.csv</code> or <code>services.csv</code>; it replaces the package row with the same key, or adds a more specific one (for example a <code>t0</code> for one service). Its <code>source</code> is free text naming the local source, and <code>source_level</code> follows the same ladders.</li>
+<li>Overrides are kept in the installation's database as <strong>override sets</strong>: each change creates a new immutable set version <code>N = 1, 2, …</code> (as scenario versions, ADR 0016), with who changed what and when. Nothing in the imported package changes.</li>
+<li><strong>Effective parameter set</strong> = rows of the active package version plus the override rows of set <code>N</code>. Its <strong>version</strong> is recorded as <code>&lt;package_id&gt; &lt;package version&gt;+local.&lt;N&gt;</code> (<code>+local.0</code> without overrides), and its <strong>hash</strong> is the SHA-256 of the canonical JSON of the effective rows sorted by key. The hash covers the key, family, distribution columns and the service configuration, <strong>not</strong> <code>source</code>, <code>source_level</code>, <code>note</code> or <code>unit</code>: they describe a value without changing what is drawn, so correcting a source does not force runs to compute again (the same reasoning as #118 for scenario names).</li>
+<li><strong>New package version.</strong> Overrides are kept. Each override stores the hash of the package row it replaced (none if it added a key); after the import the platform lists the overrides whose package row changed or disappeared, so a person can keep or drop them. An override whose key no longer resolves (for example a removed service) is reported and does not apply.</li>
+<li><strong>The hub is told.</strong> Each saved override set is sent to the hub as a submission of kind <code>parameters</code> (ADR 0014 Part A: same connection, token, offline file, lifecycle and review), with the changed rows and their sources. A hub administrator may adopt a value as a default in a later package; the hub never changes an installation's overrides. Values computed from the installation's own operation data (for example a demand rate from the request log) are <strong>not</strong> sent until ADR 0014 Part B and ADR 0010 are decided; such an override stays local and is marked so.</li>
+</ul>
+<h3 id="run-record-and-input-hash-adr-0017">Run record and input hash (ADR 0017)<a class="headerlink" href="#run-record-and-input-hash-adr-0017" title="Permanent link">&para;</a></h3>
+<ul>
+<li>A run of a model that reads the parameter set (the model registry says so per model; <code>paper1-service-gap</code> does, <code>diagnostic-v0</code> does not) records <code>parameter_set_version</code> and <code>parameter_set_sha256</code>, and stores the effective rows with its results (<code>metadata.json</code>), so the run can be reproduced without the installation's database (R32).</li>
+<li>For those models <code>parameter_set_sha256</code> enters the input hash. For models that do not read the parameter set nothing is added, so their hashes and reuse are unchanged.</li>
+<li>A run whose model reads the parameter set refuses to start when the package has no <code>parameters/</code> layer, with a message saying which package version is needed.</li>
 </ul>
 <h2 id="consequences">Consequences<a class="headerlink" href="#consequences" title="Permanent link">&para;</a></h2>
 <ul>
-<li>Needs a package layer or table for parameters (ADR 0013 format change, with DP-002 and DP-006), storage and a screen or import for overrides in the installation, and an extension of the run record.</li>
-<li>The schema (file layout, how a value is keyed by group, service, mode and area, allowed distribution families) is specified in the first Paper 1 story; until then no real values are entered.</li>
-<li>Revisit if hub defaults and local overrides diverge so much that runs of different municipalities are not comparable.</li>
+<li>ADR 0013: schema 2.1 adds the <code>parameters/</code> layer (optional, so 2.0 packages still import); DP-002 and DP-006 gain the build of the layer (#61 for the demo, #121 for the hub assembly).</li>
+<li>ADR 0014: Part A gains submissions of kind <code>parameters</code>; the override screen is #120 and its submission to the hub #122, after the first slice (#72 excludes the overrides UI).</li>
+<li>ADR 0017: the run record gains <code>parameter_set_version</code> and <code>parameter_set_sha256</code> (#72).</li>
+<li>Until OQ-45 is decided, every value is a placeholder or comes with its family chosen by the source rule of OQ-4; no real values are entered (#97 and OQ-45).</li>
+<li>Revisit if hub defaults and local overrides diverge so much that runs of different municipalities are not comparable, or if OQ-45 decides dependent draws (a correlation column or group of rows would be added).</li>
 </ul>
 
 
