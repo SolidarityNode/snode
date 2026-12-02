@@ -42,7 +42,7 @@ BACKEND_URL := http://127.0.0.1:$(BACKEND_HOST_PORT)
 .PHONY: help check-tools check-engine env check-config setup setup-core setup-backend setup-frontend \
         lint lint-repo lint-make-help lint-core lint-backend lint-frontend \
         test test-core test-backend test-frontend \
-        fmt stop up down logs ps wait db-shell seed reset uat images licenses labels clean distclean \
+        fmt stop up down logs ps wait db-shell seed reset uat images licenses labels next-issue clean distclean \
         test-db test-e2e e2e-setup import-package activate-version create-admin schemas \
         clear-login-locks version version-sync docs docs-setup docs-build docs-generate docs-check docs-stamp docs-links \
         deps-report deps-report-check hub-up hub-down hub-seed hub-register-source hub-export-package \
@@ -97,6 +97,7 @@ lint-repo:
 	python3 scripts/docs_indexes.py --check
 	python3 scripts/docs_i18n.py --check
 	python3 scripts/check_specs_source.py
+	python3 scripts/next_issue.py --self-test
 
 # `make help` must list target names even when MAKEFILE_LIST holds a second file, as it does
 # when .env exists (#19). MAKEFILES adds /dev/null so CI, which has no .env, catches it too.
@@ -610,6 +611,9 @@ version-sync: ## Write VERSION into pyproject.toml, package.json and the uv lock
 
 labels: ## Create or update GitHub labels from .github/labels.yml (needs gh auth)
 	scripts/create-labels.sh
+
+next-issue: ## List startable issues, blockers and easiest first (TRACK=, MILESTONE=, N=; needs gh auth)
+	python3 scripts/next_issue.py $(if $(TRACK),--track "$(TRACK)") $(if $(MILESTONE),--milestone "$(MILESTONE)") $(if $(N),-n $(N))
 
 # --- Cleaning ------------------------------------------------------------------------------
 
