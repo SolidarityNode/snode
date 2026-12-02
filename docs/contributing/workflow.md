@@ -30,6 +30,8 @@ flowchart TB
 | In review | a pull request is open |
 | Done | merged; listed under **Unreleased** in the changelog until the next release |
 
+To pick a ticket, run `make next-issue` ([how it ranks](../../CONTRIBUTING.md#choosing-the-next-issue)); newcomers start from the [good first issues that are Ready](https://github.com/orgs/SolidarityNode/projects/6/views/1?filterQuery=label%3A%22good+first+issue%22+status%3AReady).
+
 Every ticket has a track, label `track:…` and Kintsugi field **Track** with the same value (research, data, development, operations), so each team finds its work: [Contribute by team](teams.md). Tickets that wait for a decision also carry `needs-spec` or `blocked`; per-paper work carries the label `paper:N` **and** the Kintsugi field **Paper** with the same value, plus a milestone of that paper (for example `v0.3 Paper 1 Accessibility`, `v0.4 Paper 1 Application`; later papers get theirs when planned) ([roadmap](../roadmap.md), [rule](../../CONTRIBUTING.md#paper-issues)).
 
 ## Releases

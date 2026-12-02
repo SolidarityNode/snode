@@ -69,6 +69,7 @@ Requires `uv`, Node.js 26 with `pnpm` 12, and Podman (or Docker). `make help` li
 - `make deps-report` — regenerate `docs/architecture/dependencies.md` from the lock files (after `make setup`); CI fails if it is stale or a licence is not allowed
 - `make version` / `make version-sync` — print the platform version / write `VERSION` into the manifests and locks (`VERSION` is the only place to change it; `docs/releasing.md`)
 - `make labels` — create GitHub labels from `.github/labels.yml` (needs `gh auth login`)
+- `make next-issue` — list the startable issues in priority order (`TRACK=…`, `MILESTONE=…`, `N=…`; needs `gh auth login`)
 - `make clean` / `make distclean` — remove caches and build output / also virtualenvs and node_modules
 - Per component: `make lint-core`, `test-core`, `lint-backend`, `test-backend`, `lint-frontend`, `test-frontend`
 - Docker instead of Podman: `CONTAINER_ENGINE=docker COMPOSE="docker compose" make up`
@@ -110,6 +111,7 @@ Run `make lint test` before every commit. Do not mark work done if either fails.
 
 ## Workflow for tickets
 
+0. Asked which issue to work on next: run `make next-issue` (with `TRACK=…` if the maintainer names a track) and propose the first one; do not choose by hand.
 1. Read the issue fully, including acceptance criteria and the linked spec section.
 2. If anything is ambiguous or the spec is silent, do not invent methodology: comment on the issue with the question and stop.
 3. Plan briefly, implement in small commits, add tests that cover each acceptance criterion.
@@ -119,6 +121,8 @@ Run `make lint test` before every commit. Do not mark work done if either fails.
 Every paper issue carries both the `paper:N` label and the Kintsugi **Paper** field with the same value (the label makes issue search links work; the field drives the project views), plus a milestone of that paper (for example `v0.3 Paper 1 Accessibility` or `v0.4 Paper 1 Application`). A paper may have several milestones; a paper's milestone is created only when its work is planned (`docs/roadmap.md`).
 
 Every issue also carries a **track** as both the label (`track:research`, `track:data`, `track:development`, `track:operations`) and the Kintsugi **Track** field, with the same value, so each team can find work it can take; docs follow the track of what they document. Status **Ready** means everything the issue needs is decided; **Needs decision** means it waits for an OQ or ADR.
+
+**Priority and newcomers.** Every issue has the Kintsugi **Size** field and its dependencies as GitHub "blocked by" links, so `make next-issue` can rank it (blockers first, then easiest). Mark `good first issue` only when the issue is size S, needs no open decision, is checked by a known answer or a simple UAT, touches one area without a database migration, and has a **How to start** section (files to open, command to run, test that must pass).
 
 **Issues belong to their paper.** Create issues only for the paper being worked on. A story may prepare for a later paper (store an output, accept an argument) only if skipping it now would force rework; mark it "prepares Paper N". Never implement another paper's method or decide its open questions.
 

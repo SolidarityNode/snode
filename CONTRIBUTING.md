@@ -110,6 +110,29 @@ The maintainer tests every PR by hand before merging. `make uat` gives a fresh, 
 
 Every issue that belongs to a paper carries **both** the label `paper:N` and the field **Paper** of the [Kintsugi](https://github.com/orgs/SolidarityNode/projects/6) project with the **same value** (for example `paper:2` and Paper = P2 Hidden need), and a milestone of that paper (for example `v0.3 Paper 1 Accessibility` or `v0.4 Paper 1 Application`). A paper may have several milestones, and a paper's milestone is created only when its work is planned ([roadmap](docs/roadmap.md)), so later papers have none yet. Reason: labels make the issue search links in the README and the roadmap work; the field drives the project views. If they disagree, fix the one that is wrong.
 
+### Choosing the next issue
+
+Run `make next-issue` (optionally `TRACK=development`, `MILESTONE="v0.3 Paper 1 Accessibility"`, `N=20`). It lists the issues that can start now (open, not an epic, not in progress or in review, no open "blocked by") in this order:
+
+1. issues that unblock others come first, so blocked work gets moving;
+2. then the easiest first, by the Kintsugi **Size** field (S, M, L);
+3. then the one that unblocks more issues (counted through chains of dependencies);
+4. then the oldest.
+
+For a `research-question` issue, status **Needs decision** is the work itself (options and a recommendation), so it can be listed. In Claude Code, `/next-issue` runs the same list and opens the first issue. The order is computed from GitHub every time, so it needs the **Size** field and the "blocked by" links on every issue.
+
+### Good first issues
+
+An issue gets the label `good first issue` only when it:
+
+- is size **S**;
+- needs no open decision (the formula or rule is already in the spec);
+- is checked by a known answer or a simple UAT;
+- touches one area, without a database migration;
+- has a **How to start** section: the files to open, the command to run and the test that must pass.
+
+The label may stay on a blocked issue; newcomers start from [good first issues that are Ready](https://github.com/orgs/SolidarityNode/projects/6/views/1?filterQuery=label%3A%22good+first+issue%22+status%3AReady).
+
 ### Tracks and readiness
 
 Every issue carries a **track**, as both the label and the Kintsugi field **Track**, with the same value:

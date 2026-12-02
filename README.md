@@ -67,7 +67,7 @@ Work is planned in GitHub, not in these files:
 - Project board: [Kintsugi](https://github.com/orgs/SolidarityNode/projects/6), with the views [In progress](https://github.com/orgs/SolidarityNode/projects/6/views/1?filterQuery=status%3A%22In+progress%22) and [Ready](https://github.com/orgs/SolidarityNode/projects/6/views/1?filterQuery=status%3AReady)
 - Paper 1 (milestones): [v0.3 method](https://github.com/SolidarityNode/snode/milestone/3) · [v0.4 application](https://github.com/SolidarityNode/snode/milestone/8); later papers by label: [`paper:2`](https://github.com/SolidarityNode/snode/issues?q=label%3Apaper%3A2) · [`paper:3`](https://github.com/SolidarityNode/snode/issues?q=label%3Apaper%3A3) · [`paper:4`](https://github.com/SolidarityNode/snode/issues?q=label%3Apaper%3A4)
 - By team ([how to contribute](docs/contributing/teams.md)): [research](https://github.com/SolidarityNode/snode/issues?q=is%3Aopen+label%3Atrack%3Aresearch) · [data](https://github.com/SolidarityNode/snode/issues?q=is%3Aopen+label%3Atrack%3Adata) · [development](https://github.com/SolidarityNode/snode/issues?q=is%3Aopen+label%3Atrack%3Adevelopment) · [operations](https://github.com/SolidarityNode/snode/issues?q=is%3Aopen+label%3Atrack%3Aoperations)
-- [All milestones](https://github.com/SolidarityNode/snode/milestones) · [`good first issue`](https://github.com/SolidarityNode/snode/issues?q=is%3Aopen+label%3A%22good+first+issue%22) · [Roadmap](docs/roadmap.md)
+- [All milestones](https://github.com/SolidarityNode/snode/milestones) · [good first issues, Ready](https://github.com/orgs/SolidarityNode/projects/6/views/1?filterQuery=label%3A%22good+first+issue%22+status%3AReady) · what to take next: `make next-issue` · [Roadmap](docs/roadmap.md)
 
 ## More
 
