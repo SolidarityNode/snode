@@ -8,6 +8,7 @@ Every pull request that changes behaviour adds a line under **Unreleased** (AGEN
 
 ### Added: for users
 
+- **First steps for the municipal administrator** (user guide, English and Greek): the first administrator (`make create-admin`), users and roles, importing a data package and rolling back to an earlier version, and what the sign-in delay and lock messages mean, in order, with new screenshots of the Users panel and of the rollback question from the UAT 01 walk. Backups are left to a later version (#36). Linked from the Admin page and the user-guide index (#38).
 - **Documentation in Greek**: the home page, the whole user guide (including roles, data updates and the FAQ), concepts and the roadmap are on the documentation site in Greek, under `el/`, with a language switcher in the header that keeps the page and the version. Terms follow `docs/i18n/glossary.md` and button names are those of the Greek UI, with the English label the first time. Technical pages (architecture, ADRs, specs, open questions, paper revisions, data-processing notes, contributing, changelog) stay in English and are marked "(στα αγγλικά)" (ADR 0019).
 
 - **Republish the documentation by hand**: the `docs` workflow can be run from Actions → docs → Run workflow, to publish `dev` from `main` (or a release from its tag) when a merge did not start it (`docs/releasing.md`).
