@@ -28,7 +28,8 @@ flowchart TB
 | `uncertainty` | 1 §11, 2 §14, 3 §22 | **partly**: summary statistics of samples (mean, median, interval quantiles); Monte Carlo propagation not yet |
 | `validation` | 1 §14, 2 §18, 3 §24 | **partly**: the diagnostic model `diagnostic-v0` (`validation/diagnostic.py`), not a method; validation tools not yet |
 | `bayes` | 1–4 | interfaces only (engine: ADR 0004, proposed) |
-| `accessibility`, `demand`, `capacity`, `service_gap` | 1 | typed interfaces only, no method |
+| `accessibility` | 1 §5 | **partly**: access weight `w(T)`, Gaussian with cut-off `T₀` and plain cut-off (`gaussian_weight`, `cutoff_weight`; OQ-3, Spec 01 R9, R10); travel times, `T₀` levels, car-access classes and the indicator not yet |
+| `demand`, `capacity`, `service_gap` | 1 | typed interfaces only, no method |
 | `latent_need` | 2 | typed interfaces only, no method |
 | `vulnerability` | 3 | typed interfaces only, no method |
 | `operations`, `dynamics`, `resilience` | 4 | typed interfaces only, no method |
