@@ -8,17 +8,18 @@ The specification is the **source of truth for the science** (AGENTS.md). If cod
 | File | Title | State |
 | --- | --- | --- |
 | [`00-domain-model.md`](00-domain-model.md) | Domain model (v0 draft) | DRAFT for human review |
-| [`open-questions.md`](open-questions.md) | Open questions | 45 questions: **20 decided**, 4 partly decided, 1 proposed, **20 open**. |
+| [`01-accessibility-capacity.md`](01-accessibility-capacity.md) | Spec 01: Accessibility and service capacity (Paper 1) | DRAFT for review |
+| [`open-questions.md`](open-questions.md) | Open questions | 50 questions: **21 decided**, 4 partly decided, 1 proposed, **24 open**. |
 | [`paper-revisions.md`](paper-revisions.md) | Paper revision notes | living document |
 | [`source/README.md`](source/README.md) | Original paper texts | living document |
 <!-- END GENERATED: specs-index -->
 
 Open questions ([`open-questions.md`](open-questions.md), its summary table is the single source):
 <!-- BEGIN GENERATED: oq-counts (scripts/docs_indexes.py) -->
-45 questions: **20 decided**, 4 partly decided, 1 proposed, **20 open**.
+50 questions: **21 decided**, 4 partly decided, 1 proposed, **24 open**.
 <!-- END GENERATED: oq-counts -->
 
-Planned per-paper specs, not yet written: `01-accessibility-capacity.md` (Paper 1), `02-hidden-need.md` (Paper 2), `03-vulnerability.md` (Paper 3), `04-resilience.md` (Paper 4). Their work is tracked in the milestones [v0.3 Paper 1 Accessibility](https://github.com/SolidarityNode/snode/milestone/3) to [v0.6 Paper 4 Resilience](https://github.com/SolidarityNode/snode/milestone/6).
+Per-paper specs: [`01-accessibility-capacity.md`](01-accessibility-capacity.md) (Paper 1, draft); not yet written: `02-hidden-need.md` (Paper 2), `03-vulnerability.md` (Paper 3), `04-resilience.md` (Paper 4). Their work is tracked in the milestones [v0.3 Paper 1 Accessibility](https://github.com/SolidarityNode/snode/milestone/3) to [v0.6 Paper 4 Resilience](https://github.com/SolidarityNode/snode/milestone/6).
 
 ## Files
 
@@ -27,7 +28,7 @@ Planned per-paper specs, not yet written: `01-accessibility-capacity.md` (Paper 
 | [`00-domain-model.md`](00-domain-model.md) | **The current model.** A digest of Papers 1–4: pipeline, notation (OQ-1), entities, the variable catalogue with each variable's kind (input, parameter, computed, evidence, BN node, output) and dimensions, and the module map for `core/`. Where it and a paper disagree, the paper wins and this file is corrected. |
 | [`open-questions.md`](open-questions.md) | **Decisions and open questions, with full reasoning.** Every gap or inconsistency found in the papers is an `OQ-n` with status `open`, `partly decided` or `decided`. Decided entries keep the rationale, the rejected options and the spec impact. Code never resolves an open question. |
 | [`paper-revisions.md`](paper-revisions.md) | **What changes in the method of each paper**, one line per change: section, what changes, why in one line, `OQ-n`. **Add a line whenever a decision changes the method**, so the papers and the implementation stay consistent. The full reasoning is in the OQ or ADR; draft wording for the papers stays outside the repository. |
-| `NN-name.md` | Per-paper specs, written from the originals: `01-accessibility-capacity.md` (Paper 1), `02-hidden-need.md` (Paper 2), `03-vulnerability.md` (Paper 3), `04-resilience.md` (Paper 4). Not yet written. |
+| `NN-name.md` | Per-paper specs, written from the originals: `01-accessibility-capacity.md` (Paper 1), `02-hidden-need.md` (Paper 2), `03-vulnerability.md` (Paper 3), `04-resilience.md` (Paper 4). Paper 1 is drafted; Papers 2–4 are not yet written. |
 | [`source/`](source/README.md) | Where the paper texts would be: they are **kept outside the repository** by the maintainer; only the README is here. |
 
 ## How a paper becomes a spec

@@ -23,7 +23,7 @@ class FunctionalCapacityModel(Protocol):
     def physical_capacity(
         self, facilities: Sequence[Facility], services: Sequence[Service]
     ) -> IndexedValues:
-        """Return ``C_f^physical`` in service units per period, dims ``(facility, service)``."""
+        """Return ``C_f^physical`` in service units per week, dims ``(facility, service)``."""
         ...
 
     def functional_capacity(

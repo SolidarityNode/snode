@@ -165,6 +165,7 @@ nav:
       - "UAT 02: hub onboarding": uat/02-hub-onboarding.md
   - Method:
       - Domain model: specs/00-domain-model.md
+      - "Spec 01: accessibility and capacity": specs/01-accessibility-capacity.md
       - Specifications index: specs/README.md
       - Open questions: specs/open-questions.md
       - Paper revisions: specs/paper-revisions.md

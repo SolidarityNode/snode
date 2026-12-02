@@ -1,4 +1,4 @@
-"""Service-unit quantities (OQ-24 decided, OQ-25 open).
+"""Service-unit quantities (OQ-24 and OQ-25 decided).
 
 Need, capacity, supply, gap and loss are measured in **service units per reference period**
 (visits, appointments or hours, defined per service). Quantities of different services are
@@ -6,8 +6,8 @@ never summed (OQ-24), and quantities over different reference periods are never 
 :class:`ServiceQuantity` enforces both at runtime: adding or subtracting quantities whose
 service, unit or reference period differ raises :class:`UnitMismatchError`.
 
-The reference period itself is **open** (OQ-25): it is a label configured per run, not a
-constant in code.
+The reference period is one week, ``P1W``, for all services (OQ-25 decided); it stays a label
+configured per run, not a constant in code.
 """
 
 from __future__ import annotations

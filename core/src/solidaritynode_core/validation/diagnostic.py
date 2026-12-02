@@ -12,7 +12,7 @@ as accessibility, need, vulnerability or resilience. It does three things:
 2. **Shortest-path travel times** on the package network, before and after the scenario, from
    every unit centroid to every open facility, per mode, checked against the package's
    hand-check table (DP-002). This is a plain shortest path on the given edge times: no access
-   weight (OQ-3), no mode combination (OQ-5), no group-specific speeds (OQ-6); it is not the
+   weight (OQ-3), no car-access classes (OQ-5), no group travel times (OQ-36); it is not the
    Paper 1 §5 accessibility model.
 3. **Seeded noise** ``diagnostic_noise`` per ``unit × group × service``, so uncertainty display,
    totals and reproducibility (same seed, same output) can be tested. It means nothing. Draws
@@ -102,7 +102,7 @@ def shortest_travel_times(
     """Return shortest network times from every unit centroid to every facility (diagnostic).
 
     Plain Dijkstra on the edge times of ``mode``, with ``closed_edges`` removed. Not the
-    Paper 1 §5 travel time model (OQ-3, OQ-5 open).
+    Paper 1 §5 travel time model (Spec 01).
 
     Args:
         area: Study area (core and buffer units, open facilities, network).
