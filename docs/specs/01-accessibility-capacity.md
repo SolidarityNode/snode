@@ -254,11 +254,11 @@ Each requirement cites its source. "First slice" marks what the first vertical s
 | Opening hours (weekly pattern) | not in the demo tables (hub template has it) | municipal websites; OpenStreetMap `opening_hours` (ODbL) | DP-004; DP-001 to extend |
 | Actual throughput, as a check (units per week) | yes (`throughput`, to relabel as actual per week) | municipal activity reports (rarely) | DP-001, `facility-import.md` (OQ-25, OQ-42) |
 | Services: unit, max waiting time | yes (S-HC hour, S-SD appointment) | — | DP-001 |
-| Services: "who travels" (staff mode and `T₀`), capacity components that apply, productivity | **no** | programme specifications, licence specifications (productivity) | DP-001 (demo); parameter set (Spec 01 §8.3) |
-| Demand rates (all residents; per group) and `k` | **no** | municipal activity reports (people served), administrative statistics, literature, experts (OQ-6 open part, OQ-45) | new note per real source |
-| `T₀` per mode (group, service) | **no** | Greek urban planning standards; walking-speed and 2SFCA literature; experts (OQ-3, OQ-36) | parameter set; new note per source |
-| Car access share `a_g` | **no** | ELSTAT census car availability (if per area); Eurostat EU-SILC | new note |
-| Availability | **no** | experts; staffing records where they exist | parameter set |
+| Services: "who travels" (staff mode and `T₀`), capacity components that apply, productivity | yes (placeholders, `parameters/services.csv` and productivity rows, #61) | programme specifications, licence specifications (productivity) | DP-001 (demo); parameter set (Spec 01 §8.3) |
+| Demand rates (all residents; per group) and `k` | yes (placeholders, parameter set, #61) | municipal activity reports (people served), administrative statistics, literature, experts (OQ-6 open part, OQ-45) | new note per real source |
+| `T₀` per mode (group, service) | yes (placeholders, one group correction, #61) | Greek urban planning standards; walking-speed and 2SFCA literature; experts (OQ-3, OQ-36) | parameter set; new note per source |
+| Car access share `a_g` | yes (placeholders, national and one area row, #61) | ELSTAT census car availability (if per area); Eurostat EU-SILC | new note |
+| Availability | yes (placeholders, one facility row, #61) | experts; staffing records where they exist | parameter set |
 | Buffer rule `travel_time` and its limit in the manifest | **no** (demo buffer is the whole neighbour) | — | DP-003, DP-006, DP-002 |
 
 All demo values stay synthetic and labelled as placeholders (DP-001). Each real source is added to `docs/data-sources.md` with its licence.

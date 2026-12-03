@@ -45,6 +45,7 @@ same tooling is exercised. The grid origin (130000, 3880000) lies in open sea (a
 | `demo.gpkg` | `facilities` | 4 (1 in buffer) | `facility_id`, `node_id`, `role` |
 | `groups.csv`, `population.csv` | groups, population | 3 groups, 24 rows | `group_id`, `unit_id` |
 | `total_population.csv` | all residents per unit (OQ-6) | 8 rows | `unit_id` |
+| `parameters/values.csv`, `parameters/services.csv` | Paper 1 parameter set, all placeholders (ADR 0021 schema) | 35 rows, 2 rows | `parameter` + key columns, `service_id` |
 | `services.csv`, `facility_services.csv` | services, capacity inputs | 2, 6 rows | `service_id`, `facility_id` |
 | `network_nodes.csv`, `network_edges.csv` | network | 12 nodes, 13 edges × 2 modes | `node_id`, `edge_id`, `mode` |
 | `hand_check_travel_times.csv` | expected travel times | 128 rows (2 scenarios × 2 modes × 8 units × 4 facilities) | `scenario_id`, `mode`, `unit_id`, `facility_id` |
@@ -57,6 +58,7 @@ same tooling is exercised. The grid origin (130000, 3880000) lies in open sea (a
 - [x] Visual check: not applicable (open sea by design).
 - [x] Spot checks: worked examples in `data/synthetic/demo/README.md`; `core/tests/test_demo_dataset.py` recomputes every hand-check time from the edge list and verifies the manifest checksums.
 - [x] Total population: every unit has one, and it is at least each of its groups (Spec 01 R5; core test `test_total_population_covers_every_group_of_its_unit`).
+- [x] Parameter set: every row noted `placeholder`; rows for every group (and `ALL`) and service, `T₀` per mode, staff `T₀` for the staff-travel service, productivity for each component a service uses (core test `test_parameter_set_covers_every_cell_with_placeholders`); accepted by the package check (backend `test_parameter_set.py`).
 - [x] Running the generator twice gives byte-identical files.
 
 ## Assumptions and limitations

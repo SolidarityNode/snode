@@ -1,0 +1,325 @@
+"""Checks of the parameter set layer of a data package (ADR 0021, schema 2.1).
+
+The layer is two CSV files: ``parameters/values.csv`` (one uncertain parameter of the Paper 1
+model per row, with its distribution, source and source-ladder level) and
+``parameters/services.csv`` (the service configuration). This module checks the rules of the
+ADR 0021 schema: known parameter codes and units, the key columns each parameter needs or must
+leave empty, the columns of each distribution family and their ranges, sources named in the
+manifest, source-ladder levels, unique keys, one configuration row per service, and a
+productivity row for every capacity component a service uses.
+
+It does **not** resolve cells (which row applies to a unit, group, service and mode) or draw
+values: that is the sampler's job (#66, #72). A cell with no matching row is reported there.
+Values are never interpreted; widths of the ladder levels and dependences are OQ-45.
+"""
+
+from __future__ import annotations
+
+from collections import Counter
+from collections.abc import Mapping, Sequence, Set
+from dataclasses import dataclass
+from typing import Any
+
+ALL = "ALL"
+"""The all-residents lens in ``group_id``; never a package group id (ADR 0021)."""
+
+KEY_COLUMNS = ("group_id", "service_id", "mode", "component", "area_id", "facility_id")
+FAMILY_COLUMNS: dict[str, tuple[str, ...]] = {
+    "pert": ("low", "most_likely", "high"),
+    "triangular": ("low", "most_likely", "high"),
+    "beta": ("alpha", "beta"),
+    "lognormal": ("median", "gsd"),
+    "fixed": ("value",),
+}
+NUMBER_COLUMNS = ("low", "most_likely", "high", "alpha", "beta", "median", "gsd", "value")
+VALUE_COLUMNS = (
+    "parameter",
+    *KEY_COLUMNS,
+    "family",
+    *NUMBER_COLUMNS,
+    "unit",
+    "source",
+    "source_level",
+    "note",
+)
+SERVICE_COLUMNS = (
+    "service_id",
+    "who_travels",
+    "staff_mode",
+    "uses_places",
+    "uses_staff_hours",
+    "uses_opening_hours",
+)
+MODES = frozenset({"walk", "car"})
+COMPONENTS = ("places", "staff_hours", "opening_hours")
+_THREE_POINT = frozenset({"pert", "triangular", "fixed"})
+
+
+@dataclass(frozen=True)
+class _Parameter:
+    required: tuple[str, ...]
+    optional: tuple[str, ...]
+    unit: str
+    families: frozenset[str]
+    ladder: frozenset[str]
+    share: bool = False
+
+
+PARAMETERS: dict[str, _Parameter] = {
+    "demand_rate": _Parameter(
+        ("group_id", "service_id"),
+        ("area_id",),
+        "share per week",
+        frozenset({"beta", "pert", "triangular", "fixed"}),
+        frozenset(),
+        share=True,
+    ),
+    "intensity": _Parameter(
+        ("group_id", "service_id"),
+        (),
+        "service units per person per week",
+        frozenset({"lognormal", "pert", "triangular", "fixed"}),
+        frozenset(),
+    ),
+    "t0": _Parameter(
+        ("mode",),
+        ("group_id", "service_id"),
+        "minutes",
+        frozenset({"lognormal", "pert", "triangular", "fixed"}),
+        frozenset(),
+    ),
+    "t0_staff": _Parameter(
+        ("service_id",),
+        (),
+        "minutes",
+        frozenset({"lognormal", "pert", "triangular", "fixed"}),
+        frozenset(),
+    ),
+    "car_access_share": _Parameter(
+        ("group_id",),
+        ("area_id",),
+        "share",
+        frozenset({"beta", "pert", "triangular", "fixed"}),
+        frozenset({"area", "national"}),
+        share=True,
+    ),
+    "productivity": _Parameter(
+        ("service_id", "component"),
+        (),
+        "",  # depends on the component: see _productivity_unit
+        frozenset({"lognormal", "pert", "triangular", "fixed"}),
+        frozenset({"regulatory", "expert"}),
+    ),
+    "availability": _Parameter(
+        (),
+        ("facility_id", "service_id"),
+        "share",
+        frozenset({"beta", "pert", "triangular", "fixed"}),
+        frozenset({"facility_data", "expert"}),
+        share=True,
+    ),
+    "mean_duration": _Parameter(
+        ("group_id", "service_id"),
+        (),
+        "weeks",
+        frozenset({"lognormal", "pert", "triangular", "fixed"}),
+        frozenset(),
+    ),
+}
+_PRODUCTIVITY_UNIT = {
+    "places": "service units per place",
+    "staff_hours": "service units per staff hour",
+    "opening_hours": "service units per opening hour",
+}
+
+
+class ParameterSetError(ValueError):
+    """The parameter set breaks a rule of ADR 0021 (the message names the row and the rule)."""
+
+
+@dataclass(frozen=True)
+class ParameterSetSummary:
+    """What a valid parameter set holds, for the import preview."""
+
+    values: int
+    services: int
+    per_parameter: dict[str, int]
+    placeholders: int
+
+
+def _number(row: Mapping[str, str], column: str) -> float:
+    return float(row[column])
+
+
+def _check_family(where: str, row: Mapping[str, str], spec: _Parameter) -> None:
+    family = row["family"]
+    if family not in FAMILY_COLUMNS:
+        raise ParameterSetError(
+            f"{where}: unknown family {family!r} (expected one of {', '.join(FAMILY_COLUMNS)})"
+        )
+    if family not in spec.families:
+        raise ParameterSetError(
+            f"{where}: family {family} is not allowed for {row['parameter']} "
+            f"(allowed: {', '.join(sorted(spec.families))})"
+        )
+    needed = FAMILY_COLUMNS[family]
+    if missing := [c for c in needed if not row[c].strip()]:
+        raise ParameterSetError(f"{where}: family {family} needs {', '.join(missing)}")
+    if extra := [c for c in NUMBER_COLUMNS if c not in needed and row[c].strip()]:
+        raise ParameterSetError(
+            f"{where}: family {family} uses only {', '.join(needed)}; leave {', '.join(extra)} "
+            "empty"
+        )
+    if family in ("pert", "triangular"):
+        low, mode, high = (_number(row, c) for c in needed)
+        if not (low <= mode <= high and low < high):
+            raise ParameterSetError(f"{where}: needs low <= most_likely <= high and low < high")
+    elif family == "beta":
+        if _number(row, "alpha") <= 0 or _number(row, "beta") <= 0:
+            raise ParameterSetError(f"{where}: alpha and beta must be > 0")
+    elif family == "lognormal" and (_number(row, "median") <= 0 or _number(row, "gsd") <= 1):
+        raise ParameterSetError(f"{where}: needs median > 0 and gsd > 1")
+    if spec.share and family in _THREE_POINT and any(not 0 <= _number(row, c) <= 1 for c in needed):
+        raise ParameterSetError(f"{where}: {row['parameter']} is a share, values in [0, 1]")
+
+
+def check_parameter_set(
+    values: Sequence[Mapping[str, str]],
+    services: Sequence[Mapping[str, str]],
+    *,
+    groups: Set[str],
+    package_services: Set[str],
+    areas: Set[str],
+    facilities: Set[str],
+    sources: Set[str],
+) -> ParameterSetSummary:
+    """Check the parameter set layer of a package against the ADR 0021 schema.
+
+    Args:
+        values: Rows of ``parameters/values.csv`` (column name to text; numbers already checked
+            to be plain numbers where filled).
+        services: Rows of ``parameters/services.csv``.
+        groups: Group ids of the package (``ALL`` must not be one of them).
+        package_services: Service ids of the package.
+        areas: Municipality and spatial unit ids of the package (for ``area_id``).
+        facilities: Facility ids of the package.
+        sources: ``sources[].name`` of the manifest.
+
+    Returns:
+        Counts for the import preview (rows, rows per parameter, rows noted as placeholders).
+
+    Raises:
+        ParameterSetError: On the first broken rule, naming the line and the rule.
+
+    Spec: ADR 0021 "Schema" (Spec 01 §4.2, R9, R12, R15, R16).
+    """
+    if ALL in groups:
+        raise ParameterSetError(f"tables/groups.csv: {ALL} is reserved for all residents")
+    known = {
+        "group_id": {ALL, *groups},
+        "service_id": set(package_services),
+        "mode": set(MODES),
+        "component": set(COMPONENTS),
+        "area_id": set(areas),
+        "facility_id": set(facilities),
+    }
+    keys: Counter[tuple[str, ...]] = Counter()
+    productivity: set[tuple[str, str]] = set()
+    staff_t0: set[str] = set()
+    for n, row in enumerate(values, start=2):
+        where = f"parameters/values.csv line {n}"
+        parameter = row["parameter"]
+        spec = PARAMETERS.get(parameter)
+        if spec is None:
+            raise ParameterSetError(
+                f"{where}: unknown parameter {parameter!r} "
+                f"(expected one of {', '.join(PARAMETERS)})"
+            )
+        for column in KEY_COLUMNS:
+            value = row[column].strip()
+            if column in spec.required and not value:
+                raise ParameterSetError(f"{where}: {parameter} needs {column}")
+            if value and column not in (*spec.required, *spec.optional):
+                raise ParameterSetError(f"{where}: {parameter} takes no {column}; leave it empty")
+            if value and value not in known[column]:
+                raise ParameterSetError(f"{where}: unknown {column} {value!r}")
+        _check_family(where, row, spec)
+        unit = _PRODUCTIVITY_UNIT[row["component"]] if parameter == "productivity" else spec.unit
+        if row["unit"] != unit:
+            raise ParameterSetError(
+                f"{where}: unit of {parameter} is {unit!r}, not {row['unit']!r}"
+            )
+        if not row["source"].strip():
+            raise ParameterSetError(f"{where}: source is required")
+        if row["source"] not in sources:
+            raise ParameterSetError(
+                f"{where}: source {row['source']!r} is not a name in the manifest's sources"
+            )
+        level = row["source_level"].strip()
+        if level and level not in spec.ladder:
+            allowed = ", ".join(sorted(spec.ladder)) or "none yet; leave it empty"
+            raise ParameterSetError(
+                f"{where}: source_level {level!r} is not a level of {parameter} ({allowed})"
+            )
+        key = (parameter, *(row[c].strip() for c in KEY_COLUMNS))
+        keys[key] += 1
+        if keys[key] > 1:
+            raise ParameterSetError(f"{where}: a row with the same key is already in the file")
+        if parameter == "productivity":
+            productivity.add((row["service_id"], row["component"]))
+        if parameter == "t0_staff":
+            staff_t0.add(row["service_id"])
+
+    seen: set[str] = set()
+    for n, row in enumerate(services, start=2):
+        where = f"parameters/services.csv line {n}"
+        sid = row["service_id"]
+        if sid not in package_services:
+            raise ParameterSetError(f"{where}: unknown service_id {sid!r}")
+        if sid in seen:
+            raise ParameterSetError(f"{where}: service {sid} is configured twice")
+        seen.add(sid)
+        who, staff_mode = row["who_travels"], row["staff_mode"].strip()
+        if who not in ("residents", "staff"):
+            raise ParameterSetError(f"{where}: who_travels must be residents or staff")
+        if who == "staff" and staff_mode not in MODES:
+            raise ParameterSetError(f"{where}: staff travel needs staff_mode walk or car")
+        if who == "residents" and staff_mode:
+            raise ParameterSetError(f"{where}: staff_mode only when who_travels is staff")
+        if who == "staff" and sid not in staff_t0:
+            raise ParameterSetError(f"{where}: staff travel needs a t0_staff row for {sid}")
+        used = []
+        for component in COMPONENTS:
+            flag = row[f"uses_{component}"]
+            if flag not in ("true", "false"):
+                raise ParameterSetError(f"{where}: uses_{component} must be true or false")
+            if flag == "true":
+                used.append(component)
+                if (sid, component) not in productivity:
+                    raise ParameterSetError(
+                        f"{where}: {sid} uses {component}, but no productivity row has it"
+                    )
+        if not used:
+            raise ParameterSetError(f"{where}: {sid} needs at least one capacity component")
+    if missing := sorted(set(package_services) - seen):
+        raise ParameterSetError(f"parameters/services.csv: no row for {', '.join(missing)}")
+
+    per_parameter = Counter(row["parameter"] for row in values)
+    return ParameterSetSummary(
+        values=len(values),
+        services=len(services),
+        per_parameter={p: per_parameter[p] for p in PARAMETERS if per_parameter[p]},
+        placeholders=sum("placeholder" in row["note"].lower() for row in values),
+    )
+
+
+def summary_dict(summary: ParameterSetSummary | None) -> dict[str, Any] | None:
+    """Return the preview form of a summary (``None`` when the package has no parameter set)."""
+    if summary is None:
+        return None
+    return {
+        "values": summary.values,
+        "services": summary.services,
+        "per_parameter": summary.per_parameter,
+        "placeholders": summary.placeholders,
+    }

@@ -317,6 +317,8 @@ def build_layers(v: Version) -> dict[str, Any]:
             ["facility_id", "service_id", "places", "staff", "throughput"],
             capacity,
         ),
+        "parameters/values.csv": (list(demo.PARAMETER_COLUMNS), demo.PARAMETER_VALUES),
+        "parameters/services.csv": (list(demo.SERVICE_CONFIG_COLUMNS), demo.SERVICE_CONFIG),
         "checks/hand_check_travel_times.csv": (
             ["closed_edges", "mode", "unit_id", "facility_id", "travel_time_min"],
             checks,
@@ -354,7 +356,7 @@ def _json_bytes(content: Any) -> bytes:
 
 
 def manifest(v: Version, files: Mapping[str, bytes]) -> dict[str, Any]:
-    """Return the package manifest (ADR 0013, schema 2.1, with ``tables/total_population.csv``)."""
+    """Return the package manifest (ADR 0013, schema 2.1: total population, parameter set)."""
     return {
         "format": "solidaritynode-data-package",
         "schema_version": SCHEMA_VERSION,

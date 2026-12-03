@@ -26,6 +26,8 @@ concept's term the same everywhere; do not translate one concept two ways.
 | reference scenario (OQ-16) | σενάριο αναφοράς (never for "baseline") | in use | scenario editor |
 | social group / population group | ομάδα (πληθυσμού) | in use | results, scenarios |
 | all residents (population of a unit, OQ-6) | σύνολο κατοίκων | in use | study area |
+| parameter set (ADR 0021) | σύνολο παραμέτρων | in use | package import preview |
+| placeholder (value) | ενδεικτική τιμή | in use | package import preview, demo data |
 | spatial unit | χωρική μονάδα (short: μονάδα) | in use | study area, results |
 | facility | δομή | in use | everywhere |
 | service | υπηρεσία | in use | results, scenarios |

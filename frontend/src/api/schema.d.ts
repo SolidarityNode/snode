@@ -1520,6 +1520,22 @@ export interface components {
       services: components["schemas"]["ServiceCapacityIn"][];
     };
     /**
+     * ParameterSetPreview
+     * @description Counts of the parameter set layer of a package (ADR 0021, schema 2.1).
+     */
+    ParameterSetPreview: {
+      /** Per Parameter */
+      per_parameter: {
+        [key: string]: number;
+      };
+      /** Placeholders */
+      placeholders: number;
+      /** Services */
+      services: number;
+      /** Values */
+      values: number;
+    };
+    /**
      * PopulationChangeIn
      * @description Change the population of one group in one unit (Paper 1 §13, §15.7; placeholder).
      */
@@ -1571,6 +1587,7 @@ export interface components {
       };
       /** Package Id */
       package_id: string;
+      parameter_set?: components["schemas"]["ParameterSetPreview"] | null;
       /** Problems */
       problems: string[];
       /** Schema Version */

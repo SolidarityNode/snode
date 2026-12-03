@@ -185,6 +185,12 @@ describe("AdminPage in Greek", () => {
           },
         },
         coverage_changes: [],
+        parameter_set: {
+          values: 35,
+          services: 2,
+          per_parameter: { demand_rate: 8, t0: 3 },
+          placeholders: 35,
+        },
         problems: [],
         warnings: [],
       }),
@@ -198,5 +204,9 @@ describe("AdminPage in Greek", () => {
     const panel = await screen.findByTestId("package-preview");
     expect(panel).toHaveTextContent("F2 (Υπηρεσίες και στοιχεία δυναμικότητας, Γεωμετρία)");
     expect(panel).not.toHaveTextContent("services");
+    expect(within(panel).getByTestId("parameter-set")).toHaveTextContent(
+      "Σύνολο παραμέτρων: 35 τιμές σε 2 παραμέτρους, ρύθμιση 2 υπηρεσιών· 35 σημειωμένες ως ενδεικτικές τιμές.",
+    );
+    expect(within(panel).getByText("demand_rate")).toBeInTheDocument();
   });
 });

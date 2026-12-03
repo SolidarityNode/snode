@@ -110,6 +110,194 @@ SERVICES = [
     ("S-SD", "Social services desk (synthetic)", "appointment", "P14D"),
 ]
 
+# Paper 1 parameter set (ADR 0021 schema, Spec 01 §4.2): **placeholders only**, invented to
+# exercise the mechanics; never read them as research values (R15, OQ-45). Columns of
+# parameters/values.csv; empty strings are "not specific" keys or unused distribution columns.
+PARAMETER_COLUMNS = (
+    "parameter",
+    "group_id",
+    "service_id",
+    "mode",
+    "component",
+    "area_id",
+    "facility_id",
+    "family",
+    "low",
+    "most_likely",
+    "high",
+    "alpha",
+    "beta",
+    "median",
+    "gsd",
+    "value",
+    "unit",
+    "source",
+    "source_level",
+    "note",
+)
+PARAMETER_SOURCE = "SolidarityNode synthetic demo dataset"
+
+
+def _row(
+    parameter: str, family: str, numbers: dict[str, float], unit: str, **keys: str
+) -> tuple[str, ...]:
+    level = keys.pop("level", "")
+    note = keys.pop("note", "placeholder")
+    out = {c: "" for c in PARAMETER_COLUMNS}
+    out.update(parameter=parameter, family=family, unit=unit, source=PARAMETER_SOURCE)
+    out.update(source_level=level, note=note, **keys)
+    out.update({k: f"{v:g}" for k, v in numbers.items()})
+    return tuple(out[c] for c in PARAMETER_COLUMNS)
+
+
+def _pert(low: float, most_likely: float, high: float) -> dict[str, float]:
+    return {"low": low, "most_likely": most_likely, "high": high}
+
+
+_RATE = "share per week"
+_INTENSITY = "service units per person per week"
+PARAMETER_VALUES = [
+    # Demand rate per week: all residents and each group, per service (OQ-6, OQ-25).
+    _row(
+        "demand_rate", "beta", {"alpha": 3, "beta": 997}, _RATE, group_id="ALL", service_id="S-HC"
+    ),
+    _row(
+        "demand_rate", "pert", _pert(0.005, 0.012, 0.02), _RATE, group_id="G-OLD", service_id="S-HC"
+    ),
+    _row(
+        "demand_rate", "pert", _pert(0.01, 0.02, 0.035), _RATE, group_id="G-MOB", service_id="S-HC"
+    ),
+    _row(
+        "demand_rate",
+        "pert",
+        _pert(0.002, 0.004, 0.007),
+        _RATE,
+        group_id="G-LOW",
+        service_id="S-HC",
+    ),
+    _row(
+        "demand_rate", "beta", {"alpha": 6, "beta": 194}, _RATE, group_id="ALL", service_id="S-SD"
+    ),
+    _row(
+        "demand_rate", "pert", _pert(0.02, 0.04, 0.07), _RATE, group_id="G-OLD", service_id="S-SD"
+    ),
+    _row(
+        "demand_rate", "pert", _pert(0.02, 0.035, 0.06), _RATE, group_id="G-MOB", service_id="S-SD"
+    ),
+    _row(
+        "demand_rate", "pert", _pert(0.03, 0.05, 0.08), _RATE, group_id="G-LOW", service_id="S-SD"
+    ),
+    # Intensity k: hours of home care, one appointment at the desk.
+    _row("intensity", "pert", _pert(2, 3, 5), _INTENSITY, group_id="ALL", service_id="S-HC"),
+    _row("intensity", "pert", _pert(3, 4, 6), _INTENSITY, group_id="G-OLD", service_id="S-HC"),
+    _row("intensity", "pert", _pert(3, 5, 8), _INTENSITY, group_id="G-MOB", service_id="S-HC"),
+    _row("intensity", "pert", _pert(2, 3, 5), _INTENSITY, group_id="G-LOW", service_id="S-HC"),
+    *(
+        _row("intensity", "fixed", {"value": 1}, _INTENSITY, group_id=g, service_id="S-SD")
+        for g in ("ALL", "G-OLD", "G-MOB", "G-LOW")
+    ),
+    # Mean duration of service (OQ-25): home care lasts months, a desk appointment one week.
+    *(
+        _row(
+            "mean_duration",
+            "lognormal",
+            {"median": 26, "gsd": 1.5},
+            "weeks",
+            group_id=g,
+            service_id="S-HC",
+        )
+        for g in ("ALL", "G-OLD", "G-MOB", "G-LOW")
+    ),
+    *(
+        _row("mean_duration", "fixed", {"value": 1}, "weeks", group_id=g, service_id="S-SD")
+        for g in ("ALL", "G-OLD", "G-MOB", "G-LOW")
+    ),
+    # Cut-off T0 per mode, with one group correction as example (OQ-3, R9).
+    _row("t0", "pert", _pert(20, 30, 40), "minutes", mode="walk"),
+    _row(
+        "t0",
+        "pert",
+        _pert(15, 20, 30),
+        "minutes",
+        mode="walk",
+        group_id="G-OLD",
+        note="placeholder: group correction",
+    ),
+    _row("t0", "pert", _pert(20, 30, 45), "minutes", mode="car"),
+    # Home-care staff drive to clients (R12).
+    _row("t0_staff", "pert", _pert(20, 30, 40), "minutes", service_id="S-HC"),
+    # Car access: a national share for everyone, an area share for older people in M-A (OQ-5).
+    _row(
+        "car_access_share",
+        "beta",
+        {"alpha": 280, "beta": 120},
+        "share",
+        group_id="ALL",
+        level="national",
+    ),
+    _row(
+        "car_access_share",
+        "beta",
+        {"alpha": 140, "beta": 260},
+        "share",
+        group_id="G-OLD",
+        area_id="M-A",
+        level="area",
+    ),
+    # Productivity per capacity component (OQ-42).
+    _row(
+        "productivity",
+        "pert",
+        _pert(0.7, 0.8, 0.9),
+        "service units per staff hour",
+        service_id="S-HC",
+        component="staff_hours",
+        level="expert",
+    ),
+    _row(
+        "productivity",
+        "pert",
+        _pert(1.5, 2, 2.5),
+        "service units per staff hour",
+        service_id="S-SD",
+        component="staff_hours",
+        level="expert",
+    ),
+    _row(
+        "productivity",
+        "lognormal",
+        {"median": 2, "gsd": 1.2},
+        "service units per opening hour",
+        service_id="S-SD",
+        component="opening_hours",
+        level="regulatory",
+    ),
+    # Availability in a typical week (OQ-42): every facility, and one facility row as example.
+    _row("availability", "pert", _pert(0.8, 0.9, 0.95), "share", level="expert"),
+    _row(
+        "availability",
+        "pert",
+        _pert(0.6, 0.75, 0.85),
+        "share",
+        facility_id="F2",
+        level="facility_data",
+    ),
+]
+
+# Service configuration (R12, R15): who travels, the staff's mode, the capacity components.
+SERVICE_CONFIG_COLUMNS = (
+    "service_id",
+    "who_travels",
+    "staff_mode",
+    "uses_places",
+    "uses_staff_hours",
+    "uses_opening_hours",
+)
+SERVICE_CONFIG = [
+    ("S-HC", "staff", "car", "false", "true", "false"),
+    ("S-SD", "residents", "", "false", "true", "true"),
+]
+
 FACILITIES = [
     # id, name, type, municipality, role, node, (x, y) km
     ("F1", "Community centre 1 (fictional)", "community_centre", "M-A", "core", "N-F1", (3, 1.5)),
@@ -348,6 +536,9 @@ def write_tables(out: Path) -> None:
         ["unit_id", "population"],
         ((uid, TOTAL_POPULATION[uid]) for uid, *_ in UNITS),
     )
+    (out / "parameters").mkdir(exist_ok=True)
+    _write_csv(out / "parameters" / "values.csv", PARAMETER_COLUMNS, PARAMETER_VALUES)
+    _write_csv(out / "parameters" / "services.csv", SERVICE_CONFIG_COLUMNS, SERVICE_CONFIG)
     _write_csv(
         out / "services.csv",
         ["service_id", "name", "service_unit", "max_acceptable_wait"],

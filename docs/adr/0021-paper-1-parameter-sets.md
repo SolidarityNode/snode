@@ -109,7 +109,7 @@ Service configuration is configuration, not an uncertain quantity: it is not dra
 
 ### Demo example (synthetic placeholders)
 
-The demo has groups `G-OLD`, `G-MOB`, `G-LOW`, services `S-HC` (home care, hours) and `S-SD` (social services desk, appointments), and modes `walk` and `car` (DP-001). Every number below is invented for the example; the demo package files are built in #61.
+The demo has groups `G-OLD`, `G-MOB`, `G-LOW`, services `S-HC` (home care, hours) and `S-SD` (social services desk, appointments), and modes `walk` and `car` (DP-001). Every number below is invented for the example. The demo package files (#61, DP-001, DP-002) use these rows and add the rest, all marked `placeholder`; their `source` is the manifest source `SolidarityNode synthetic demo dataset`. The import checks the layer against this schema and the preview shows how many rows it has.
 
 `parameters/services.csv`:
 

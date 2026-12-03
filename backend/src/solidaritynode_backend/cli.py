@@ -89,6 +89,15 @@ def _print_preview(p: dict[str, Any]) -> None:
             print(f"      x {fid} closed")
     for c in p["coverage_changes"]:
         print(f"  coverage {c['municipality_id']}/{c['layer']}: {c['before']} -> {c['after']}")
+    ps = p.get("parameter_set")
+    if ps is None:
+        print("Parameter set: none (models that need one will not run on this version)")
+    else:
+        counts = ", ".join(f"{k} {n}" for k, n in ps["per_parameter"].items())
+        print(
+            f"Parameter set: {ps['values']} values ({counts}), {ps['services']} services; "
+            f"{ps['placeholders']} marked as placeholders"
+        )
     for w in p["warnings"]:
         print(f"  warning: {w}")
     for problem in p["problems"]:

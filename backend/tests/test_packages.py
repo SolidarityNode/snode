@@ -103,6 +103,54 @@ def test_group_larger_than_all_residents_is_refused(tmp_path: Path) -> None:
         read_package(pkg)
 
 
+def test_parameter_set_is_read_and_its_rows_kept() -> None:
+    content = read_package(PACKAGES / "demo-1.0.0")
+    assert content.parameter_set is not None
+    assert content.parameter_set.values == 35
+    assert content.parameter_set.services == 2
+    assert len(content.records["parameter_values"]) == 35
+
+
+def _drop(pkg: Path, rel: str) -> None:
+    (pkg / rel).unlink()
+    manifest = json.loads((pkg / "manifest.json").read_text())
+    manifest["files"] = [f for f in manifest["files"] if f["path"] != rel]
+    (pkg / "manifest.json").write_text(json.dumps(manifest))
+
+
+def test_package_without_parameter_set_still_imports(tmp_path: Path) -> None:
+    pkg = _copy(tmp_path)
+    _drop(pkg, "parameters/values.csv")
+    _drop(pkg, "parameters/services.csv")
+    assert read_package(pkg).parameter_set is None
+
+
+def test_parameter_set_with_one_file_is_refused(tmp_path: Path) -> None:
+    pkg = _copy(tmp_path)
+    _drop(pkg, "parameters/services.csv")
+    with pytest.raises(PackageError, match=r"has both .* or neither"):
+        read_package(pkg)
+
+
+def test_parameter_set_needs_schema_2_1(tmp_path: Path) -> None:
+    pkg = _copy(tmp_path)
+    manifest = json.loads((pkg / "manifest.json").read_text())
+    manifest["schema_version"] = "2.0"
+    (pkg / "manifest.json").write_text(json.dumps(manifest))
+    with pytest.raises(PackageError, match=r"needs schema 2\.1"):
+        read_package(pkg)
+
+
+def test_broken_parameter_row_is_refused_with_its_line(tmp_path: Path) -> None:
+    pkg = _copy(tmp_path)
+    path = pkg / "parameters" / "values.csv"
+    good, bad = "t0,,,car,,,,pert,20,30,45", "t0,,,car,,,,pert,50,30,45"
+    path.write_text(path.read_text().replace(good, bad))
+    _rechecksum(pkg)
+    with pytest.raises(PackageError, match=r"parameters/values\.csv line \d+: needs low"):
+        read_package(pkg)
+
+
 def test_bad_checksum_is_refused(tmp_path: Path) -> None:
     pkg = _copy(tmp_path)
     path = pkg / "tables" / "population.csv"
@@ -160,6 +208,8 @@ def test_preview_lists_exactly_the_expected_changes(as_admin) -> None:  # type: 
     preview = as_admin.post("/packages/preview", json={"name": "demo-1.1.0"}).json()
     assert preview["status"] == "update"
     assert preview["problems"] == []
+    assert preview["parameter_set"]["values"] == 35
+    assert preview["parameter_set"]["placeholders"] == 35
     layers = preview["layers"]
     assert layers["facilities"]["added"] == ["F4"]
     assert layers["facilities"]["changed"] == [{"id": "F2", "fields": ["services"]}]
