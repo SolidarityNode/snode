@@ -6,9 +6,12 @@ no open "blocked by" dependency. Each has a cost in points from the Kintsugi Siz
 (SIZE_POINTS: S = 1, M = 3, L = 8; no Size counts as M) and releases the points of every open
 issue that waits on it, directly or through others. They are ranked by (CONTRIBUTING.md):
 
+0. issues in the milestone "Hot 0.1", or labelled `hot`, before all others (the maintainer's
+   priority; `hot` is for issues that must stay in their paper's milestone);
 1. released points per point of cost, highest first (Weighted Shortest Job First);
-2. then the longer remaining chain of dependent work through the issue (critical path);
-3. then the oldest (lowest number).
+2. then the longer chain of work waiting behind the issue (critical path);
+3. then the smaller issue;
+4. then the oldest (lowest number).
 
 The output ends with the critical path: the longest chain of remaining work, in points.
 
@@ -34,6 +37,7 @@ from sync_blocked_status import Item, target
 REPO_OWNER, REPO_NAME, PROJECT_NUMBER = "SolidarityNode", "snode", 6
 SIZE_POINTS = {"S": 1, "M": 3, "L": 8}  # CONTRIBUTING.md, "Choosing the next issue"
 DEFAULT_POINTS = SIZE_POINTS["M"]
+HOT_MILESTONE, HOT_LABEL = "Hot 0.1", "hot"  # CONTRIBUTING.md, "Choosing the next issue"
 BUSY = {"In progress", "In review", "Done"}
 
 QUERY = """
@@ -103,6 +107,11 @@ def fetch() -> list[Issue]:
         after = page["pageInfo"]["endCursor"]
 
 
+def hot(issue: Issue) -> bool:
+    """True for issues the maintainer wants before anything else."""
+    return issue.milestone == HOT_MILESTONE or HOT_LABEL in issue.labels
+
+
 def points(issue: Issue) -> int:
     """Cost of an issue in points, from its Size (no Size counts as M)."""
     return SIZE_POINTS.get(issue.size, DEFAULT_POINTS)
@@ -164,7 +173,7 @@ def rank(issues: list[Issue], track: str = "", milestone: str = "") -> list[Rank
             continue
         r = released(i, by_number)
         out.append(Ranked(i, r, r / points(i), chain_points(chain(i, by_number, memo), by_number)))
-    out.sort(key=lambda x: (-x.ratio, -x.chain, x.issue.number))
+    out.sort(key=lambda x: (not hot(x.issue), -x.ratio, -(x.chain - points(x.issue)), points(x.issue), x.issue.number))
     return out
 
 
@@ -215,6 +224,12 @@ def self_test() -> None:
     assert chain(b, by) == [2, 4, 5] and chain_points(chain(b, by), by) == 19
     assert critical_path(everything) == [2, 4, 5]  # 8 + 3 + 8 points
     assert points(Issue(14, "no size")) == 3
+    # Hot first (milestone Hot 0.1 or label hot), then the usual order within each group.
+    hot_leaf = Issue(20, "hot leaf", size="L", milestone=HOT_MILESTONE)
+    hot_label = Issue(21, "hot by label", size="M", labels={HOT_LABEL})
+    order = [r.issue.number for r in rank([*everything, hot_leaf, hot_label])]
+    # Both hot issues release nothing and have nothing behind them: the smaller (M) goes first.
+    assert order == [21, 20, 3, 8, 2, 12, 1], order
     h = Issue(15, "labelled", size="S", labels={"blocked"}, status="Blocked", blocked_by={2})
     k = Issue(16, "stale", size="S", status="Blocked")
     z = Issue(17, "no size", status="Ready")
@@ -247,7 +262,7 @@ def main() -> int:
     print("| --- | --- | --- | --- | --- | --- | --- | --- |")
     for r, x in enumerate(ranked[: a.n], 1):
         i = x.issue
-        gfi = " 🌱" if "good first issue" in i.labels else ""
+        gfi = (" 🔥" if hot(i) else "") + (" 🌱" if "good first issue" in i.labels else "")
         print(
             f"| {r} | #{i.number}{gfi} | {i.title} | {i.track or '?'} | {i.size or '?'} | {x.released} "
             f"| {x.ratio:.0f} | {i.milestone or '-'} |"
