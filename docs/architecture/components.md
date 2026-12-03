@@ -102,7 +102,7 @@ The module map and what each module will compute: [domain model §6](../specs/00
 
 ## Results storage
 
-**Responsibility.** Full Monte Carlo samples of every run in Parquet (`runs/<run id>/samples.parquet`, sorted, zstd, with run metadata and a SHA-256 checked on read and export), and uploaded package archives. The database keeps only summaries (mean, median, interval quantiles) for maps and tables. Nothing is deleted automatically; the Admin screen shows disk usage.
+**Responsibility.** Full Monte Carlo samples of every run in Parquet (`runs/<run id>/samples.parquet`, sorted, zstd, with run metadata and a SHA-256 checked on read and export), and uploaded package archives. The database keeps only summaries (mean, median, interval quantiles) for maps and tables. Samples files are deleted 30 days after they are written unless an administrator keeps them, and can be recomputed into the same run (ADR 0017, "Retention of samples"); the Admin screen shows disk usage and expiry per run.
 
 **Configuration.** `SOLIDARITYNODE_RESULTS_DIR` (`/data/results`, the `results` volume, in compose), `SOLIDARITYNODE_SAMPLES_WARN_MB`.
 

@@ -13,6 +13,7 @@ import {
 } from "../api/client";
 import { canEdit, useSession } from "../app/session";
 import { DiagnosticBanner } from "../components/DiagnosticBanner";
+import { SamplesPanel } from "../components/SamplesPanel";
 import { ErrorMessage } from "../components/ErrorMessage";
 import { IntervalValue } from "../components/IntervalValue";
 import { MapOptions, type MapOptionsValue } from "../components/MapOptions";
@@ -312,6 +313,7 @@ export function RunPage() {
               {t("run.export_gpkg")}
             </a>
           </p>
+          <SamplesPanel run={run} onChange={setRun} />
           <ResultSelectors
             catalog={catalog}
             indicators={run.indicators}

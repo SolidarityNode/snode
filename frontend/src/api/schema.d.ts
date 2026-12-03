@@ -556,7 +556,9 @@ export interface paths {
      * Export Run
      * @description Export results as CSV or GeoPackage in a zip, with ``metadata.json`` (reproducibility).
      *
-     *     The run's samples file is verified against its recorded SHA-256 first (409 if it differs).
+     *     The run's samples file, when it exists, is verified against its recorded SHA-256 first (409
+     *     if it differs). Summaries are exported also after the samples were deleted by the retention
+     *     check (ADR 0017); ``samples=true`` then answers 409 until they are recomputed.
      */
     get: operations["export_run_runs__run_id__export_get"];
     put?: never;
@@ -581,6 +583,50 @@ export interface paths {
     get: operations["run_results_runs__run_id__results_get"];
     put?: never;
     post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/runs/{run_id}/samples/keep": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Keep Samples
+     * @description Keep a run's samples (never deleted by the retention check) or not; administrators only.
+     */
+    put: operations["keep_samples_runs__run_id__samples_keep_put"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/runs/{run_id}/samples/recompute": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Recompute Samples
+     * @description Recompute a run's deleted samples into the same run (ADR 0017, "Retention of samples").
+     *
+     *     Anyone who can see the run may ask, viewers included. It queues a background job, or joins
+     *     the one already queued; when the samples exist, nothing happens. The run comes back with
+     *     ``samples_state`` ``recomputing`` until the job ends.
+     */
+    post: operations["recompute_samples_runs__run_id__samples_recompute_post"];
     delete?: never;
     options?: never;
     head?: never;
@@ -751,9 +797,10 @@ export interface paths {
     };
     /**
      * Storage
-     * @description Disk usage of the results volume: samples files and free space (ADR 0017).
+     * @description Disk usage of the results volume, and every run with samples (ADR 0017).
      *
-     *     Nothing is deleted automatically in v0.1; this lets an administrator watch the volume.
+     *     Each run shows its file size, when its samples expire (or that they are kept or deleted),
+     *     so an administrator can switch keep on (``PUT /runs/{id}/samples/keep``).
      */
     get: operations["storage_storage_get"];
     put?: never;
@@ -1419,6 +1466,14 @@ export interface components {
       median: number | null;
     };
     /**
+     * KeepIn
+     * @description Keep a run's samples (never deleted by the retention check) or not.
+     */
+    KeepIn: {
+      /** Keep */
+      keep: boolean;
+    };
+    /**
      * LayerDiff
      * @description Changes in one layer against the active version.
      */
@@ -1801,21 +1856,47 @@ export interface components {
        * @default false
        */
       reused: boolean;
+      /** Samples Deleted At */
+      samples_deleted_at?: string | null;
       /**
        * Samples Estimate Bytes
        * @description Estimated samples file size before compression, computed before the run
        */
       samples_estimate_bytes?: number | null;
       /**
+       * Samples Expires At
+       * @description When the samples file will be deleted; null when kept, deleted or absent
+       */
+      samples_expires_at?: string | null;
+      /**
+       * Samples Keep
+       * @description Set by an administrator: the samples are never deleted
+       * @default false
+       */
+      samples_keep: boolean;
+      /**
        * Samples Limit Bytes
        * @description Warning limit for the samples file in force at creation
        */
       samples_limit_bytes?: number | null;
       /**
+       * Samples Retention Days
+       * @description Days samples are kept after they are written or recomputed
+       * @default 30
+       */
+      samples_retention_days: number;
+      /**
        * Samples Sha256
        * @description SHA-256 of the samples Parquet file (verified on export)
        */
       samples_sha256?: string | null;
+      /**
+       * Samples State
+       * @description Whether the per-sample file can be used now: none (no samples), available, deleted after the retention period, or recomputing (ADR 0017)
+       * @default none
+       * @enum {string}
+       */
+      samples_state: "none" | "available" | "deleted" | "recomputing";
       /**
        * Scenario Id
        * Format: uuid
@@ -2113,6 +2194,13 @@ export interface components {
       free_bytes: number | null;
       /** Results Dir */
       results_dir: string;
+      /**
+       * Retention Days
+       * @default 30
+       */
+      retention_days: number;
+      /** Runs */
+      runs?: components["schemas"]["StoredRunOut"][];
       /** Runs With Samples */
       runs_with_samples: number;
       /** Samples Bytes */
@@ -2121,6 +2209,39 @@ export interface components {
       samples_files: number;
       /** Total Bytes */
       total_bytes: number | null;
+    };
+    /**
+     * StoredRunOut
+     * @description A run with a samples file, or whose samples were deleted (admin; ADR 0017).
+     */
+    StoredRunOut: {
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Package Version */
+      package_version: string;
+      /**
+       * Run Id
+       * Format: uuid
+       */
+      run_id: string;
+      /** Samples Bytes */
+      samples_bytes: number | null;
+      /** Samples Deleted At */
+      samples_deleted_at: string | null;
+      /** Samples Expires At */
+      samples_expires_at: string | null;
+      /** Samples Keep */
+      samples_keep: boolean;
+      /**
+       * Samples State
+       * @enum {string}
+       */
+      samples_state: "none" | "available" | "deleted" | "recomputing";
+      /** Scenario Name */
+      scenario_name: string;
     };
     /**
      * SubmissionEditIn
@@ -3267,6 +3388,8 @@ export interface operations {
     parameters: {
       query?: {
         format?: "csv" | "gpkg";
+        /** @description Add the per-sample file samples.parquet */
+        samples?: boolean;
       };
       header?: never;
       path: {
@@ -3326,6 +3449,79 @@ export interface operations {
         content: {
           "application/json": components["schemas"]["ResultRow"][];
         };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  keep_samples_runs__run_id__samples_keep_put: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        run_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["KeepIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RunOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  recompute_samples_runs__run_id__samples_recompute_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        run_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RunOut"];
+        };
+      };
+      /** @description The run never had samples */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
       /** @description Validation Error */
       422: {

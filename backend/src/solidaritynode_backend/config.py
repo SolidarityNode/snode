@@ -91,6 +91,9 @@ class Settings(BaseSettings):
             high < 1``). Recorded in the run configuration and its input hash (ADR 0017).
         samples_warn_mb: Warn when a run's samples file is estimated (before the run starts) to
             exceed this many megabytes (ADR 0008). The run is still queued.
+        samples_retention_days: A run keeps its samples file this many days after it was
+            written; then the worker deletes it unless an administrator set keep (ADR 0017).
+        samples_retention_check_seconds: How often the worker looks for expired samples.
         job_max_runtime_seconds: Optional maximum runtime per job kind, as ``kind=seconds``
             pairs separated by commas (for example ``run=3600``). Empty (the default) means no
             limit for any kind, including the diagnostic model's ``run`` jobs. A job over its
@@ -162,6 +165,8 @@ class Settings(BaseSettings):
     job_max_runtime_seconds: str = ""
     result_interval_quantiles: str = "0.05,0.95"
     samples_warn_mb: float = Field(default=500.0, gt=0)
+    samples_retention_days: float = Field(default=30.0, gt=0)
+    samples_retention_check_seconds: float = Field(default=3600.0, gt=0)
     docs_base_url: str = "https://solidaritynode.github.io/snode/"
     hub_storage_dir: Path = Path("var/hub")
     hub_crs: str = Field(default="EPSG:2100", pattern=r"^EPSG:\d{4,6}$")

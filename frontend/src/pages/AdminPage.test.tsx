@@ -210,3 +210,60 @@ describe("AdminPage in Greek", () => {
     expect(within(panel).getByText("demand_rate")).toBeInTheDocument();
   });
 });
+
+describe("AdminPage results storage", () => {
+  it("lists runs with their samples and lets the admin keep them", async () => {
+    const stored = {
+      run_id: "r1",
+      scenario_name: "Close E02",
+      package_version: "1.0.0",
+      created_at: "2026-12-01T09:00:00Z",
+      samples_bytes: 2_500_000,
+      samples_state: "available",
+      samples_expires_at: "2026-12-31T09:00:00Z",
+      samples_deleted_at: null,
+      samples_keep: false,
+    };
+    let keep = false;
+    const { calls } = stubApi({
+      "GET /data-versions": () => [version(1, "1.0.0", true)],
+      "GET /packages/available": () => [],
+      "GET /users": () => [],
+      "GET /storage": () => ({
+        results_dir: "/data/results",
+        runs_with_samples: 1,
+        samples_files: 1,
+        samples_bytes: 2_500_000,
+        total_bytes: 1,
+        free_bytes: 1,
+        retention_days: 30,
+        runs: [
+          {
+            ...stored,
+            samples_keep: keep,
+            samples_expires_at: keep ? null : stored.samples_expires_at,
+          },
+        ],
+      }),
+      "PUT /runs/r1/samples/keep": () => {
+        keep = true;
+        return {};
+      },
+    });
+    renderWithSession(<AdminPage />, {
+      session: { user: { id: 1, username: "admin", role: "admin", active: true } },
+    });
+    const table = await screen.findByTestId("storage-runs");
+    expect(table).toHaveTextContent("Samples kept until 31/12/2026");
+    expect(
+      screen.getByText(/deleted 30 days after they are written, unless kept/),
+    ).toBeInTheDocument();
+    await userEvent.click(
+      within(table).getByRole("checkbox", { name: /Keep the samples of Close E02/ }),
+    );
+    expect(calls.some((c) => c.method === "PUT" && c.path === "/runs/r1/samples/keep")).toBe(true);
+    expect(
+      await within(table).findByText("Samples kept by an administrator (no expiry date)"),
+    ).toBeInTheDocument();
+  });
+});

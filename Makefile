@@ -44,7 +44,7 @@ BACKEND_URL := http://127.0.0.1:$(BACKEND_HOST_PORT)
         test test-core test-backend test-frontend \
         fmt stop up down logs ps wait db-shell seed reset uat images licenses labels next-issue progress progress-page sync-status refs refs-doi clean distclean \
         test-db test-e2e e2e-setup import-package activate-version create-admin schemas \
-        clear-login-locks version version-sync docs docs-setup docs-build docs-generate docs-check docs-stamp docs-links \
+        clear-login-locks expire-samples version version-sync docs docs-setup docs-build docs-generate docs-check docs-stamp docs-links \
         deps-report deps-report-check hub-up hub-down hub-seed hub-register-source hub-export-package \
         uat-hub hub-link-network uat-screenshots uat-screenshots-01 uat-screenshots-02 \
         compress-screenshots
@@ -432,6 +432,10 @@ activate-version: check-engine ## Make an earlier imported data version active a
 	  [ "$$answer" = "yes" ] || { echo "Aborted; nothing changed."; exit 1; }; \
 	fi; \
 	$(COMPOSE) exec -T backend python -m solidaritynode_backend.cli activate-version $$args --yes
+
+expire-samples: check-engine ## Delete expired run samples now (DAYS=<n> for this call; DRY_RUN=1 lists only)
+	$(COMPOSE) exec -T backend python -m solidaritynode_backend.cli expire-samples \
+	  $(if $(DAYS),--days $(DAYS)) $(if $(filter 1,$(DRY_RUN)),--dry-run)
 
 clear-login-locks: check-engine ## Clear sign-in locks: USERNAME=<name>, or all when not set
 	$(COMPOSE) exec -T backend python -m solidaritynode_backend.cli clear-login-locks \

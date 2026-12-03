@@ -31,4 +31,8 @@ Roles are explained in [Roles](roles.md).
 
 ## Results storage
 
-"N samples file(s) for N run(s): … MB; free on the results volume: … MB." Nothing is deleted automatically. Back up the database and the results volume together (a backup guide is not written yet; see the [changelog](../../CHANGELOG.md)).
+"N samples file(s) for N run(s): … MB; free on the results volume: … MB."
+
+The table **Runs with samples** lists each run with its data version, the size of its samples file and until when its samples are kept. Samples are deleted **30 days** after they are written (`SOLIDARITYNODE_SAMPLES_RETENTION_DAYS`); results and summaries stay, and anyone who can see the run can recompute them ([The run page](run.md#samples-are-kept-30-days)). Tick **Keep** to keep a run's samples with no expiry date; only administrators can. To delete expired samples at once, rather than wait for the worker's hourly check, run `make expire-samples` (`DRY_RUN=1` only lists them; `DAYS=0` treats every unkept run as expired, for tests).
+
+Back up the database and the results volume together (a backup guide is not written yet; see the [changelog](../../CHANGELOG.md)).

@@ -457,6 +457,22 @@ class RunOut(BaseModel):
         description="Why a matching earlier run was not reused (its results file failed the "
         "integrity check)",
     )
+    samples_state: Literal["none", "available", "deleted", "recomputing"] = Field(
+        default="none",
+        description="Whether the per-sample file can be used now: none (no samples), available, "
+        "deleted after the retention period, or recomputing (ADR 0017)",
+    )
+    samples_expires_at: datetime | None = Field(
+        default=None,
+        description="When the samples file will be deleted; null when kept, deleted or absent",
+    )
+    samples_deleted_at: datetime | None = None
+    samples_keep: bool = Field(
+        default=False, description="Set by an administrator: the samples are never deleted"
+    )
+    samples_retention_days: float = Field(
+        default=30, description="Days samples are kept after they are written or recomputed"
+    )
 
 
 class ResultRow(BaseModel):
@@ -524,6 +540,26 @@ class RoleFeatureOut(BaseModel):
     note: str
 
 
+class StoredRunOut(BaseModel):
+    """A run with a samples file, or whose samples were deleted (admin; ADR 0017)."""
+
+    run_id: uuid.UUID
+    scenario_name: str
+    package_version: str
+    created_at: datetime
+    samples_bytes: int | None
+    samples_state: Literal["none", "available", "deleted", "recomputing"]
+    samples_expires_at: datetime | None
+    samples_deleted_at: datetime | None
+    samples_keep: bool
+
+
+class KeepIn(_In):
+    """Keep a run's samples (never deleted by the retention check) or not."""
+
+    keep: bool
+
+
 class StorageOut(BaseModel):
     """Disk usage of the results volume (admin; ADR 0017)."""
 
@@ -533,3 +569,5 @@ class StorageOut(BaseModel):
     samples_bytes: int
     total_bytes: int | None
     free_bytes: int | None
+    retention_days: float = 30
+    runs: list[StoredRunOut] = Field(default_factory=list)

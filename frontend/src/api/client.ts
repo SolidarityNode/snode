@@ -118,6 +118,6 @@ export async function getCatalog(dataVersionId: number): Promise<Schemas["Catalo
   );
 }
 
-export function exportUrl(runId: string, format: "csv" | "gpkg"): string {
-  return `${API_BASE}/runs/${runId}/export?format=${format}`;
+export function exportUrl(runId: string, format: "csv" | "gpkg", samples = false): string {
+  return `${API_BASE}/runs/${runId}/export?format=${format}${samples ? "&samples=true" : ""}`;
 }

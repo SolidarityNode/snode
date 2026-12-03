@@ -16,7 +16,7 @@ from solidaritynode_core.model import get_registry
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
-from solidaritynode_backend.auth import CurrentUser, Principal
+from solidaritynode_backend.auth import CurrentUser, Principal, require_role
 from solidaritynode_backend.config import Settings, get_settings
 from solidaritynode_backend.db import get_session
 from solidaritynode_backend.jobs import JobStatus, PostgresJobRunner
@@ -28,11 +28,13 @@ from solidaritynode_backend.schemas.api import (
     CompareRow,
     IndicatorOut,
     IntervalOut,
+    KeepIn,
     ResultRow,
     RunIn,
     RunOut,
 )
-from solidaritynode_backend.services.export import export_csv, export_gpkg
+from solidaritynode_backend.services.export import export_csv, export_gpkg, with_samples
+from solidaritynode_backend.services.retention import expires_at, request_recompute, samples_state
 from solidaritynode_backend.services.runs import RunInputError, create_run
 from solidaritynode_backend.services.samples import SamplesIntegrityError, verify_samples
 
@@ -66,6 +68,7 @@ def run_out(db: Session, run: Run, user: Principal, *, reused: bool = False) -> 
     except KeyError:
         diagnostic = True
     status_ = JobStatus(job.status)
+    settings = get_settings()
     return RunOut(
         id=run.id,
         scenario_id=run.scenario_id,
@@ -104,6 +107,11 @@ def run_out(db: Session, run: Run, user: Principal, *, reused: bool = False) -> 
         or run.code_version.endswith("-dirty"),
         environment=run.environment,
         reuse_refused=run.reuse_refused,
+        samples_state=samples_state(db, run),
+        samples_expires_at=expires_at(run, settings),
+        samples_deleted_at=run.samples_deleted_at,
+        samples_keep=run.samples_keep,
+        samples_retention_days=settings.samples_retention_days,
     )
 
 
@@ -378,14 +386,25 @@ def export_run(
     user: CurrentUser,
     db: Db,
     format: Annotated[Literal["csv", "gpkg"], Query()] = "csv",
+    samples: Annotated[bool, Query(description="Add the per-sample file samples.parquet")] = False,
 ) -> Response:
     """Export results as CSV or GeoPackage in a zip, with ``metadata.json`` (reproducibility).
 
-    The run's samples file is verified against its recorded SHA-256 first (409 if it differs).
+    The run's samples file, when it exists, is verified against its recorded SHA-256 first (409
+    if it differs). Summaries are exported also after the samples were deleted by the retention
+    check (ADR 0017); ``samples=true`` then answers 409 until they are recomputed.
     """
     run = get_visible_run(db, run_id, user)
     _require_succeeded(db, run)
-    if run.samples_path:
+    state = samples_state(db, run)
+    if samples and state != "available":
+        detail = (
+            msg("error.samples_none")
+            if state == "none"
+            else msg("error.samples_deleted", days=f"{get_settings().samples_retention_days:g}")
+        )
+        raise HTTPException(status.HTTP_409_CONFLICT, detail)
+    if state == "available" and run.samples_path:
         try:
             verify_samples(run.samples_path, run.samples_sha256, str(run.id))
         except SamplesIntegrityError as exc:
@@ -393,9 +412,46 @@ def export_run(
     meta = run_out(db, run, user).model_dump(mode="json", exclude={"can_cancel", "reused"})
     rows = [r.model_dump() for r in _results(db, run)]
     data = export_csv(db, run, meta, rows) if format == "csv" else export_gpkg(db, run, meta, rows)
+    if samples and run.samples_path:
+        data = with_samples(data, run.samples_path)
     filename = f"run-{run.id}-{format}.zip"
     return Response(
         data,
         media_type="application/zip",
         headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )
+
+
+@router.post(
+    "/{run_id}/samples/recompute",
+    response_model=RunOut,
+    responses={409: {"description": "The run never had samples"}},
+)
+def recompute_samples(run_id: uuid.UUID, user: CurrentUser, db: Db) -> RunOut:
+    """Recompute a run's deleted samples into the same run (ADR 0017, "Retention of samples").
+
+    Anyone who can see the run may ask, viewers included. It queues a background job, or joins
+    the one already queued; when the samples exist, nothing happens. The run comes back with
+    ``samples_state`` ``recomputing`` until the job ends.
+    """
+    run = get_visible_run(db, run_id, user)
+    _require_succeeded(db, run)
+    if samples_state(db, run) == "none":
+        raise HTTPException(status.HTTP_409_CONFLICT, msg("error.samples_none"))
+    request_recompute(db, run, user.id)
+    db.commit()
+    return run_out(db, run, user)
+
+
+@router.put("/{run_id}/samples/keep", response_model=RunOut)
+def keep_samples(
+    run_id: uuid.UUID,
+    body: KeepIn,
+    user: Annotated[Principal, Depends(require_role("admin"))],
+    db: Db,
+) -> RunOut:
+    """Keep a run's samples (never deleted by the retention check) or not; administrators only."""
+    run = get_visible_run(db, run_id, user)
+    run.samples_keep = body.keep
+    db.commit()
+    return run_out(db, run, user)

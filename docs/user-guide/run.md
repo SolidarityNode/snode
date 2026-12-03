@@ -57,6 +57,13 @@ The **Reproducibility** section lists everything needed to repeat the run: scena
 
 - **Export CSV**: a zip with `results.csv` (median, interval, mean), travel times, per-unit changes and `metadata.json` with every reproducibility field.
 - **Export GeoPackage**: a `results` layer of unit polygons, for QGIS or other GIS software.
+- **Download samples (Parquet)**: the same zip as Export CSV, plus `samples.parquet` with every Monte Carlo draw of the run, for your own analysis (other intervals, totals draw by draw).
+
+### Samples are kept 30 days
+
+The samples are every draw of the run. To save space they are kept **30 days** after they are written; the line next to **Download samples** says until when ("Samples kept until 02/01/2027"), and its tooltip explains it. An administrator can keep a run's samples with no expiry date. When the samples are deleted, the results, maps, intervals and exports above **stay**; only what needs the draws is locked, shown with a 🔒.
+
+Pressing a locked button explains why and offers **Recompute samples**. Everyone can press it, viewers included. The platform draws the same run again with the same seed, checks that the samples are identical to the original ones, and puts them back into the same run; they are then kept another 30 days. If the platform changed since the run and the samples come out different, nothing is replaced and the page says so: start a new run of the scenario instead. Details: [ADR 0017](../adr/0017-run-reproducibility-and-result-storage.md#retention-of-samples-decided-2026-12-03-41).
 
 ## After a data update
 

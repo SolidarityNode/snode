@@ -2055,6 +2055,21 @@
         "title": "JobOut",
         "type": "object"
       },
+      "KeepIn": {
+        "additionalProperties": false,
+        "description": "Keep a run's samples (never deleted by the retention check) or not.",
+        "properties": {
+          "keep": {
+            "title": "Keep",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "keep"
+        ],
+        "title": "KeepIn",
+        "type": "object"
+      },
       "LayerDiff": {
         "description": "Changes in one layer against the active version.",
         "properties": {
@@ -3470,6 +3485,18 @@
             "title": "Reused",
             "type": "boolean"
           },
+          "samples_deleted_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Samples Deleted At"
+          },
           "samples_estimate_bytes": {
             "anyOf": [
               {
@@ -3481,6 +3508,25 @@
             ],
             "description": "Estimated samples file size before compression, computed before the run",
             "title": "Samples Estimate Bytes"
+          },
+          "samples_expires_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When the samples file will be deleted; null when kept, deleted or absent",
+            "title": "Samples Expires At"
+          },
+          "samples_keep": {
+            "default": false,
+            "description": "Set by an administrator: the samples are never deleted",
+            "title": "Samples Keep",
+            "type": "boolean"
           },
           "samples_limit_bytes": {
             "anyOf": [
@@ -3494,6 +3540,12 @@
             "description": "Warning limit for the samples file in force at creation",
             "title": "Samples Limit Bytes"
           },
+          "samples_retention_days": {
+            "default": 30,
+            "description": "Days samples are kept after they are written or recomputed",
+            "title": "Samples Retention Days",
+            "type": "number"
+          },
           "samples_sha256": {
             "anyOf": [
               {
@@ -3505,6 +3557,18 @@
             ],
             "description": "SHA-256 of the samples Parquet file (verified on export)",
             "title": "Samples Sha256"
+          },
+          "samples_state": {
+            "default": "none",
+            "description": "Whether the per-sample file can be used now: none (no samples), available, deleted after the retention period, or recomputing (ADR 0017)",
+            "enum": [
+              "none",
+              "available",
+              "deleted",
+              "recomputing"
+            ],
+            "title": "Samples State",
+            "type": "string"
           },
           "scenario_id": {
             "format": "uuid",
@@ -4393,6 +4457,18 @@
             "title": "Results Dir",
             "type": "string"
           },
+          "retention_days": {
+            "default": 30,
+            "title": "Retention Days",
+            "type": "number"
+          },
+          "runs": {
+            "items": {
+              "$ref": "#/components/schemas/StoredRunOut"
+            },
+            "title": "Runs",
+            "type": "array"
+          },
           "runs_with_samples": {
             "title": "Runs With Samples",
             "type": "integer"
@@ -4426,6 +4502,91 @@
           "free_bytes"
         ],
         "title": "StorageOut",
+        "type": "object"
+      },
+      "StoredRunOut": {
+        "description": "A run with a samples file, or whose samples were deleted (admin; ADR 0017).",
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "package_version": {
+            "title": "Package Version",
+            "type": "string"
+          },
+          "run_id": {
+            "format": "uuid",
+            "title": "Run Id",
+            "type": "string"
+          },
+          "samples_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Samples Bytes"
+          },
+          "samples_deleted_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Samples Deleted At"
+          },
+          "samples_expires_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Samples Expires At"
+          },
+          "samples_keep": {
+            "title": "Samples Keep",
+            "type": "boolean"
+          },
+          "samples_state": {
+            "enum": [
+              "none",
+              "available",
+              "deleted",
+              "recomputing"
+            ],
+            "title": "Samples State",
+            "type": "string"
+          },
+          "scenario_name": {
+            "title": "Scenario Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "run_id",
+          "scenario_name",
+          "package_version",
+          "created_at",
+          "samples_bytes",
+          "samples_state",
+          "samples_expires_at",
+          "samples_deleted_at",
+          "samples_keep"
+        ],
+        "title": "StoredRunOut",
         "type": "object"
       },
       "StudyAreaIn": {
@@ -7596,7 +7757,7 @@
     },
     "/runs/{run_id}/export": {
       "get": {
-        "description": "Export results as CSV or GeoPackage in a zip, with ``metadata.json`` (reproducibility).\n\nThe run's samples file is verified against its recorded SHA-256 first (409 if it differs).",
+        "description": "Export results as CSV or GeoPackage in a zip, with ``metadata.json`` (reproducibility).\n\nThe run's samples file, when it exists, is verified against its recorded SHA-256 first (409\nif it differs). Summaries are exported also after the samples were deleted by the retention\ncheck (ADR 0017); ``samples=true`` then answers 409 until they are recomputed.",
         "operationId": "export_run_runs__run_id__export_get",
         "parameters": [
           {
@@ -7621,6 +7782,18 @@
               ],
               "title": "Format",
               "type": "string"
+            }
+          },
+          {
+            "description": "Add the per-sample file samples.parquet",
+            "in": "query",
+            "name": "samples",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "Add the per-sample file samples.parquet",
+              "title": "Samples",
+              "type": "boolean"
             }
           }
         ],
@@ -7742,6 +7915,107 @@
           }
         },
         "summary": "Run Results",
+        "tags": [
+          "runs"
+        ]
+      }
+    },
+    "/runs/{run_id}/samples/keep": {
+      "put": {
+        "description": "Keep a run's samples (never deleted by the retention check) or not; administrators only.",
+        "operationId": "keep_samples_runs__run_id__samples_keep_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KeepIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Keep Samples",
+        "tags": [
+          "runs"
+        ]
+      }
+    },
+    "/runs/{run_id}/samples/recompute": {
+      "post": {
+        "description": "Recompute a run's deleted samples into the same run (ADR 0017, \"Retention of samples\").\n\nAnyone who can see the run may ask, viewers included. It queues a background job, or joins\nthe one already queued; when the samples exist, nothing happens. The run comes back with\n``samples_state`` ``recomputing`` until the job ends.",
+        "operationId": "recompute_samples_runs__run_id__samples_recompute_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "409": {
+            "description": "The run never had samples"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Recompute Samples",
         "tags": [
           "runs"
         ]
@@ -8269,7 +8543,7 @@
     },
     "/storage": {
       "get": {
-        "description": "Disk usage of the results volume: samples files and free space (ADR 0017).\n\nNothing is deleted automatically in v0.1; this lets an administrator watch the volume.",
+        "description": "Disk usage of the results volume, and every run with samples (ADR 0017).\n\nEach run shows its file size, when its samples expire (or that they are kept or deleted),\nso an administrator can switch keep on (``PUT /runs/{id}/samples/keep``).",
         "operationId": "storage_storage_get",
         "responses": {
           "200": {
