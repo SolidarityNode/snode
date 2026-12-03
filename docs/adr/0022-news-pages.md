@@ -1,6 +1,6 @@
 # 0022. News pages on the documentation site
 
-- Status: Proposed
+- Status: Accepted (2026-12-03, with #133)
 - Date: 2026-12-03
 - Deciders: maintainer
 - Related: ADR 0018 (documentation site), ADR 0019 (Greek pages); #132

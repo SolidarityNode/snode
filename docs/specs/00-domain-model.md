@@ -78,7 +78,7 @@ Kinds: `INPUT`, `PARAMETER` (uncertain input), `COMPUTED` (simulation, not a BN 
 | Physical capacity `C_f^physical` | bottleneck rule `min(places × units per place, staff hours × units per staff hour, opening hours × units per opening hour)` over the components that apply to the service, in service units per week, with a source ladder per facility; actual throughput is a check, not capacity (OQ-42, decided) | INPUT/PARAMETER | facility × service |
 | Availability | share of nominal capacity available in a typical week (leave, vacancies, sickness); not a disruption (OQ-42) | PARAMETER | facility |
 | Functional capacity `C_f^functional` | `C_f^physical × Availability_f` | COMPUTED | facility |
-| Effective capacity | ~~`C_ij^effective = C_i^functional × w(T_ij)`~~ (original notation) replaced by 2SFCA allocation (OQ-2, decided): each facility's functional capacity is shared among the units and groups that reach it, in proportion to access-weighted demand; shares sum to the facility's capacity | COMPUTED | facility × unit × group |
+| Effective capacity | 2SFCA allocation (OQ-2, decided): each facility's functional capacity is shared among the units and groups that reach it, in proportion to access-weighted demand; shares sum to the facility's capacity | COMPUTED | facility × unit × group |
 | Supply `S_{i,g,s}` | sum of the 2SFCA shares a unit and group receive from all facilities (OQ-2); competition uses the demand of all residents, including buffer units, and results are reported for the municipality's units only (OQ-6, OQ-28) | COMPUTED | unit × group × service |
 | Service Gap `SG_{i,g,s}` | `max(0, D − S)`: unmet **expressed** need (OQ-8), per car-access class and summed over the classes (OQ-49, decided); ratio `SG/D`; states LOW / MEDIUM / HIGH with documented thresholds (OQ-7). `P(SG)` is the frequency over Monte Carlo draws of the 2SFCA model; the BN node's CPT is learned from the same draws and explains the result (OQ-4, decided) | COMPUTED + BN node | unit × group × service |
 
@@ -90,7 +90,7 @@ BBN (Paper 1 §9): Population group → Demand; Accessibility; Infrastructure �
 | --- | --- | --- | --- |
 | Group characteristics | indicators **not** already used in the group definition (household dependency and composition, living alone, employment stability, 80+, mobility indicators) | INPUT | unit × group |
 | Social Susceptibility `SS_{i,g,s}` | propensity of a group to experience unmet or insufficient provision of a service due to its characteristics, **independently** of current availability, accessibility or capacity. States Low / Medium / High. Indicators may differ by service; group-definition variables never reused (OQ-9, decided) | BN-PARENT | unit × group × service |
-| Need-based gap | `max(0, Population × p × k − Supply)`: shortfall of Paper 1 supply relative to **total need**, not to current users. Replaces reuse of Paper 1 Service Gap, which would create a loop through take-up (OQ-10, decided) | EVIDENCE | unit × group × service |
+| Need-based gap | `max(0, Population × p × k − Supply)`: shortfall of Paper 1 supply relative to **total need**, not to current users. Paper 2 uses supply, not the Paper 1 Service Gap, so take-up does not feed back into its own parent (OQ-10, decided) | EVIDENCE | unit × group × service |
 | Access deterrence | accessibility only as a **direct deterrent to seeking** the service, for example travel time to the nearest facility offering it. Not capacity reaching the unit, which is in the need-based gap (OQ-11, decided) | EVIDENCE | unit × group × service |
 | Alternatives outside the network | options **not** among modelled facilities (private services, family, NGOs, parishes); expert estimates where no data (OQ-11, decided). Alternative facilities in the network are already in the need-based gap | EVIDENCE | unit × group × service |
 | Need prevalence `p` | share of the group that needs the service in the reference period; from data if available, otherwise experts (OQ-8) | PARAMETER | unit × group × service |
@@ -99,7 +99,7 @@ BBN (Paper 1 §9): Population group → Demand; Accessibility; Infrastructure �
 | Hidden need (people) | need never expressed: `Population × p × (1 − τ)`; share of group `= p × (1 − τ)`, reported with an interval and with sensitivity to `p` | OUTPUT | unit × group × service |
 | Visible need (people) | `Population × p × τ`. Used for aggregate calibration where aggregate figures exist; the ratio to Paper 1 demand is a descriptive indicator only (OQ-8) | COMPUTED | unit × group × service |
 | Observed use | requests from administrative records or tickets; evidence for learning take-up, only from facilities with known recording coverage (OQ-8) | OBSERVED | unit × group × service × period |
-| Estimated Total Need `ETN` | `Population × p × k` in service units (OQ-8, OQ-24); replaces `EstimatedDemand + E(HiddenNeed)` | OUTPUT | unit × group × service |
+| Estimated Total Need `ETN` | `Population × p × k` in service units (OQ-8, OQ-24) | OUTPUT | unit × group × service |
 
 CPTs come from expert elicitation by comparing scenarios (for example Low SS, Low gap, high accessibility, many alternatives against High SS, Low gap, low accessibility, few alternatives). Counterfactuals here serve uncertainty, sensitivity and robustness, **not** estimation.
 
@@ -117,7 +117,7 @@ CPTs come from expert elicitation by comparing scenarios (for example Low SS, Lo
 | Baseline gap `PUN⁰` | `max(0, ETN − AS⁰)`, need unmet before any disruption (OQ-12) | COMPUTED |
 | Potential Unmet Need `PUNᴰ` | `max(0, ETN − ASᴰ)` | COMPUTED |
 | Disruption loss `ΔPUN` | `PUNᴰ − PUN⁰`, always stored in absolute service units (OQ-12, OQ-24) | COMPUTED / OUTPUT |
-| Service Loss `SL` | `(PUNᴰ − PUN⁰) / ETN`, in `[0,1]`, 0 when nothing changes (OQ-12, decided; replaces the paper's `PUN / ETN`). Not latent, not Vulnerability, not Resilience | EVIDENCE |
+| Service Loss `SL` | `(PUNᴰ − PUN⁰) / ETN`, in `[0,1]`, 0 when nothing changes (OQ-12, decided). Not latent, not Vulnerability, not Resilience | EVIDENCE |
 | Relative Service Loss `SL′` | `(PUNᴰ − PUN⁰) / min(ETN, AS⁰)`, secondary indicator, **not** a BN node (OQ-12) | OUTPUT |
 | Rationing | uniform or concentrated, bounding how shortage is spread among people (OQ-24) | PARAMETER (scenario) |
 | Breadth, depth, severity of loss | per-person loss indicators in the Foster–Greer–Thorbecke style, computed for each rationing case, **not** BN nodes (OQ-24) | OUTPUT |
