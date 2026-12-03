@@ -3,6 +3,7 @@
 What changed in SolidarityNode and what you can do now, in a few lines. Details are in the [changelog](../../CHANGELOG.md) and the user guide. This page is also in Greek: choose **Ελληνικά** in the language menu.
 
 <!-- BEGIN GENERATED: news-index (scripts/docs_indexes.py; do not edit by hand) -->
+- **4 Dec 2026** · [Results you can read at a glance](2026-12-04-readable-results.md): Run results now say in plain words what changes with a scenario, local community by local community.
 - **3 Dec 2026** · [Run samples: kept 30 days, recomputed on request](2026-12-03-run-samples.md): Each run keeps every draw for 30 days, and anyone can bring the draws back with one click.
 - **3 Dec 2026** · [See how the project is progressing](2026-12-03-progress-page.md): A new page shows what the project is working on and how far each part has come.
 - **3 Dec 2026** · [How to cite SolidarityNode](2026-12-03-how-to-cite.md): SolidarityNode can be cited in a standard way, and each release will get a permanent DOI.

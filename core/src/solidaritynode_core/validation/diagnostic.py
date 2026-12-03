@@ -82,6 +82,7 @@ INDICATORS: tuple[IndicatorSpec, ...] = (
             "min",
             True,
             False,
+            better="lower",
         )
         for m in MODES
     ),

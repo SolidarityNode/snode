@@ -23,7 +23,7 @@ export function IntervalValue({ value, low, high, unit = "", interval }: Props) 
   return (
     <span
       data-testid="interval"
-      title={t("result.statistic", { interval: interval ?? t("result.interval_unknown") })}
+      title={t("result.range_tooltip", { interval: interval ?? t("result.interval_unknown") })}
     >
       {text}
     </span>

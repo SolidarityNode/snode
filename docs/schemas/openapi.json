@@ -181,6 +181,40 @@
         "title": "CatalogOut",
         "type": "object"
       },
+      "ChangedUnitOut": {
+        "description": "A unit whose value changes with the scenario (see :class:`ResultSummaryOut`).",
+        "properties": {
+          "after": {
+            "title": "After",
+            "type": "number"
+          },
+          "before": {
+            "title": "Before",
+            "type": "number"
+          },
+          "difference": {
+            "title": "Difference",
+            "type": "number"
+          },
+          "unit_id": {
+            "title": "Unit Id",
+            "type": "string"
+          },
+          "unit_name": {
+            "title": "Unit Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "unit_id",
+          "unit_name",
+          "before",
+          "after",
+          "difference"
+        ],
+        "title": "ChangedUnitOut",
+        "type": "object"
+      },
       "CompareOut": {
         "description": "Comparison of run ``a`` (scenario) with run ``b`` (baseline or another run).",
         "properties": {
@@ -925,6 +959,22 @@
       "IndicatorOut": {
         "description": "Description of an output indicator.",
         "properties": {
+          "better": {
+            "anyOf": [
+              {
+                "enum": [
+                  "lower",
+                  "higher"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Which direction is better for the people concerned (lower, higher) or null; screens use it to say whether a change is better or worse",
+            "title": "Better"
+          },
           "deterministic": {
             "title": "Deterministic",
             "type": "boolean"
@@ -1544,6 +1594,18 @@
             ],
             "title": "Baseline"
           },
+          "difference": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "With the scenario minus without it (median minus baseline), where both exist; same unit as the indicator",
+            "title": "Difference"
+          },
           "edge_effect_warning": {
             "title": "Edge Effect Warning",
             "type": "boolean"
@@ -1632,6 +1694,53 @@
           "edge_effect_warning"
         ],
         "title": "ResultRow",
+        "type": "object"
+      },
+      "ResultSummaryOut": {
+        "description": "What changes with the scenario for one indicator, group and service (core units only).\n\n``after`` is the median with the scenario and ``before`` the value without it; units are\nlisted from the largest change to the smallest. Screens turn this into a sentence.",
+        "properties": {
+          "changed": {
+            "items": {
+              "$ref": "#/components/schemas/ChangedUnitOut"
+            },
+            "title": "Changed",
+            "type": "array"
+          },
+          "group_id": {
+            "title": "Group Id",
+            "type": "string"
+          },
+          "indicator": {
+            "title": "Indicator",
+            "type": "string"
+          },
+          "service_id": {
+            "title": "Service Id",
+            "type": "string"
+          },
+          "unchanged": {
+            "title": "Unchanged",
+            "type": "integer"
+          },
+          "units": {
+            "title": "Units",
+            "type": "integer"
+          },
+          "without_baseline": {
+            "title": "Without Baseline",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "indicator",
+          "group_id",
+          "service_id",
+          "units",
+          "changed",
+          "unchanged",
+          "without_baseline"
+        ],
+        "title": "ResultSummaryOut",
         "type": "object"
       },
       "RevalidationOut": {
@@ -2096,6 +2205,16 @@
               "cancelled"
             ],
             "title": "Status",
+            "type": "string"
+          },
+          "unit_type": {
+            "default": "spatial_unit",
+            "description": "What the spatial units of the run's data are (data package manifest spatial_unit_type): local_community (\u03a4\u039a) or a generic spatial unit",
+            "enum": [
+              "local_community",
+              "spatial_unit"
+            ],
+            "title": "Unit Type",
             "type": "string"
           }
         },
@@ -5169,6 +5288,77 @@
           }
         },
         "summary": "Recompute Samples",
+        "tags": [
+          "runs"
+        ]
+      }
+    },
+    "/runs/{run_id}/summary": {
+      "get": {
+        "description": "Which core units change with the scenario, for one indicator, group and service.\n\nA unit changes when its median with the scenario differs from its value without it. Units\nwithout a value without the scenario are counted apart (``without_baseline``).",
+        "operationId": "run_summary_runs__run_id__summary_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Run Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "group",
+            "required": true,
+            "schema": {
+              "title": "Group",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "service",
+            "required": true,
+            "schema": {
+              "title": "Service",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "indicator",
+            "required": true,
+            "schema": {
+              "title": "Indicator",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultSummaryOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Run Summary",
         "tags": [
           "runs"
         ]

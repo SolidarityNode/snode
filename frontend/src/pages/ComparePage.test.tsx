@@ -75,7 +75,7 @@ describe("ComparePage", () => {
       expect(maps.fill("B: Scenario b", "U2")).toBe(SEQUENTIAL[4]);
       expect(within(legends[0] as HTMLElement).getByText("> 8.2")).toBeInTheDocument();
       // The table shows every median with its interval, and names the statistic.
-      expect(screen.getAllByText("10 min (9–11)")).toHaveLength(1);
+      expect(screen.getAllByText("10 min (most likely 9–11)")).toHaveLength(1);
       expect(screen.getByRole("columnheader", { name: "A: median (90 % interval)" })).toBeVisible();
       expect(screen.getByRole("columnheader", { name: "B: median (90 % interval)" })).toBeVisible();
       expect(
@@ -87,7 +87,7 @@ describe("ComparePage", () => {
         properties: {},
         geometry: { type: "Point", coordinates: [0, 0] },
       });
-      expect(tooltip).toBe("Unit U2, median (90 % interval): 1 min (0.5–1.5)");
+      expect(tooltip).toBe("Unit U2, 1 min (most likely 0.5–1.5)");
     },
   );
 

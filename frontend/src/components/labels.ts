@@ -19,9 +19,15 @@ export function isProbability(indicator: { unit: string } | null | undefined): b
   return indicator?.unit === "probability";
 }
 
+/** The unit of measure of an indicator in words ("min" → "min" / «λεπτά»); empty for shares. */
+export function measure(t: Translate, unit: string): string {
+  if (!unit || unit === "1" || unit === "probability" || unit === "count") return "";
+  return label(t, "measure", unit);
+}
+
 /**
- * A central value with its interval, for example `0.42 (0.31–0.55)` or `12 min (10–14)`.
- * Deterministic values say so instead of showing an empty interval; never a bare number.
+ * A value as people read it (#162): `66 min` when the indicator has no uncertainty, and
+ * `18 min (most likely 15–22)` when it has; never a bare median without its range.
  */
 export function intervalText(
   t: Translate,
@@ -32,11 +38,31 @@ export function intervalText(
   unit = "",
 ): string {
   if (value === null || value === undefined) return t("result.not_available");
-  const suffix = unit && unit !== "1" && unit !== "probability" ? ` ${unit}` : "";
-  if (low === high && low === value) {
-    return `${num(value, lang)}${suffix} (${t("result.deterministic")})`;
-  }
-  return `${num(value, lang)}${suffix} (${num(low, lang)}–${num(high, lang)})`;
+  const words = measure(t, unit);
+  const shown = words ? `${num(value, lang)} ${words}` : num(value, lang);
+  if (low === high && low === value) return shown;
+  return t("result.likely_range", { value: shown, low: num(low, lang), high: num(high, lang) });
+}
+
+/**
+ * A difference with its sign and, when the indicator says which way is better, whether it is
+ * better or worse: `+36 min (worse)`; `no change` for zero; `—` when there is none.
+ */
+export function differenceText(
+  t: Translate,
+  lang: string,
+  difference: number | null | undefined,
+  unit: string,
+  better: "lower" | "higher" | null | undefined,
+): string {
+  if (difference === null || difference === undefined) return "—";
+  if (Math.abs(difference) < 1e-9) return t("result.no_change");
+  const words = measure(t, unit);
+  const sign = difference > 0 ? "+" : "−";
+  const amount = `${sign}${num(Math.abs(difference), lang)}${words ? ` ${words}` : ""}`;
+  if (!better) return amount;
+  const improves = better === "lower" ? difference < 0 : difference > 0;
+  return t(improves ? "result.better" : "result.worse", { amount });
 }
 
 /**

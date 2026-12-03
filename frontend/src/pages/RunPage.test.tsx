@@ -50,13 +50,14 @@ describe("RunPage results map", () => {
 
   it("shows intervals, a probability legend, and toggles uncertainty and data quality", async () => {
     renderWithSession(<RunPage />, { path: "/runs/r1", route: "/runs/:runId" });
-    expect(await screen.findByText("0.42 (0.31–0.55)")).toBeInTheDocument();
+    expect(await screen.findByText("0.42 (most likely 0.31–0.55)")).toBeInTheDocument();
     expect(screen.getByTestId("value-legend")).toHaveTextContent(
       "risk: median probability (fixed scale 0–1)",
     );
     const maps = recorder.current;
     if (!maps) throw new Error("no recorder");
-    expect(screen.getByRole("columnheader", { name: "Median (90 % interval)" })).toBeVisible();
+    expect(screen.getByRole("columnheader", { name: "With the scenario" })).toBeVisible();
+    expect(screen.getByRole("columnheader", { name: "Spatial unit" })).toBeVisible();
     expect(screen.getByText(/Colours show the median; the 90 % interval/)).toBeVisible();
     expect(
       maps.layers(MAP)[0]?.tooltip?.({
@@ -65,13 +66,17 @@ describe("RunPage results map", () => {
         properties: {},
         geometry: { type: "Point", coordinates: [0, 0] },
       }),
-    ).toBe("Unit U1, median (90 % interval): 0.42 (0.31–0.55)");
+    ).toBe("Unit U1: 0.42 (most likely 0.31–0.55)");
 
     // Defaults: no uncertainty map, no quality layer; the table still marks quality in words.
     expect(screen.queryByTestId("uncertainty-map")).not.toBeInTheDocument();
     expect(maps.layers(MAP).map((l) => l.id)).toEqual(["results"]);
     expect(screen.getByTestId("quality-hidden")).toHaveTextContent("1 of these units");
-    expect(screen.getByText("data quality: estimated")).toBeInTheDocument();
+    const badge = screen.getByText("estimated", { selector: ".badge" });
+    expect(badge).toHaveAttribute(
+      "title",
+      "Data quality of this unit: estimated, not verified by the municipality.",
+    );
     expect(screen.getByTestId("value-legend")).not.toHaveTextContent("hatched");
 
     await userEvent.click(screen.getByLabelText(/Uncertainty/));
@@ -124,7 +129,9 @@ describe("RunPage recorded-only interventions", () => {
       "GET /runs/r1/tables/unit_changes": () => [],
     });
     renderWithSession(<RunPage />, { path: "/runs/r1", route: "/runs/:runId" });
-    expect(await screen.findByRole("heading", { name: /Recorded, no effect yet/ })).toBeVisible();
+    expect(
+      await screen.findByRole("heading", { name: /Recorded, but not used by the results yet/ }),
+    ).toBeVisible();
     const items = screen.getByTestId("recorded-only").querySelectorAll("li");
     expect([...items].map((li) => li.textContent)).toEqual([
       "new edge E-NEW N-A1-N-A5 (walking 10 min) (recorded only)",
@@ -157,7 +164,7 @@ describe("RunPage recorded-only interventions", () => {
         "μονάδα A1, ομάδα G-OLD: πληθυσμός +50 άτομα (καταγράφεται μόνο)",
       ]);
       expect(screen.getByTestId("unit-changes")).toHaveTextContent(
-        "A2: F3: S-HC προσωπικό 4 → 5; κλειστό τμήμα E02",
+        "A2 κωδ. A2F3: S-HC: προσωπικό από 4 σε 5το τμήμα δικτύου E02 κλείνει",
       );
     } finally {
       localStorage.removeItem("sn-lang");
@@ -244,5 +251,64 @@ describe("RunPage provenance warnings", () => {
     expect(screen.getByTestId("reuse-refused")).toHaveTextContent("failed the integrity check");
     expect(screen.getByText("424242 (drawn, none was given)")).toBeInTheDocument();
     expect(screen.getByText("python 3.12.16 · numpy 2.3.0 · platform Linux")).toBeInTheDocument();
+  });
+});
+
+describe("RunPage readable results (#162)", () => {
+  it("names the ΤΚ with its code, shows differences in words and a summary sentence", async () => {
+    localStorage.setItem("sn-lang", "el");
+    const walk = { ...indicator("walk", "min"), deterministic: true, better: "lower" };
+    const readable = run("r1", [walk], { unit_type: "local_community" });
+    const row = (unit: string, value: number, before: number) => ({
+      ...result(unit, value, value, value),
+      indicator: "walk",
+      baseline: before,
+      difference: value - before,
+    });
+    stubApi({
+      "GET /runs/r1": () => readable,
+      "GET /runs": () => [readable],
+      "GET /data-versions/1/layers/spatial_units": () => UNITS,
+      "GET /data-versions/1/layers/facilities": () => ({
+        type: "FeatureCollection",
+        features: [
+          { type: "Feature", id: "F3", properties: { name: "Care office 3" }, geometry: null },
+        ],
+      }),
+      "GET /data-versions/1/catalog": () => CATALOG,
+      "GET /runs/r1/results": () => [row("U1", 66, 30), row("U2", 18, 18)],
+      "GET /runs/r1/summary": () => ({
+        indicator: "walk",
+        group_id: "G1",
+        service_id: "S1",
+        units: 2,
+        changed: [{ unit_id: "U1", unit_name: "Unit U1", before: 30, after: 66, difference: 36 }],
+        unchanged: 1,
+        without_baseline: 0,
+      }),
+      "GET /runs/r1/tables/unit_changes": () => [
+        { unit_id: "U1", details: ["F3: S1 staff 4 -> 5", "edge E02 closed"] },
+      ],
+    });
+    try {
+      renderWithSession(<RunPage />, { path: "/runs/r1", route: "/runs/:runId" });
+      expect(await screen.findByTestId("results-summary")).toHaveTextContent(
+        "Με το σενάριο, ο δείκτης «walk» αλλάζει σε 1 από τις 2 ΤΚ: Unit U1, από 30 λεπτά σε 66 λεπτά (+36 λεπτά (χειρότερα)). Στις άλλες 1 δεν αλλάζει.",
+      );
+      expect(screen.getByRole("columnheader", { name: "ΤΚ" })).toBeVisible();
+      expect(screen.getByRole("columnheader", { name: "Διαφορά" })).toBeVisible();
+      expect(screen.getByTestId("exact-note")).toHaveTextContent("χωρίς αβεβαιότητα");
+      const table = screen.getByTestId("results-table");
+      expect(table).toHaveTextContent("Unit U1 κωδ. U1");
+      expect(table).toHaveTextContent("66 λεπτά");
+      expect(screen.getByTestId("changed")).toHaveTextContent("+36 λεπτά (χειρότερα)");
+      expect(table).toHaveTextContent("καμία αλλαγή");
+      expect(table).not.toHaveTextContent("ντετερμινιστικό");
+      expect(screen.getByTestId("unit-changes")).toHaveTextContent(
+        "Care office 3: Service 1: προσωπικό από 4 σε 5",
+      );
+    } finally {
+      localStorage.removeItem("sn-lang");
+    }
   });
 });

@@ -152,6 +152,7 @@
    "name": "SolidarityNode synthetic demo dataset"
   }
  ],
+ "spatial_unit_type": "local_community",
  "study_area": {
   "buffer_municipalities": [
    "M-B"

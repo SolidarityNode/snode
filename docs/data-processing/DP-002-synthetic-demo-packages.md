@@ -57,7 +57,7 @@ obsolete `crs` member, which RFC 7946 does not allow; schema 2.0 replaced it.)
    version), the CSV files (UTF-8, comma, dot decimals, header row), then `manifest.json`
    (schema 2.1: schema 2.0 plus the optional `tables/total_population.csv` and the `parameters/`
    layer of ADR 0021, whose `source` is the manifest's one source, and the optional OQ-42
-   columns of `tables/facility_services.csv`; with a licence and attribution per layer) with the SHA-256 checksum and size of
+   columns of `tables/facility_services.csv`, and `spatial_unit_type: local_community` (the units are shown as ΤΚ, #162); with a licence and attribution per layer) with the SHA-256 checksum and size of
    every file.
 
 ```bash

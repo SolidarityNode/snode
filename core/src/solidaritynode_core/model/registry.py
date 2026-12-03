@@ -52,6 +52,10 @@ class IndicatorSpec:
         deterministic: ``True`` when the value carries no uncertainty (interval equals value).
         group_dependent: ``False`` when the value is the same for every group (it is still
             reported per group to keep the unit of analysis, AGENTS.md invariant 1).
+        better: Which direction is better for the people concerned: ``"lower"`` (for example
+            a travel time), ``"higher"``, or ``None`` when neither (a count, a diagnostic
+            value). Screens use it to say whether a change is better or worse; it never enters
+            a computation.
     """
 
     id: str
@@ -59,6 +63,7 @@ class IndicatorSpec:
     unit: str
     deterministic: bool
     group_dependent: bool
+    better: Literal["lower", "higher"] | None = None
 
 
 @dataclass(frozen=True, slots=True)
