@@ -24,6 +24,7 @@ exclude_docs: |
 
 not_in_nav: |
   adr/0*.md
+  news/2*.md
   adr/template.md
   data-processing/TEMPLATE.md
 
@@ -94,6 +95,7 @@ plugins:
           # stay in English on purpose.
           nav_translations:
             Home: Αρχική
+            News: Νέα
             User guide: Οδηγός χρήσης
             Signing in: Σύνδεση
             Study area: Περιοχή μελέτης
@@ -143,6 +145,7 @@ markdown_extensions:
 
 nav:
   - Home: index.md
+  - News: news/index.md
   - User guide:
       - user-guide/index.md
       - Signing in: user-guide/login.md

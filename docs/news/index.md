@@ -1,0 +1,14 @@
+# News
+
+What changed in SolidarityNode and what you can do now, in a few lines. Details are in the [changelog](../../CHANGELOG.md) and the user guide. This page is also in Greek: choose **Ελληνικά** in the language menu.
+
+<!-- BEGIN GENERATED: news-index (scripts/docs_indexes.py; do not edit by hand) -->
+- **3 Dec 2026** · [The method’s terms in Greek](2026-12-03-greek-terms.md): The terms of the Paper 1 method have agreed Greek names.
+- **2 Dec 2026** · [The method of Paper 1 is public](2026-12-02-paper-1-method.md): The method of Paper 1, accessibility and service capacity, is described in public.
+- **2 Dec 2026** · [The sources of every decision are open](2026-12-02-open-sources.md): Every source behind a method decision is listed in public, with what it supports.
+- **2 Dec 2026** · [First steps for the municipal administrator](2026-12-02-administrator-first-steps.md): A step-by-step guide for the person who looks after a new installation in a municipality.
+- **2 Dec 2026** · [How far is too far? Measuring access to a service](2026-12-02-access-weight.md): The platform can now measure how easily a facility is reached, from the travel time.
+- **30 Nov 2026** · [Bringing municipalities in: the hub](2026-11-30-hub-onboarding.md): A central installation prepares the data packages of municipalities from open sources.
+- **25 Nov 2026** · [The platform works end to end](2026-11-25-platform-works.md): The platform works end to end: data, scenarios, runs and results.
+- **25 Nov 2026** · [Documentation and user guide, also in Greek](2026-11-25-documentation-in-greek.md): A documentation site with a user guide, in English and Greek.
+<!-- END GENERATED: news-index -->

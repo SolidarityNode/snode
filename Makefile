@@ -101,6 +101,7 @@ lint-repo:
 	python3 scripts/sync_blocked_status.py --self-test
 	python3 scripts/references.py --self-test
 	python3 scripts/check_paper_revisions.py --self-test
+	python3 scripts/check_news.py --self-test
 	python3 scripts/references.py --check
 
 # `make help` must list target names even when MAKEFILE_LIST holds a second file, as it does

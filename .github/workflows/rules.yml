@@ -1,10 +1,12 @@
 name: rules
 
 # Repository rules that need the pull request's commit range (AGENTS.md):
-# a newly decided open question comes with a line in docs/specs/paper-revisions.md (invariant 10).
+# a newly decided open question comes with a line in docs/specs/paper-revisions.md (invariant 10);
+# a pull request labelled `news` adds its post in English and Greek (docs/news/).
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
 
 permissions:
   contents: read
@@ -21,3 +23,16 @@ jobs:
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD: ${{ github.event.pull_request.head.sha }}
         run: python3 scripts/check_paper_revisions.py "$BASE" "$HEAD"
+
+  news:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: A `news` pull request adds its post (EN and EL)
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+          LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+        run: python3 scripts/check_news.py "$BASE" "$HEAD"
