@@ -2812,7 +2812,7 @@
 <li><strong>Active data</strong>: the data version that new scenarios and runs use.</li>
 <li><strong>Imported versions</strong>: every version ever imported. Earlier ones are <strong>kept</strong> for their runs; <strong>Make … active again</strong> goes back to one (rollback).</li>
 <li><strong>Packages available on the server</strong>, or <strong>upload a package archive</strong> (.zip, .tar.gz).</li>
-<li><strong>Preview</strong> shows, before anything is imported: whether it is new, an update or already imported; the changes per layer (added, changed, closed, unchanged features); coverage changes; the package changelog; and any validation problems (in English, since they quote file and column names).</li>
+<li><strong>Preview</strong> shows, before anything is imported: whether it is new, an update or already imported; the changes per layer (added, changed, closed, unchanged features); coverage changes; the <strong>parameter set</strong> of the package (how many values, how many service configurations, how many are placeholders), or that it has none; the package changelog; and any validation problems (in English, since they quote file and column names).</li>
 <li>A package of <strong>another study area</strong> than the active data is marked in red at the top of the preview: importing it replaces the whole active data set, and <strong>Confirm import</strong> stays greyed out until you type the package id shown there.</li>
 <li><strong>Confirm import</strong> imports it in one step. The new version becomes active, a <strong>baseline run</strong> is queued, and scenarios that refer to closed or missing features are listed.</li>
 </ul>

@@ -2876,6 +2876,14 @@ of each unit, whom every group competes with for capacity (OQ-6). Each unit appe
 once, and a package where a group of a unit is larger than its total is refused (Spec 01 R5).
 Additive like the parameter set layer: a package without the table imports as before, with no
 total population.</p>
+<p><strong>Schema 2.1 (2026-12-03, #62): capacity fields (OQ-42).</strong> <code>tables/facility_services.csv</code> may
+carry, per facility and service, <code>staff_hours_week</code>, <code>opening_hours</code> (the template's text form,
+for example <code>Mo-Fr 08:00-16:00</code>, OQ-39), <code>declared_max_week</code>, and the source-ladder level of
+each input: <code>places_source</code>, <code>staff_source</code> (persons and hours), <code>hours_source</code> and
+<code>declared_source</code>, each one of <code>declared</code>, <code>facility_data</code>, <code>regulatory</code>, <code>expert</code>. A level
+needs its value; opening hours must parse; hours and maxima are not negative. <code>throughput</code> keeps
+its name and means services actually delivered in a typical week: a check, never capacity
+(R18). A table without these columns imports as before.</p>
 <p><strong>Why:</strong> opens in QGIS, keeps the projected CRS properly declared, simple to check by hand,
 needs no new library to read or write.</p>
 <h2 id="decisions-of-the-hub-onboarding-pr-v02">Decisions of the hub onboarding PR (v0.2)<a class="headerlink" href="#decisions-of-the-hub-onboarding-pr-v02" title="Permanent link">&para;</a></h2>

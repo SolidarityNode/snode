@@ -3110,7 +3110,7 @@
 </table>
 <p>Service configuration is configuration, not an uncertain quantity: it is not drawn.</p>
 <h3 id="demo-example-synthetic-placeholders">Demo example (synthetic placeholders)<a class="headerlink" href="#demo-example-synthetic-placeholders" title="Permanent link">&para;</a></h3>
-<p>The demo has groups <code>G-OLD</code>, <code>G-MOB</code>, <code>G-LOW</code>, services <code>S-HC</code> (home care, hours) and <code>S-SD</code> (social services desk, appointments), and modes <code>walk</code> and <code>car</code> (DP-001). Every number below is invented for the example; the demo package files are built in #61.</p>
+<p>The demo has groups <code>G-OLD</code>, <code>G-MOB</code>, <code>G-LOW</code>, services <code>S-HC</code> (home care, hours) and <code>S-SD</code> (social services desk, appointments), and modes <code>walk</code> and <code>car</code> (DP-001). Every number below is invented for the example. The demo package files (#61, DP-001, DP-002) use these rows and add the rest, all marked <code>placeholder</code>; their <code>source</code> is the manifest source <code>SolidarityNode synthetic demo dataset</code>. The import checks the layer against this schema and the preview shows how many rows it has.</p>
 <p><code>parameters/services.csv</code>:</p>
 <div class="highlight"><pre><span></span><code>service_id,who_travels,staff_mode,uses_places,uses_staff_hours,uses_opening_hours
 S-HC,staff,car,false,true,false

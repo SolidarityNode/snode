@@ -3012,7 +3012,9 @@ obsolete <code>crs</code> member, which RFC 7946 does not allow; schema 2.0 repl
    (<code>backend/src/solidaritynode_backend/gpkg.py</code>; one table per layer, typed columns, BOOLEAN
    as 0/1, the SQLite version field of the header fixed so the bytes do not depend on the SQLite
    version), the CSV files (UTF-8, comma, dot decimals, header row), then <code>manifest.json</code>
-   (schema 2.1: schema 2.0 plus the optional <code>tables/total_population.csv</code>; with a licence and attribution per layer) with the SHA-256 checksum and size of
+   (schema 2.1: schema 2.0 plus the optional <code>tables/total_population.csv</code> and the <code>parameters/</code>
+   layer of ADR 0021, whose <code>source</code> is the manifest's one source, and the optional OQ-42
+   columns of <code>tables/facility_services.csv</code>; with a licence and attribution per layer) with the SHA-256 checksum and size of
    every file.</li>
 </ol>
 <div class="highlight"><pre><span></span><code>python3<span class="w"> </span>scripts/build_demo_packages.py
@@ -3071,8 +3073,14 @@ obsolete <code>crs</code> member, which RFC 7946 does not allow; schema 2.0 repl
 <td><code>unit_id</code></td>
 </tr>
 <tr>
+<td><code>parameters/values.csv</code>, <code>parameters/services.csv</code></td>
+<td>parameter set, copied from DP-001 (placeholders)</td>
+<td>35, 2 / 35, 2</td>
+<td><code>parameter</code> + key columns, <code>service_id</code></td>
+</tr>
+<tr>
 <td><code>tables/facility_services.csv</code></td>
-<td>capacity inputs</td>
+<td>capacity inputs, with the OQ-42 fields of DP-001</td>
 <td>4 / 6</td>
 <td><code>facility_id</code>, <code>service_id</code></td>
 </tr>
