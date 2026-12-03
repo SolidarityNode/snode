@@ -2738,6 +2738,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#retention-of-samples-decided-2026-12-03-41" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Retention of samples (decided 2026-12-03, #41)
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2890,15 +2901,41 @@
   consider hashing only the scenario's changes (the overlay body): identical changes would then
   reuse an earlier result, while each run still records which scenario and version asked for
   it (one result, several requesting runs). To decide with the first research model.</li>
-<li><strong>Retention rule for large installations.</strong> v0.1 deletes nothing automatically. A later rule
-  could delete the per-sample Parquet files of old runs while keeping their summary values
-  (mean, median, interval) in the database. The ADR must then say what is lost: such runs can
-  no longer be exported with samples, re-summarised with other quantiles, compared draw by draw,
-  or verified against their SHA-256. They are reproducible only by running them again with the
-  recorded code, data, model and seed, not from storage alone.</li>
+<li><strong>Retention rule for large installations.</strong> Decided on 2026-12-03 (#41): see "Retention of
+  samples" below.</li>
 <li><strong>A "New run" button.</strong> Today a new run of unchanged inputs needs a different seed (or the
   API's <code>force</code>). A UI button that forces a new run with the same seed would make repeat runs
   explicit, without suggesting that the seed is a setting to tune.</li>
+</ul>
+<h2 id="retention-of-samples-decided-2026-12-03-41">Retention of samples (decided 2026-12-03, #41)<a class="headerlink" href="#retention-of-samples-decided-2026-12-03-41" title="Permanent link">&para;</a></h2>
+<p>Decided by the maintainer. It replaces the v0.1 answer "no automatic deletion".</p>
+<ul>
+<li><strong>What is deleted, and what never is.</strong> Only a run's per-sample Parquet file is ever deleted.
+  Runs, their summary values (mean, median, interval), scenario versions, data versions and
+  the stored parameters of any model are never deleted. A run without samples can no longer be
+  exported with samples, re-summarised with other quantiles, shown in charts or maps that need
+  the draws, or compared draw by draw.</li>
+<li><strong>30 days.</strong> Every run keeps its samples for 30 days after they were written. A daily job in
+  the worker (never a request handler) deletes the samples of runs past that date. The expiry
+  date is shown where the run's results are shown, with a tooltip that explains what expires
+  and what stays.</li>
+<li><strong>Keep.</strong> An administrator can switch <strong>keep</strong> on or off per run. A run with keep on is never
+  deleted by the job. Analysts and viewers cannot change it.</li>
+<li><strong>Locked controls.</strong> After deletion, every control that needs the samples stays visible but
+  locked: the samples download, other intervals, and charts or maps that need the draws.
+  Pressing one shows a notice: the samples were deleted, and after <strong>Recompute samples</strong> they
+  are available for 30 days.</li>
+<li><strong>Recompute samples</strong> is not a new run. It is a background job that draws the same run again
+  with its recorded code, data, scenario version, model, parameter set and seed, and writes the
+  file back to the <strong>same run</strong>. The file must match the run's recorded SHA-256; otherwise the
+  job fails, nothing is replaced, and the run says so. The 30 days start again. Every role
+  can start it, viewers included, with no form: it only restores what the run already had. While
+  it is queued or running, a request for the same run joins it instead of starting another.</li>
+<li><strong>Run reuse</strong> (above) is unchanged: a new run with identical inputs still reuses the earlier
+  run, and its samples are recomputed in the same way when they are missing.</li>
+<li><strong>Exploration that is not saved creates no run.</strong> Interactive what-if queries that a later
+  model may offer (for example on a learned Bayesian network, ADR 0004, OQ-50) store nothing;
+  a scenario version that the analyst saves is run in full, and this rule applies to it.</li>
 </ul>
 
 
