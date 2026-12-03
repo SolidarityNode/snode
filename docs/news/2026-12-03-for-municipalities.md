@@ -11,6 +11,6 @@ A municipality interested in SolidarityNode now has one page to start from. It s
 
 - Read [For municipalities](../municipalities.md).
 
-Requests from municipalities will be accepted after the version that brings the method of Paper 1; this page will say when.
+Requests from municipalities will be accepted once the platform has its first analysis method; this page will say when.
 
 *Technical details: [#141](https://github.com/SolidarityNode/snode/issues/141).*
