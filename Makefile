@@ -42,7 +42,7 @@ BACKEND_URL := http://127.0.0.1:$(BACKEND_HOST_PORT)
 .PHONY: help check-tools check-engine env check-config setup setup-core setup-backend setup-frontend \
         lint lint-repo lint-make-help lint-core lint-backend lint-frontend \
         test test-core test-backend test-frontend \
-        fmt stop up down logs ps wait db-shell seed reset uat images licenses labels next-issue progress sync-status refs refs-doi clean distclean \
+        fmt stop up down logs ps wait db-shell seed reset uat images licenses labels next-issue progress progress-page sync-status refs refs-doi clean distclean \
         test-db test-e2e e2e-setup import-package activate-version create-admin schemas \
         clear-login-locks version version-sync docs docs-setup docs-build docs-generate docs-check docs-stamp docs-links \
         deps-report deps-report-check hub-up hub-down hub-seed hub-register-source hub-export-package \
@@ -632,6 +632,9 @@ next-issue: ## List startable issues, most released work per point first, and th
 
 progress: ## Points done and left per open milestone, statuses, critical path, decisions waiting (MILESTONE=, SUMMARY=1; needs gh auth)
 	python3 scripts/progress.py $(if $(MILESTONE),--milestone "$(MILESTONE)") $(if $(SUMMARY),--summary)
+
+progress-page: ## Regenerate the public progress page docs/progress.md and .el.md (at every release; needs gh auth)
+	python3 scripts/progress.py --page
 
 sync-status: ## Kintsugi Status from the "blocked by" links; check labels against fields; close issues whose PR merged (DRY_RUN=1 only prints)
 	python3 scripts/sync_blocked_status.py $(if $(DRY_RUN),--dry-run)
