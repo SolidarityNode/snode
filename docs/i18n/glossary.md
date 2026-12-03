@@ -38,6 +38,13 @@ concept's term the same everywhere; do not translate one concept two ways.
 | uncertainty | αβεβαιότητα | in use | results, comparison, map layers |
 | indicator | δείκτης | in use | results |
 | capacity | δυναμικότητα | in use | scenario editor, study area |
+| physical / functional capacity (OQ-42) | φυσική / λειτουργική δυναμικότητα | decided (Paper 1) | Paper 1 Greek text; Spec 01 |
+| availability (share of capacity in a typical week, OQ-42) | διαθεσιμότητα | decided (Paper 1) | Paper 1 Greek text; Spec 01 |
+| source ladder (OQ-42) | σειρά πηγών | decided (Paper 1) | Paper 1 Greek text; Spec 01 |
+| access weight w(T) (OQ-3) | βάρος πρόσβασης | decided (Paper 1) | Paper 1 Greek text; Spec 01 |
+| cut-off T₀ (OQ-3) | όριο χρόνου | decided (Paper 1) | Paper 1 Greek text; Spec 01 |
+| car-access class: with / without car (OQ-5) | τάξη πρόσβασης σε αυτοκίνητο: με / χωρίς αυτοκίνητο | decided (Paper 1) | Paper 1 Greek text; Spec 01 |
+| (Monte Carlo) draw | κλήρωση | decided (Paper 1) | Paper 1 Greek text; Spec 01 |
 | disruption / disruption severity (DS) | διαταραχή / σοβαρότητα διαταραχής | in use | scenario editor |
 | rationing case (OQ-24) | περίπτωση κατανομής ελλείμματος | in use | scenario editor |
 | diagnostic model | διαγνωστικό μοντέλο | in use | diagnostic banner, Greek docs |
