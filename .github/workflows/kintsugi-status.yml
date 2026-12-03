@@ -14,6 +14,7 @@ on:
 
 permissions:
   contents: read
+  issues: write
 
 concurrency:
   group: kintsugi-status
@@ -33,3 +34,18 @@ jobs:
             exit 0
           fi
           python3 scripts/sync_blocked_status.py
+      # Labels against Kintsugi fields (reported in the log), and issues left open after their
+      # closing pull request was merged (closed with the workflow's own token).
+      - name: Check labels and fields; close issues whose pull request was merged
+        env:
+          GH_TOKEN: ${{ secrets.KINTSUGI_TOKEN }}
+          GH_CLOSE_TOKEN: ${{ github.token }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::warning::KINTSUGI_TOKEN is not set; checks skipped (see CONTRIBUTING.md)."
+            exit 0
+          fi
+          python3 scripts/kintsugi_checks.py | tee checks.txt
+          if grep -q '^check:' checks.txt; then
+            echo "::warning::labels and Kintsugi fields disagree; see the lines starting with 'check:'"
+          fi
