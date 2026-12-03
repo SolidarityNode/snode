@@ -3073,7 +3073,7 @@
 </tr>
 <tr>
 <td>Effective capacity</td>
-<td>~~<code>C_ij^effective = C_i^functional × w(T_ij)</code>~~ (original notation) replaced by 2SFCA allocation (OQ-2, decided): each facility's functional capacity is shared among the units and groups that reach it, in proportion to access-weighted demand; shares sum to the facility's capacity</td>
+<td>2SFCA allocation (OQ-2, decided): each facility's functional capacity is shared among the units and groups that reach it, in proportion to access-weighted demand; shares sum to the facility's capacity</td>
 <td>COMPUTED</td>
 <td>facility × unit × group</td>
 </tr>
@@ -3117,7 +3117,7 @@
 </tr>
 <tr>
 <td>Need-based gap</td>
-<td><code>max(0, Population × p × k − Supply)</code>: shortfall of Paper 1 supply relative to <strong>total need</strong>, not to current users. Replaces reuse of Paper 1 Service Gap, which would create a loop through take-up (OQ-10, decided)</td>
+<td><code>max(0, Population × p × k − Supply)</code>: shortfall of Paper 1 supply relative to <strong>total need</strong>, not to current users. Paper 2 uses supply, not the Paper 1 Service Gap, so take-up does not feed back into its own parent (OQ-10, decided)</td>
 <td>EVIDENCE</td>
 <td>unit × group × service</td>
 </tr>
@@ -3171,7 +3171,7 @@
 </tr>
 <tr>
 <td>Estimated Total Need <code>ETN</code></td>
-<td><code>Population × p × k</code> in service units (OQ-8, OQ-24); replaces <code>EstimatedDemand + E(HiddenNeed)</code></td>
+<td><code>Population × p × k</code> in service units (OQ-8, OQ-24)</td>
 <td>OUTPUT</td>
 <td>unit × group × service</td>
 </tr>
@@ -3240,7 +3240,7 @@
 </tr>
 <tr>
 <td>Service Loss <code>SL</code></td>
-<td><code>(PUNᴰ − PUN⁰) / ETN</code>, in <code>[0,1]</code>, 0 when nothing changes (OQ-12, decided; replaces the paper's <code>PUN / ETN</code>). Not latent, not Vulnerability, not Resilience</td>
+<td><code>(PUNᴰ − PUN⁰) / ETN</code>, in <code>[0,1]</code>, 0 when nothing changes (OQ-12, decided). Not latent, not Vulnerability, not Resilience</td>
 <td>EVIDENCE</td>
 </tr>
 <tr>

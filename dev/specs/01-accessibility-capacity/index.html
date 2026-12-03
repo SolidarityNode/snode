@@ -1605,10 +1605,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#73-inconsistencies-found-reported-not-merged" class="md-nav__link">
+  <a href="#73-notes" class="md-nav__link">
     <span class="md-ellipsis">
       
-        7.3 Inconsistencies found (reported, not merged)
+        7.3 Notes
       
     </span>
   </a>
@@ -3029,10 +3029,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#73-inconsistencies-found-reported-not-merged" class="md-nav__link">
+  <a href="#73-notes" class="md-nav__link">
     <span class="md-ellipsis">
       
-        7.3 Inconsistencies found (reported, not merged)
+        7.3 Notes
       
     </span>
   </a>
@@ -3163,7 +3163,7 @@
 <li><strong>Accessibility</strong> (§5, OQ-3, OQ-5, OQ-36). Travel time <code>T_if^{g,m}</code> from unit <code>i</code> to facility <code>f</code> for group <code>g</code> and mode <code>m</code> (walking, public transport, car) is turned into an access weight by a <strong>Gaussian decay with cut-off <code>T₀</code></strong> (formula in Spec 01 §4.3). <code>T₀</code> is set per mode, optionally corrected per group and per service, and is uncertain. Group differences in walking speed act through <code>T₀</code>; slope (from a DEM) slows all pedestrians; steps are impassable for the mobility-limited group (after the first slice). Each group is split into two <strong>car-access classes</strong>: with access, using the better of car and walking; without access, using the better of walking and public transport (walking only where no public transport data exist). For services where the <strong>staff travels</strong> (outreach, for example home care), the service's own mode and <code>T₀</code> apply and group mobility does not. Per-mode accessibility maps stay (§5, §15.1); the exact indicator mapped is a proposed open question (OQ-46).</li>
 <li><strong>Estimated demand</strong> (§6, OQ-8, OQ-24, OQ-6). Demand is <strong>visible use under average conditions</strong>: population × demand rate (the share that makes requests in a typical week) × intensity <code>k</code> (service units per person per week). It is labelled <strong>Estimated</strong>, never Observed, and is not need, which Paper 2 estimates. Demand is computed at two levels: <strong>all residents</strong> (for competition) and <strong>per group</strong> (for the group's result). Group demand must not exceed total demand.</li>
 <li><strong>Capacity</strong> (§3.2, §7, OQ-42). Physical capacity per facility and service follows a <strong>bottleneck rule</strong>: the smallest of places, staff hours and opening hours, each multiplied by its productivity, over the components that apply to the service. Each facility records which level of a <strong>source ladder</strong> each value comes from (declared maximum, actual facility data, regulatory data, expert estimate per facility type); lower levels carry wider uncertainty. Functional capacity is physical capacity × <strong>availability</strong>, the share of nominal capacity available in a typical week; availability is not a disruption. Actual throughput is <strong>a check</strong> (it must not exceed capacity), never capacity.</li>
-<li><strong>Effective capacity and supply</strong> (§7, OQ-2, OQ-6, OQ-28). A two-step floating catchment area (<strong>2SFCA</strong>) allocation replaces the original effective-capacity formula, which counted a facility's capacity once for every area that reaches it. Step 1: each facility's functional capacity is divided by the access-weighted demand of <strong>all residents</strong> of every unit (core and buffer) that reaches it. Step 2: each unit and group receives that ratio times its own access-weighted demand, summed over facilities. Shares a facility gives out to all residents sum to its capacity. Demand is not redistributed after a capacity change.</li>
+<li><strong>Effective capacity and supply</strong> (§7, OQ-2, OQ-6, OQ-28). A two-step floating catchment area (<strong>2SFCA</strong>) allocation shares each facility's capacity among the units that reach it, so that it is counted once. Step 1: each facility's functional capacity is divided by the access-weighted demand of <strong>all residents</strong> of every unit (core and buffer) that reaches it. Step 2: each unit and group receives that ratio times its own access-weighted demand, summed over facilities. Shares a facility gives out to all residents sum to its capacity. Demand is not redistributed after a capacity change.</li>
 <li><strong>Service Gap</strong> (§8, OQ-8, OQ-26). The gap is unmet <strong>expressed</strong> need: <code>max(0, D − S)</code> for each car-access class, summed over the two classes for the group (OQ-5, OQ-49), and the gap ratio <code>SG / D</code>. Hidden need (never expressed) is Paper 2 and never overlaps with it. States Low / Medium / High need thresholds that are open (OQ-7); until then the continuous gap and its interval are shown.</li>
 <li><strong>Uncertainty</strong> (§11, OQ-4, OQ-45). The probability users see comes from <strong>Monte Carlo on the 2SFCA model</strong>: in each joint draw the uncertain inputs (demand rates, <code>k</code>, <code>T₀</code>, car access share, productivity, availability) are sampled, the gap is computed on the network, classified (once OQ-7 is decided), and the probability is the frequency over draws. The input distributions are open (OQ-45); experts and literature enter through them.</li>
 <li><strong>BBN</strong> (§9–10, OQ-4). The Bayesian belief network keeps supply-related nodes explicit (population group → demand; accessibility; infrastructure → physical capacity → functional capacity → effective supply → Service Gap). Its CPTs are <strong>learned from the Monte Carlo draws</strong> and <strong>checked by experts</strong>; experts do not write them from scratch. The BBN <strong>explains</strong> the computed gap (diagnostic queries such as "given a high gap, which cause is most likely?") and is the structure that Paper 4 later updates with observations. It does not produce a second gap figure.</li>
@@ -3173,7 +3173,7 @@
 <li><strong>Results</strong> (§15). Accessibility maps per group and mode; supply maps; gap maps per group; the overall result for all residents first, then the breakdown per group; uncertainty maps; sensitivity results; scenario results. Maps, tables and totals cover core units only.</li>
 <li><strong>Limits</strong> (§16). The model does not claim to know true demand: it gives estimates with their uncertainty, conditional on the input distributions. Further limits named by the decisions: whole-population access weight in step 1 is an approximation (OQ-6); 2SFCA demand inflation (OQ-2); no seasonality (OQ-25); results near a neighbour without facility data are biased (OQ-28); the slope function is for healthy adults and OpenStreetMap misses some steps (OQ-36).</li>
 </ol>
-<p>The conclusion's wording about a "digital twin" (§17) is not adopted: a digital twin is a future direction (AGENTS.md invariant 8; OQ-23).</p>
+<p>A digital twin is a future direction, not part of Paper 1 (AGENTS.md invariant 8; OQ-23).</p>
 <pre class="mermaid"><code>flowchart LR
     subgraph IN["Inputs (package and parameter set)"]
         POP["Population&lt;br/&gt;all residents; per group"]
@@ -3719,7 +3719,7 @@
 </tr>
 </tbody>
 </table>
-<p>CPTs are learned from the per-draw input states and gap states of the Monte Carlo run; the BBN is evaluated only for explanation queries (§9). The structure is <strong>open (OQ-50)</strong>: §2 has accessibility feeding effective capacity, the §9 diagram draws it without an outgoing edge; the table shows the candidate.</p>
+<p>CPTs are learned from the per-draw input states and gap states of the Monte Carlo run; the BBN is evaluated only for explanation queries (§9). The structure is <strong>open (OQ-50)</strong>: whether accessibility feeds effective supply is to be investigated; the table shows the candidate.</p>
 <h3 id="45-outputs">4.5 Outputs<a class="headerlink" href="#45-outputs" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
@@ -4075,11 +4075,11 @@
 <li><strong>OQ-49</strong>: how the gaps of the two car-access classes combine into the group gap. <strong>Decided 2026-12-02: sum of class gaps.</strong></li>
 <li><strong>OQ-50</strong>: structure of the BBN (edges of accessibility and population group, nodes for uncertain inputs); open, to investigate.</li>
 </ul>
-<h3 id="73-inconsistencies-found-reported-not-merged">7.3 Inconsistencies found (reported, not merged)<a class="headerlink" href="#73-inconsistencies-found-reported-not-merged" title="Permanent link">&para;</a></h3>
+<h3 id="73-notes">7.3 Notes<a class="headerlink" href="#73-notes" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>OQ-36 worked example (corrected).</strong> The example gave a weight of 0.39 for 37.5 min with <code>T₀</code> = 45 min and for 30 min with <code>T₀</code> = 36 min; the OQ-3 formula gives <strong>0.254</strong> for both. The equivalence and the decision are unaffected; the number is corrected in <code>open-questions.md</code>.</li>
-<li><strong>§9 diagram vs §2 framework.</strong> In §9 accessibility has no outgoing edge, while §2 has accessibility feeding effective capacity. Raised as OQ-50 (open, to investigate).</li>
-<li><strong>§13 vs OQ-4.</strong> §13 says what-if analysis need not use Monte Carlo, but the compared quantity, <code>P(High SG)</code>, comes from Monte Carlo after OQ-4. This spec runs the same Monte Carlo for scenarios (R28); the consequence of OQ-4 is recorded in <code>paper-revisions.md</code>.</li>
+<li><strong>BBN structure.</strong> Which edges the network has is open (OQ-50).</li>
+<li><strong>Scenarios and Monte Carlo.</strong> Scenarios run the same Monte Carlo as the baseline (R28), since <code>P(High SG)</code> comes from Monte Carlo (OQ-4); recorded in <code>paper-revisions.md</code>.</li>
 <li><strong>Code docstrings</strong> described OQ-3, OQ-4, OQ-5 and OQ-25 as open; updated with this spec (interfaces only, no behaviour change).</li>
 </ul>
 <h2 id="8-integration">8. Integration<a class="headerlink" href="#8-integration" title="Permanent link">&para;</a></h2>

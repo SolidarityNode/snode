@@ -2406,6 +2406,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#neutral-method-texts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Neutral method texts
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#paper-texts-and-drafts" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3056,6 +3067,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#neutral-method-texts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Neutral method texts
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#paper-texts-and-drafts" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3606,6 +3628,8 @@ make<span class="w"> </span>down
 <li>Only bibliographic details go into the repository: summaries, comments and quotations belong with the drafts (<a href="#paper-texts-and-drafts">Paper texts and drafts</a>).</li>
 </ul>
 <p>Reason: a reader of a decision can check its sources, the paper reuses the same entries without copying them, and an agent that suggests a source cannot slip an unchecked one into a paper (<code>proposed</code> until a person has read it); the location turns "this source says so" into something a reader can check in a minute.</p>
+<h3 id="neutral-method-texts">Neutral method texts<a class="headerlink" href="#neutral-method-texts" title="Permanent link">&para;</a></h3>
+<p>The public texts state the method and its reasons; they never judge the papers' texts. Write "the shares of a facility sum to its capacity, so supply is counted once", not "the original formula counted capacity twice"; write "which edges the network has is open (OQ-50)", not "the §9 diagram contradicts §2". An open question still says what a paper leaves unspecified, as a question. When you notice a difference between a paper's text and a decision, tell the maintainer, who keeps such comparisons in private notes. <code>make lint</code> fails on phrases such as "inconsistent", "contradicts", "original formula" or "must be rewritten" in <code>docs/specs/</code> and <code>docs/news/</code> (<code>scripts/docs_indexes.py</code>). Reason: the papers are unpublished work; the repository documents the method, not a review of its drafts.</p>
 <h3 id="paper-texts-and-drafts">Paper texts and drafts<a class="headerlink" href="#paper-texts-and-drafts" title="Permanent link">&para;</a></h3>
 <p>The texts of Papers 1–4 and any draft wording for them (arguments written for the papers, commented literature, limitations "to discuss") stay <strong>outside the repository</strong>, with the maintainer. Specs restate the method in their own words and cite sections as <code>Paper N §n</code>; they never quote the text. <code>paper-revisions.md</code> keeps one line per change; the full reasoning is in the OQ or ADR. Reason: the papers are unpublished work whose text belongs to the maintainer and to the journals that will publish them; the repository needs the method, not the prose. <code>make lint</code> fails if a file other than <code>README.md</code> appears in <code>docs/specs/source/</code>.</p>
 <h2 id="how-open-questions-are-handled">How open questions are handled<a class="headerlink" href="#how-open-questions-are-handled" title="Permanent link">&para;</a></h2>
