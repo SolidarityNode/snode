@@ -21,7 +21,8 @@ Usage:
 
 Needs the GitHub CLI (`gh auth login`); reads only, changes nothing. At the end it warns about
 issues that still carry a `blocked` label (not used: AGENTS.md) and about a Kintsugi Status
-that does not match the "blocked by" links (fixed by `make sync-status`).
+that does not match the "blocked by" links (fixed by `make sync-status`), and about labels that
+disagree with the Kintsugi fields (scripts/kintsugi_checks.py).
 """
 
 from __future__ import annotations
@@ -56,6 +57,7 @@ query($owner: String!, $name: String!, $after: String) {
           size: fieldValueByName(name: "Size") { ... on ProjectV2ItemFieldSingleSelectValue { name } }
           status: fieldValueByName(name: "Status") { ... on ProjectV2ItemFieldSingleSelectValue { name } }
           track: fieldValueByName(name: "Track") { ... on ProjectV2ItemFieldSingleSelectValue { name } }
+          paper: fieldValueByName(name: "Paper") { ... on ProjectV2ItemFieldSingleSelectValue { name } }
         } }
       }
     }
@@ -75,6 +77,8 @@ class Issue:
     size: str = ""
     status: str = ""
     track: str = ""
+    paper: str = ""  # Kintsugi Paper field, e.g. "P1 Accessibility"
+    in_project: bool = True
 
 
 def fetch() -> list[Issue]:
@@ -100,6 +104,8 @@ def fetch() -> list[Issue]:
                     size=(item.get("size") or {}).get("name", ""),
                     status=(item.get("status") or {}).get("name", ""),
                     track=(item.get("track") or {}).get("name", "").lower(),
+                    paper=(item.get("paper") or {}).get("name", ""),
+                    in_project=bool(item),
                 )
             )
         if not page["pageInfo"]["hasNextPage"]:
@@ -253,7 +259,9 @@ def main() -> int:
         return 0
     issues = fetch()
     ranked = rank(issues, a.track, a.milestone)
-    notes = warnings(issues)
+    from kintsugi_checks import problems  # labels against Kintsugi fields (same rules as the daily check)
+
+    notes = warnings(issues) + [p for p in problems(issues) if "has no Size" not in p]
     if not ranked:
         print("No startable issue matches.")
         print_warnings(notes)

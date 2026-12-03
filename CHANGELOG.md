@@ -50,6 +50,7 @@ Every pull request that changes behaviour adds a line under **Unreleased** (AGEN
 
 ### Added: technical
 
+- **Daily Kintsugi checks** (#138): `make sync-status` and the daily `kintsugi-status` workflow also report issues whose labels and Kintsugi fields disagree (track, Paper, missing Size, paper issue outside its paper's milestones, not on the board), and close issues whose closing pull request was merged but stayed open, with a comment. `make next-issue` warns about the same mismatches (`scripts/kintsugi_checks.py`).
 - **`make progress`** (#137): for each open milestone, the issues and points done and left with the share done, open issues by Kintsugi status, the critical path, and the research questions holding up work, with how much (`scripts/progress.py`, same points as `make next-issue`); `SUMMARY=1` prints one line with the share done per milestone, which `/next-issue` shows.
 - **`make next-issue`: Hot 0.1 first** (#136): issues in the milestone Hot 0.1, or labelled `hot`, come before all others (marked 🔥); within a group the order is unchanged, except that among issues with nothing waiting behind them the smaller now comes first.
 - **`news` decided on the issue**: the `rules` workflow copies the label `news` from the issues a pull request closes to the pull request, and then requires its post (AGENTS.md, CONTRIBUTING.md "News"). 23 open issues carry the label.

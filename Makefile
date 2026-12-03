@@ -103,6 +103,7 @@ lint-repo:
 	python3 scripts/check_paper_revisions.py --self-test
 	python3 scripts/check_news.py --self-test
 	python3 scripts/progress.py --self-test
+	python3 scripts/kintsugi_checks.py --self-test
 	python3 scripts/references.py --check
 
 # `make help` must list target names even when MAKEFILE_LIST holds a second file, as it does
@@ -632,8 +633,9 @@ next-issue: ## List startable issues, most released work per point first, and th
 progress: ## Points done and left per open milestone, statuses, critical path, decisions waiting (MILESTONE=, SUMMARY=1; needs gh auth)
 	python3 scripts/progress.py $(if $(MILESTONE),--milestone "$(MILESTONE)") $(if $(SUMMARY),--summary)
 
-sync-status: ## Set Kintsugi Status Blocked/Ready from the "blocked by" links (DRY_RUN=1 only prints; needs gh auth)
+sync-status: ## Kintsugi Status from the "blocked by" links; check labels against fields; close issues whose PR merged (DRY_RUN=1 only prints)
 	python3 scripts/sync_blocked_status.py $(if $(DRY_RUN),--dry-run)
+	python3 scripts/kintsugi_checks.py $(if $(DRY_RUN),--dry-run)
 
 # --- Cleaning ------------------------------------------------------------------------------
 
