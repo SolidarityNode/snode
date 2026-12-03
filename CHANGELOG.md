@@ -8,6 +8,7 @@ Every pull request that changes behaviour adds a line under **Unreleased** (AGEN
 
 ### Added: for users
 
+- **For municipalities** (#141): a page in English and Greek on what SolidarityNode offers a municipality, what it does not do yet, the data needed and who prepares it, how a municipality joins and privacy; requests are accepted after the version that brings the method of Paper 1 (#148). Linked from the home page and the menu. News post in English and Greek.
 - **For municipalities** (#141): a page in English and Greek on what SolidarityNode offers a municipality, what it does not do yet, the data needed and who prepares it, how a municipality joins and privacy; requests are accepted after the first version. Linked from the home page and the menu. News post in English and Greek.
 - **For municipalities** (#141): a page in English and Greek on what SolidarityNode offers a municipality, what it does not do yet, the data needed and who prepares it, how a municipality joins, privacy, and how to get in touch; linked from the home page and the menu. New issue form **Interest from a municipality** (public, with a warning not to write personal data; label `municipality`). News post in English and Greek.
 - **How to cite** (#139): `CITATION.cff` gains `date-released`, and `make version-sync` keeps its `version` and date in step with `VERSION` (checked by `make lint`); `docs/releasing.md` has the one-time Zenodo setup, so each release gets a DOI. News post in English and Greek.

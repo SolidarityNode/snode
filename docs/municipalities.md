@@ -41,4 +41,4 @@ The municipality checks and completes the details of its facilities: places, sta
 
 ## Get in touch
 
-Requests from municipalities will be accepted **after the first version** of the platform. The [News](news/index.md) page will say when.
+Requests from municipalities will be accepted **after the version that brings the method of Paper 1** (accessibility and capacity; [roadmap](roadmap.md), step 3). The [News](news/index.md) page will say when.
