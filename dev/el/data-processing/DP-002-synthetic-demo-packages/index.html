@@ -2986,7 +2986,7 @@ EPSG:4326 only for display. (Schema 1.0 wrote GeoJSON with EPSG:2100 coordinates
 obsolete <code>crs</code> member, which RFC 7946 does not allow; schema 2.0 replaced it.)</p>
 <h2 id="steps">Steps<a class="headerlink" href="#steps" title="Permanent link">&para;</a></h2>
 <ol>
-<li><strong>Read the DP-001 constants</strong> (municipalities, units, groups, population, services,
+<li><strong>Read the DP-001 constants</strong> (municipalities, units, groups, population per group and in total, services,
    facilities, capacity inputs, edges) from <code>scripts/generate_demo_data.py</code>.</li>
 <li><strong>Add per-feature metadata</strong> to every municipality, unit, facility, network node and edge:
    <code>municipality_id</code>, <code>role</code> (<code>core</code> | <code>buffer</code>), <code>quality</code> (<code>open_data</code> | <code>estimated</code> |
@@ -3012,7 +3012,7 @@ obsolete <code>crs</code> member, which RFC 7946 does not allow; schema 2.0 repl
    (<code>backend/src/solidaritynode_backend/gpkg.py</code>; one table per layer, typed columns, BOOLEAN
    as 0/1, the SQLite version field of the header fixed so the bytes do not depend on the SQLite
    version), the CSV files (UTF-8, comma, dot decimals, header row), then <code>manifest.json</code>
-   (schema 2.0, with a licence and attribution per layer) with the SHA-256 checksum and size of
+   (schema 2.1: schema 2.0 plus the optional <code>tables/total_population.csv</code>; with a licence and attribution per layer) with the SHA-256 checksum and size of
    every file.</li>
 </ol>
 <div class="highlight"><pre><span></span><code>python3<span class="w"> </span>scripts/build_demo_packages.py
@@ -3065,6 +3065,12 @@ obsolete <code>crs</code> member, which RFC 7946 does not allow; schema 2.0 repl
 <td></td>
 </tr>
 <tr>
+<td><code>tables/total_population.csv</code></td>
+<td>all residents per unit (OQ-6)</td>
+<td>8 / 8</td>
+<td><code>unit_id</code></td>
+</tr>
+<tr>
 <td><code>tables/facility_services.csv</code></td>
 <td>capacity inputs</td>
 <td>4 / 6</td>
@@ -3086,6 +3092,8 @@ obsolete <code>crs</code> member, which RFC 7946 does not allow; schema 2.0 repl
 <li>[x] Building twice gives byte-identical output, also with different SQLite versions (checked
   with 3.46 and 3.53; backend test <code>test_demo_packages_are_current</code>)</li>
 <li>[x] Checksums verified on import (<code>make import-package</code>)</li>
+<li>[x] Total population at least each group of its unit; a package where a group is larger is
+  refused on import (Spec 01 R5; backend test <code>test_group_larger_than_all_residents_is_refused</code>)</li>
 <li>[x] Spot checks: the platform's diagnostic model reproduces every hand-check time (core test
   <code>test_diagnostic.py</code>)</li>
 </ul>

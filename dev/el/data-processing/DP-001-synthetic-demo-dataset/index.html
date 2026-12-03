@@ -3035,6 +3035,12 @@ same tooling is exercised. The grid origin (130000, 3880000) lies in open sea (a
 <td><code>group_id</code>, <code>unit_id</code></td>
 </tr>
 <tr>
+<td><code>total_population.csv</code></td>
+<td>all residents per unit (OQ-6)</td>
+<td>8 rows</td>
+<td><code>unit_id</code></td>
+</tr>
+<tr>
 <td><code>services.csv</code>, <code>facility_services.csv</code></td>
 <td>services, capacity inputs</td>
 <td>2, 6 rows</td>
@@ -3067,6 +3073,7 @@ same tooling is exercised. The grid origin (130000, 3880000) lies in open sea (a
 <li>[x] Geometry validity: all polygons valid (Shapely <code>is_valid</code>), each unit 4 km².</li>
 <li>[x] Visual check: not applicable (open sea by design).</li>
 <li>[x] Spot checks: worked examples in <code>data/synthetic/demo/README.md</code>; <code>core/tests/test_demo_dataset.py</code> recomputes every hand-check time from the edge list and verifies the manifest checksums.</li>
+<li>[x] Total population: every unit has one, and it is at least each of its groups (Spec 01 R5; core test <code>test_total_population_covers_every_group_of_its_unit</code>).</li>
 <li>[x] Running the generator twice gives byte-identical files.</li>
 </ul>
 <h2 id="assumptions-and-limitations">Assumptions and limitations<a class="headerlink" href="#assumptions-and-limitations" title="Permanent link">&para;</a></h2>
