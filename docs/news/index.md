@@ -3,6 +3,7 @@
 What changed in SolidarityNode and what you can do now, in a few lines. Details are in the [changelog](../../CHANGELOG.md) and the user guide. This page is also in Greek: choose **Ελληνικά** in the language menu.
 
 <!-- BEGIN GENERATED: news-index (scripts/docs_indexes.py; do not edit by hand) -->
+- **3 Dec 2026** · [See how the project is progressing](2026-12-03-progress-page.md): A new page shows what the project is working on and how far each part has come.
 - **3 Dec 2026** · [How to cite SolidarityNode](2026-12-03-how-to-cite.md): SolidarityNode can be cited in a standard way, and each release will get a permanent DOI.
 - **3 Dec 2026** · [The method’s terms in Greek](2026-12-03-greek-terms.md): The terms of the Paper 1 method have agreed Greek names.
 - **3 Dec 2026** · [A page for municipalities](2026-12-03-for-municipalities.md): A new page explains what SolidarityNode offers a municipality and how a municipality joins.

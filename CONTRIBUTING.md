@@ -139,7 +139,7 @@ For a `research-question` issue, status **Needs decision** is the work itself (o
 
 ### Progress of a milestone
 
-`make progress` (optionally `MILESTONE="v0.3 Paper 1 Accessibility"`) shows, for each open milestone: the issues and points done and left (points as above, epics excluded) with the share done, the open issues per Kintsugi Status, the critical path among its open issues, and the open research questions that other issues wait on, with how much work each holds up. `SUMMARY=1` prints one line instead, the share done per milestone, which `/next-issue` in Claude Code shows after its list. It reads only, like `make next-issue`. Reason: one view of how far a milestone is and which decision to take next.
+`make progress` (optionally `MILESTONE="v0.3 Paper 1 Accessibility"`) shows, for each open milestone: the issues and points done and left (points as above, epics excluded) with the share done, the open issues per Kintsugi Status, the critical path among its open issues, and the open research questions that other issues wait on, with how much work each holds up. `SUMMARY=1` prints one line instead, the share done per milestone, which `/next-issue` in Claude Code shows after its list. `make progress-page` writes the same picture, for the public, to the site's **Progress** page (`docs/progress.md` and `.el.md`, titles and counts only): it is regenerated at every release and whenever wanted, and the page shows its date. `make progress` itself reads only, like `make next-issue`. Reason: one view of how far a milestone is and which decision to take next.
 
 ### Dependencies and the Blocked status
 

@@ -8,6 +8,7 @@ Every pull request that changes behaviour adds a line under **Unreleased** (AGEN
 
 ### Added: for users
 
+- **Progress page** (#142) on the site, in English and Greek: for each open milestone, the share of the planned work done and the next issues, with the date; titles and counts only. Regenerated with `make progress-page` at every release (`docs/releasing.md`) and whenever wanted. News post in English and Greek.
 - **For municipalities** (#141): a page in English and Greek on what SolidarityNode offers a municipality, what it does not do yet, the data needed and who prepares it, how a municipality joins and privacy; requests are accepted once the platform has its first analysis method (#148). Linked from the home page and the menu. News post in English and Greek.
 - **How to cite** (#139): `CITATION.cff` gains `date-released`, and `make version-sync` keeps its `version` and date in step with `VERSION` (checked by `make lint`); `docs/releasing.md` has the one-time Zenodo setup, so each release gets a DOI. News post in English and Greek.
 - **News page** on the documentation site, in English and Greek (ADR 0022): short posts on what changed and what you can now do, newest first; eight posts cover the work merged so far, from the platform working end to end to the Greek terms of the Paper 1 method. A pull request labelled `news` adds its post in both languages in the same PR (checked in CI). #132

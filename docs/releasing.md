@@ -25,6 +25,7 @@ Model versions (for example `diagnostic-v0 0.2.1`) and data package versions are
 - [ ] **User guide current**: every page matches the release, in English and Greek, and the screenshots are regenerated on the release commit (`make uat-screenshots`).
 - [ ] **Video current** (from v0.2 on): the walk-through video is regenerated in English and Greek (`make uat-video`, #143), with captions for every new screen.
 - [ ] **News post** for the release, in English and Greek, listing in a few lines what it brings.
+- [ ] **Progress page** regenerated (`make progress-page`), so the site shows the state of the milestones at the release.
 
 ## How to cut a release
 

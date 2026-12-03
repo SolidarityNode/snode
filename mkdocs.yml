@@ -97,6 +97,7 @@ plugins:
             Home: Αρχική
             News: Νέα
             For municipalities: Για τους δήμους
+            Progress: Πρόοδος
             User guide: Οδηγός χρήσης
             Signing in: Σύνδεση
             Study area: Περιοχή μελέτης
@@ -148,6 +149,7 @@ nav:
   - Home: index.md
   - News: news/index.md
   - For municipalities: municipalities.md
+  - Progress: progress.md
   - User guide:
       - user-guide/index.md
       - Signing in: user-guide/login.md
