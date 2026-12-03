@@ -3485,9 +3485,11 @@ make<span class="w"> </span>down
 <p>Each issue costs points from its Kintsugi <strong>Size</strong>, and <strong>releases</strong> the points of every open issue that waits on it, directly or through others. The list is ordered by:</p>
 <ol>
 <li>released points per point of cost, highest first: small issues that many others wait on come first, then larger ones that release a lot, and last the issues nobody waits on (Weighted Shortest Job First);</li>
-<li>then the longer chain of dependent work that runs through the issue;</li>
+<li>then the longer chain of work waiting behind the issue;</li>
+<li>then the smaller issue;</li>
 <li>then the oldest.</li>
 </ol>
+<p><strong>Before all of them</strong>, issues in the milestone <strong>Hot 0.1</strong>, or labelled <code>hot</code>, come first (marked 🔥), in the same order among themselves. Hot 0.1 is the maintainer's "before anything else"; the label <code>hot</code> does the same for an issue that must keep its paper's milestone (paper issues always stay in a milestone of their paper).</p>
 <p>The table shows, for each issue, its size, the points it releases and that number per point of cost. Below it, <code>make next-issue</code> prints the <strong>critical path</strong>: the longest chain of remaining work, in points; delaying any issue on it delays the end of the work. Reason: a small blocker that frees one small issue should not come before a medium one that frees thirty; and the issue that holds up the most work should never wait.</p>
 <p>Give every issue a <strong>Size</strong> when you write it (an issue without one counts as M, and <code>make next-issue</code> warns). The points live only in <code>scripts/next_issue.py</code> (<code>SIZE_POINTS</code>):</p>
 <table>
