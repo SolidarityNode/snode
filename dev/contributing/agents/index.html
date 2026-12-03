@@ -2977,6 +2977,7 @@
 <li><code>make version</code> / <code>make version-sync</code> — print the platform version / write <code>VERSION</code> into the manifests and locks (<code>VERSION</code> is the only place to change it; <code>docs/releasing.md</code>)</li>
 <li><code>make labels</code> — create GitHub labels from <code>.github/labels.yml</code> (needs <code>gh auth login</code>)</li>
 <li><code>make next-issue</code> — list the startable issues in priority order (most released work per point of Size first) and the critical path (<code>TRACK=…</code>, <code>MILESTONE=…</code>, <code>N=…</code>; needs <code>gh auth login</code>); warns about <code>blocked</code> labels and a Status that disagrees with the links</li>
+<li><code>make progress</code> — points done and left per open milestone, open issues by status, the critical path, and the decisions holding up work (<code>MILESTONE=…</code>; needs <code>gh auth login</code>)</li>
 <li><code>make sync-status</code> — set the Kintsugi Status Blocked / Ready from the "blocked by" links (<code>DRY_RUN=1</code> only prints; needs <code>gh auth login</code>)</li>
 <li><code>make clean</code> / <code>make distclean</code> — remove caches and build output / also virtualenvs and node_modules</li>
 <li>Per component: <code>make lint-core</code>, <code>test-core</code>, <code>lint-backend</code>, <code>test-backend</code>, <code>lint-frontend</code>, <code>test-frontend</code></li>

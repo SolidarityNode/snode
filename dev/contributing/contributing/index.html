@@ -2290,6 +2290,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#progress-of-a-milestone" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Progress of a milestone
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#dependencies-and-the-blocked-status" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2951,6 +2962,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#progress-of-a-milestone" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Progress of a milestone
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#dependencies-and-the-blocked-status" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3520,6 +3542,8 @@ make<span class="w"> </span>down
 </table>
 <p><strong>One issue at a time per person</strong>: start the next one when the current one is in review. To work in parallel, each team takes the top of its own list (<code>make next-issue TRACK=data</code>, <code>TRACK=research</code>, …); the ranking is the same within a track.</p>
 <p>For a <code>research-question</code> issue, status <strong>Needs decision</strong> is the work itself (options and a recommendation), so it can be listed. In Claude Code, <code>/next-issue</code> runs the same list and opens the first issue. The order is computed from GitHub every time, so it needs the <strong>Size</strong> field and the "blocked by" links on every issue.</p>
+<h3 id="progress-of-a-milestone">Progress of a milestone<a class="headerlink" href="#progress-of-a-milestone" title="Permanent link">&para;</a></h3>
+<p><code>make progress</code> (optionally <code>MILESTONE="v0.3 Paper 1 Accessibility"</code>) shows, for each open milestone: the issues and points done and left (points as above, epics excluded) with the share done, the open issues per Kintsugi Status, the critical path among its open issues, and the open research questions that other issues wait on, with how much work each holds up. <code>SUMMARY=1</code> prints one line instead, the share done per milestone, which <code>/next-issue</code> in Claude Code shows after its list. It reads only, like <code>make next-issue</code>. Reason: one view of how far a milestone is and which decision to take next.</p>
 <h3 id="dependencies-and-the-blocked-status">Dependencies and the Blocked status<a class="headerlink" href="#dependencies-and-the-blocked-status" title="Permanent link">&para;</a></h3>
 <p>Record a dependency only as a "blocked by" link (the issue's <strong>Relationships</strong> panel), never as a <code>blocked</code> label, and never set the Kintsugi Status <strong>Blocked</strong> or move it back to <strong>Ready</strong> by hand. <code>make sync-status</code> sets it from the links: <strong>Blocked</strong> with no open blocker becomes <strong>Ready</strong> (or <strong>Needs decision</strong> when the issue carries <code>needs-spec</code>), and <strong>Ready</strong> with an open blocker becomes <strong>Blocked</strong>; other statuses are left alone. The <code>kintsugi-status</code> workflow runs it when an issue closes or reopens and once a day (adding a link raises no event); <code>make next-issue</code> warns about any <code>blocked</code> label or a Status that disagrees with the links. Reason: a label or a hand-set status copies the links and goes stale when a blocker closes (#61 stayed Blocked after #50 closed); the links are what <code>make next-issue</code> reads, and GitHub shows the blocked state from them.</p>
 <p>The workflow needs the repository secret <code>KINTSUGI_TOKEN</code>, because the token GitHub gives a workflow cannot write to an organisation project. A maintainer creates it once:</p>
