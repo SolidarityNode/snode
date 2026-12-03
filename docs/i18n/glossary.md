@@ -25,6 +25,7 @@ concept's term the same everywhere; do not translate one concept two ways.
 | baseline | βάση (baseline run: εκτέλεση βάσης; the baseline scenario: «Βάση (χωρίς αλλαγές)»; a duplicate: «Αντίγραφο: …») | in use | scenarios, runs, comparison |
 | reference scenario (OQ-16) | σενάριο αναφοράς (never for "baseline") | in use | scenario editor |
 | social group / population group | ομάδα (πληθυσμού) | in use | results, scenarios |
+| all residents (population of a unit, OQ-6) | σύνολο κατοίκων | in use | study area |
 | spatial unit | χωρική μονάδα (short: μονάδα) | in use | study area, results |
 | facility | δομή | in use | everywhere |
 | service | υπηρεσία | in use | results, scenarios |

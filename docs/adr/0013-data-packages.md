@@ -114,6 +114,13 @@ packages as before (they have no parameter set, and a model that needs one refus
 message), and imports 2.1 packages with or without the layer. A package with only one of the two
 files is refused.
 
+**Schema 2.1 (2026-12-03, #60): total population.** The optional table
+`tables/total_population.csv` (`unit_id`, `population`) gives the number of **all residents**
+of each unit, whom every group competes with for capacity (OQ-6). Each unit appears at most
+once, and a package where a group of a unit is larger than its total is refused (Spec 01 R5).
+Additive like the parameter set layer: a package without the table imports as before, with no
+total population.
+
 **Why:** opens in QGIS, keeps the projected CRS properly declared, simple to check by hand,
 needs no new library to read or write.
 

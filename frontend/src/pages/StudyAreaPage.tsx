@@ -15,7 +15,13 @@ import { platformText } from "../i18n/server";
 const LAYERS = ["municipalities", "spatial_units", "network_edges", "facilities"] as const;
 type LayerName = (typeof LAYERS)[number];
 
-const HIDDEN = new Set(["population", "services", "edge_effect_details", "processing_note"]);
+const HIDDEN = new Set([
+  "population",
+  "population_total",
+  "services",
+  "edge_effect_details",
+  "processing_note",
+]);
 /** Display order of attributes; others follow alphabetically. */
 const ORDER = [
   "unit_id",
@@ -306,6 +312,12 @@ function FeatureAttributes({ layer, feature }: { layer: LayerName; feature: Feat
                 )
                 .join("; ")}
             </dd>
+          </div>
+        )}
+        {typeof props.population_total === "number" && (
+          <div className="dl-row">
+            <dt>{label(t, "attr", "population_total")}</dt>
+            <dd>{props.population_total}</dd>
           </div>
         )}
         {props.population !== undefined && (

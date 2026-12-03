@@ -65,6 +65,7 @@
   "attr.node_id": "Κόμβος",
   "attr.places": "θέσεις",
   "attr.population": "Πληθυσμός ανά ομάδα (οι ομάδες μπορεί να επικαλύπτονται)",
+  "attr.population_total": "Σύνολο κατοίκων",
   "attr.processing_note": "Σημείωση επεξεργασίας",
   "attr.quality": "Ποιότητα",
   "attr.role": "Ρόλος",

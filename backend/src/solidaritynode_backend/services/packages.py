@@ -77,6 +77,7 @@ TABLE_FILES = {
     "groups": "tables/groups.csv",
     "services": "tables/services.csv",
     "population": "tables/population.csv",
+    "total_population": "tables/total_population.csv",
     "facility_services": "tables/facility_services.csv",
     "hand_checks": "checks/hand_check_travel_times.csv",
 }
@@ -91,11 +92,13 @@ TABLE_COLUMNS: dict[str, tuple[str, ...]] = {
     "groups": ("group_id", "name", "definition_rule"),
     "services": ("service_id", "name", "service_unit", "max_acceptable_wait"),
     "population": ("unit_id", "group_id", "population"),
+    "total_population": ("unit_id", "population"),
     "facility_services": ("facility_id", "service_id", "places", "staff", "throughput"),
     "hand_checks": ("closed_edges", "mode", "unit_id", "facility_id", "travel_time_min"),
 }
 NUMERIC_COLUMNS: dict[str, tuple[tuple[str, bool], ...]] = {  # (column, optional)
     "population": (("population", False),),
+    "total_population": (("population", False),),
     "facility_services": (("places", True), ("staff", True), ("throughput", True)),
     "hand_checks": (("travel_time_min", False),),
 }
@@ -416,6 +419,18 @@ def read_package(directory: Path) -> PackageContent:
         if row["unit_id"] not in units:
             raise PackageError(f"population: unknown unit {row['unit_id']}")
         units[row["unit_id"]][0]["population"][row["group_id"]] = int(row["population"])
+    for row in tables.pop("total_population"):  # optional (schema 2.1); all residents (OQ-6)
+        if row["unit_id"] not in units:
+            raise PackageError(f"total_population: unknown unit {row['unit_id']}")
+        unit = units[row["unit_id"]][0]
+        if "population_total" in unit:
+            raise PackageError(f"total_population: unit {row['unit_id']} listed twice")
+        unit["population_total"] = total = int(row["population"])
+        if larger := sorted(g for g, n in unit["population"].items() if n > total):
+            raise PackageError(  # Spec 01 R5: a group is never larger than all residents
+                f"total_population: unit {row['unit_id']} has {total} residents, "
+                f"fewer than group {', '.join(larger)}"
+            )
     facilities = features["facilities"]
     for fid, (props, _) in facilities.items():
         if props.get("node_id") not in nodes:

@@ -242,7 +242,7 @@ Each requirement cites its source. "First slice" marks what the first vertical s
 | Dataset | In the synthetic demo | Public source named in the decisions | Processing note |
 | --- | --- | --- | --- |
 | Spatial units (ΤΚ) with `role` | yes (A1–A6 core, B1–B2 buffer) | ELSTAT boundaries (hub base step) | DP-001 (demo), DP-003 (hub) |
-| Population per unit, **all residents** | **no**: needed for R5, R6, R19 (OQ-6) | ELSTAT census per ΤΚ | DP-001, DP-002 (demo, to update); new note for the real dataset |
+| Population per unit, **all residents** | yes (placeholder totals, each at least every group of the unit; needed for R5, R6, R19, OQ-6) | ELSTAT census per ΤΚ | DP-001, DP-002 (demo, `total_population.csv`, #60); new note for the real dataset |
 | Population per unit and group | yes (3 placeholder groups) | ELSTAT categories (group definitions: OQ-6 open part) | DP-001; new note for the real dataset |
 | Walking and car networks | yes (12 nodes, 13 edges) | OpenStreetMap (ODbL) | DP-001; DP-003 (hub); new note for the real network |
 | Public transport (GTFS) | no (demo: no-car class walks) | open GTFS feeds where they exist (for example OASA) | new note when first used |
