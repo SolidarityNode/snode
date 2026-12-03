@@ -22,6 +22,9 @@ Model versions (for example `diagnostic-v0 0.2.1`) and data package versions are
 - [ ] **Migrations**: every new Alembic migration listed in the changelog, with what it does to existing data.
 - [ ] **Upgrade notes for installations** in the changelog section: new or changed settings (`.env.example`), migrations, data package or scenario schema changes, anything an administrator must do, and whether a backup is needed first.
 - [ ] Known limitations stated.
+- [ ] **User guide current**: every page matches the release, in English and Greek, and the screenshots are regenerated on the release commit (`make uat-screenshots`).
+- [ ] **Video current** (from v0.2 on): the walk-through video is regenerated in English and Greek (`make uat-video`, #143), with captions for every new screen.
+- [ ] **News post** for the release, in English and Greek, listing in a few lines what it brings.
 
 ## How to cut a release
 
