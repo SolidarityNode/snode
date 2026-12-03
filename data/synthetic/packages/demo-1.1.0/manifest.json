@@ -76,6 +76,16 @@
    "sha256": "714057971aed5e61bffe754fe996a162b90acafb6cc18d660bfead3537689d61"
   },
   {
+   "bytes": 146,
+   "path": "parameters/services.csv",
+   "sha256": "5849000d8f08edc47cc06473f7165d4d93298b2dab203437600126d966566125"
+  },
+  {
+   "bytes": 4183,
+   "path": "parameters/values.csv",
+   "sha256": "731d910003fdff5c52cfb47c6002be7bd0c3f369127fc2561be895ad6bf3839e"
+  },
+  {
    "bytes": 145,
    "path": "tables/facility_services.csv",
    "sha256": "5001a6005d608bc142311d04c17012c195b662983d68baea47571b487e07380d"

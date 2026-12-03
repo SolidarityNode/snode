@@ -2381,6 +2381,22 @@ export interface components {
       version: string;
     };
     /**
+     * ParameterSetPreview
+     * @description Counts of the parameter set layer of a package (ADR 0021, schema 2.1).
+     */
+    ParameterSetPreview: {
+      /** Per Parameter */
+      per_parameter: {
+        [key: string]: number;
+      };
+      /** Placeholders */
+      placeholders: number;
+      /** Services */
+      services: number;
+      /** Values */
+      values: number;
+    };
+    /**
      * PendingOut
      * @description What the next version would change (the propagation list's draft).
      */
@@ -2460,6 +2476,7 @@ export interface components {
       };
       /** Package Id */
       package_id: string;
+      parameter_set?: components["schemas"]["ParameterSetPreview"] | null;
       /** Problems */
       problems: string[];
       /** Schema Version */

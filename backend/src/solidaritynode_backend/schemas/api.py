@@ -205,6 +205,19 @@ class CoverageChange(BaseModel):
     after: str
 
 
+class ParameterSetPreview(BaseModel):
+    """Counts of the parameter set layer of a package (ADR 0021, schema 2.1)."""
+
+    values: int
+    """Rows of ``parameters/values.csv``: one uncertain parameter each."""
+    services: int
+    """Rows of ``parameters/services.csv``: one service configuration each."""
+    per_parameter: dict[str, int]
+    """Rows per parameter code, in the order of the ADR 0021 parameter table."""
+    placeholders: int
+    """Rows whose note says ``placeholder``."""
+
+
 class PreviewOut(BaseModel):
     """Preview of a package import; nothing has been written yet."""
 
@@ -220,6 +233,8 @@ class PreviewOut(BaseModel):
     status: Literal["new", "update", "same_version", "conflict", "other_package"]
     layers: dict[str, LayerDiff]
     coverage_changes: list[CoverageChange]
+    parameter_set: ParameterSetPreview | None = None
+    """The package's parameter set, or ``None`` when it has none."""
     problems: list[str]
     warnings: list[str]
 

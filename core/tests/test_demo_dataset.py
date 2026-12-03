@@ -193,3 +193,35 @@ def test_reference_scenario_fits_the_core_model() -> None:
     assert scenario.network_disruption is not None
     assert scenario.network_disruption.affected_link_ids == {"E02"}
     assert not scenario.is_reference
+
+
+def test_parameter_set_covers_every_cell_with_placeholders() -> None:
+    """Demo parameter set (ADR 0021, #61): rows for every group and service, all placeholders."""
+    values = demo.read_csv("parameters/values.csv")
+    config = {r["service_id"]: r for r in demo.read_csv("parameters/services.csv")}
+    groups = {"ALL"} | {g["group_id"] for g in demo.read_csv("groups.csv")}
+    services = {s["service_id"] for s in demo.read_csv("services.csv")}
+    assert set(config) == services
+    assert all("placeholder" in r["note"] for r in values)
+
+    def keys(parameter: str, *columns: str) -> set[tuple[str, ...]]:
+        rows = [r for r in values if r["parameter"] == parameter]
+        return {tuple(r[c] for c in columns) for r in rows}
+
+    for parameter in ("demand_rate", "intensity", "mean_duration"):
+        cells = {(g, s) for g in groups for s in services}
+        assert keys(parameter, "group_id", "service_id") == cells
+    # T0 per mode with no group or service: the fallback every cell can reach (R9).
+    general_t0 = {r["mode"] for r in values if r["parameter"] == "t0" and not r["group_id"]}
+    assert general_t0 == {"walk", "car"}
+    staff = {s for s, r in config.items() if r["who_travels"] == "staff"}
+    assert keys("t0_staff", "service_id") == {(s,) for s in staff}
+    assert ("ALL", "") in keys("car_access_share", "group_id", "area_id")
+    used = {
+        (s, c)
+        for s, r in config.items()
+        for c in ("places", "staff_hours", "opening_hours")
+        if r[f"uses_{c}"] == "true"
+    }
+    assert keys("productivity", "service_id", "component") == used
+    assert ("", "") in keys("availability", "facility_id", "service_id")

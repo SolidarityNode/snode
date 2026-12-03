@@ -44,6 +44,15 @@ from solidaritynode_backend.gpkg import GeoPackageError, read_geopackage
 from solidaritynode_backend.messages import msg
 from solidaritynode_backend.orm import DataVersion, Scenario, ScenarioVersion
 from solidaritynode_backend.schemas.scenario import SCENARIO_SCHEMA_VERSION, ScenarioBody
+from solidaritynode_backend.services.parameter_set import (
+    NUMBER_COLUMNS,
+    SERVICE_COLUMNS,
+    VALUE_COLUMNS,
+    ParameterSetError,
+    ParameterSetSummary,
+    check_parameter_set,
+    summary_dict,
+)
 from solidaritynode_backend.services.runs import create_run, reference_problems
 
 __all__ = [
@@ -78,10 +87,14 @@ TABLE_FILES = {
     "services": "tables/services.csv",
     "population": "tables/population.csv",
     "total_population": "tables/total_population.csv",
+    "parameter_values": "parameters/values.csv",
+    "parameter_services": "parameters/services.csv",
     "facility_services": "tables/facility_services.csv",
     "hand_checks": "checks/hand_check_travel_times.csv",
 }
 REQUIRED_TABLES = ("groups", "services", "population")
+PARAMETER_TABLES = ("parameter_values", "parameter_services")
+PARAMETER_FILES = tuple(TABLE_FILES[t] for t in PARAMETER_TABLES)
 COVERAGE_LAYERS = ("boundaries", "population", "network", "facilities", "transit")
 VERIFIED = "verified_by_municipality"
 """The one name of the verified state, for feature quality and layer coverage alike."""
@@ -93,12 +106,15 @@ TABLE_COLUMNS: dict[str, tuple[str, ...]] = {
     "services": ("service_id", "name", "service_unit", "max_acceptable_wait"),
     "population": ("unit_id", "group_id", "population"),
     "total_population": ("unit_id", "population"),
+    "parameter_values": VALUE_COLUMNS,
+    "parameter_services": SERVICE_COLUMNS,
     "facility_services": ("facility_id", "service_id", "places", "staff", "throughput"),
     "hand_checks": ("closed_edges", "mode", "unit_id", "facility_id", "travel_time_min"),
 }
 NUMERIC_COLUMNS: dict[str, tuple[tuple[str, bool], ...]] = {  # (column, optional)
     "population": (("population", False),),
     "total_population": (("population", False),),
+    "parameter_values": tuple((c, True) for c in NUMBER_COLUMNS),
     "facility_services": (("places", True), ("staff", True), ("throughput", True)),
     "hand_checks": (("travel_time_min", False),),
 }
@@ -130,6 +146,8 @@ class PackageContent:
     records: dict[str, list[dict[str, Any]]]
     coverage: list[tuple[str, str, str, str]]
     warnings: list[str] = field(default_factory=list)
+    parameter_set: ParameterSetSummary | None = None
+    """Counts of the optional parameter set layer (schema 2.1, ADR 0021); ``None`` without it."""
 
     @property
     def package_id(self) -> str:
@@ -454,6 +472,8 @@ def read_package(directory: Path) -> PackageContent:
             if props.get(end) not in nodes:
                 raise PackageError(f"network_edges/{eid}: {end} not in the network")
 
+    parameter_set = _parameter_set(manifest, listed, tables, features, municipalities)
+
     coverage = [
         (mun, layer, str(entry["status"]), str(entry.get("version", manifest["version"])))
         for mun, layers in sorted(manifest["coverage"].items())
@@ -466,7 +486,41 @@ def read_package(directory: Path) -> PackageContent:
         features=features,
         records=tables,
         coverage=coverage,
+        parameter_set=parameter_set,
     )
+
+
+def _parameter_set(
+    manifest: dict[str, Any],
+    listed: set[str],
+    tables: dict[str, list[dict[str, Any]]],
+    features: dict[str, dict[str, tuple[dict[str, Any], bytes]]],
+    municipalities: set[str],
+) -> ParameterSetSummary | None:
+    """Check the optional ``parameters/`` layer (ADR 0021); both files or neither."""
+    present = [TABLE_FILES[t] for t in PARAMETER_TABLES if TABLE_FILES[t] in listed]
+    if not present:
+        return None
+    if len(present) == 1:
+        raise PackageError(
+            f"parameter set: {present[0]} without the other file of the parameters/ layer; "
+            f"a package has both ({', '.join(PARAMETER_FILES)}) or neither"
+        )
+    minor = int(_SCHEMA.match(str(manifest["schema_version"])).group(2))  # type: ignore[union-attr]
+    if minor < 1:
+        raise PackageError("parameter set: the parameters/ layer needs schema 2.1 or later")
+    try:
+        return check_parameter_set(
+            tables["parameter_values"],
+            tables["parameter_services"],
+            groups={str(g["group_id"]) for g in tables["groups"]},
+            package_services={str(s["service_id"]) for s in tables["services"]},
+            areas=municipalities | set(features["spatial_units"]),
+            facilities=set(features["facilities"]),
+            sources={str(s.get("name", "")) for s in manifest.get("sources", [])},
+        )
+    except ParameterSetError as exc:
+        raise PackageError(str(exc)) from None
 
 
 # --- Preview -----------------------------------------------------------------------------------
@@ -603,6 +657,7 @@ def preview_package(db: Session, content: PackageContent) -> dict[str, Any]:
         "status": status,
         "layers": layers,
         "coverage_changes": coverage_changes if active is not None else [],
+        "parameter_set": summary_dict(content.parameter_set),
         "problems": problems,
         "warnings": warnings,
     }

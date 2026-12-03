@@ -511,6 +511,30 @@ function PreviewView({
           </ul>
         </>
       )}
+      {preview.parameter_set ? (
+        <div data-testid="parameter-set">
+          <p>
+            {t("admin.parameter_set", {
+              values: String(preview.parameter_set.values),
+              parameters: String(Object.keys(preview.parameter_set.per_parameter).length),
+              services: String(preview.parameter_set.services),
+              placeholders: String(preview.parameter_set.placeholders),
+            })}
+          </p>
+          <details>
+            <summary>{t("admin.parameter_set_per_parameter")}</summary>
+            <ul>
+              {Object.entries(preview.parameter_set.per_parameter).map(([code, n]) => (
+                <li key={code}>
+                  <code>{code}</code>: {n}
+                </li>
+              ))}
+            </ul>
+          </details>
+        </div>
+      ) : (
+        <p data-testid="parameter-set">{t("admin.parameter_set_none")}</p>
+      )}
       <h5>{t("admin.changelog")}</h5>
       <ul>
         {preview.changelog.map((c) => (

@@ -11,7 +11,7 @@ New installation? Start with [First steps for the municipal administrator](onboa
 - **Active data**: the data version that new scenarios and runs use.
 - **Imported versions**: every version ever imported. Earlier ones are **kept** for their runs; **Make … active again** goes back to one (rollback).
 - **Packages available on the server**, or **upload a package archive** (.zip, .tar.gz).
-- **Preview** shows, before anything is imported: whether it is new, an update or already imported; the changes per layer (added, changed, closed, unchanged features); coverage changes; the package changelog; and any validation problems (in English, since they quote file and column names).
+- **Preview** shows, before anything is imported: whether it is new, an update or already imported; the changes per layer (added, changed, closed, unchanged features); coverage changes; the **parameter set** of the package (how many values, how many service configurations, how many are placeholders), or that it has none; the package changelog; and any validation problems (in English, since they quote file and column names).
 - A package of **another study area** than the active data is marked in red at the top of the preview: importing it replaces the whole active data set, and **Confirm import** stays greyed out until you type the package id shown there.
 - **Confirm import** imports it in one step. The new version becomes active, a **baseline run** is queued, and scenarios that refer to closed or missing features are listed.
 

@@ -2562,6 +2562,38 @@
         "title": "PackageOut",
         "type": "object"
       },
+      "ParameterSetPreview": {
+        "description": "Counts of the parameter set layer of a package (ADR 0021, schema 2.1).",
+        "properties": {
+          "per_parameter": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Per Parameter",
+            "type": "object"
+          },
+          "placeholders": {
+            "title": "Placeholders",
+            "type": "integer"
+          },
+          "services": {
+            "title": "Services",
+            "type": "integer"
+          },
+          "values": {
+            "title": "Values",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "values",
+          "services",
+          "per_parameter",
+          "placeholders"
+        ],
+        "title": "ParameterSetPreview",
+        "type": "object"
+      },
       "PendingOut": {
         "description": "What the next version would change (the propagation list's draft).",
         "properties": {
@@ -2730,6 +2762,16 @@
           "package_id": {
             "title": "Package Id",
             "type": "string"
+          },
+          "parameter_set": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ParameterSetPreview"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "problems": {
             "items": {
