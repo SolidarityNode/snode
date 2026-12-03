@@ -1,6 +1,6 @@
 # 0015. Authentication and roles
 
-- Status: Accepted for v0.1, to be revisited
+- Status: Accepted for v0.1; passwords replaced by [ADR 0023](0023-passwordless-sign-in-by-email.md) (2026-12-03)
 - Date: 2026-11-24 (accepted for v0.1: 2026-11-25)
 - Related: Spec 00 §3 (Scenario owner and visibility, Deployment), OQ-21; ADR 0010, 0012
 
@@ -100,6 +100,8 @@ can replace it later without changing routers.
   from many addresses is limited only per username.
 
 ### Before the first pilot (not implemented now)
+
+**2026-12-03:** passwords are replaced by passwordless sign-in by email ([ADR 0023](0023-passwordless-sign-in-by-email.md)), which covers the invitation, reset and forced-change items below. MFA with an authenticator app and single sign-on are decided when someone asks for them.
 
 - **Email invitations and password reset**, with a **forced password change at first sign-in**
   (no admin ever knows a user's working password).
