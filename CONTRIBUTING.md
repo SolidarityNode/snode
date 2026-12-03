@@ -137,6 +137,10 @@ Give every issue a **Size** when you write it (an issue without one counts as M,
 
 For a `research-question` issue, status **Needs decision** is the work itself (options and a recommendation), so it can be listed. In Claude Code, `/next-issue` runs the same list and opens the first issue. The order is computed from GitHub every time, so it needs the **Size** field and the "blocked by" links on every issue.
 
+### Progress of a milestone
+
+`make progress` (optionally `MILESTONE="v0.3 Paper 1 Accessibility"`) shows, for each open milestone: the issues and points done and left (points as above, epics excluded) with the share done, the open issues per Kintsugi Status, the critical path among its open issues, and the open research questions that other issues wait on, with how much work each holds up. `SUMMARY=1` prints one line instead, the share done per milestone, which `/next-issue` in Claude Code shows after its list. It reads only, like `make next-issue`. Reason: one view of how far a milestone is and which decision to take next.
+
 ### Dependencies and the Blocked status
 
 Record a dependency only as a "blocked by" link (the issue's **Relationships** panel), never as a `blocked` label, and never set the Kintsugi Status **Blocked** or move it back to **Ready** by hand. `make sync-status` sets it from the links: **Blocked** with no open blocker becomes **Ready** (or **Needs decision** when the issue carries `needs-spec`), and **Ready** with an open blocker becomes **Blocked**; other statuses are left alone. The `kintsugi-status` workflow runs it when an issue closes or reopens and once a day (adding a link raises no event); `make next-issue` warns about any `blocked` label or a Status that disagrees with the links. Reason: a label or a hand-set status copies the links and goes stale when a blocker closes (#61 stayed Blocked after #50 closed); the links are what `make next-issue` reads, and GitHub shows the blocked state from them.

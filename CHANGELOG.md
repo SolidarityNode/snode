@@ -48,6 +48,7 @@ Every pull request that changes behaviour adds a line under **Unreleased** (AGEN
 
 ### Added: technical
 
+- **`make progress`** (#137): for each open milestone, the issues and points done and left with the share done, open issues by Kintsugi status, the critical path, and the research questions holding up work, with how much (`scripts/progress.py`, same points as `make next-issue`); `SUMMARY=1` prints one line with the share done per milestone, which `/next-issue` shows.
 - **`make next-issue`: Hot 0.1 first** (#136): issues in the milestone Hot 0.1, or labelled `hot`, come before all others (marked 🔥); within a group the order is unchanged, except that among issues with nothing waiting behind them the smaller now comes first.
 - **`news` decided on the issue**: the `rules` workflow copies the label `news` from the issues a pull request closes to the pull request, and then requires its post (AGENTS.md, CONTRIBUTING.md "News"). 23 open issues carry the label.
 - **Neutral method texts** (AGENTS.md, CONTRIBUTING.md): the specs state the method and its reasons without judging the papers' texts; about 35 passages in `open-questions.md`, Spec 01, the domain model, `paper-revisions.md` and the specs index are reworded (Spec 01 §7.3 is now "Notes"), with no change to any decision. `make lint` fails on judgement phrases in `docs/specs/` and `docs/news/`.

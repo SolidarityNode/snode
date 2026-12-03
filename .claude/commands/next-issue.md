@@ -4,7 +4,8 @@ argument-hint: [track]
 ---
 Run `make next-issue` (add `TRACK=$ARGUMENTS` if a track is given: research, data,
 development or operations) and show me the top five as a short table, with the points
-each releases, then the critical path line it prints at the end.
+each releases, then the critical path line it prints at the end. Then run
+`make progress SUMMARY=1` and show its one line (share done per milestone).
 
 Then open the first one (`gh issue view <n>`), read it fully with the spec sections it cites,
 and tell me in a few lines: what it asks, what it depends on, what the UAT is, and the branch
