@@ -1,3 +1,6 @@
+# How to cite SolidarityNode. GitHub shows it as "Cite this repository"; Zenodo reads it for the DOI
+# of each release (docs/releasing.md, "Citation and DOI"). `version` and `date-released` are
+# written by `make version-sync` from the file VERSION; `make lint` checks `version`.
 cff-version: 1.2.0
 message: "If you use SolidarityNode, please cite it as below."
 title: "SolidarityNode: an open-source spatial probabilistic framework for social service accessibility, latent need, vulnerability and resilience"
@@ -8,6 +11,7 @@ repository-code: "https://github.com/SolidarityNode/snode"
 url: "https://solidaritynode.github.io/snode/"
 license: AGPL-3.0-or-later
 version: "0.1.0"
+date-released: 2026-11-26
 abstract: >-
   SolidarityNode estimates accessibility, latent social need, social vulnerability and the
   resilience of social service networks with Bayesian networks, dynamic Bayesian networks,

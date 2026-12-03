@@ -8,13 +8,15 @@ Usage:
 
 ``VERSION`` is the single source (docs/releasing.md). It reaches the backend and core through
 their package metadata (``__version__``, ``/version``, the frontend footer and the run
-reproducibility record), the frontend through ``package.json``, and the documentation site
-through ``tools/docs/hooks.py``. After ``sync``, run ``uv lock`` in ``core/`` and ``backend/``
+reproducibility record), the frontend through ``package.json``, the documentation site
+through ``tools/docs/hooks.py``, and the citation through ``CITATION.cff`` (``version``; ``sync``
+also sets ``date-released`` to today when the version changes, as it does in a release PR). After ``sync``, run ``uv lock`` in ``core/`` and ``backend/``
 (``make version-sync`` does both). Standard library only.
 """
 
 from __future__ import annotations
 
+import datetime
 import json
 import re
 import sys
@@ -32,6 +34,9 @@ LOCKS = {
     ROOT / "backend" / "uv.lock": ["solidaritynode-backend", "solidaritynode-core"],
 }
 _PYPROJECT_VERSION = re.compile(r'^(version\s*=\s*")([^"]*)(")', re.MULTILINE)
+CITATION = ROOT / "CITATION.cff"
+_CFF_VERSION = re.compile(r"^(version:\s*)(\S+)\s*$", re.MULTILINE)
+_CFF_DATE = re.compile(r"^(date-released:\s*)(\S+)\s*$", re.MULTILINE)
 
 
 def read_version() -> str:
@@ -62,6 +67,8 @@ def manifest_versions() -> dict[str, str]:
     for path, names in LOCKS.items():
         for name, version in _lock_versions(path.read_text(encoding="utf-8"), names).items():
             result[f"{path.relative_to(ROOT)} ({name})"] = version
+    match = _CFF_VERSION.search(CITATION.read_text(encoding="utf-8"))
+    result[str(CITATION.relative_to(ROOT))] = match.group(2).strip("\"'") if match else "<missing>"
     return result
 
 
@@ -75,6 +82,12 @@ def sync(version: str) -> None:
         re.sub(r'^(  "version": ")[^"]*(")', rf"\g<1>{version}\g<2>", text, count=1, flags=re.M),
         encoding="utf-8",
     )
+    text = CITATION.read_text(encoding="utf-8")
+    current = _CFF_VERSION.search(text)
+    if not current or current.group(2).strip("\"'") != version:
+        text = _CFF_VERSION.sub(rf'\g<1>"{version}"', text, count=1)
+        text = _CFF_DATE.sub(rf"\g<1>{datetime.date.today().isoformat()}", text, count=1)
+        CITATION.write_text(text, encoding="utf-8")
 
 
 def main(argv: list[str]) -> int:

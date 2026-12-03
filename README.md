@@ -75,7 +75,7 @@ Work is planned in GitHub, not in these files:
 - [Changelog](CHANGELOG.md) · [Releases](https://github.com/SolidarityNode/snode/releases) · [How releases are made](docs/releasing.md)
 - **Licence:** [AGPL-3.0-or-later](LICENSE). Modified versions, including those offered as a network service, must stay open under the same licence. The name is covered by the [trademark policy](TRADEMARK.md), not by the licence.
 - **Data and privacy:** no real personal or operational data is ever committed, only synthetic data. Operational data is anonymous by design and stays in the municipality; rules for small areas are decided before any real data is collected (OQ-21, [ADR 0010](docs/adr/0010-ticket-privacy.md)). Details: [AGENTS.md, "Data and privacy rules"](AGENTS.md#data-and-privacy-rules) and [data sources](docs/data-sources.md).
-- **How to cite:** see [`CITATION.cff`](CITATION.cff) (GitHub shows "Cite this repository").
+- **How to cite:** see [`CITATION.cff`](CITATION.cff) (GitHub shows "Cite this repository"); from the next release, each version also has a DOI on Zenodo ([releasing](docs/releasing.md#citation-and-doi)).
 - [Code of conduct](CODE_OF_CONDUCT.md) · [Security policy](SECURITY.md)
 
 ## Περίληψη στα ελληνικά

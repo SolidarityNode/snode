@@ -37,7 +37,7 @@ flowchart LR
 ```
 
 1. On a branch `release/vX.Y.Z`: in `CHANGELOG.md`, rename **Unreleased** to `[X.Y.Z] - YYYY-MM-DD`, start a new empty **Unreleased** section above it, and update the comparison links at the bottom.
-2. Write `X.Y.Z` into `VERSION` and run `make version-sync`.
+2. Write `X.Y.Z` into `VERSION` and run `make version-sync`. It also writes `version` into `CITATION.cff` and sets its `date-released` to today; if the release is tagged on another day, correct the date in the same PR.
 3. Run `make lint test docs-build`, open a PR titled `chore(release): vX.Y.Z`, wait for CI and UAT, merge.
 4. Tag the merge commit and push the tag (signed tags are welcome):
    ```bash
@@ -55,7 +55,21 @@ flowchart LR
    )
    ```
 6. The tag starts the `docs` workflow, which publishes the documentation as version `X.Y` with the alias `latest` (the default version of the site). `dev` keeps following `main`.
-7. Update `CITATION.cff` (`version`, `date-released`) in the next PR if it was not done in the release PR.
+7. Zenodo archives the release and gives it a DOI within minutes (see below). For the first archived release, add the concept DOI to `CITATION.cff` and the README in the next PR.
+
+## Citation and DOI
+
+`CITATION.cff` at the repository root says how to cite the software; GitHub shows it as **Cite this repository** (APA and BibTeX). `make lint` checks that its `version` equals `VERSION`.
+
+**Zenodo** archives each GitHub release and gives it a permanent DOI, plus one **concept DOI** that always points to the latest version. One-time setup by the maintainer:
+
+1. Sign in at [zenodo.org](https://zenodo.org) with the GitHub account that owns the organisation.
+2. In Zenodo, **GitHub** (account menu): grant access to the organisation `SolidarityNode` if asked (organisation settings may require an owner to approve the Zenodo app under *Third-party access*).
+3. Turn on the switch for `SolidarityNode/snode`.
+4. From then on, every published GitHub release is archived. Zenodo reads `CITATION.cff` for the title, authors, licence and keywords.
+5. After the first archived release, copy the concept DOI from Zenodo into `CITATION.cff` (`doi: 10.5281/zenodo.NNNNNNN`) and into the README line "How to cite", in a small PR.
+
+Authors are `SolidarityNode contributors` until the maintainer decides to list people (with their ORCID, if they wish); the names go into `CITATION.cff` and Zenodo reads them from there.
 
 ## Documentation versions
 
