@@ -1,0 +1,37 @@
+name: Interest from a municipality / Ενδιαφέρον από δήμο
+description: A municipality asks about using SolidarityNode. Ένας δήμος ρωτά για τη χρήση του SolidarityNode.
+title: "Municipality: "
+labels: ["municipality"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **This issue is public.** Do not write names, e-mail addresses or phone numbers. The project answers here.
+        **Το issue είναι δημόσιο.** Μη γράφετε ονόματα, διευθύνσεις e-mail ή τηλέφωνα. Η απάντηση δίνεται εδώ.
+
+        What the platform offers and how a municipality joins: https://github.com/SolidarityNode/snode/blob/main/docs/municipalities.md
+  - type: input
+    id: municipality
+    attributes:
+      label: Municipality / Δήμος
+      placeholder: "e.g. Δήμος …"
+    validations:
+      required: true
+  - type: textarea
+    id: services
+    attributes:
+      label: Services of interest / Υπηρεσίες που σας ενδιαφέρουν
+      description: For example home care, community centre, day centres. Για παράδειγμα «Βοήθεια στο Σπίτι», Κέντρο Κοινότητας, ΚΗΦΗ.
+    validations:
+      required: true
+  - type: textarea
+    id: questions
+    attributes:
+      label: Questions / Ερωτήσεις
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy / Προστασία δεδομένων
+      options:
+        - label: I have not written any personal data in this issue. Δεν έγραψα προσωπικά δεδομένα σε αυτό το issue.
+          required: true

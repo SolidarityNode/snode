@@ -96,6 +96,7 @@ plugins:
           nav_translations:
             Home: Αρχική
             News: Νέα
+            For municipalities: Για τους δήμους
             User guide: Οδηγός χρήσης
             Signing in: Σύνδεση
             Study area: Περιοχή μελέτης
@@ -146,6 +147,7 @@ markdown_extensions:
 nav:
   - Home: index.md
   - News: news/index.md
+  - For municipalities: municipalities.md
   - User guide:
       - user-guide/index.md
       - Signing in: user-guide/login.md
