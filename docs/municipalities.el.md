@@ -1,5 +1,5 @@
 ---
-translated_from_sha256: 4bf83cf6b512033261cfdcc65e17e8e8f41baf4dc509db132b2b2ae61342aced
+translated_from_sha256: 27448c4ed12732b6342acecf8f5eb06f42a50ce0b88f4e71d61b8b336b5feb5b
 ---
 
 # Για τους δήμους
@@ -45,6 +45,4 @@ translated_from_sha256: 4bf83cf6b512033261cfdcc65e17e8e8f41baf4dc509db132b2b2ae6
 
 ## Επικοινωνία
 
-Ανοίξτε στο GitHub ένα issue [**Ενδιαφέρον από δήμο**](https://github.com/SolidarityNode/snode/issues/new?template=municipality.yml) (Interest from a municipality), με τον δήμο σας, τις υπηρεσίες που σας ενδιαφέρουν και τις ερωτήσεις σας. Η απάντηση δίνεται εκεί.
-
-Το issue είναι **δημόσιο**: μη γράφετε ονόματα, διευθύνσεις e-mail ή τηλέφωνα.
+Αιτήματα από δήμους θα γίνονται δεκτά **μετά την πρώτη έκδοση** της πλατφόρμας. Η σελίδα [Νέα](news/index.md) θα το ανακοινώσει.

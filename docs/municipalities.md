@@ -41,6 +41,4 @@ The municipality checks and completes the details of its facilities: places, sta
 
 ## Get in touch
 
-Open an [**Interest from a municipality**](https://github.com/SolidarityNode/snode/issues/new?template=municipality.yml) issue on GitHub, with your municipality, the services you are interested in and your questions. The project answers there.
-
-The issue is **public**: do not write names, e-mail addresses or phone numbers in it.
+Requests from municipalities will be accepted **after the first version** of the platform. The [News](news/index.md) page will say when.

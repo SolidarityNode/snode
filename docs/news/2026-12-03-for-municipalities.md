@@ -5,11 +5,12 @@ summary: "A new page explains what SolidarityNode offers a municipality and how 
 
 # A page for municipalities
 
-A municipality interested in SolidarityNode now has one page to start from. It says, in plain words, what the platform offers a social service, what it does not do yet, what data is needed and who prepares it, how a municipality joins, and how its data is protected.
+A municipality interested in SolidarityNode now has one page to start from. It says, in plain words, what the platform offers a social service, what it does not do yet, what data is needed and who prepares it, and how a municipality joins and its data is protected.
 
 ## What you can do now
 
 - Read [For municipalities](../municipalities.md).
-- Ask a question with the **Interest from a municipality** form on GitHub (the page links to it).
+
+Requests from municipalities will be accepted after the first version; this page will say when.
 
 *Technical details: [#141](https://github.com/SolidarityNode/snode/issues/141).*
