@@ -629,8 +629,8 @@ labels: ## Create or update GitHub labels from .github/labels.yml (needs gh auth
 next-issue: ## List startable issues, most released work per point first, and the critical path (TRACK=, MILESTONE=, N=; needs gh auth)
 	python3 scripts/next_issue.py $(if $(TRACK),--track "$(TRACK)") $(if $(MILESTONE),--milestone "$(MILESTONE)") $(if $(N),-n $(N))
 
-progress: ## Points done and left per open milestone, statuses, critical path, decisions waiting (MILESTONE=; needs gh auth)
-	python3 scripts/progress.py $(if $(MILESTONE),--milestone "$(MILESTONE)")
+progress: ## Points done and left per open milestone, statuses, critical path, decisions waiting (MILESTONE=, SUMMARY=1; needs gh auth)
+	python3 scripts/progress.py $(if $(MILESTONE),--milestone "$(MILESTONE)") $(if $(SUMMARY),--summary)
 
 sync-status: ## Set Kintsugi Status Blocked/Ready from the "blocked by" links (DRY_RUN=1 only prints; needs gh auth)
 	python3 scripts/sync_blocked_status.py $(if $(DRY_RUN),--dry-run)

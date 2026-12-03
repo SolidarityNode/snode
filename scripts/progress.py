@@ -11,6 +11,7 @@ S = 1, M = 3, L = 8; no Size counts as M; epics excluded). For each open milesto
 
 Usage:
     python3 scripts/progress.py [--milestone "v0.3 Paper 1 Accessibility"]   # make progress
+    python3 scripts/progress.py --summary    # one line: share done per milestone (make progress SUMMARY=1)
     python3 scripts/progress.py --self-test                                   # offline (make lint)
 
 Needs the GitHub CLI (`gh auth login`); reads only, changes nothing.
@@ -141,6 +142,17 @@ def report(m: Milestone, by_number: dict[int, Issue]) -> list[str]:
     return lines
 
 
+def summary(ms: list[Milestone]) -> str:
+    """One line: the share of points done in each milestone, Hot 0.1 first."""
+    parts = []
+    for m in sorted(ms, key=lambda m: (m.title != "Hot 0.1", m.title)):
+        left = sum(points(i) for i in m.open if "epic" not in i.labels)
+        done = sum(points(i) for i in m.closed if "epic" not in i.labels)
+        if done + left:
+            parts.append(f"{m.title}: {100 * done / (done + left):.0f} %")
+    return "Progress: " + " · ".join(parts) if parts else "Progress: no open milestone"
+
+
 def self_test() -> None:
     d = Issue(1, "OQ-7", size="M", labels={"research-question"}, milestone="v", blocking={2}, status="Needs decision")
     a = Issue(2, "gap states", size="L", milestone="v", blocked_by={1}, blocking={3}, status="Blocked")
@@ -157,12 +169,15 @@ def self_test() -> None:
     assert "Critical path (12 points): #1 → #2 → #3" in text, text
     assert "- #1 OQ-7: 2 issues, 9 points wait on it" in text, text
     assert _n(1, "issue") == "1 issue" and _n(0, "point") == "0 points"
+    hot = Milestone("Hot 0.1", [Issue(7, "", size="S")], [Issue(8, "", size="S")])
+    assert summary([ms[0], hot]) == "Progress: Hot 0.1: 50 % · v: 24 %", summary([ms[0], hot])
     print("progress self-test passed")
 
 
 def main() -> int:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("--milestone", default="", help="exact milestone title (default: every open milestone)")
+    p.add_argument("--summary", action="store_true", help="one line: share done per milestone")
     p.add_argument("--self-test", action="store_true")
     a = p.parse_args()
     if a.self_test:
@@ -170,7 +185,11 @@ def main() -> int:
         return 0
     open_issues = fetch()
     by_number = {i.number: i for i in open_issues}
-    for m in milestones(open_issues, fetch_closed()):
+    all_ms = milestones(open_issues, fetch_closed())
+    if a.summary:
+        print(summary(all_ms))
+        return 0
+    for m in sorted(all_ms, key=lambda m: (m.title != "Hot 0.1", m.title)):
         if a.milestone and m.title != a.milestone:
             continue
         print("\n".join(report(m, by_number)))
