@@ -71,6 +71,7 @@ Requires `uv`, Node.js 26 with `pnpm` 12, and Podman (or Docker). `make help` li
 - `make version` / `make version-sync` — print the platform version / write `VERSION` into the manifests and locks (`VERSION` is the only place to change it; `docs/releasing.md`)
 - `make labels` — create GitHub labels from `.github/labels.yml` (needs `gh auth login`)
 - `make next-issue` — list the startable issues in priority order (most released work per point of Size first) and the critical path (`TRACK=…`, `MILESTONE=…`, `N=…`; needs `gh auth login`); warns about `blocked` labels and a Status that disagrees with the links
+- `make progress` — points done and left per open milestone, open issues by status, the critical path, and the decisions holding up work (`MILESTONE=…`; needs `gh auth login`)
 - `make sync-status` — set the Kintsugi Status Blocked / Ready from the "blocked by" links (`DRY_RUN=1` only prints; needs `gh auth login`)
 - `make clean` / `make distclean` — remove caches and build output / also virtualenvs and node_modules
 - Per component: `make lint-core`, `test-core`, `lint-backend`, `test-backend`, `lint-frontend`, `test-frontend`

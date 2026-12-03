@@ -42,7 +42,7 @@ BACKEND_URL := http://127.0.0.1:$(BACKEND_HOST_PORT)
 .PHONY: help check-tools check-engine env check-config setup setup-core setup-backend setup-frontend \
         lint lint-repo lint-make-help lint-core lint-backend lint-frontend \
         test test-core test-backend test-frontend \
-        fmt stop up down logs ps wait db-shell seed reset uat images licenses labels next-issue sync-status refs refs-doi clean distclean \
+        fmt stop up down logs ps wait db-shell seed reset uat images licenses labels next-issue progress sync-status refs refs-doi clean distclean \
         test-db test-e2e e2e-setup import-package activate-version create-admin schemas \
         clear-login-locks version version-sync docs docs-setup docs-build docs-generate docs-check docs-stamp docs-links \
         deps-report deps-report-check hub-up hub-down hub-seed hub-register-source hub-export-package \
@@ -102,6 +102,7 @@ lint-repo:
 	python3 scripts/references.py --self-test
 	python3 scripts/check_paper_revisions.py --self-test
 	python3 scripts/check_news.py --self-test
+	python3 scripts/progress.py --self-test
 	python3 scripts/references.py --check
 
 # `make help` must list target names even when MAKEFILE_LIST holds a second file, as it does
@@ -627,6 +628,9 @@ labels: ## Create or update GitHub labels from .github/labels.yml (needs gh auth
 
 next-issue: ## List startable issues, most released work per point first, and the critical path (TRACK=, MILESTONE=, N=; needs gh auth)
 	python3 scripts/next_issue.py $(if $(TRACK),--track "$(TRACK)") $(if $(MILESTONE),--milestone "$(MILESTONE)") $(if $(N),-n $(N))
+
+progress: ## Points done and left per open milestone, statuses, critical path, decisions waiting (MILESTONE=; needs gh auth)
+	python3 scripts/progress.py $(if $(MILESTONE),--milestone "$(MILESTONE)")
 
 sync-status: ## Set Kintsugi Status Blocked/Ready from the "blocked by" links (DRY_RUN=1 only prints; needs gh auth)
 	python3 scripts/sync_blocked_status.py $(if $(DRY_RUN),--dry-run)
