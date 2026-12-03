@@ -281,10 +281,11 @@ def build_layers(v: Version) -> dict[str, Any]:
         for k, (gid, *_) in enumerate(demo.GROUPS)
     ]
     services = [(sid, name, unit, wait) for sid, name, unit, wait in demo.SERVICES]
-    capacity = []
+    inputs = []
     for fid, sid, places, staff, throughput in demo.FACILITY_SERVICES:
         if fid in v.facilities:
-            capacity.append((fid, sid, *v.capacity.get((fid, sid), (places, staff, throughput))))
+            inputs.append((fid, sid, *v.capacity.get((fid, sid), (places, staff, throughput))))
+    capacity = demo.facility_service_rows(inputs)
     open_facilities = set(v.facilities) - set(v.closed)
     checks = []
     with (DEMO_DIR / "hand_check_travel_times.csv").open(encoding="utf-8", newline="") as fh:
@@ -313,10 +314,7 @@ def build_layers(v: Version) -> dict[str, Any]:
             ["service_id", "name", "service_unit", "max_acceptable_wait"],
             services,
         ),
-        "tables/facility_services.csv": (
-            ["facility_id", "service_id", "places", "staff", "throughput"],
-            capacity,
-        ),
+        "tables/facility_services.csv": (demo.FACILITY_SERVICE_COLUMNS, capacity),
         "parameters/values.csv": (list(demo.PARAMETER_COLUMNS), demo.PARAMETER_VALUES),
         "parameters/services.csv": (list(demo.SERVICE_CONFIG_COLUMNS), demo.SERVICE_CONFIG),
         "checks/hand_check_travel_times.csv": (

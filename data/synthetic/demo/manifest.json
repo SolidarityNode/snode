@@ -50,8 +50,8 @@
     },
     {
       "path": "facility_services.csv",
-      "sha256": "39ccf906afbb428fecbf2eaabfb075fda446285e06e2a6d815f1135b67730528",
-      "bytes": 146
+      "sha256": "4f5fcf47f56fe31df39d57b499f0d2374d025ea15927f739ec53f25db5a6bf08",
+      "bytes": 637
     },
     {
       "path": "groups.csv",

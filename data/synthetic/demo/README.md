@@ -38,8 +38,9 @@ real place is implied.
 | `groups.csv` | 3 population groups with placeholder definition rules. Groups may overlap (OQ-6): do not sum population across groups |
 | `population.csv` | population per unit and group (placeholder head counts) |
 | `total_population.csv` | all residents per unit (placeholder head counts; at least every group of the unit; OQ-6) |
+| `parameters/values.csv`, `parameters/services.csv` | Paper 1 parameter set (ADR 0021): placeholder distributions and the service configuration |
 | `services.csv` | 2 services with their service unit (`hour`, `appointment`) and a placeholder maximum acceptable waiting time (ISO 8601 duration; OQ-26 values are open) |
-| `facility_services.csv` | services offered per facility with placeholder capacity inputs (places, staff, throughput) |
+| `facility_services.csv` | services offered per facility with placeholder capacity inputs (places, staff, `throughput` = services delivered per week, a check), and the OQ-42 fields: staff hours per week, opening hours, declared maximum per week, source level per input |
 | `network_nodes.csv` | network nodes: unit centroids and facility locations (x, y in EPSG:2100 metres) |
 | `network_edges.csv` | undirected edges, one row per edge and mode (`walk`, `car`), with length in metres, travel time in minutes and whether the edge can be closed |
 | `hand_check_travel_times.csv` | expected shortest travel time from every unit centroid to every facility, per mode, for the baseline and for the reference scenario, with one shortest path |

@@ -151,6 +151,71 @@ def test_broken_parameter_row_is_refused_with_its_line(tmp_path: Path) -> None:
         read_package(pkg)
 
 
+def test_capacity_fields_per_oq42_are_read() -> None:
+    """Staff hours, opening hours, declared maximum and source levels (OQ-42, #62)."""
+    facilities = read_package(PACKAGES / "demo-1.1.0").features["facilities"]
+    f1 = facilities["F1"][0]["services"]["S-HC"]
+    assert f1["staff_hours_week"] == 200
+    assert f1["opening_hours"] == "Mo-Fr 08:00-16:00"
+    assert f1["opening_hours_week"] == 40
+    assert f1["declared_max_week"] is None
+    assert f1["throughput"] == 160
+    assert f1["sources"] == {
+        "places": "facility_data",
+        "staff": "facility_data",
+        "opening_hours": "facility_data",
+    }
+    f4 = facilities["F4"][0]["services"]["S-HC"]
+    assert f4["declared_max_week"] == 140
+    assert f4["sources"]["declared_max_week"] == "regulatory"
+    assert facilities["F4"][0]["services"]["S-HC"]["opening_hours_week"] == 48
+
+
+def _edit_capacity(pkg: Path, old: str, new: str) -> None:
+    path = pkg / "tables" / "facility_services.csv"
+    text = path.read_text()
+    assert old in text
+    path.write_text(text.replace(old, new))
+    _rechecksum(pkg)
+
+
+@pytest.mark.parametrize(
+    ("old", "new", "message"),
+    [
+        ("Mo-Fr 09:00-14:00", "Mo-Fr 9-14", "opening_hours 'Mo-Fr 9-14' cannot be read"),
+        (
+            "regulatory,facility_data,facility_data,",
+            "licence,facility_data,facility_data,",
+            "places_source 'licence' is not a source level",
+        ),
+        ("F2,S-SD,8,2,100,30,", "F2,S-SD,8,2,100,-30,", "staff_hours_week must not be negative"),
+        (
+            "facility_data,facility_data,facility_data,\nF1,S-SD",
+            "facility_data,facility_data,facility_data,declared\nF1,S-SD",
+            "declared_source is given, but declared_max_week is empty",
+        ),
+    ],
+)
+def test_bad_capacity_fields_are_refused(tmp_path: Path, old: str, new: str, message: str) -> None:
+    pkg = _copy(tmp_path)
+    _edit_capacity(pkg, old, new)
+    with pytest.raises(PackageError, match=message):
+        read_package(pkg)
+
+
+def test_capacity_table_without_oq42_columns_still_imports(tmp_path: Path) -> None:
+    """A schema 2.0 table with only places, staff and throughput is read as before."""
+    pkg = _copy(tmp_path)
+    path = pkg / "tables" / "facility_services.csv"
+    rows = [line.split(",")[:5] for line in path.read_text().splitlines()]
+    path.write_text("\n".join(",".join(r) for r in rows) + "\n")
+    _rechecksum(pkg)
+    services = read_package(pkg).features["facilities"]["F1"][0]["services"]["S-HC"]
+    assert services["staff"] == 4
+    assert services["staff_hours_week"] is None
+    assert services["sources"] == {}
+
+
 def test_bad_checksum_is_refused(tmp_path: Path) -> None:
     pkg = _copy(tmp_path)
     path = pkg / "tables" / "population.csv"

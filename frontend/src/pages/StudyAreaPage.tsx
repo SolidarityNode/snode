@@ -37,7 +37,19 @@ const ORDER = [
   "valid_to",
   "closed",
 ];
-const INPUTS = ["places", "staff", "throughput"];
+/** Capacity fields of a facility and service, and the source-ladder key of each (OQ-42). */
+const INPUTS = [
+  ["places", "places"],
+  ["staff", "staff"],
+  ["staff_hours_week", "staff"],
+  ["opening_hours", "opening_hours"],
+  ["declared_max_week", "declared_max_week"],
+  ["throughput", null],
+] as const;
+type ServiceFields = Partial<Record<(typeof INPUTS)[number][0], number | string | null>> & {
+  opening_hours_week?: number | null;
+  sources?: Record<string, string>;
+};
 
 function rank(key: string): number {
   const i = ORDER.indexOf(key);
@@ -303,14 +315,27 @@ function FeatureAttributes({ layer, feature }: { layer: LayerName; feature: Feat
           <div className="dl-row">
             <dt>{label(t, "attr", "services")}</dt>
             <dd>
-              {Object.entries(props.services as Record<string, Record<string, number | null>>)
-                .map(
-                  ([s, c]) =>
-                    `${s}: ${INPUTS.map((k) => [k, c[k] ?? null] as const)
-                      .map(([k, v]) => `${label(t, "attr", k)} ${v === null ? "—" : String(v)}`)
-                      .join(", ")}`,
-                )
-                .join("; ")}
+              <ul>
+                {Object.entries(props.services as Record<string, ServiceFields>).map(([s, c]) => (
+                  <li key={s}>
+                    {s}:{" "}
+                    {INPUTS.map(([k, source]) => {
+                      const v = c[k];
+                      const value =
+                        v === null || v === undefined
+                          ? "—"
+                          : k === "opening_hours"
+                            ? `${String(v)} (${String(c.opening_hours_week ?? "—")} ${label(t, "attr", "opening_hours_week")})`
+                            : String(v);
+                      const level = source ? c.sources?.[source] : undefined;
+                      const from = level
+                        ? ` (${label(t, "attr", "source")}: ${label(t, "source", level)})`
+                        : "";
+                      return `${label(t, "attr", k)} ${value}${from}`;
+                    }).join(", ")}
+                  </li>
+                ))}
+              </ul>
             </dd>
           </div>
         )}

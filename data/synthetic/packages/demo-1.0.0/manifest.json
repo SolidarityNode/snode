@@ -81,9 +81,9 @@
    "sha256": "731d910003fdff5c52cfb47c6002be7bd0c3f369127fc2561be895ad6bf3839e"
   },
   {
-   "bytes": 114,
+   "bytes": 468,
    "path": "tables/facility_services.csv",
-   "sha256": "8b6f4d85f1d0621c784982e15710c525bb71fc4577670a1525d9349e45323ff6"
+   "sha256": "a59036a2526836ae47f64c8e6c7904f702beb8c109ac16ce55dc42dc4f26c464"
   },
   {
    "bytes": 256,

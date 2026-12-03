@@ -316,6 +316,45 @@ FACILITY_SERVICES = [
     ("F4", "S-SD", 6, 1, 60),
 ]
 
+# Placeholder capacity fields per facility and service (OQ-42, Spec 01 §4.1, R15-R18):
+# staff hours per week, opening hours (weekly pattern, OQ-39), optional declared maximum per
+# week, and the source-ladder level of places, staff (persons and hours), opening hours and the
+# declared maximum: declared (by the municipality), facility_data, regulatory, expert.
+# ``throughput`` above is the number of services actually delivered in a typical week: a check,
+# never capacity (R18). With the most likely productivities of the parameter set, only F2 /
+# S-SD delivers more than the bottleneck rule allows: min(30 h x 2, 25 h x 2) = 50 < 100.
+FACILITY_CAPACITY_COLUMNS = (
+    "staff_hours_week",
+    "opening_hours",
+    "declared_max_week",
+    "places_source",
+    "staff_source",
+    "hours_source",
+    "declared_source",
+)
+FACILITY_CAPACITY = {
+    ("F1", "S-HC"): (200, "Mo-Fr 08:00-16:00", None, "facility_data", "facility_data", "facility_data", ""),
+    ("F1", "S-SD"): (70, "Mo-Fr 08:00-20:00", None, "facility_data", "facility_data", "facility_data", ""),
+    ("F2", "S-SD"): (30, "Mo-Fr 09:00-14:00", None, "regulatory", "facility_data", "facility_data", ""),
+    ("F3", "S-HC"): (140, "Mo-Fr 08:00-15:00", None, "expert", "regulatory", "facility_data", ""),
+    ("F4", "S-HC"): (165, "Mo-Sa 08:00-16:00", 140, "facility_data", "facility_data", "facility_data", "regulatory"),
+    ("F4", "S-SD"): (35, "Mo-Fr 08:00-14:00", None, "facility_data", "expert", "facility_data", ""),
+}
+
+
+def facility_service_rows(
+    rows: Iterable[tuple[str, str, float, float, float]],
+) -> list[tuple[object, ...]]:
+    """Rows of ``facility_services.csv``: the capacity inputs, then the OQ-42 fields."""
+    out: list[tuple[object, ...]] = []
+    for fid, sid, places, staff, throughput in rows:
+        hours, opening, declared, *sources = FACILITY_CAPACITY[(fid, sid)]
+        out.append((fid, sid, places, staff, throughput, hours, opening, "" if declared is None else declared, *sources))
+    return out
+
+
+FACILITY_SERVICE_COLUMNS = ["facility_id", "service_id", "places", "staff", "throughput", *FACILITY_CAPACITY_COLUMNS]
+
 # Undirected edges, same for walking and car: id, from, to, length in metres, closable.
 EDGES = [
     ("E01", "N-A1", "N-A2", 2000, False),
@@ -546,8 +585,8 @@ def write_tables(out: Path) -> None:
     )
     _write_csv(
         out / "facility_services.csv",
-        ["facility_id", "service_id", "places", "staff", "throughput"],
-        FACILITY_SERVICES,
+        FACILITY_SERVICE_COLUMNS,
+        facility_service_rows(FACILITY_SERVICES),
     )
     _write_csv(
         out / "network_nodes.csv",
