@@ -26,13 +26,43 @@ jobs:
 
   news:
     runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: write
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
+      # The decision to write a post is taken on the issue (label `news`); a pull request that
+      # closes such an issue needs the post too. The label is copied to the pull request for
+      # visibility; the check below uses it either way.
+      - name: Labels of the pull request and of the issues it closes
+        id: labels
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          OWNER: ${{ github.repository_owner }}
+          NAME: ${{ github.event.repository.name }}
+          PR_LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+        run: |
+          from_issues=$(gh api graphql -F owner="$OWNER" -F name="$NAME" -F pr="$PR" -f query='
+            query($owner: String!, $name: String!, $pr: Int!) {
+              repository(owner: $owner, name: $name) { pullRequest(number: $pr) {
+                closingIssuesReferences(first: 20) { nodes { number labels(first: 30) { nodes { name } } } }
+              } } }' --jq '[.data.repository.pullRequest.closingIssuesReferences.nodes[]
+                           | select(any(.labels.nodes[]; .name == "news")) | .number] | map(tostring) | join(",")')
+          labels="$PR_LABELS"
+          if [ -n "$from_issues" ] && ! echo ",$PR_LABELS," | grep -q ',news,'; then
+            echo "Issue(s) $from_issues have the label news: this pull request needs a post."
+            gh pr edit "$PR" --repo "$OWNER/$NAME" --add-label news \
+              || echo "::warning::could not add the label news to the pull request (fork?); the check still applies"
+            labels="${PR_LABELS:+$PR_LABELS,}news"
+          fi
+          echo "labels=$labels" >> "$GITHUB_OUTPUT"
       - name: A `news` pull request adds its post (EN and EL)
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD: ${{ github.event.pull_request.head.sha }}
-          LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+          LABELS: ${{ steps.labels.outputs.labels }}
         run: python3 scripts/check_news.py "$BASE" "$HEAD"
