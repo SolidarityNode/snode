@@ -37,7 +37,9 @@ test("log in, close edge E02, run and see a changed travel time", async ({ page 
   const a3 = page.getByTestId("results-table").locator('tr[data-unit="A3"]');
   await expect(a3).toContainText("66");
   await expect(a3.getByTestId("changed")).toBeVisible();
-  await expect(a3.locator("td").nth(1)).toHaveText("30");
+  await expect(a3.locator("td").nth(1)).toHaveText("30 min");
+  await expect(a3.getByTestId("changed")).toHaveText("+36 min (worse)");
+  await expect(page.getByTestId("results-summary")).toContainText("changes in 1 of the 6");
 
   // Results map layers: uncertainty map and data quality are off by default and toggle on.
   await expect(page.getByTestId("uncertainty-map")).toHaveCount(0);
