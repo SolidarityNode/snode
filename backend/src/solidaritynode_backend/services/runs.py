@@ -28,9 +28,11 @@ import time
 import uuid
 from collections.abc import Mapping
 from dataclasses import dataclass
+from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any
 
-from solidaritynode_core.model import get_registry
+from solidaritynode_core.model import ModelResult, ModelSpec, get_registry
 from solidaritynode_core.scenarios import check_references
 from solidaritynode_core.uncertainty import DEFAULT_INTERVAL, summarise_result
 from sqlalchemy import Engine, select, text
@@ -186,6 +188,13 @@ def create_run(
         for existing in matches:
             if existing.samples_path is None:
                 return CreatedRun(existing, reused=True)
+            if existing.samples_deleted_at is not None:
+                # Deleted by the retention check, not damaged: reuse the run and recompute its
+                # samples into it (ADR 0017, "Retention of samples").
+                from solidaritynode_backend.services.retention import request_recompute
+
+                request_recompute(db, existing, created_by)
+                return CreatedRun(existing, reused=True)
             try:
                 verify_samples(existing.samples_path, existing.samples_sha256, str(existing.id))
             except SamplesIntegrityError as exc:
@@ -236,16 +245,41 @@ def create_run(
     return CreatedRun(run, reused=False)
 
 
-def execute_run(
-    engine: Engine, settings: Settings, ctx: JobContext, payload: Mapping[str, Any]
-) -> None:
-    """Worker handler of job kind ``run``: run the model and store the results.
+@dataclass(frozen=True, slots=True)
+class ModelOutput:
+    """What one execution of a run's model produced, with what is needed to store it."""
+
+    result: ModelResult
+    model: ModelSpec
+    area_roles: Mapping[str, str]
+    warned: frozenset[str]
+    config: Mapping[str, Any]
+    metadata: Mapping[str, str]
+
+
+def run_model(
+    engine: Engine,
+    settings: Settings,
+    ctx: JobContext,
+    run_id: uuid.UUID,
+    *,
+    require_same_code: bool = True,
+) -> ModelOutput:
+    """Execute a run's model with its recorded scenario version, data, configuration and seed.
+
+    Args:
+        engine: Database engine (the handler opens its own sessions).
+        settings: Platform settings (code version, results directory).
+        ctx: The job context, for progress.
+        run_id: The run to execute.
+        require_same_code: Refuse when the worker's code version differs from the recorded one
+            (a queued run). A samples recompute sets ``False``: it is checked against the run's
+            recorded SHA-256 instead (ADR 0017, "Retention of samples").
 
     Raises:
-        RuntimeError: If the worker's code or model version differs from the recorded one (the
-            run could not be reproduced faithfully).
+        RuntimeError: If the run or its scenario version is missing, or the code (when required)
+            or model version differs from the recorded one.
     """
-    run_id = uuid.UUID(str(payload["run_id"]))
     with Session(engine) as db:
         run = db.get(Run, run_id)
         if run is None:
@@ -254,19 +288,19 @@ def execute_run(
         if version is None:
             raise RuntimeError("scenario version not found")
         area = load_study_area(db, run.data_version_id)
-        warned = {
+        warned = frozenset(
             row[0]
             for row in db.execute(
                 text("SELECT DISTINCT unit_id FROM data_warnings WHERE data_version_id = :dv"),
                 {"dv": run.data_version_id},
             )
-        }
+        )
         model_id, seed, config, name = run.model_id, run.seed, dict(run.config), version.name
         package_id, package_version = run.package_id, run.package_version
         data_version_id = run.data_version_id
         body = ScenarioBody.model_validate(version.body)
         code_version, model_version = run.code_version, run.model_version
-    if code_version != settings.git_commit:
+    if require_same_code and code_version != settings.git_commit:
         raise RuntimeError(
             msg("run.queued_other_code", queued=code_version, current=settings.git_commit)
         )
@@ -289,6 +323,40 @@ def execute_run(
 
     model_config = {k: v for k, v in config.items() if k in model.default_config}
     result = model.run(area, body.to_core(str(run_id), name), model_config, seed, progress)
+    return ModelOutput(
+        result=result,
+        model=model,
+        area_roles={str(u): str(r) for u, r in area.unit_roles.items()},
+        warned=warned,
+        config=config,
+        metadata={
+            "run_id": str(run_id),
+            "model_id": result.model_id,
+            "model_version": result.model_version,
+            "package_id": package_id,
+            "package_version": package_version,
+            "data_version_id": str(data_version_id),
+        },
+    )
+
+
+def samples_file(settings: Settings, run_id: uuid.UUID) -> Path:
+    """Return where a run's samples file lives (ADR 0008)."""
+    return settings.results_dir / "runs" / str(run_id) / "samples.parquet"
+
+
+def execute_run(
+    engine: Engine, settings: Settings, ctx: JobContext, payload: Mapping[str, Any]
+) -> None:
+    """Worker handler of job kind ``run``: run the model and store the results.
+
+    Raises:
+        RuntimeError: If the worker's code or model version differs from the recorded one (the
+            run could not be reproduced faithfully).
+    """
+    run_id = uuid.UUID(str(payload["run_id"]))
+    out = run_model(engine, settings, ctx, run_id)
+    result, model, config, warned = out.result, out.model, out.config, out.warned
 
     # Summary statistics come from the samples, at the run's recorded quantile levels (ADR 0017).
     # Runs recorded before ``interval_quantiles`` existed used the model's 5 % / 95 % bounds.
@@ -296,22 +364,10 @@ def execute_run(
     # Statistics are computed from the samples at their stored precision (ADR 0008), so they can
     # be reproduced exactly from the file.
     summaries = summarise_result(as_stored(result, model.sample_dtype), interval)
-    samples_path = settings.results_dir / "runs" / str(run_id) / "samples.parquet"
+    samples_path = samples_file(settings, run_id)
     samples_sha256 = None
     if result.samples:
-        samples_sha256 = write_samples(
-            result,
-            samples_path,
-            {
-                "run_id": str(run_id),
-                "model_id": result.model_id,
-                "model_version": result.model_version,
-                "package_id": package_id,
-                "package_version": package_version,
-                "data_version_id": str(data_version_id),
-            },
-            model.sample_dtype,
-        )
+        samples_sha256 = write_samples(result, samples_path, out.metadata, model.sample_dtype)
     with Session(engine) as db, db.begin():
         rows = [
             {
@@ -329,7 +385,7 @@ def execute_run(
                 "edge_effect_warning": c.unit in warned,
             }
             for c, s in ((x.cell, x.summary) for x in summaries)
-            if area.unit_roles.get(c.unit) == "core"
+            if out.area_roles.get(c.unit) == "core"
         ]
         if rows:
             db.execute(
@@ -365,3 +421,4 @@ def execute_run(
         stored.samples_path = str(samples_path) if result.samples else None
         stored.environment = execution_environment()
         stored.samples_sha256 = samples_sha256
+        stored.samples_written_at = datetime.now(UTC) if result.samples else None

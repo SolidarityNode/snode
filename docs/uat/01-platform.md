@@ -131,7 +131,7 @@ administrator or viewer, so both stay logged in.
 | 44 | In the terminal: `make import-package PKG=data/synthetic/packages/demo-1.1.0` | The preview is printed and the command ends with "This version is already imported: nothing to do." | ☐ |
 | 45 | In the terminal: `cp -r data/synthetic/packages/demo-1.1.0 /tmp/broken && echo "x" >> /tmp/broken/tables/groups.csv && make import-package PKG=/tmp/broken` | Refused: "import-package: checksum mismatch for tables/groups.csv: the file is damaged or was changed". Nothing is imported. | ☐ |
 | 46 | Back in the browser, under **Imported versions** | Two versions: 1.1.0 **active**, 1.0.0 **kept**. | ☐ |
-| 46a | Look at **Results storage** on the Admin screen | "N samples file(s) for N run(s): … MB; free on the results volume: … MB." and "Nothing is deleted automatically. Back up the database and the results volume together." | ☐ |
+| 46a | Look at **Results storage** on the Admin screen | "N samples file(s) for N run(s): … MB; free on the results volume: … MB.", the table **Runs with samples** with "Samples kept until …" and a **Keep** box per run, and "Samples are deleted 30 days after they are written, unless kept; results and summaries stay. Back up the database and the results volume together." | ☐ |
 
 ## K. After the update (analyst window, reload the page)
 

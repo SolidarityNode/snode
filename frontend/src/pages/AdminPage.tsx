@@ -32,9 +32,23 @@ function Storage() {
   const { t, lang } = useT();
   const [storage, setStorage] = useState<Schemas["StorageOut"] | null>(null);
   const [error, setError] = useState<unknown>(null);
-  useEffect(() => {
+  const reload = useCallback(() => {
     unwrap(api.GET("/storage")).then(setStorage).catch(setError);
   }, []);
+  useEffect(reload, [reload]);
+  async function keep(runId: string, value: boolean) {
+    try {
+      await unwrap(
+        api.PUT("/runs/{run_id}/samples/keep", {
+          params: { path: { run_id: runId } },
+          body: { keep: value },
+        }),
+      );
+      reload();
+    } catch (e) {
+      setError(e);
+    }
+  }
   const mb = (bytes: number | null | undefined) =>
     bytes === null || bytes === undefined
       ? "—"
@@ -55,7 +69,55 @@ function Storage() {
           })}
         </p>
       )}
-      <p className="muted">{t("admin.storage_note")}</p>
+      {storage?.runs && storage.runs.length > 0 && (
+        <table data-testid="storage-runs">
+          <caption>{t("admin.storage_runs")}</caption>
+          <thead>
+            <tr>
+              <th scope="col">{t("admin.storage_scenario")}</th>
+              <th scope="col">{t("admin.storage_data")}</th>
+              <th scope="col">{t("admin.storage_size")}</th>
+              <th scope="col">{t("admin.storage_samples")}</th>
+              <th scope="col">{t("admin.storage_keep")}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {storage.runs.map((r) => (
+              <tr key={r.run_id}>
+                <th scope="row">
+                  <Link to={`/runs/${r.run_id}`}>{platformText(t, r.scenario_name)}</Link>{" "}
+                  <span className="muted">{formatDateTime(lang, r.created_at)}</span>
+                </th>
+                <td>{r.package_version}</td>
+                <td>{mb(r.samples_bytes)}</td>
+                <td>
+                  {r.samples_state === "deleted"
+                    ? t("run.samples_deleted", { date: formatDate(lang, r.samples_deleted_at) })
+                    : r.samples_state === "recomputing"
+                      ? t("run.samples_recomputing")
+                      : r.samples_keep
+                        ? t("run.samples_kept")
+                        : t("run.samples_until", { date: formatDate(lang, r.samples_expires_at) })}
+                </td>
+                <td>
+                  <input
+                    type="checkbox"
+                    checked={r.samples_keep}
+                    aria-label={t("admin.storage_keep_label", {
+                      scenario: platformText(t, r.scenario_name),
+                      date: formatDateTime(lang, r.created_at),
+                    })}
+                    onChange={(e) => void keep(r.run_id, e.target.checked)}
+                  />
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      <p className="muted">
+        {t("admin.storage_note", { days: String(storage?.retention_days ?? 30) })}
+      </p>
     </section>
   );
 }

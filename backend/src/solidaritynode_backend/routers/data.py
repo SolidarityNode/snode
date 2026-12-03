@@ -16,7 +16,7 @@ from solidaritynode_backend.auth import CurrentUser, Principal, require_role
 from solidaritynode_backend.config import Settings, get_settings
 from solidaritynode_backend.db import get_session
 from solidaritynode_backend.messages import msg
-from solidaritynode_backend.orm import DataVersion
+from solidaritynode_backend.orm import DataVersion, Run, ScenarioVersion
 from solidaritynode_backend.schemas.api import (
     AvailablePackage,
     CatalogOut,
@@ -29,6 +29,7 @@ from solidaritynode_backend.schemas.api import (
     PreviewOut,
     RevalidationOut,
     StorageOut,
+    StoredRunOut,
 )
 from solidaritynode_backend.services.packages import (
     FEATURE_LAYERS,
@@ -44,6 +45,7 @@ from solidaritynode_backend.services.packages import (
     stage_upload,
     staged_path,
 )
+from solidaritynode_backend.services.retention import expires_at, samples_state
 from solidaritynode_backend.services.study_area import is_open
 from solidaritynode_backend.services.submissions import mark_imported
 
@@ -193,9 +195,10 @@ def layer_geojson(data_version_id: int, layer: str, _: CurrentUser, db: Db) -> d
 
 @router.get("/storage", response_model=StorageOut)
 def storage(_: Admin, db: Db, settings: Config) -> StorageOut:
-    """Disk usage of the results volume: samples files and free space (ADR 0017).
+    """Disk usage of the results volume, and every run with samples (ADR 0017).
 
-    Nothing is deleted automatically in v0.1; this lets an administrator watch the volume.
+    Each run shows its file size, when its samples expire (or that they are kept or deleted),
+    so an administrator can switch keep on (``PUT /runs/{id}/samples/keep``).
     """
     runs_dir = settings.results_dir / "runs"
     files = [p for p in runs_dir.rglob("*.parquet") if p.is_file()] if runs_dir.exists() else []
@@ -209,7 +212,36 @@ def storage(_: Admin, db: Db, settings: Config) -> StorageOut:
         samples_bytes=sum(p.stat().st_size for p in files),
         total_bytes=usage.total if usage else None,
         free_bytes=usage.free if usage else None,
+        retention_days=settings.samples_retention_days,
+        runs=_stored_runs(db, settings),
     )
+
+
+def _stored_runs(db: Session, settings: Settings) -> list[StoredRunOut]:
+    runs = db.scalars(
+        select(Run).where(Run.samples_sha256.is_not(None)).order_by(Run.created_at.desc())
+    ).all()
+    out = []
+    for run in runs:
+        version = db.get(ScenarioVersion, (run.scenario_id, run.scenario_version))
+        path = Path(run.samples_path) if run.samples_path else None
+        state = samples_state(db, run)
+        out.append(
+            StoredRunOut(
+                run_id=run.id,
+                scenario_name=version.name if version else "",
+                package_version=run.package_version,
+                created_at=run.created_at,
+                samples_bytes=path.stat().st_size
+                if state == "available" and path and path.is_file()
+                else None,
+                samples_state=state,
+                samples_expires_at=expires_at(run, settings),
+                samples_deleted_at=run.samples_deleted_at,
+                samples_keep=run.samples_keep,
+            )
+        )
+    return out
 
 
 @router.get("/packages/available", response_model=list[AvailablePackage])

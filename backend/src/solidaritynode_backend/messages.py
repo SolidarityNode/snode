@@ -341,6 +341,15 @@ BACKEND_MESSAGES: Final[Mapping[str, str]] = MappingProxyType(
             "damaged or changed after the run"
         ),
         "error.samples_other_run": "samples file {file} belongs to run {other}, not {run}",
+        "error.samples_deleted": (
+            "the samples of this run were deleted after the retention period; recompute them "
+            "(they are then available for {days} days)"
+        ),
+        "error.samples_none": "this run has no samples",
+        "error.samples_recompute_mismatch": (
+            "the recomputed samples of run {run} differ from the recorded ones (the platform "
+            "changed since the run); nothing was replaced; start a new run of the scenario"
+        ),
         "run.reuse_refused": (
             "An earlier run with the same inputs was not reused because its results file "
             "failed the integrity check ({details}). This run computes the results again."

@@ -165,3 +165,15 @@ def export_gpkg(
             archive.write(path, "results.gpkg")
             archive.writestr("metadata.json", _metadata(meta))
     return buffer.getvalue()
+
+
+def with_samples(archive_bytes: bytes, samples_path: str | Path) -> bytes:
+    """Return the export archive with the run's ``samples.parquet`` added (ADR 0008, 0017).
+
+    The file is copied as stored (already zstd-compressed), so the archive stores it without
+    compressing it again; its SHA-256 is the run's ``samples_sha256`` in ``metadata.json``.
+    """
+    buffer = io.BytesIO(archive_bytes)
+    with zipfile.ZipFile(buffer, "a") as archive:
+        archive.write(samples_path, "samples.parquet", compress_type=zipfile.ZIP_STORED)
+    return buffer.getvalue()

@@ -10,6 +10,7 @@
     python -m solidaritynode_backend.cli export-schemas DIR          # JSON Schema and OpenAPI
     python -m solidaritynode_backend.cli check-config                # list every settings problem
     python -m solidaritynode_backend.cli clear-login-locks [--all | --username NAME]
+    python -m solidaritynode_backend.cli expire-samples [--days N] [--dry-run]
 
 Hub only (``DEPLOYMENT_MODE=hub``)::
 
@@ -308,6 +309,24 @@ def check_config() -> int:
     return 0
 
 
+def expire_samples_command(settings: Settings, days: float | None, dry_run: bool) -> int:
+    """Delete the samples of runs older than the retention period, unless kept (ADR 0017)."""
+    from solidaritynode_backend.services.retention import expire_samples
+
+    if days is not None:
+        if days < 0:
+            print("expire-samples: --days must not be negative", file=sys.stderr)
+            return 2
+        settings = settings.model_copy(update={"samples_retention_days": days})
+    engine = create_engine(settings.database_url.get_secret_value())
+    done = expire_samples(engine, settings, dry_run=dry_run)
+    verb = "would delete" if dry_run else "deleted"
+    for item in done:
+        print(f"run {item.run_id}: {verb} {item.bytes} bytes of samples")
+    print(f"{len(done)} run(s), {sum(i.bytes for i in done)} bytes ({verb}; summaries stay)")
+    return 0
+
+
 def clear_login_locks(settings: Settings, username: str | None) -> int:
     """Clear sign-in delays and locks (ADR 0015): of one username, or all of them."""
     with _session(settings) as db:
@@ -521,6 +540,15 @@ def main(argv: Sequence[str] | None = None) -> int:
     which = clear.add_mutually_exclusive_group(required=True)
     which.add_argument("--all", action="store_true", help="every username and address")
     which.add_argument("--username", help="only this username")
+    expire = sub.add_parser(
+        "expire-samples", help="delete expired run samples now (the worker does it periodically)"
+    )
+    expire.add_argument(
+        "--days",
+        type=float,
+        help="retention in days for this call (default: SOLIDARITYNODE_SAMPLES_RETENTION_DAYS)",
+    )
+    expire.add_argument("--dry-run", action="store_true", help="list, delete nothing")
     reg = sub.add_parser("hub-register-source", help="hub: register a raw source file")
     reg.add_argument("path", help="file, or - for stdin")
     reg.add_argument("--file-name", default="")
@@ -575,6 +603,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return wait_runs(settings, args.timeout)
     if args.command == "clear-login-locks":
         return clear_login_locks(settings, args.username)
+    if args.command == "expire-samples":
+        return expire_samples_command(settings, args.days, args.dry_run)
     if args.command.startswith("hub-") and not _hub_only(settings):
         return 2
     if args.command == "hub-register-source":

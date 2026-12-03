@@ -72,6 +72,8 @@ All configuration comes from `.env` (git-ignored), created by `make setup` from 
 | `SOLIDARITYNODE_JOB_STALE_SECONDS` | worker | `120` | A running job without a heartbeat for this long is failed by any worker ("Interrupted … Start the run again."); at least twice the heartbeat |
 | `SOLIDARITYNODE_RESULT_INTERVAL_QUANTILES` | backend, worker | `0.05,0.95` | Quantile levels of the interval stored with every result (with the mean and the median); recorded in the run configuration and its input hash (ADR 0017) |
 | `SOLIDARITYNODE_SAMPLES_WARN_MB` | backend | `500` | Warn when a run's samples file is estimated, before the run starts, above this many megabytes (ADR 0008); the run is still queued |
+| `SOLIDARITYNODE_SAMPLES_RETENTION_DAYS` | backend, worker | `30` | Days a run keeps its samples file; then the worker deletes it unless an administrator set keep. Summaries stay; anyone who can see the run can recompute the samples (ADR 0017) |
+| `SOLIDARITYNODE_SAMPLES_RETENTION_CHECK_SECONDS` | worker | `3600` | How often the worker looks for expired samples |
 | `SOLIDARITYNODE_JOB_MAX_RUNTIME_SECONDS` | worker | empty (no limit) | Optional maximum runtime per job kind, as `kind=seconds` pairs (for example `run=3600`); a job over it is stopped at its next progress step and marked failed |
 | `SOLIDARITYNODE_DOCS_BASE_URL` | backend → frontend | `https://solidaritynode.github.io/snode/` | Documentation site; the footer's **User guide** opens `<base><major.minor>/` of the running version, or `<base>dev/` in development. Point it to a local mirror for offline installations |
 | `SOLIDARITYNODE_HUB_STORAGE_DIR` | hub backend, worker | `var/hub` (`/data/hub` volume in compose) | Registered raw sources, uploaded facility files and published packages |

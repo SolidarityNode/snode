@@ -330,3 +330,9 @@ progress {
   opacity: 0.5;
   cursor: not-allowed;
 }
+
+/* A control that needs a run's deleted samples: visible, explained when pressed (ADR 0017). */
+.button--locked {
+  opacity: 0.7;
+  cursor: help;
+}

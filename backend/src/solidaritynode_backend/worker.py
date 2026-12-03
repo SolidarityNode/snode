@@ -45,6 +45,11 @@ from solidaritynode_backend.config import Settings, get_settings
 from solidaritynode_backend.jobs import JobCancelledError, JobContext, JobStatus, JobTimedOutError
 from solidaritynode_backend.messages import BACKEND_MESSAGES, msg
 from solidaritynode_backend.services.installation import RoleMismatchError, check_role
+from solidaritynode_backend.services.retention import (
+    RECOMPUTE_JOB_KIND,
+    execute_recompute,
+    expire_periodic,
+)
 from solidaritynode_backend.services.runs import RUN_JOB_KIND, execute_run
 
 __all__ = ["Handler", "Worker", "WorkerStoppedError", "main"]
@@ -372,14 +377,20 @@ class Worker:
 def build_worker(settings: Settings, engine: Engine | None = None) -> Worker:
     """Return a worker with the platform's handlers, plus the hub's when ``DEPLOYMENT_MODE=hub``."""
     engine = engine or create_engine(settings.database_url.get_secret_value(), pool_pre_ping=True)
-    handlers: dict[str, Handler] = {RUN_JOB_KIND: partial(execute_run, engine, settings)}
+    handlers: dict[str, Handler] = {
+        RUN_JOB_KIND: partial(execute_run, engine, settings),
+        RECOMPUTE_JOB_KIND: partial(execute_recompute, engine, settings),
+    }
     if settings.deployment_mode == "hub":
         from solidaritynode_backend.services.hub.base import BASE_JOB_KIND, run_base
         from solidaritynode_backend.services.hub.publish import PUBLISH_JOB_KIND, run_publish
 
         handlers[BASE_JOB_KIND] = partial(run_base, engine, settings)
         handlers[PUBLISH_JOB_KIND] = partial(run_publish, engine, settings)
-    periodic: list[tuple[float, Callable[[], None]]] = []
+    # Retention of run samples (ADR 0017): delete expired samples files, at most once per check.
+    periodic: list[tuple[float, Callable[[], None]]] = [
+        (settings.samples_retention_check_seconds, partial(expire_periodic, engine, settings))
+    ]
     if settings.deployment_mode == "municipality":
         from solidaritynode_backend.services.submissions import (
             DOWNLOAD_JOB_KIND,

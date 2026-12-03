@@ -159,6 +159,13 @@ Decided by the maintainer. It replaces the v0.1 answer "no automatic deletion".
   it is queued or running, a request for the same run joins it instead of starting another.
 - **Run reuse** (above) is unchanged: a new run with identical inputs still reuses the earlier
   run, and its samples are recomputed in the same way when they are missing.
+- **Implemented in #41.** The run page shows the expiry with a tooltip and a samples download
+  (the CSV export plus `samples.parquet`, `GET /runs/{id}/export?samples=true`), locked with a
+  notice once deleted; `POST /runs/{id}/samples/recompute`; `PUT /runs/{id}/samples/keep`
+  (admin); Admin → Results storage lists runs with size, expiry and keep. The worker checks
+  every `SOLIDARITYNODE_SAMPLES_RETENTION_CHECK_SECONDS` (default hourly);
+  `make expire-samples` runs the check at once. A recompute does not require the same code
+  commit, since the SHA-256 comparison is the guard; it does require the same model version.
 - **Exploration that is not saved creates no run.** Interactive what-if queries that a later
   model may offer (for example on a learned Bayesian network, ADR 0004, OQ-50) store nothing;
   a scenario version that the analyst saves is run in full, and this rule applies to it.

@@ -164,7 +164,9 @@ def test_worker_ticks_only_with_a_hub_link(engine: Any, settings: Any) -> None:
 
     from solidaritynode_backend.worker import build_worker
 
-    assert build_worker(settings, engine).periodic == []
+    # Every worker checks the retention of run samples (ADR 0017); the hub sync is extra.
+    ((retention, _),) = build_worker(settings, engine).periodic
+    assert retention == settings.samples_retention_check_seconds
     linked = settings.model_copy(
         update={
             "hub_url": "http://hub.test/api",
@@ -172,7 +174,7 @@ def test_worker_ticks_only_with_a_hub_link(engine: Any, settings: Any) -> None:
             "hub_sync_seconds": 300,
         }
     )
-    ((interval, _),) = build_worker(linked, engine).periodic
+    (_, (interval, _)) = build_worker(linked, engine).periodic
     assert interval == 300
     off = linked.model_copy(update={"hub_sync": False})
-    assert build_worker(off, engine).periodic == []
+    assert len(build_worker(off, engine).periodic) == 1
