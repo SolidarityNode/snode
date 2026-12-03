@@ -463,6 +463,13 @@
         <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/devel/news/2026-12-03-progress-page/"/>
     </url>
     <url>
+        <loc>https://solidaritynode.github.io/snode/dev/news/2026-12-03-run-samples/</loc>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/dev/news/2026-12-03-run-samples/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/devel/news/2026-12-03-run-samples/"/>
+    </url>
+    <url>
         <loc>https://solidaritynode.github.io/snode/dev/specs/</loc>
         <lastmod>2026-12-03</lastmod>
         <changefreq>daily</changefreq>
@@ -1098,6 +1105,13 @@
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/dev/el/news/2026-12-03-progress-page/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/devnews/2026-12-03-progress-page/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/dev/el/news/2026-12-03-run-samples/</loc>
+        <lastmod>2026-12-03</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/dev/el/news/2026-12-03-run-samples/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/devnews/2026-12-03-run-samples/"/>
     </url>
     <url>
         <loc>https://solidaritynode.github.io/snode/dev/el/specs/</loc>

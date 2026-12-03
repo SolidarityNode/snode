@@ -3471,6 +3471,18 @@ make<span class="w"> </span>down
 <td>Warn when a run's samples file is estimated, before the run starts, above this many megabytes (ADR 0008); the run is still queued</td>
 </tr>
 <tr>
+<td><code>SOLIDARITYNODE_SAMPLES_RETENTION_DAYS</code></td>
+<td>backend, worker</td>
+<td><code>30</code></td>
+<td>Days a run keeps its samples file; then the worker deletes it unless an administrator set keep. Summaries stay; anyone who can see the run can recompute the samples (ADR 0017)</td>
+</tr>
+<tr>
+<td><code>SOLIDARITYNODE_SAMPLES_RETENTION_CHECK_SECONDS</code></td>
+<td>worker</td>
+<td><code>3600</code></td>
+<td>How often the worker looks for expired samples</td>
+</tr>
+<tr>
 <td><code>SOLIDARITYNODE_JOB_MAX_RUNTIME_SECONDS</code></td>
 <td>worker</td>
 <td>empty (no limit)</td>

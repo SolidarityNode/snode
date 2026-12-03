@@ -1001,6 +1001,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Εξαγωγή">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#samples-are-kept-30-days" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Τα δείγματα διατηρούνται 30 ημέρες
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -2826,6 +2843,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Εξαγωγή">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#samples-are-kept-30-days" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Τα δείγματα διατηρούνται 30 ημέρες
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -2915,7 +2949,11 @@
 <ul>
 <li><strong>Εξαγωγή CSV</strong> (Export CSV): ένα αρχείο zip με το <code>results.csv</code> (διάμεσος, διάστημα, μέση τιμή), τους χρόνους διαδρομής, τις αλλαγές ανά μονάδα και το <code>metadata.json</code> με όλα τα στοιχεία αναπαραγωγιμότητας.</li>
 <li><strong>Εξαγωγή GeoPackage</strong> (Export GeoPackage): ένα επίπεδο <code>results</code> με τα πολύγωνα των μονάδων, για το QGIS ή άλλο λογισμικό GIS.</li>
+<li><strong>Λήψη δειγμάτων (Parquet)</strong> (Download samples): το ίδιο zip με την Εξαγωγή CSV, μαζί με το <code>samples.parquet</code>, που έχει όλες τις κληρώσεις Monte Carlo της εκτέλεσης, για δική σας ανάλυση (άλλα διαστήματα, σύνολα κλήρωση προς κλήρωση).</li>
 </ul>
+<h3 id="samples-are-kept-30-days">Τα δείγματα διατηρούνται 30 ημέρες<a class="headerlink" href="#samples-are-kept-30-days" title="Permanent link">&para;</a></h3>
+<p>Τα δείγματα είναι όλες οι κληρώσεις της εκτέλεσης. Για εξοικονόμηση χώρου διατηρούνται <strong>30 ημέρες</strong> αφού γραφτούν. Η γραμμή δίπλα στη <strong>Λήψη δειγμάτων</strong> λέει έως πότε («Τα δείγματα διατηρούνται έως 02/01/2027»), και το tooltip το εξηγεί. Ο διαχειριστής μπορεί να διατηρήσει τα δείγματα μιας εκτέλεσης χωρίς ημερομηνία λήξης. Όταν τα δείγματα σβηστούν, τα αποτελέσματα, οι χάρτες, τα διαστήματα και οι εξαγωγές παραπάνω <strong>μένουν</strong>· κλειδώνει μόνο ό,τι χρειάζεται τις κληρώσεις, με ένα 🔒.</p>
+<p>Όταν πατάτε ένα κλειδωμένο κουμπί, η πλατφόρμα εξηγεί γιατί και προσφέρει <strong>Επαναϋπολογισμό δειγμάτων</strong> (Recompute samples). Τον πατά οποιοσδήποτε, και ο θεατής. Η πλατφόρμα κάνει ξανά τις ίδιες κληρώσεις με τον ίδιο σπόρο, ελέγχει ότι τα δείγματα είναι ίδια με τα αρχικά και τα βάζει πίσω στην ίδια εκτέλεση· τότε διατηρούνται άλλες 30 ημέρες. Αν η πλατφόρμα έχει αλλάξει μετά την εκτέλεση και τα δείγματα βγουν διαφορετικά, δεν αντικαθίσταται τίποτα και η σελίδα το λέει: ξεκινήστε τότε νέα εκτέλεση του σεναρίου. Λεπτομέρειες: <a href="../../adr/0017-run-reproducibility-and-result-storage/#retention-of-samples-decided-2026-12-03-41">ADR 0017</a> (στα αγγλικά).</p>
 <h2 id="after-a-data-update">Μετά από ενημέρωση δεδομένων<a class="headerlink" href="#after-a-data-update" title="Permanent link">&para;</a></h2>
 <p>Μια εκτέλεση κρατά τα δεδομένα που χρησιμοποίησε. Αν τα ενεργά δεδομένα είναι νεότερα, η σελίδα γράφει «Η εκτέλεση χρησιμοποίησε δεδομένα 1.0.0· τα ενεργά δεδομένα είναι 1.1.0.» και προσφέρει το κουμπί <strong>Νέα εκτέλεση με δεδομένα 1.1.0</strong> (Rerun on data 1.1.0), που δημιουργεί νέα εκτέλεση. Η ενότητα <strong>Εκτελέσεις αυτού του σεναρίου</strong> (Runs of this scenario) δείχνει όλες τις εκτελέσεις, με το κουμπί <strong>Σύγκριση με αυτή την εκτέλεση</strong> (Compare with this run).</p>
 <p><img alt="Νέα εκτέλεση με τα δεδομένα 1.1.0" src="../../../uat/screenshots/01-platform/el/14-rerun-1-1-0.png" /></p>

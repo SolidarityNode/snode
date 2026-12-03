@@ -2933,6 +2933,13 @@
   it is queued or running, a request for the same run joins it instead of starting another.</li>
 <li><strong>Run reuse</strong> (above) is unchanged: a new run with identical inputs still reuses the earlier
   run, and its samples are recomputed in the same way when they are missing.</li>
+<li><strong>Implemented in #41.</strong> The run page shows the expiry with a tooltip and a samples download
+  (the CSV export plus <code>samples.parquet</code>, <code>GET /runs/{id}/export?samples=true</code>), locked with a
+  notice once deleted; <code>POST /runs/{id}/samples/recompute</code>; <code>PUT /runs/{id}/samples/keep</code>
+  (admin); Admin → Results storage lists runs with size, expiry and keep. The worker checks
+  every <code>SOLIDARITYNODE_SAMPLES_RETENTION_CHECK_SECONDS</code> (default hourly);
+  <code>make expire-samples</code> runs the check at once. A recompute does not require the same code
+  commit, since the SHA-256 comparison is the guard; it does require the same model version.</li>
 <li><strong>Exploration that is not saved creates no run.</strong> Interactive what-if queries that a later
   model may offer (for example on a learned Bayesian network, ADR 0004, OQ-50) store nothing;
   a scenario version that the analyst saves is run in full, and this rule applies to it.</li>
