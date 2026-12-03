@@ -1,5 +1,5 @@
 ---
-translated_from_sha256: cb4d327579b59ad49dcf1a9cede91e4dfe0c5a6f44abcf93b3da0422bd5e10ef
+translated_from_sha256: 6002945896090c149166a7db6051f339b1c05e52930fd62d9b26e4b5fdb8ca7a
 ---
 
 <div align="center" markdown>
@@ -21,6 +21,7 @@ translated_from_sha256: cb4d327579b59ad49dcf1a9cede91e4dfe0c5a6f44abcf93b3da0422
 
 | Είστε | Ξεκινήστε από |
 | --- | --- |
+| **Ένας δήμος** που εξετάζει την πλατφόρμα | [Για τους δήμους](municipalities.md) |
 | **Υπάλληλοι δήμων** (αναλυτές, θεατές, διαχειριστές) | [Οδηγός χρήσης](user-guide/index.md) και [Βασικές έννοιες](concepts.md) |
 | **Δοκιμαστές** μιας αλλαγής ή μιας έκδοσης | [Δοκιμές αποδοχής (UAT)](uat/README.md) (στα αγγλικά) |
 | **Ερευνητές** που εξετάζουν τη μέθοδο | [Μοντέλο πεδίου](specs/00-domain-model.md), [ανοιχτά ζητήματα](specs/open-questions.md), [αναθεωρήσεις των άρθρων](specs/paper-revisions.md) (στα αγγλικά) |

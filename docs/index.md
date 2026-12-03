@@ -17,6 +17,7 @@
 
 | You are | Start with |
 | --- | --- |
+| **A municipality** considering the platform | [For municipalities](municipalities.md) |
 | **Municipal staff** (analysts, viewers, administrators) | [User guide](user-guide/index.md) and [Concepts](concepts.md) |
 | **Testers** of a pull request or release | [Testing (UAT)](uat/README.md) |
 | **Researchers** reviewing the method | [Domain model](specs/00-domain-model.md), [open questions](specs/open-questions.md), [paper revisions](specs/paper-revisions.md) |

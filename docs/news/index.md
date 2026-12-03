@@ -5,6 +5,7 @@ What changed in SolidarityNode and what you can do now, in a few lines. Details 
 <!-- BEGIN GENERATED: news-index (scripts/docs_indexes.py; do not edit by hand) -->
 - **3 Dec 2026** · [How to cite SolidarityNode](2026-12-03-how-to-cite.md): SolidarityNode can be cited in a standard way, and each release will get a permanent DOI.
 - **3 Dec 2026** · [The method’s terms in Greek](2026-12-03-greek-terms.md): The terms of the Paper 1 method have agreed Greek names.
+- **3 Dec 2026** · [A page for municipalities](2026-12-03-for-municipalities.md): A new page explains what SolidarityNode offers a municipality and how a municipality joins.
 - **2 Dec 2026** · [The method of Paper 1 is public](2026-12-02-paper-1-method.md): The method of Paper 1, accessibility and service capacity, is described in public.
 - **2 Dec 2026** · [The sources of every decision are open](2026-12-02-open-sources.md): Every source behind a method decision is listed in public, with what it supports.
 - **2 Dec 2026** · [First steps for the municipal administrator](2026-12-02-administrator-first-steps.md): A step-by-step guide for the person who looks after a new installation in a municipality.
