@@ -117,8 +117,11 @@ Run `make next-issue` (optionally `TRACK=development`, `MILESTONE="v0.3 Paper 1 
 Each issue costs points from its Kintsugi **Size**, and **releases** the points of every open issue that waits on it, directly or through others. The list is ordered by:
 
 1. released points per point of cost, highest first: small issues that many others wait on come first, then larger ones that release a lot, and last the issues nobody waits on (Weighted Shortest Job First);
-2. then the longer chain of dependent work that runs through the issue;
-3. then the oldest.
+2. then the longer chain of work waiting behind the issue;
+3. then the smaller issue;
+4. then the oldest.
+
+**Before all of them**, issues in the milestone **Hot 0.1**, or labelled `hot`, come first (marked 🔥), in the same order among themselves. Hot 0.1 is the maintainer's "before anything else"; the label `hot` does the same for an issue that must keep its paper's milestone (paper issues always stay in a milestone of their paper).
 
 The table shows, for each issue, its size, the points it releases and that number per point of cost. Below it, `make next-issue` prints the **critical path**: the longest chain of remaining work, in points; delaying any issue on it delays the end of the work. Reason: a small blocker that frees one small issue should not come before a medium one that frees thirty; and the issue that holds up the most work should never wait.
 
