@@ -2773,7 +2773,7 @@
 
 <h1 id="0015-authentication-and-roles">0015. Authentication and roles<a class="headerlink" href="#0015-authentication-and-roles" title="Permanent link">&para;</a></h1>
 <ul>
-<li>Status: Accepted for v0.1, to be revisited</li>
+<li>Status: Accepted for v0.1; passwords replaced by <a href="../0023-passwordless-sign-in-by-email/">ADR 0023</a> (2026-12-03)</li>
 <li>Date: 2026-11-24 (accepted for v0.1: 2026-11-25)</li>
 <li>Related: Spec 00 §3 (Scenario owner and visibility, Deployment), OQ-21; ADR 0010, 0012</li>
 </ul>
@@ -2867,6 +2867,7 @@ can replace it later without changing routers.</p>
   from many addresses is limited only per username.</li>
 </ul>
 <h3 id="before-the-first-pilot-not-implemented-now">Before the first pilot (not implemented now)<a class="headerlink" href="#before-the-first-pilot-not-implemented-now" title="Permanent link">&para;</a></h3>
+<p><strong>2026-12-03:</strong> passwords are replaced by passwordless sign-in by email (<a href="../0023-passwordless-sign-in-by-email/">ADR 0023</a>), which covers the invitation, reset and forced-change items below. MFA with an authenticator app and single sign-on are decided when someone asks for them.</p>
 <ul>
 <li><strong>Email invitations and password reset</strong>, with a <strong>forced password change at first sign-in</strong>
   (no admin ever knows a user's working password).</li>
