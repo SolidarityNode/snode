@@ -65,6 +65,7 @@
   "attr.node_id": "Node",
   "attr.places": "places",
   "attr.population": "Population by group (groups may overlap)",
+  "attr.population_total": "All residents",
   "attr.processing_note": "Processing note",
   "attr.quality": "Quality",
   "attr.role": "Role",

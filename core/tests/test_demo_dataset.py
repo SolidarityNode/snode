@@ -75,6 +75,15 @@ def test_population_by_three_groups_for_every_unit() -> None:
     assert all(int(r["population"]) >= 0 for r in rows)
 
 
+def test_total_population_covers_every_group_of_its_unit() -> None:
+    """All residents per unit (OQ-6) are at least each group of the unit (Spec 01 R5)."""
+    units = {u["unit_id"] for u in demo.read_layer("spatial_units")}
+    total = {r["unit_id"]: int(r["population"]) for r in demo.read_csv("total_population.csv")}
+    assert set(total) == units
+    for r in demo.read_csv("population.csv"):
+        assert int(r["population"]) <= total[r["unit_id"]], r
+
+
 def _iso_days(value: str) -> timedelta:
     match = re.fullmatch(r"P(\d+)D", value)
     assert match, value

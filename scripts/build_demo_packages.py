@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build the two synthetic demo data packages from the demo dataset (DP-002).
 
-Writes ``data/synthetic/packages/demo-1.0.0/`` and ``demo-1.1.0/`` in data package schema 2.0
+Writes ``data/synthetic/packages/demo-1.0.0/`` and ``demo-1.1.0/`` in data package schema 2.1
 (ADR 0013): a ``manifest.json``, one GeoPackage ``layers.gpkg`` with one table per layer in the
 projected CRS of the manifest (EPSG:2100), and CSV tables (UTF-8, comma, dot decimals, header
 row), every file listed with its SHA-256 checksum, and a licence and attribution per layer.
@@ -48,7 +48,7 @@ DEMO_DIR = ROOT / "data" / "synthetic" / "demo"
 OUT = ROOT / "data" / "synthetic" / "packages"
 
 PACKAGE_ID = "demo-study-area-a"
-SCHEMA_VERSION = "2.0"
+SCHEMA_VERSION = "2.1"
 NOTE = "DP-002"
 LAYERS = ("boundaries", "population", "network", "facilities", "transit")
 VERIFIED = "verified_by_municipality"
@@ -305,6 +305,10 @@ def build_layers(v: Version) -> dict[str, Any]:
         },
         "tables/groups.csv": (["group_id", "name", "definition_rule"], demo.GROUPS),
         "tables/population.csv": (["unit_id", "group_id", "population"], population),
+        "tables/total_population.csv": (
+            ["unit_id", "population"],
+            [(uid, demo.TOTAL_POPULATION[uid]) for uid, *_ in demo.UNITS],
+        ),
         "tables/services.csv": (
             ["service_id", "name", "service_unit", "max_acceptable_wait"],
             services,
@@ -350,7 +354,7 @@ def _json_bytes(content: Any) -> bytes:
 
 
 def manifest(v: Version, files: Mapping[str, bytes]) -> dict[str, Any]:
-    """Return the package manifest (ADR 0013, schema 2.0)."""
+    """Return the package manifest (ADR 0013, schema 2.1, with ``tables/total_population.csv``)."""
     return {
         "format": "solidaritynode-data-package",
         "schema_version": SCHEMA_VERSION,

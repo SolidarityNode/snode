@@ -76,6 +76,33 @@ def _rechecksum(pkg: Path) -> None:
     (pkg / "manifest.json").write_text(json.dumps(manifest))
 
 
+def test_total_population_is_read_per_unit() -> None:
+    """All residents per unit (OQ-6), from the optional table of schema 2.1."""
+    units = read_package(PACKAGES / "demo-1.0.0").features["spatial_units"]
+    assert units["A1"][0]["population_total"] == 1450
+    for props, _ in units.values():
+        assert all(n <= props["population_total"] for n in props["population"].values())
+
+
+def test_package_without_total_population_still_imports(tmp_path: Path) -> None:
+    pkg = _copy(tmp_path)
+    (pkg / "tables" / "total_population.csv").unlink()
+    manifest = json.loads((pkg / "manifest.json").read_text())
+    manifest["files"] = [f for f in manifest["files"] if f["path"] != "tables/total_population.csv"]
+    (pkg / "manifest.json").write_text(json.dumps(manifest))
+    assert "population_total" not in read_package(pkg).features["spatial_units"]["A1"][0]
+
+
+def test_group_larger_than_all_residents_is_refused(tmp_path: Path) -> None:
+    """Spec 01 R5: a group of a unit is never larger than its total population."""
+    pkg = _copy(tmp_path)
+    path = pkg / "tables" / "total_population.csv"
+    path.write_text(path.read_text().replace("A1,1450", "A1,300"))
+    _rechecksum(pkg)
+    with pytest.raises(PackageError, match=r"unit A1 has 300 residents, fewer than group G-OLD"):
+        read_package(pkg)
+
+
 def test_bad_checksum_is_refused(tmp_path: Path) -> None:
     pkg = _copy(tmp_path)
     path = pkg / "tables" / "population.csv"
@@ -253,7 +280,7 @@ def test_layers_come_from_the_geopackage_in_the_manifest_crs() -> None:
     assert props["length_m"] == 2000.0
     assert wkb[:5] == b"\x01\x02\x00\x00\x00"  # little-endian WKB LineString
     assert content.manifest["layers"]["facilities"]["licence"] == "AGPL-3.0-or-later"
-    assert content.manifest["schema_version"] == "2.0"
+    assert content.manifest["schema_version"] == "2.1"
 
 
 def test_geojson_package_of_schema_1_is_refused(tmp_path: Path) -> None:

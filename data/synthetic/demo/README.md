@@ -37,6 +37,7 @@ real place is implied.
 | `demo.gpkg` | GeoPackage layers `municipalities`, `spatial_units` (polygons), `unit_centroids`, `facilities` (points). Units and facilities carry `municipality_id`, `role` (`core` or `buffer`), `quality`, `valid_from`, `valid_to` (Spec 00 §3, stable identifiers) |
 | `groups.csv` | 3 population groups with placeholder definition rules. Groups may overlap (OQ-6): do not sum population across groups |
 | `population.csv` | population per unit and group (placeholder head counts) |
+| `total_population.csv` | all residents per unit (placeholder head counts; at least every group of the unit; OQ-6) |
 | `services.csv` | 2 services with their service unit (`hour`, `appointment`) and a placeholder maximum acceptable waiting time (ISO 8601 duration; OQ-26 values are open) |
 | `facility_services.csv` | services offered per facility with placeholder capacity inputs (places, staff, throughput) |
 | `network_nodes.csv` | network nodes: unit centroids and facility locations (x, y in EPSG:2100 metres) |

@@ -91,6 +91,19 @@ POPULATION = {
     "B2": (160, 45, 120),
 }
 
+# Placeholder head counts of **all residents** per unit (OQ-6: everyone competes for capacity).
+# Each total is at least every group of its unit (Spec 01 R5).
+TOTAL_POPULATION = {
+    "A1": 1450,
+    "A2": 2380,
+    "A3": 1210,
+    "A4": 860,
+    "A5": 1920,
+    "A6": 1600,
+    "B1": 1040,
+    "B2": 720,
+}
+
 SERVICES = [
     # id, name, service unit (core ServiceUnit), placeholder max acceptable wait (ISO 8601)
     ("S-HC", "Home care (synthetic)", "hour", "P7D"),
@@ -331,6 +344,11 @@ def write_tables(out: Path) -> None:
         ),
     )
     _write_csv(
+        out / "total_population.csv",
+        ["unit_id", "population"],
+        ((uid, TOTAL_POPULATION[uid]) for uid, *_ in UNITS),
+    )
+    _write_csv(
         out / "services.csv",
         ["service_id", "name", "service_unit", "max_acceptable_wait"],
         SERVICES,
@@ -376,8 +394,13 @@ def write_tables(out: Path) -> None:
 
 def write_manifest(out: Path) -> None:
     """Write ``manifest.json`` (draft data-package format, ADR 0013) with checksums."""
+    # hub/ is a separate dataset (synthetic hub sources, DP-005) with its own metadata.
     files = sorted(
-        p for p in out.rglob("*") if p.is_file() and p.name not in {"manifest.json", "README.md"}
+        p
+        for p in out.rglob("*")
+        if p.is_file()
+        and p.name not in {"manifest.json", "README.md"}
+        and p.relative_to(out).parts[0] != "hub"
     )
     manifest = {
         "format": "solidaritynode-data-package",

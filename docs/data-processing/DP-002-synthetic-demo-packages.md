@@ -29,7 +29,7 @@ obsolete `crs` member, which RFC 7946 does not allow; schema 2.0 replaced it.)
 
 ## Steps
 
-1. **Read the DP-001 constants** (municipalities, units, groups, population, services,
+1. **Read the DP-001 constants** (municipalities, units, groups, population per group and in total, services,
    facilities, capacity inputs, edges) from `scripts/generate_demo_data.py`.
 2. **Add per-feature metadata** to every municipality, unit, facility, network node and edge:
    `municipality_id`, `role` (`core` | `buffer`), `quality` (`open_data` | `estimated` |
@@ -55,7 +55,7 @@ obsolete `crs` member, which RFC 7946 does not allow; schema 2.0 replaced it.)
    (`backend/src/solidaritynode_backend/gpkg.py`; one table per layer, typed columns, BOOLEAN
    as 0/1, the SQLite version field of the header fixed so the bytes do not depend on the SQLite
    version), the CSV files (UTF-8, comma, dot decimals, header row), then `manifest.json`
-   (schema 2.0, with a licence and attribution per layer) with the SHA-256 checksum and size of
+   (schema 2.1: schema 2.0 plus the optional `tables/total_population.csv`; with a licence and attribution per layer) with the SHA-256 checksum and size of
    every file.
 
 ```bash
@@ -71,6 +71,7 @@ python3 scripts/build_demo_packages.py
 | `layers.gpkg` table `network_nodes` | network nodes | 12 / 12 | `node_id`, `unit_id` |
 | `layers.gpkg` table `network_edges` | network edges | 13 / 13 | `edge_id`, `from_node_id`, `to_node_id`, `closable` |
 | `tables/groups.csv`, `services.csv`, `population.csv` | attributes | 3, 2, 24 | |
+| `tables/total_population.csv` | all residents per unit (OQ-6) | 8 / 8 | `unit_id` |
 | `tables/facility_services.csv` | capacity inputs | 4 / 6 | `facility_id`, `service_id` |
 | `checks/hand_check_travel_times.csv` | expected times | 96 / 96 | `closed_edges`, `mode`, `unit_id`, `facility_id` |
 
@@ -81,6 +82,8 @@ python3 scripts/build_demo_packages.py
 - [x] Building twice gives byte-identical output, also with different SQLite versions (checked
   with 3.46 and 3.53; backend test `test_demo_packages_are_current`)
 - [x] Checksums verified on import (`make import-package`)
+- [x] Total population at least each group of its unit; a package where a group is larger is
+  refused on import (Spec 01 R5; backend test `test_group_larger_than_all_residents_is_refused`)
 - [x] Spot checks: the platform's diagnostic model reproduces every hand-check time (core test
   `test_diagnostic.py`)
 
