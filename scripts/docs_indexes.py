@@ -15,6 +15,11 @@ Generated blocks sit between ``<!-- BEGIN GENERATED: <name> ... -->`` and
 | ``oq-counts`` | ``README.md``, ``docs/index.md``, ``docs/specs/README.md`` | the summary table of ``docs/specs/open-questions.md`` |
 | ``oq-counts-el`` | ``docs/index.el.md`` (Greek home page) | the same table, in Greek |
 | ``platform-version`` | ``README.md`` (under the logo) | ``VERSION`` |
+| ``news-index`` | ``docs/news/index.md`` | the posts ``docs/news/YYYY-MM-DD-*.md`` (date, title, summary) |
+| ``news-index-el`` | ``docs/news/index.el.md`` | the Greek posts ``docs/news/YYYY-MM-DD-*.el.md`` |
+
+``--check`` also checks the news posts (AGENTS.md "Documentation rules"): each English post has a
+Greek twin, a ``date`` equal to its file name's date, a ``summary`` and a ``# Title``.
 
 ``--check`` also enforces the diagram rule (AGENTS.md "Documentation rules"): no diagram files
 (``.svg``, ``.drawio``, ``.puml``, ...) and no non-Mermaid diagram code blocks in the docs.
@@ -39,6 +44,10 @@ OPEN_QUESTIONS = SPECS_DIR / "open-questions.md"
 VERSION_FILE = ROOT / "VERSION"
 BRAND_DIR = ROOT / "docs" / "assets" / "brand"  # logo files, not diagrams
 FRONTEND_BRAND_DIR = ROOT / "frontend" / "public" / "brand"  # copy: the image builds from frontend/
+NEWS_DIR = ROOT / "docs" / "news"
+_POST = re.compile(r"^(\d{4})-(\d{2})-(\d{2})-[a-z0-9-]+$")
+MONTHS_EN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+MONTHS_EL = ["Ιαν", "Φεβ", "Μαρ", "Απρ", "Μαΐ", "Ιουν", "Ιουλ", "Αυγ", "Σεπ", "Οκτ", "Νοε", "Δεκ"]
 
 _BLOCK = re.compile(
     r"(?P<indent>[ \t]*)(?P<begin><!-- BEGIN GENERATED: (?P<name>[a-z-]+)[^>]*-->\n)"
@@ -144,12 +153,85 @@ def platform_version() -> str:
     return f"<strong>SN Kintsugi</strong> · version {version}\n"
 
 
+def _front_matter(text: str) -> dict[str, str]:
+    """Return the ``key: value`` lines of a page's YAML front matter (flat values only)."""
+    match = re.match(r"---\n(.*?)\n---\n", text, re.DOTALL)
+    if not match:
+        return {}
+    pairs = (line.split(":", 1) for line in match.group(1).splitlines() if ":" in line)
+    return {key.strip(): value.strip().strip('"') for key, value in pairs}
+
+
+def news_posts(lang: str = "en") -> list[tuple[str, str, str, str]]:
+    """Return (date, title, summary, file name) of the news posts in ``lang``, newest first."""
+    posts = []
+    for path in NEWS_DIR.glob("*.md"):
+        stem = path.name.removesuffix(".md")
+        greek = stem.endswith(".el")
+        stem = stem.removesuffix(".el")
+        if not _POST.match(stem) or greek != (lang == "el"):
+            continue
+        text = path.read_text(encoding="utf-8")
+        meta = _front_matter(text)
+        title = re.search(r"^# (.+)$", text, re.MULTILINE)
+        posts.append((meta.get("date", ""), title.group(1).strip() if title else stem, meta.get("summary", ""), stem + ".md"))
+    return sorted(posts, key=lambda p: (p[0], p[3]), reverse=True)
+
+
+def _news_index(lang: str) -> str:
+    months = MONTHS_EL if lang == "el" else MONTHS_EN
+    lines = []
+    for date, title, summary, name in news_posts(lang):
+        year, month, day = date.split("-")
+        lines.append(f"- **{int(day)} {months[int(month) - 1]} {year}** · [{title}]({name}): {summary}")
+    return "\n".join(lines) + "\n" if lines else ("_Δεν υπάρχουν νέα ακόμη._\n" if lang == "el" else "_No news yet._\n")
+
+
+def news_index() -> str:
+    """Return the list of English news posts, newest first."""
+    return _news_index("en")
+
+
+def news_index_el() -> str:
+    """Return the list of Greek news posts, newest first."""
+    return _news_index("el")
+
+
+def news_problems() -> list[str]:
+    """Return news posts without a Greek twin, a matching date, a summary or a title."""
+    problems = []
+    for path in sorted(NEWS_DIR.glob("*.md")):
+        stem = path.name.removesuffix(".md").removesuffix(".el")
+        if path.name in ("index.md", "index.el.md"):
+            continue
+        rel = path.relative_to(ROOT)
+        match = _POST.match(stem)
+        if not match:
+            problems.append(f"{rel}: news posts are named YYYY-MM-DD-short-name.md")
+            continue
+        text = path.read_text(encoding="utf-8")
+        meta = _front_matter(text)
+        if meta.get("date") != "-".join(match.groups()):
+            problems.append(f"{rel}: front matter 'date' must be {'-'.join(match.groups())}, as in the file name")
+        if not meta.get("summary"):
+            problems.append(f"{rel}: front matter needs a one-sentence 'summary'")
+        if not re.search(r"^# .+$", text, re.MULTILINE):
+            problems.append(f"{rel}: needs a '# Title'")
+        if not path.name.endswith(".el.md") and not (NEWS_DIR / f"{stem}.el.md").is_file():
+            problems.append(f"{rel}: needs its Greek version {stem}.el.md")
+        if path.name.endswith(".el.md") and not (NEWS_DIR / f"{stem}.md").is_file():
+            problems.append(f"{rel}: needs its English version {stem}.md")
+    return problems
+
+
 GENERATORS: dict[str, Callable[[], str]] = {
     "adr-index": adr_index,
     "specs-index": specs_index,
     "oq-counts": oq_counts,
     "oq-counts-el": oq_counts_el,
     "platform-version": platform_version,
+    "news-index": news_index,
+    "news-index-el": news_index_el,
 }
 TARGETS = [
     ROOT / "README.md",
@@ -157,6 +239,8 @@ TARGETS = [
     ROOT / "docs" / "index.el.md",
     ADR_DIR / "README.md",
     SPECS_DIR / "README.md",
+    NEWS_DIR / "index.md",
+    NEWS_DIR / "index.el.md",
 ]
 
 
@@ -217,7 +301,7 @@ def main(argv: list[str]) -> int:
             stale.append(path.relative_to(ROOT))
             if not check:
                 path.write_text(new, encoding="utf-8")
-    problems = diagram_problems() + brand_problems() if check else []
+    problems = diagram_problems() + brand_problems() + news_problems() if check else []
     for problem in problems:
         print(problem)
     if check and (stale or problems):

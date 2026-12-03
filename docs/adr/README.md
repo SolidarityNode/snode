@@ -30,4 +30,5 @@ The table below is generated from the header lines (`Status`, `Date`, `Related`)
 | [0019](0019-bilingual-documentation-site.md) | Bilingual documentation site: Greek user-facing pages with mkdocs-static-i18n | Accepted | 2026-11-26 |  |
 | [0020](0020-paper-4-forecasting-and-digital-twin-boundary.md) | Boundary between Paper 4 forecasting and a future digital twin | Proposed (stub, needs a human decision) | 2026-11-26 | OQ-23, OQ-31, OQ-32, OQ-33, OQ-34, OQ-40 |
 | [0021](0021-paper-1-parameter-sets.md) | Parameter sets for Paper 1 (uncertain inputs and service configuration) | Accepted (principle, 2026-12-02; schema, 2026-12-02, #50) | 2026-12-02 | OQ-3, OQ-4, OQ-5, OQ-6, OQ-24, OQ-25, OQ-42, OQ-45 |
+| [0022](0022-news-pages.md) | News pages on the documentation site | Proposed | 2026-12-03 |  |
 <!-- END GENERATED: adr-index -->

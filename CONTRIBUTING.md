@@ -221,6 +221,17 @@ Scientific methods (formulas, CPTs, thresholds, inference schemes) are **specifi
 3. Once agreed, the decision is recorded in `docs/specs/open-questions.md` (status `decided`, with reasoning and rejected options), one line per paper change in `docs/specs/paper-revisions.md` (section, what changes in the method, why in one line, `OQ-n`; the `rules` workflow fails without it, unless a commit carries the trailer `Paper-revisions: none (<why>)`), and the model in `docs/specs/00-domain-model.md`. Technical choices go into an ADR under `docs/adr/`.
 4. Only then is an implementation ticket opened, referencing the decision.
 
+### News
+
+The site's **News** page tells users, municipalities and researchers what changed and what they can now do, in Greek and English ([ADR 0022](docs/adr/0022-news-pages.md)).
+
+- A pull request that matters to users or to the method (a new screen, a new step of a paper's method, new data, a new guide) gets the label `news` and adds its post in the same pull request, so the post is reviewed in the UAT and published with the merge. Tooling, repository rules and dependency updates get no post; the changelog covers them.
+- A post is `docs/news/YYYY-MM-DD-short-name.md` (the merge date) with front matter `date` and a one-sentence `summary`, a `# Title` in plain words, a few lines on what changed, "What you can do now" (or "Next") with links, and the pull requests at the end. Its Greek twin `.el.md` follows the glossary and is stamped (`make docs-stamp`). `make docs-generate` updates the News list.
+- Keep it short and plain: no detailed results, no conclusions, and no critique of the papers' texts or of earlier versions of the method; say what the platform does now.
+- `make lint` checks the posts (date, summary, title, Greek twin); the `rules` workflow fails when a `news` pull request adds no post or only one language.
+
+Reason: the changelog is written for developers; the people the project serves need a short answer to "what is new and what can I do with it", in their language.
+
 ### Sources and references
 
 Every source a decision relies on is an entry in [`docs/references.bib`](docs/references.bib) (BibTeX: authors, year, title, journal or publisher, volume, pages, DOI). The decision cites it as a link to the generated page, for example `[Dai (2010)](references.md#dai2010)` from an open question or `[Dai (2010)](../specs/references.md#dai2010)` from an ADR. The page [References](docs/specs/references.md) shows each source in full with the decisions that cite it.
