@@ -17,8 +17,8 @@
 | OQ-7 | BN engine and discretisation, §9–10 | open |
 | OQ-8 | from probability to quantity, §12 | decided (2026-11-23) |
 | OQ-9 | susceptibility index, §6–7 vs Paper 3 §12 | decided (2026-11-23) |
-| OQ-10 | possible double counting, §4, §10 and Paper 3 | decided (2026-11-23) |
-| OQ-11 | diagram vs formula, §8 vs §10 | decided (2026-11-23) |
+| OQ-10 | total need and hidden need, §4, §10 and Paper 3 | decided (2026-11-23) |
+| OQ-11 | parents of hidden need, §8–§10 | decided (2026-11-23) |
 | OQ-12 | baseline gap inside service loss, §14–15 | decided (2026-11-23) |
 | OQ-13 | affected population, §11 | open |
 | OQ-14 | disrupted service function, §13 | open |
@@ -63,18 +63,18 @@ Future-work notes (`N-…`): N-2a 3SFCA, N-2b constrained allocation for sensiti
 
 ## Paper 1 (accessibility, capacity, service gap)
 
-**OQ-1 (indices, §5–8).** `T_ij` uses `i` as origin and `j` as facility, but demand and supply (`D_j^g`, `Supply_j^g`) are indexed by `j`, as if `j` were the demand location. Paper 3 also reuses `s` for scenario. Define one consistent notation. **Status: decided (2026-11-23).**
+**OQ-1 (indices, §5–8).** One notation for the four papers: one index for each dimension (spatial unit, facility, group, service, mode, scenario, time), and no symbol with two meanings. **Status: decided (2026-11-23).**
 
 - **Indices:** `i` spatial unit, `f` facility, `g` population group, `s` service, `m` transport mode, `c` scenario, `t` time, `l` state of a discrete variable (for example in `Σ_l P(X = l) …`).
 - **Placement:** demand, supply and gap belong to the spatial unit `i`; travel time is `T_if^{g,m}`.
 - **Symbols fixed by other decisions:** `k` intensity (service units per person per period, OQ-24); `p` need prevalence and `τ` take-up (OQ-8); `P(·)` probability. "k-anonymity" is used only as a term in text, never as a symbol.
-- **Rationale.** Removes the `i`/`j` inconsistency of Paper 1 and the double use of `s` in Paper 3, and avoids collisions created by later decisions (`k` as intensity and as state index).
+- **Rationale.** Each dimension has one index and each symbol one meaning in all four papers, including symbols added by later decisions (`k` as intensity, `l` as state).
 
-**OQ-2 (capacity allocation, §7).** `C_ij^effective = C_i^functional × w(T_ij)` and `Supply_j^g = Σ_i C_ij^effective`. A facility's full capacity is counted for every origin, so supply can exceed what the facility can deliver when several areas compete for it. The text does not give an allocation or competition mechanism. **Status: decided (2026-11-23).**
+**OQ-2 (capacity allocation, §7).** How the functional capacity of a facility is shared among the units and groups that reach it, so that the supply it gives out never exceeds what it can deliver when several areas compete for it. **Status: decided (2026-11-23).**
 
 - **Decision.** Use a two-step floating catchment area (2SFCA) allocation. Each facility's functional capacity is shared among the spatial units (and groups) that can reach it, in proportion to their access-weighted demand. Groups compete for the same facility capacity. The shares a facility gives out sum to its capacity.
 - **Rationale.**
-  1. Removes the over-counting of supply in the original formula, so the Service Gap is not systematically underestimated.
+  1. Each facility gives out exactly its capacity, so supply is never counted twice and the Service Gap is not underestimated.
   2. Does not redistribute demand to alternative facilities after a capacity loss. This matches Paper 3, which explicitly excludes adaptive redistribution and alternative activation (reserved for Paper 4).
   3. Makes no assumption about how people choose facilities beyond the access weight `w(T)`.
   4. Cheap enough to run inside Monte Carlo and easy to explain.
@@ -85,7 +85,7 @@ Future-work notes (`N-…`): N-2a 3SFCA, N-2b constrained allocation for sensiti
   - **N-2a: 3SFCA.** Evaluate a three-step floating catchment area variant (for example [Wan, Zou & Sternberg, 2012](references.md#wan2012)) that splits each unit's demand among facilities with selection probabilities to correct demand inflation. Compare against 2SFCA on synthetic and real data. Verify references before use.
   - **N-2b: Constrained allocation (option C) for sensitivity analysis.** Implement a capacity-constrained allocation (linear programming or capacity-constrained gravity model) with flows bounded by facility capacity and by unit demand. Use it only as an alternative model in sensitivity analysis ("how much would the Service Gap change under coordinated allocation?"), never as the baseline. It assumes a behaviour rule and perfect coordination, which understates the real gap, and it redistributes demand after disruptions, which Paper 3 excludes.
   - **N-2c: Paper 4.** Constrained allocation is a natural candidate for modelling redistribution and resource mobilisation in Paper 4, where redistribution is part of the resilience mechanism.
-- **Spec impact.** Paper 1 §7 formulas for effective capacity and supply must be rewritten to the 2SFCA form. The access weight `w(T)` remains open (OQ-3).
+- **Spec impact.** Paper 1 §7 states effective capacity and supply in the 2SFCA form. The access weight `w(T)` remains open (OQ-3).
 
 **OQ-3 (access weight, §5).** Functional form and parameters of `w(T)` (decay, cut-offs), and whether they differ by group and mode, are not specified. **Status: decided (2026-12-01).**
 
@@ -110,7 +110,7 @@ Future-work notes (`N-…`): N-2a 3SFCA, N-2b constrained allocation for sensiti
 - **References:** [Luo & Wang (2003)](references.md#luo2003); [Luo & Qi (2009)](references.md#luo2009); [Dai (2010)](references.md#dai2010); [Wang (2012)](references.md#wang2012).
 - **Spec impact.** Paper 1 §5 and §7 (form of `w`, three levels of `T₀`), §11–12 (`T₀` uncertain; plain cut-off as sensitivity alternative). Covers way 4 of OQ-36.
 
-**OQ-4 (service gap vs BBN, §8–9).** Service Gap is defined by a deterministic formula, then discretised, and also appears as a BBN node. It is unclear whether the BBN reproduces the formula, refines it, or models something beyond it, and how thresholds, CPTs and Monte Carlo interact. **Also (2026-12-01, from reading the text):** the closing paragraph calls the BBN "the main probabilistic mechanism", while §11 obtains `P(SG)` from Monte Carlo "without changing the BBN"; decide which produces the distribution users see. **Status: decided (2026-12-01).**
+**OQ-4 (service gap vs BBN, §8–9).** The Service Gap is computed by a formula, discretised into states, and is also a BBN node. How do the formula, the thresholds, the CPTs and Monte Carlo fit together, and which of them produces the probability users see? **Status: decided (2026-12-01).**
 
 - **Decision: "simulation computes, the BBN explains"** (Monte Carlo on 2SFCA).
   1. The `P(SG)` users see comes from **Monte Carlo on the 2SFCA model**: in each draw the uncertain inputs are sampled, the gap is computed on the network, classified Low / Medium / High (thresholds: OQ-7), and the probability is the frequency over draws.
@@ -210,7 +210,7 @@ Future-work notes (`N-…`): N-2a 3SFCA, N-2b constrained allocation for sensiti
   5. Productivity parameters per service and component are uncertain, from **regulatory ratios** where they exist (for example beneficiaries per worker in programme specifications), otherwise from experts.
 - **Rationale.**
   1. **Always computable**, even from public data only; throughput is rarely published, while places, staff and opening hours can be found.
-  2. **Scenarios and sensitivity have an effect** (§12, §13, §15.7): "Staff +1" changes capacity when staff is the bottleneck, as in practice. Demo (F1, home care; 30 direct care hours per worker per week, assumed): declared throughput 160 gives 160 with or without "Staff +1"; the rule gives 4 × 30 = 120, and 5 × 30 = 150 (+25 %). The declared 160 does not match 4 × 30: the rule makes such inconsistencies visible.
+  2. **Scenarios and sensitivity have an effect** (§12, §13, §15.7): "Staff +1" changes capacity when staff is the bottleneck, as in practice. Demo (F1, home care; 30 direct care hours per worker per week, assumed): declared throughput 160 gives 160 with or without "Staff +1"; the rule gives 4 × 30 = 120, and 5 × 30 = 150 (+25 %). The declared 160 does not match 4 × 30: the rule makes such mismatches visible.
   3. **Explainability** (§9): "capacity is limited by staff".
   4. **Uncertainty shows data quality** (invariant 6).
   5. **Use does not enter supply** (invariant 4). Throughput has two meanings: maximum (= capacity) and actual (= use = min(demand, capacity)). Taken as capacity, actual throughput would make the gap small where people do not come, the opposite of what the method should show, and would lose in 2SFCA the spare capacity that serves neighbours.
@@ -232,7 +232,7 @@ Future-work notes (`N-…`): N-2a 3SFCA, N-2b constrained allocation for sensiti
   1. **2SFCA accessibility per mode**: `Σ_f R_{f,s} · w_if^{g,m}`, with `R_{f,s}` from the baseline competition step (OQ-2, OQ-6): service units per unit of demand that the group would receive if it used only mode `m`; per service.
   2. **Weighted count of reachable facilities** `Σ_f w_if^{g,m}` offering the service: ignores capacity and competition.
   3. **Travel time to the nearest facility** offering the service: simple and close to Paper 2 access deterrence (OQ-11), but ignores capacity and alternatives.
-  4. Capacity-weighted `Σ_f C_f · w_if^{g,m}`: the original effective capacity, rejected for supply by OQ-2 because it counts a facility once per area.
+  4. Capacity-weighted `Σ_f C_f · w_if^{g,m}`: not a measure of supply (OQ-2), because it counts a facility's capacity once for every unit that reaches it.
 - **Recommendation:** option 1 per service, since it is the standard 2SFCA accessibility and consistent with supply; option 3 shown next to it as an explanation ("nearest facility 78 min on foot").
 - **Spec impact.** Spec 01 §4.3, R14; Paper 1 §5, §15.1.
 
@@ -266,7 +266,7 @@ Future-work notes (`N-…`): N-2a 3SFCA, N-2b constrained allocation for sensiti
 - **Example** (Spec 01 §9, KA-3b): group demand 6 with a car and 14 without; supply 6.48 and 8.09. Sum of class gaps 0 + 5.91 = 5.91; gap of totals would be 5.43.
 - **Spec impact.** Spec 01 R22, §4.3, §9; Paper 1 §8, §15.
 
-**OQ-50 (structure of the Paper 1 BBN, §2, §9; raised 2026-12-02 with Spec 01).** The §2 framework has accessibility feeding effective capacity, while the §9 network draws accessibility with no outgoing edge, and population group feeding demand only. Since the CPTs are learned from the Monte Carlo draws (OQ-4), the structure decides which explanation queries can be answered (§9: is a high gap due to low capacity, low accessibility or high demand?). Status: open (the maintainer asked for investigation before deciding).
+**OQ-50 (structure of the Paper 1 BBN, §2, §9; raised 2026-12-02 with Spec 01).** Which edges the Paper 1 BBN has: whether accessibility feeds effective supply, whether population group feeds demand only, and whether the uncertain inputs are nodes. Since the CPTs are learned from the Monte Carlo draws (OQ-4), the structure decides which explanation queries can be answered (§9: is a high gap due to low capacity, low accessibility or high demand?). Status: open (the maintainer asked for investigation before deciding).
 
 - **To investigate.** Which parents Effective supply has (functional capacity, accessibility, competing demand of all residents, OQ-6); whether accessibility is one node or one per mode or car-access class (OQ-5); whether population group is a node or the network is built per group (as Paper 3 runs vulnerability per group); which uncertain inputs (Spec 01 §4.2) become nodes so that their per-draw states can be stored (OQ-4); CPT size for the chosen structure (with OQ-7).
 - **Candidate.** Accessibility → Effective supply, as in §2 and in the 2SFCA computation, with the network built per group; to be checked on the demo draws (how much each structure explains, size of CPTs).
@@ -321,18 +321,18 @@ Future-work notes (`N-…`): N-2a 3SFCA, N-2b constrained allocation for sensiti
   4. Susceptibility still never depends on the service system (availability, accessibility, capacity), as Paper 2 §6.2 requires; spatial variation comes only from social characteristics.
 - **Spec impact.** Paper 2 §6–7 and Paper 3 §12, §17 (write `SS_{i,g,s}`).
 
-**OQ-10 (possible double counting, §4, §10 and Paper 3).** Hidden Need is conditioned on Service Gap, which is derived from estimated demand; `ETN` then adds hidden need to demand, and Paper 3 uses `ETN` to compute Service Loss. Verify that information is not counted twice (Paper 3 already flags this for Need Pressure). **Status: decided (2026-11-23).**
+**OQ-10 (total need and hidden need, §4, §10 and Paper 3).** How total need, hidden need and Paper 1 demand relate, so that each piece of information is counted once when Paper 3 computes Service Loss from `ETN`. **Status: decided (2026-11-23).**
 
-- **Original problem resolved by OQ-8.** Total need is `Population × p × k` and no longer contains Paper 1 estimated demand, so demand is no longer counted both directly in `ETN` and indirectly through Service Gap.
+- **Resolved by OQ-8.** Total need is `Population × p × k` and does not contain Paper 1 estimated demand, so demand is counted once.
 - **Remaining problem found: a loop.** Paper 1 Service Gap is computed from estimated demand, which reflects visible use (`p × τ`). Using it as a parent of non-take-up means that a group with low take-up shows low demand, hence a small gap, hence the BN infers low non-take-up: the group with the most hidden need would appear to have the least.
 - **Decision ("option A").** The parent of non-take-up in Paper 2 is a **need-based gap**: `max(0, Population × p × k − Supply)`, the shortfall of supply (2SFCA, OQ-2) relative to **total need**, not relative to current users. It does not depend on `τ`, so the loop is broken. Paper 1's demand-based Service Gap is unchanged and keeps answering Paper 1's question.
 - **Rationale.** People are discouraged by full facilities and long waits relative to everyone who needs the service, not relative to those already using it.
 - **Rejected.** Supply per inhabitant as parent (ignores how many need the service); keeping Paper 1 Service Gap with sensitivity checks (leaves the loop in place).
-- **Spec impact.** Paper 2 §9.2 ("Service Gap from Paper 1, not recomputed") must be rewritten: Paper 2 reuses Paper 1 supply but compares it with total need.
+- **Spec impact.** Paper 2 §9.2: Paper 2 reuses Paper 1 supply and compares it with total need.
 
-**OQ-11 (diagram vs formula, §8 vs §10).** The Paper 2 diagram shows Social Susceptibility feeding Service Gap and Accessibility, while §10 gives `P(HN | SS, SG, A, ALT)` with all four as parents of Hidden Need, and §6 states susceptibility is independent of service gap and accessibility. Fix the edge set. **Status: decided (2026-11-23).**
+**OQ-11 (parents of hidden need, §8–§10).** Which variables are parents of Hidden Need in the Paper 2 network, and whether there are edges between them. **Status: decided (2026-11-23).**
 
-- **Edge set.** Four parents of the non-take-up node, no edges between them: Social Susceptibility, need-based gap (OQ-10), access deterrence, alternatives outside the network. The §8 diagram, where susceptibility feeds Service Gap and Accessibility, is corrected, since §6.2 defines susceptibility as independent of the service system.
+- **Edge set.** Four parents of the non-take-up node, no edges between them: Social Susceptibility, need-based gap (OQ-10), access deterrence, alternatives outside the network. Susceptibility is independent of the service system (§6.2), so it has no edge to the Service Gap or to Accessibility.
 - **Problem found.** The need-based gap uses 2SFCA supply, which already includes accessibility (through `w(T)`) and all reachable facilities. With accessibility and alternatives defined as in Paper 2 §9.3–9.4 (travel time, number and capacity of alternative facilities), the same information would enter twice. The three parents would also be derived from the same facilities and network, so experts would be asked about combinations that hardly occur.
 - **Decision ("option A"): non-overlapping definitions.**
   1. **Need-based gap**: how adequate the facility network is for everyone who needs the service. Already includes access and alternative facilities.
@@ -357,12 +357,12 @@ Future-work notes (`N-…`): N-2a 3SFCA, N-2b constrained allocation for sensiti
   4. **Relative Service Loss** `SL′ = (PUNᴰ − PUN⁰) / min(ETN, AS⁰)` ("option A′", share of the service the group was receiving that is lost) is computed and stored as a secondary indicator for maps and sensitivity analysis. It is **not** a BN node.
 - **Rationale.**
   1. Each parent of Vulnerability measures only its own aspect: Group Exposure (how much of the group is affected), Service Loss (how much service the event removes), Social Susceptibility (how prone the group is). The pre-existing condition of the group belongs to susceptibility or Need Pressure, not to the loss.
-  2. Passes the logical check that a zero-severity scenario gives zero loss. With the paper's formula the baseline gap would leak into Vulnerability, contradicting Paper 3 §6, which excludes Need Pressure as a parent to avoid double counting.
+  2. Passes the logical check that a zero-severity scenario gives zero loss, and keeps the baseline gap out of Vulnerability, as Paper 3 §6 does for Need Pressure.
   3. Consistent with Paper 4: loss is measured against pre-event performance (as in the resilience literature, for example [Bruneau et al., 2003](references.md#bruneau2003)), so `ServiceLoss(t)` starts at 0 and returns to 0 on full recovery.
   4. Normalising by `ETN` keeps the paper's wording ("share of estimated need"), matches the logic of Group Exposure (share of the group), and is stable for small values.
 - **Known limitation.** `SL` understates the consequence for groups that already had very little coverage (for example `AS⁰` 100 → 0 with `ETN` 800 gives `SL = 0.125` while `SL′ = 1.0`). This is why `SL′` is kept as a secondary indicator.
 - **Expert elicitation note.** Experts filling the Vulnerability CPT must be told that "Service Loss High" means "the disruption left a large additional share of the group's total need uncovered", not "the group lost most of what it was receiving".
-- **Spec impact.** Paper 3 §14–15 and §28 must be rewritten with these definitions.
+- **Spec impact.** Paper 3 §14–15 and §28 use these definitions.
 
 **OQ-13 (affected population, §11).** How `AffectedPopulation` is derived from dependency and accessibility (Paper 1), disrupted facilities and the disrupted network is described only in outline. Catchment and dependency rules are not specified. Status: open.
 
@@ -426,12 +426,12 @@ Future-work notes (`N-…`): N-2a 3SFCA, N-2b constrained allocation for sensiti
   4. **Bayesian updating in Paper 4** updates the **parameters of the relationship** (the CPT probabilities), not a state: standard parameter learning in Bayesian networks with the expert-elicited CPT as prior (for example Dirichlet distributions per CPT row; [Koller & Friedman, 2009](references.md#koller2009)). Paper 4's statement that vulnerability is not a static indicator holds: the relationship learns from real operation.
   5. Paper 4 §2.1 inputs are **not** a separate vulnerability concept: demographic and socioeconomic factors enter through Social Susceptibility; baseline accessibility and capacity enter through the simulation that produces `GE` and `SL`, and through Need Pressure.
   6. **Vulnerability is not risk.** Averaging vulnerability over scenarios weighted by their probability of occurrence gives **risk**, which is a separate output. Vulnerability results must never depend on which scenarios happen to be included in a run.
-- **Rationale.** Keeps Paper 3's definition almost unchanged, removes double counting in Paper 4, avoids overlap with Social Susceptibility, makes results independent of the chosen scenario set, and turns Paper 4's updating into standard, well-documented parameter learning. The earlier proposal (vulnerability as an average over scenarios) was rejected because it conflates vulnerability with risk and depends on the scenario set.
+- **Rationale.** Keeps Paper 3's definition almost unchanged, counts each loss once in Paper 4, avoids overlap with Social Susceptibility, makes results independent of the chosen scenario set, and turns Paper 4's updating into standard, well-documented parameter learning. The earlier proposal (vulnerability as an average over scenarios) was rejected because it conflates vulnerability with risk and depends on the scenario set.
 - **Additions agreed with this decision.**
   1. **Maps at reference scenarios.** Vulnerability is mapped at standardised **reference scenarios** (for example minor, moderate, severe disruption), so that areas and groups are compared at the same intensity. Risk maps are produced separately, only if disruption probabilities become available. Since OQ-32 (2026-11-26), hazard forecasts and warnings provide such probabilities in Paper 4.
   2. **Weight of experts against data:** new question OQ-27.
   3. **Observation node.** Because Vulnerability is latent, Paper 4 needs a measurement node `P(ObservedConsequence | V)` stating what is observed for each vulnerability level. To be specified together with OQ-18.
-- **Spec impact.** Paper 3 §2 and §17 (wording), Paper 3 §25–26 (maps at reference scenarios), Paper 4 §2.1, §8, §10 and the diagram in §15 must be rewritten. The domain invariant 2 (now in the root `AGENTS.md`) is updated accordingly.
+- **Spec impact.** Paper 3 §2 and §17 (wording), Paper 3 §25–26 (maps at reference scenarios), Paper 4 §2.1, §8, §10 and the diagram in §15 follow this decision. The domain invariant 2 (now in the root `AGENTS.md`) is updated accordingly.
 
 ## Paper 4 (operations, dynamics, resilience)
 

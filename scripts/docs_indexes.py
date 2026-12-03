@@ -21,6 +21,11 @@ Generated blocks sit between ``<!-- BEGIN GENERATED: <name> ... -->`` and
 ``--check`` also checks the news posts (AGENTS.md "Documentation rules"): each English post has a
 Greek twin, a ``date`` equal to its file name's date, a ``summary`` and a ``# Title``.
 
+``--check`` also keeps the public method texts neutral (AGENTS.md "Documentation rules"): the specs
+and the news posts state the method and its reasons, never judgements on the papers' texts, so
+phrases such as "inconsistent", "contradicts", "original formula" or "must be rewritten" fail;
+comparisons with a paper's text belong in the maintainer's private notes.
+
 ``--check`` also enforces the diagram rule (AGENTS.md "Documentation rules"): no diagram files
 (``.svg``, ``.drawio``, ``.puml``, ...) and no non-Mermaid diagram code blocks in the docs.
 The logo in ``docs/assets/brand/`` is not a diagram and is exempt; ``--check`` also fails when its
@@ -266,6 +271,25 @@ _OTHER_DIAGRAM_FENCE = re.compile(
 )
 
 
+_JUDGEMENT = re.compile(
+    r"inconsisten|contradict|original formula|paper's formula|must be rewritten|not adopted", re.IGNORECASE
+)
+
+
+def neutral_problems() -> list[str]:
+    """Return lines of the specs and news posts that judge the papers' texts instead of stating the method."""
+    problems = []
+    for path in [*sorted(SPECS_DIR.glob("*.md")), *sorted(NEWS_DIR.glob("*.md"))]:
+        for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+            match = _JUDGEMENT.search(line)
+            if match:
+                problems.append(
+                    f"{path.relative_to(ROOT)}:{n}: '{match.group(0)}': state the method and its reasons; "
+                    "comparisons with a paper's text go to the maintainer's private notes"
+                )
+    return problems
+
+
 def diagram_problems() -> list[str]:
     """Return violations of the Mermaid-only diagram rule in README.md and docs/."""
     problems = [
@@ -301,7 +325,7 @@ def main(argv: list[str]) -> int:
             stale.append(path.relative_to(ROOT))
             if not check:
                 path.write_text(new, encoding="utf-8")
-    problems = diagram_problems() + brand_problems() + news_problems() if check else []
+    problems = diagram_problems() + brand_problems() + news_problems() + neutral_problems() if check else []
     for problem in problems:
         print(problem)
     if check and (stale or problems):

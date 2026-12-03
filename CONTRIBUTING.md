@@ -245,6 +245,10 @@ Every source a decision relies on is an entry in [`docs/references.bib`](docs/re
 
 Reason: a reader of a decision can check its sources, the paper reuses the same entries without copying them, and an agent that suggests a source cannot slip an unchecked one into a paper (`proposed` until a person has read it); the location turns "this source says so" into something a reader can check in a minute.
 
+### Neutral method texts
+
+The public texts state the method and its reasons; they never judge the papers' texts. Write "the shares of a facility sum to its capacity, so supply is counted once", not "the original formula counted capacity twice"; write "which edges the network has is open (OQ-50)", not "the §9 diagram contradicts §2". An open question still says what a paper leaves unspecified, as a question. When you notice a difference between a paper's text and a decision, tell the maintainer, who keeps such comparisons in private notes. `make lint` fails on phrases such as "inconsistent", "contradicts", "original formula" or "must be rewritten" in `docs/specs/` and `docs/news/` (`scripts/docs_indexes.py`). Reason: the papers are unpublished work; the repository documents the method, not a review of its drafts.
+
 ### Paper texts and drafts
 
 The texts of Papers 1–4 and any draft wording for them (arguments written for the papers, commented literature, limitations "to discuss") stay **outside the repository**, with the maintainer. Specs restate the method in their own words and cite sections as `Paper N §n`; they never quote the text. `paper-revisions.md` keeps one line per change; the full reasoning is in the OQ or ADR. Reason: the papers are unpublished work whose text belongs to the maintainer and to the journals that will publish them; the repository needs the method, not the prose. `make lint` fails if a file other than `README.md` appears in `docs/specs/source/`.
