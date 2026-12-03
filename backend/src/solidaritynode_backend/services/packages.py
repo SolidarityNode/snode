@@ -34,8 +34,9 @@ from datetime import UTC, date, datetime
 from pathlib import Path, PurePosixPath
 from typing import Any
 
-from solidaritynode_core.model import WeeklyHours
+from solidaritynode_core.model import OpeningHoursError, WeeklyHours, parse_opening_hours
 from solidaritynode_core.model.messages import message
+from solidaritynode_core.model.opening_hours import WEEKDAYS
 from sqlalchemy import select, text, update
 from sqlalchemy.orm import Session
 
@@ -115,7 +116,13 @@ NUMERIC_COLUMNS: dict[str, tuple[tuple[str, bool], ...]] = {  # (column, optiona
     "population": (("population", False),),
     "total_population": (("population", False),),
     "parameter_values": tuple((c, True) for c in NUMBER_COLUMNS),
-    "facility_services": (("places", True), ("staff", True), ("throughput", True)),
+    "facility_services": (
+        ("places", True),
+        ("staff", True),
+        ("throughput", True),
+        ("staff_hours_week", True),
+        ("declared_max_week", True),
+    ),
     "hand_checks": (("travel_time_min", False),),
 }
 _NUMBER = re.compile(r"^-?\d+(\.\d+)?([eE][-+]?\d+)?$")
@@ -333,7 +340,7 @@ def _csv(path: Path, rel: str, table: str) -> list[dict[str, Any]]:
             )
         row = dict(zip(columns, values, strict=True))
         for column, optional in NUMERIC_COLUMNS.get(table, ()):
-            value = row[column].strip()
+            value = row.get(column, "").strip()  # optional columns may be absent (schema 2.0)
             if value == "" and optional:
                 continue
             if _COMMA_DECIMAL.match(value):
@@ -464,9 +471,7 @@ def read_package(directory: Path) -> PackageContent:
     for row in tables.pop("facility_services"):
         if row["facility_id"] not in facilities:
             raise PackageError(f"facility_services: unknown facility {row['facility_id']}")
-        facilities[row["facility_id"]][0]["services"][row["service_id"]] = {
-            k: (float(row[k]) if row[k] else None) for k in ("places", "staff", "throughput")
-        }
+        facilities[row["facility_id"]][0]["services"][row["service_id"]] = _capacity_fields(row)
     for eid, (props, _) in features["network_edges"].items():
         for end in ("from_node_id", "to_node_id"):
             if props.get(end) not in nodes:
@@ -488,6 +493,70 @@ def read_package(directory: Path) -> PackageContent:
         coverage=coverage,
         parameter_set=parameter_set,
     )
+
+
+SOURCE_LEVELS = ("declared", "facility_data", "regulatory", "expert")
+"""Source ladder of facility capacity inputs, best first (OQ-42, Spec 01 R16)."""
+_SOURCE_COLUMNS = {
+    "places_source": "places",
+    "staff_source": "staff",
+    "hours_source": "opening_hours",
+    "declared_source": "declared_max_week",
+}
+
+
+def _capacity_fields(row: dict[str, Any]) -> dict[str, Any]:
+    """Return the capacity fields of one facility and service (OQ-42, Spec 01 §4.1).
+
+    ``places``, ``staff`` and ``throughput`` as before (``throughput``: services actually
+    delivered in a typical week, a check, R18); the optional ``staff_hours_week``,
+    ``declared_max_week`` and ``opening_hours`` (template text, OQ-39) with
+    ``opening_hours_week`` (hours open per week, from the weekly pattern); and ``sources``: the
+    source-ladder level of each filled input (R16).
+    """
+    where = f"facility_services {row['facility_id']}/{row['service_id']}"
+
+    def number(column: str) -> float | None:
+        value = str(row.get(column, "")).strip()
+        return float(value) if value else None
+
+    fields: dict[str, Any] = {
+        c: number(c)
+        for c in ("places", "staff", "throughput", "staff_hours_week", "declared_max_week")
+    }
+    for column in ("staff_hours_week", "declared_max_week"):
+        if (fields[column] or 0) < 0:
+            raise PackageError(f"{where}: {column} must not be negative")
+    opening = str(row.get("opening_hours", "")).strip()
+    fields["opening_hours"] = opening or None
+    fields["opening_hours_week"] = None
+    if opening:
+        try:
+            pattern = parse_opening_hours(opening)
+        except OpeningHoursError as exc:
+            raise PackageError(
+                f"{where}: opening_hours {opening!r} cannot be read at {exc.part!r} "
+                "(expected for example 'Mo-Fr 08:00-16:00')"
+            ) from None
+        fields["opening_hours_week"] = sum(pattern.minutes_open(d) for d in WEEKDAYS) / 60
+    sources: dict[str, str] = {}
+    for column, field_name in _SOURCE_COLUMNS.items():
+        level = str(row.get(column, "")).strip()
+        if not level:
+            continue
+        if level not in SOURCE_LEVELS:
+            raise PackageError(
+                f"{where}: {column} {level!r} is not a source level "
+                f"(expected one of {', '.join(SOURCE_LEVELS)})"
+            )
+        value = fields["opening_hours"] if field_name == "opening_hours" else fields[field_name]
+        if field_name == "staff":
+            value = fields["staff"] if fields["staff"] is not None else fields["staff_hours_week"]
+        if value is None:
+            raise PackageError(f"{where}: {column} is given, but {field_name} is empty")
+        sources[field_name] = level
+    fields["sources"] = sources
+    return fields
 
 
 def _parameter_set(

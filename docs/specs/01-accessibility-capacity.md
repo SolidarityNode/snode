@@ -250,9 +250,9 @@ Each requirement cites its source. "First slice" marks what the first vertical s
 | Steps (`highway=steps`) and their completeness | **no**: one flight of steps to add (OQ-36) | OpenStreetMap | DP-001 (demo); new note for the real data |
 | Facilities, services offered, status | yes (F1–F4) | municipal registers, EETAA programme lists, municipal websites | DP-001, DP-004 (hub imports), DP-005 (synthetic hub sources) |
 | Places, staff (persons) | yes | operating licences; Diavgeia hiring decisions and approved posts (counts only, never names); Government Gazette; ESPA calls | DP-001; DP-004; one new note per scraped source (OQ-42) |
-| Staff hours per week, declared maximum capacity, source per component | **no**: hub template and demo to extend (OQ-42) | as above | DP-001, DP-004, DP-005, `facility-import.md` |
-| Opening hours (weekly pattern) | not in the demo tables (hub template has it) | municipal websites; OpenStreetMap `opening_hours` (ODbL) | DP-004; DP-001 to extend |
-| Actual throughput, as a check (units per week) | yes (`throughput`, to relabel as actual per week) | municipal activity reports (rarely) | DP-001, `facility-import.md` (OQ-25, OQ-42) |
+| Staff hours per week, declared maximum capacity, source per component | demo yes (placeholders, #62); hub template to extend (OQ-42) | as above | DP-001, DP-004, DP-005, `facility-import.md` |
+| Opening hours (weekly pattern) | yes (`opening_hours` per facility and service, #62; hub template has it) | municipal websites; OpenStreetMap `opening_hours` (ODbL) | DP-004; DP-001 to extend |
+| Actual throughput, as a check (units per week) | yes (`throughput`, labelled "services delivered per week", #62; F2 / S-SD delivers more than the rule allows) | municipal activity reports (rarely) | DP-001, `facility-import.md` (OQ-25, OQ-42) |
 | Services: unit, max waiting time | yes (S-HC hour, S-SD appointment) | — | DP-001 |
 | Services: "who travels" (staff mode and `T₀`), capacity components that apply, productivity | yes (placeholders, `parameters/services.csv` and productivity rows, #61) | programme specifications, licence specifications (productivity) | DP-001 (demo); parameter set (Spec 01 §8.3) |
 | Demand rates (all residents; per group) and `k` | yes (placeholders, parameter set, #61) | municipal activity reports (people served), administrative statistics, literature, experts (OQ-6 open part, OQ-45) | new note per real source |

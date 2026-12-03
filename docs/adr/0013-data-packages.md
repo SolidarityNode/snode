@@ -121,6 +121,15 @@ once, and a package where a group of a unit is larger than its total is refused 
 Additive like the parameter set layer: a package without the table imports as before, with no
 total population.
 
+**Schema 2.1 (2026-12-03, #62): capacity fields (OQ-42).** `tables/facility_services.csv` may
+carry, per facility and service, `staff_hours_week`, `opening_hours` (the template's text form,
+for example `Mo-Fr 08:00-16:00`, OQ-39), `declared_max_week`, and the source-ladder level of
+each input: `places_source`, `staff_source` (persons and hours), `hours_source` and
+`declared_source`, each one of `declared`, `facility_data`, `regulatory`, `expert`. A level
+needs its value; opening hours must parse; hours and maxima are not negative. `throughput` keeps
+its name and means services actually delivered in a typical week: a check, never capacity
+(R18). A table without these columns imports as before.
+
 **Why:** opens in QGIS, keeps the projected CRS properly declared, simple to check by hand,
 needs no new library to read or write.
 

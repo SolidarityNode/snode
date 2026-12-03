@@ -193,18 +193,20 @@ TEMPLATE: tuple[Column, ...] = (
     Column(
         "throughput",
         False,
-        "Throughput for this service, in the service's unit per reference period (a number).",
-        "Δυναμικότητα εξυπηρέτησης για την υπηρεσία, στη μονάδα της υπηρεσίας ανά περίοδο "
-        "αναφοράς (αριθμός).",
+        "Services delivered per week: how many units of this service the facility actually "
+        "delivered in a typical week, in the service's unit (a number). A check, not capacity.",
+        "Αριθμός εξυπηρετήσεων (την εβδομάδα): πόσες μονάδες της υπηρεσίας έδωσε πραγματικά η "
+        "δομή σε μια τυπική εβδομάδα, στη μονάδα της υπηρεσίας (αριθμός). Είναι έλεγχος, όχι "
+        "δυναμικότητα.",
         facility_level=False,
     ),
     Column(
         "throughput_unit",
         False,
-        "Unit of the throughput; must be the service's unit (for example appointment, hour). "
-        "Required when throughput is given.",
-        "Μονάδα της δυναμικότητας εξυπηρέτησης· πρέπει να είναι η μονάδα της υπηρεσίας (για "
-        "παράδειγμα appointment, hour). Υποχρεωτική όταν δίνεται δυναμικότητα εξυπηρέτησης.",
+        "Unit of the services delivered per week; must be the service's unit (for example "
+        "appointment, hour). Required when throughput is given.",
+        "Μονάδα του αριθμού εξυπηρετήσεων· πρέπει να είναι η μονάδα της υπηρεσίας (για "
+        "παράδειγμα appointment, hour). Υποχρεωτική όταν δίνεται αριθμός εξυπηρετήσεων.",
         facility_level=False,
     ),
     Column(

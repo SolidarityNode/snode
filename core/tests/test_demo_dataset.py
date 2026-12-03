@@ -225,3 +225,41 @@ def test_parameter_set_covers_every_cell_with_placeholders() -> None:
     }
     assert keys("productivity", "service_id", "component") == used
     assert ("", "") in keys("availability", "facility_id", "service_id")
+
+
+def test_capacity_fields_and_one_facility_over_the_bottleneck_rule() -> None:
+    """OQ-42 fields of the demo (#62): every facility and service has staff hours, opening hours
+    and source levels; with the most likely productivities only F2 / S-SD delivers more than the
+    bottleneck rule allows (the case for the R18 warning)."""
+    rows = demo.read_csv("facility_services.csv")
+    config = {r["service_id"]: r for r in demo.read_csv("parameters/services.csv")}
+    productivity = {
+        (r["service_id"], r["component"]): float(r["most_likely"] or r["median"])
+        for r in demo.read_csv("parameters/values.csv")
+        if r["parameter"] == "productivity"
+    }
+    levels = {"declared", "facility_data", "regulatory", "expert"}
+    weekly_hours = {
+        "Mo-Fr 08:00-16:00": 40,
+        "Mo-Fr 08:00-20:00": 60,
+        "Mo-Fr 09:00-14:00": 25,
+        "Mo-Fr 08:00-15:00": 35,
+        "Mo-Sa 08:00-16:00": 48,
+        "Mo-Fr 08:00-14:00": 30,
+    }
+    over = []
+    for r in rows:
+        assert float(r["staff_hours_week"]) > 0
+        assert {r["places_source"], r["staff_source"], r["hours_source"]} <= levels
+        assert r["declared_source"] in levels | {""}
+        assert bool(r["declared_source"]) == bool(r["declared_max_week"])
+        inputs = {
+            "places": float(r["places"]),
+            "staff_hours": float(r["staff_hours_week"]),
+            "opening_hours": weekly_hours[r["opening_hours"]],
+        }
+        used = [c for c in inputs if config[r["service_id"]][f"uses_{c}"] == "true"]
+        rule = min(inputs[c] * productivity[(r["service_id"], c)] for c in used)
+        if float(r["throughput"]) > rule:
+            over.append((r["facility_id"], r["service_id"], rule))
+    assert over == [("F2", "S-SD", 50.0)]
