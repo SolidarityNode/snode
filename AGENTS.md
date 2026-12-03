@@ -68,7 +68,7 @@ Requires `uv`, Node.js 26 with `pnpm` 12, and Podman (or Docker). `make help` li
 - `make refs` — regenerate `docs/specs/references.md` from `docs/references.bib` (`PAPER=N` lists the sources behind paper N, `BIB=1` as BibTeX); `make refs-doi` checks every DOI at Crossref
 - `make docs-stamp PAGE=docs/<page>.el.md` — record that a Greek page matches its English source again (ADR 0019)
 - `make deps-report` — regenerate `docs/architecture/dependencies.md` from the lock files (after `make setup`); CI fails if it is stale or a licence is not allowed
-- `make version` / `make version-sync` — print the platform version / write `VERSION` into the manifests and locks (`VERSION` is the only place to change it; `docs/releasing.md`)
+- `make version` / `make version-sync` — print the platform version / write `VERSION` into the manifests, the locks and `CITATION.cff` (`VERSION` is the only place to change it; `docs/releasing.md`)
 - `make labels` — create GitHub labels from `.github/labels.yml` (needs `gh auth login`)
 - `make next-issue` — list the startable issues in priority order (most released work per point of Size first) and the critical path (`TRACK=…`, `MILESTONE=…`, `N=…`; needs `gh auth login`); warns about `blocked` labels and a Status that disagrees with the links
 - `make progress` — points done and left per open milestone, open issues by status, the critical path, and the decisions holding up work (`MILESTONE=…`; needs `gh auth login`)
