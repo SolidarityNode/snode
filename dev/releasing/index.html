@@ -2329,6 +2329,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#citation-and-doi" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Citation and DOI
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#documentation-versions" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2713,6 +2724,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#citation-and-doi" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Citation and DOI
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#documentation-versions" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2801,7 +2823,7 @@
     F --&gt; H["docs workflow publishes&lt;br/&gt;docs version X.Y (latest)"]</code></pre>
 <ol>
 <li>On a branch <code>release/vX.Y.Z</code>: in <code>CHANGELOG.md</code>, rename <strong>Unreleased</strong> to <code>[X.Y.Z] - YYYY-MM-DD</code>, start a new empty <strong>Unreleased</strong> section above it, and update the comparison links at the bottom.</li>
-<li>Write <code>X.Y.Z</code> into <code>VERSION</code> and run <code>make version-sync</code>.</li>
+<li>Write <code>X.Y.Z</code> into <code>VERSION</code> and run <code>make version-sync</code>. It also writes <code>version</code> into <code>CITATION.cff</code> and sets its <code>date-released</code> to today; if the release is tagged on another day, correct the date in the same PR.</li>
 <li>Run <code>make lint test docs-build</code>, open a PR titled <code>chore(release): vX.Y.Z</code>, wait for CI and UAT, merge.</li>
 <li>Tag the merge commit and push the tag (signed tags are welcome):
    <div class="highlight"><pre><span></span><code>git<span class="w"> </span>switch<span class="w"> </span>main<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>git<span class="w"> </span>pull
@@ -2817,8 +2839,19 @@ git<span class="w"> </span>push<span class="w"> </span>origin<span class="w"> </
 <span class="o">)</span>
 </code></pre></div></li>
 <li>The tag starts the <code>docs</code> workflow, which publishes the documentation as version <code>X.Y</code> with the alias <code>latest</code> (the default version of the site). <code>dev</code> keeps following <code>main</code>.</li>
-<li>Update <code>CITATION.cff</code> (<code>version</code>, <code>date-released</code>) in the next PR if it was not done in the release PR.</li>
+<li>Zenodo archives the release and gives it a DOI within minutes (see below). For the first archived release, add the concept DOI to <code>CITATION.cff</code> and the README in the next PR.</li>
 </ol>
+<h2 id="citation-and-doi">Citation and DOI<a class="headerlink" href="#citation-and-doi" title="Permanent link">&para;</a></h2>
+<p><code>CITATION.cff</code> at the repository root says how to cite the software; GitHub shows it as <strong>Cite this repository</strong> (APA and BibTeX). <code>make lint</code> checks that its <code>version</code> equals <code>VERSION</code>.</p>
+<p><strong>Zenodo</strong> archives each GitHub release and gives it a permanent DOI, plus one <strong>concept DOI</strong> that always points to the latest version. One-time setup by the maintainer:</p>
+<ol>
+<li>Sign in at <a href="https://zenodo.org">zenodo.org</a> with the GitHub account that owns the organisation.</li>
+<li>In Zenodo, <strong>GitHub</strong> (account menu): grant access to the organisation <code>SolidarityNode</code> if asked (organisation settings may require an owner to approve the Zenodo app under <em>Third-party access</em>).</li>
+<li>Turn on the switch for <code>SolidarityNode/snode</code>.</li>
+<li>From then on, every published GitHub release is archived. Zenodo reads <code>CITATION.cff</code> for the title, authors, licence and keywords.</li>
+<li>After the first archived release, copy the concept DOI from Zenodo into <code>CITATION.cff</code> (<code>doi: 10.5281/zenodo.NNNNNNN</code>) and into the README line "How to cite", in a small PR.</li>
+</ol>
+<p>Authors are <code>SolidarityNode contributors</code> until the maintainer decides to list people (with their ORCID, if they wish); the names go into <code>CITATION.cff</code> and Zenodo reads them from there.</p>
 <h2 id="documentation-versions">Documentation versions<a class="headerlink" href="#documentation-versions" title="Permanent link">&para;</a></h2>
 <p>The site is versioned with <a href="https://github.com/jimporter/mike">mike</a>: <code>dev</code> is built from <code>main</code> on every push, and each release tag <code>vX.Y.Z</code> publishes <code>X.Y</code> (patch releases overwrite their minor version) and moves <code>latest</code> to it. The version selector at the top of the site lists them. Each version holds both languages: the Greek pages are under <code>el/</code> (for example <code>/snode/latest/el/</code>), and the language switcher keeps the version.</p>
 <p><strong>Republishing by hand.</strong> If a merge to <code>main</code> did not start the <code>docs</code> workflow (it happens when GitHub answers a merge with an error, and the site then misses the change), open <strong>Actions → docs → Run workflow</strong>, choose <code>main</code> and run it: it checks and publishes <code>dev</code> from the current <code>main</code>. Choosing a release tag instead republishes that release's version.</p>
