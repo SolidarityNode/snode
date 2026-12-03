@@ -85,7 +85,7 @@ function Storage() {
             {storage.runs.map((r) => (
               <tr key={r.run_id}>
                 <th scope="row">
-                  <Link to={`/runs/${r.run_id}`}>{r.scenario_name}</Link>{" "}
+                  <Link to={`/runs/${r.run_id}`}>{platformText(t, r.scenario_name)}</Link>{" "}
                   <span className="muted">{formatDateTime(lang, r.created_at)}</span>
                 </th>
                 <td>{r.package_version}</td>
@@ -104,7 +104,7 @@ function Storage() {
                     type="checkbox"
                     checked={r.samples_keep}
                     aria-label={t("admin.storage_keep_label", {
-                      scenario: r.scenario_name,
+                      scenario: platformText(t, r.scenario_name),
                       date: formatDateTime(lang, r.created_at),
                     })}
                     onChange={(e) => void keep(r.run_id, e.target.checked)}
