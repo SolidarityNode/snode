@@ -54,6 +54,14 @@ which matches them against the exported templates (`src/api/messages.json`) and 
 **Why:** one concept translated two ways confuses users and reviewers; server texts in English
 inside the Greek UI were the most visible gap in UAT.
 
+## Results in words
+
+Every result has a sentence that says what it means for the people concerned, with the wording of the [phrasebook](../i18n/phrasebook.md): values with their unit in words, uncertainty as "most likely 15–22", differences with "better" or "worse", names instead of codes, and each indicator's own phrase for an increase, a decrease or no change.
+
+**Why:** the people who read the platform (municipal staff, researchers, residents) are not the people who wrote the model; a number without words is easy to misread.
+
+Example: "+36 min (worse)" with, under it, "on foot, people need 36 min more to reach the nearest facility offering Home care". A new indicator without its label or phrases fails `backend/tests/test_phrases.py`.
+
 ## Libraries only as decided in ADRs
 
 Use the map library and other major libraries only as decided in ADRs (for example ADR 0007, map library).
