@@ -3187,6 +3187,11 @@
 <td>structure of the Paper 1 BBN, §2, §9</td>
 <td>open</td>
 </tr>
+<tr>
+<td>OQ-51</td>
+<td>origin points of a spatial unit for travel times, §5</td>
+<td>open</td>
+</tr>
 </tbody>
 </table>
 <p>Future-work notes (<code>N-…</code>): N-2a 3SFCA, N-2b constrained allocation for sensitivity, N-2c constrained allocation in Paper 4, N-8a intensity of hidden need, N-8b small area estimation, N-8c direct validation of hidden need, N-24a severity weighting, N-24b breadth as BN parent.</p>
@@ -3398,6 +3403,18 @@
 <li><strong>To investigate.</strong> Which parents Effective supply has (functional capacity, accessibility, competing demand of all residents, OQ-6); whether accessibility is one node or one per mode or car-access class (OQ-5); whether population group is a node or the network is built per group (as Paper 3 runs vulnerability per group); which uncertain inputs (Spec 01 §4.2) become nodes so that their per-draw states can be stored (OQ-4); CPT size for the chosen structure (with OQ-7).</li>
 <li><strong>Candidate.</strong> Accessibility → Effective supply, as in §2 and in the 2SFCA computation, with the network built per group; to be checked on the demo draws (how much each structure explains, size of CPTs).</li>
 <li><strong>Spec impact.</strong> Spec 01 §4.4, R26; Paper 1 §2, §9, final diagram.</li>
+</ul>
+<p><strong>OQ-51 (origin points of a spatial unit for travel times, §5; raised 2026-12-04).</strong> Travel time <code>T_if^{g,m}</code> is measured from unit <code>i</code> to facility <code>f</code>, but the paper does not say from which place inside the unit. Today one network node per unit is used (the node given by the source, otherwise the node nearest to a point on the unit's surface; DP-003 step 6, <code>hub.base.centroid_rule</code>). A single point hides differences inside the unit (OQ-37) and can lie where nobody lives. Status: open.</p>
+<ul>
+<li><strong>Options.</strong></li>
+<li><strong>One representative node per unit</strong> (today): simple, needs no extra layer; wrong for large or elongated units and for units whose geometric centre is empty.</li>
+<li><strong>Population-weighted centre</strong> of the unit: one node, from population on a finer grid or on building blocks (needs the population layer of OQ-37).</li>
+<li><strong>Several origins per unit, weighted by population</strong>: settlement nodes (οικιστικές περιοχές) or the centre of each residential land-use patch; <code>T_i</code> is the population-weighted mean (or each origin enters <code>w(T)</code> and the weights are averaged), so a unit with two villages is not described by the empty land between them.</li>
+<li><strong>Origins from building footprints</strong> or address points: the finest; needs data that is rarely open and raises small-number and privacy questions (OQ-21, OQ-35).</li>
+<li><strong>To decide.</strong> Which option the baseline uses; whether the weight <code>w(T)</code> is applied per origin and then averaged, or to the mean time (these differ because <code>w</code> is not linear); how the choice is stored in the package (layer of origins with population share, stable ids, method and version, <code>DP-NNN</code> note; ADR 0013 format change); and that the same origins serve every group (group travel times act through <code>T₀</code>, OQ-36).</li>
+<li><strong>Data needed for options 2–3</strong> (issue #164): land-use or settlement layer and a way to assign population to its parts, both with a processing note and a licence.</li>
+<li><strong>Recommendation:</strong> none until the open data of a first study area has been looked at (v0.4); keep option 1 for the demo and the synthetic baseline, behind a single point of definition (the package's unit-to-node table) so that options 2 and 3 only change what fills it.</li>
+<li><strong>Spec impact.</strong> Spec 01 §4.3 (travel time), R13; Paper 1 §5; DP-003 step 6; ADR 0013.</li>
 </ul>
 <h2 id="paper-2-hidden-need">Paper 2 (hidden need)<a class="headerlink" href="#paper-2-hidden-need" title="Permanent link">&para;</a></h2>
 <p><strong>OQ-8 (from probability to quantity, §12).</strong> <code>P(HN = Low/Medium/High)</code> must become <code>ExpectedHiddenNeed</code> in the same units as demand to compute <code>ETN = EstimatedDemand + ExpectedHiddenNeed</code>. The conversion is not defined. <strong>Status: decided (2026-11-23).</strong></p>
