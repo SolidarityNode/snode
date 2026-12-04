@@ -94,6 +94,9 @@ TABLE_FILES = {
     "hand_checks": "checks/hand_check_travel_times.csv",
 }
 REQUIRED_TABLES = ("groups", "services", "population")
+SPATIAL_UNIT_TYPES = ("local_community", "spatial_unit")
+"""What the spatial units of a package are, for screens (schema 2.1, optional; default
+``spatial_unit``): ``local_community`` is a Greek Τοπική Κοινότητα (ΤΚ)."""
 PARAMETER_TABLES = ("parameter_values", "parameter_services")
 PARAMETER_FILES = tuple(TABLE_FILES[t] for t in PARAMETER_TABLES)
 COVERAGE_LAYERS = ("boundaries", "population", "network", "facilities", "transit")
@@ -242,6 +245,11 @@ def _check_manifest(m: dict[str, Any]) -> int:
     if not crs:
         raise PackageError("manifest: crs must look like EPSG:2100")
     area = m["study_area"]
+    if m.get("spatial_unit_type", "spatial_unit") not in SPATIAL_UNIT_TYPES:
+        raise PackageError(
+            f"manifest: spatial_unit_type {m['spatial_unit_type']!r} is not one of "
+            f"{', '.join(SPATIAL_UNIT_TYPES)}"
+        )
     if not area.get("core_municipalities"):
         raise PackageError("manifest: study_area needs at least one core municipality")
     if not m.get("processing_notes"):

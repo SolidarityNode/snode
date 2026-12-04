@@ -367,6 +367,7 @@ def manifest(v: Version, files: Mapping[str, bytes]) -> dict[str, Any]:
             "quality labels only; never read them as research parameters."
         ),
         "crs": "EPSG:2100",
+        "spatial_unit_type": "local_community",
         "study_area": {
             "name": "Demo study area A (fictional)",
             "core_municipalities": ["M-A"],

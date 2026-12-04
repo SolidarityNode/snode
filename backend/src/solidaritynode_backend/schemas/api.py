@@ -392,6 +392,11 @@ class IndicatorOut(BaseModel):
     unit: str
     deterministic: bool
     group_dependent: bool
+    better: Literal["lower", "higher"] | None = Field(
+        default=None,
+        description="Which direction is better for the people concerned (lower, higher) or "
+        "null; screens use it to say whether a change is better or worse",
+    )
 
 
 class RunOut(BaseModel):
@@ -457,6 +462,11 @@ class RunOut(BaseModel):
         description="Why a matching earlier run was not reused (its results file failed the "
         "integrity check)",
     )
+    unit_type: Literal["local_community", "spatial_unit"] = Field(
+        default="spatial_unit",
+        description="What the spatial units of the run's data are (data package manifest "
+        "spatial_unit_type): local_community (ΤΚ) or a generic spatial unit",
+    )
     samples_state: Literal["none", "available", "deleted", "recomputing"] = Field(
         default="none",
         description="Whether the per-sample file can be used now: none (no samples), available, "
@@ -493,7 +503,38 @@ class ResultRow(BaseModel):
     low: float | None
     high: float | None
     baseline: float | None
+    difference: float | None = Field(
+        default=None,
+        description="With the scenario minus without it (median minus baseline), where both "
+        "exist; same unit as the indicator",
+    )
     edge_effect_warning: bool
+
+
+class ChangedUnitOut(BaseModel):
+    """A unit whose value changes with the scenario (see :class:`ResultSummaryOut`)."""
+
+    unit_id: str
+    unit_name: str
+    before: float
+    after: float
+    difference: float
+
+
+class ResultSummaryOut(BaseModel):
+    """What changes with the scenario for one indicator, group and service (core units only).
+
+    ``after`` is the median with the scenario and ``before`` the value without it; units are
+    listed from the largest change to the smallest. Screens turn this into a sentence.
+    """
+
+    indicator: str
+    group_id: str
+    service_id: str
+    units: int
+    changed: list[ChangedUnitOut]
+    unchanged: int
+    without_baseline: int
 
 
 class IntervalOut(BaseModel):

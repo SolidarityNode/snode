@@ -46,13 +46,16 @@ describe("colour scales", () => {
 
 describe("intervalText", () => {
   it("shows the central value with its interval", () => {
-    expect(intervalText(t, "en", 0.42, 0.31, 0.55)).toBe("0.42 (0.31–0.55)");
-    expect(intervalText(t, "en", 12.5, 10, 14, "min")).toBe("12.5 min (10–14)");
-    expect(intervalText(t, "en", 0.42, 0.31, 0.55, "probability")).toBe("0.42 (0.31–0.55)");
+    expect(intervalText(t, "en", 0.42, 0.31, 0.55)).toBe("0.42 (most likely 0.31–0.55)");
+    expect(intervalText(t, "en", 12.5, 10, 14, "min")).toBe("12.5 min (most likely 10–14)");
+    expect(intervalText(t, "en", 0.42, 0.31, 0.55, "probability")).toBe(
+      "0.42 (most likely 0.31–0.55)",
+    );
   });
 
   it("says when a value is deterministic or missing", () => {
-    expect(intervalText(t, "en", 3, 3, 3, "count")).toBe("3 count (deterministic, no uncertainty)");
+    expect(intervalText(t, "en", 3, 3, 3, "count")).toBe("3");
+    expect(intervalText(t, "en", 66, 66, 66, "min")).toBe("66 min");
     expect(intervalText(t, "en", null, null, null)).toBe("not available");
   });
 });

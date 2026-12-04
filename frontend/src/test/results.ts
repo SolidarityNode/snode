@@ -54,6 +54,7 @@ export function run(id: string, indicators: ReturnType<typeof indicator>[], extr
     indicators,
     is_baseline: false,
     interval_quantiles: [0.05, 0.95],
+    unit_type: "spatial_unit",
     ...extra,
   };
 }

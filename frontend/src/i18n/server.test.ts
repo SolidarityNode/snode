@@ -67,9 +67,11 @@ describe("server message catalogue", () => {
   });
 
   it("writes quantities with the decimal separator of the language, never ids or versions", () => {
-    expect(serverText(greek, "S-HC staff 4 -> 4.8")).toBe("S-HC προσωπικό 4 → 4,8");
-    expect(serverText(english, "S-HC staff 4 -> 4.8")).toBe("S-HC staff 4 -> 4.8");
-    expect(serverText(greek, "DS = 0.5 (recorded only)")).toBe("DS = 0,5 (καταγράφεται μόνο)");
+    expect(serverText(greek, "S-HC staff 4 -> 4.8")).toBe("S-HC: προσωπικό από 4 σε 4,8");
+    expect(serverText(english, "S-HC staff 4 -> 4.8")).toBe("S-HC: staff from 4 to 4.8");
+    expect(serverText(greek, "DS = 0.5 (recorded only)")).toBe(
+      "διαταραχή 0,5 σε κλίμακα 0–1 (καταγράφεται, δεν επηρεάζει ακόμη τα αποτελέσματα)",
+    );
     expect(serverText(greek, "Same data version 1.0.0")).toBe("Ίδια έκδοση δεδομένων 1.0.0");
   });
 

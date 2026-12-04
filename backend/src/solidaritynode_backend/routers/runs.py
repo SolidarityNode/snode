@@ -9,7 +9,7 @@ data version, or between two runs of the same scenario across data versions (lab
 from __future__ import annotations
 
 import uuid
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from solidaritynode_core.model import get_registry
@@ -24,12 +24,14 @@ from solidaritynode_backend.messages import msg
 from solidaritynode_backend.orm import DataVersion, Job, Run, Scenario, ScenarioVersion, User
 from solidaritynode_backend.routers.scenarios import can_edit, can_view, get_visible
 from solidaritynode_backend.schemas.api import (
+    ChangedUnitOut,
     CompareOut,
     CompareRow,
     IndicatorOut,
     IntervalOut,
     KeepIn,
     ResultRow,
+    ResultSummaryOut,
     RunIn,
     RunOut,
 )
@@ -93,7 +95,7 @@ def run_out(db: Session, run: Run, user: Principal, *, reused: bool = False) -> 
         finished_at=job.finished_at,
         created_by=creator.username if creator else None,
         reused=reused,
-        indicators=[IndicatorOut(**i) for i in run.indicators or []],
+        indicators=[_indicator(run.model_id, i) for i in run.indicators or []],
         diagnostics=run.diagnostics,
         edge_effect_units=warned,
         can_cancel=not status_.finished
@@ -107,12 +109,34 @@ def run_out(db: Session, run: Run, user: Principal, *, reused: bool = False) -> 
         or run.code_version.endswith("-dirty"),
         environment=run.environment,
         reuse_refused=run.reuse_refused,
+        unit_type=_unit_type(db, run),
         samples_state=samples_state(db, run),
         samples_expires_at=expires_at(run, settings),
         samples_deleted_at=run.samples_deleted_at,
         samples_keep=run.samples_keep,
         samples_retention_days=settings.samples_retention_days,
     )
+
+
+def _unit_type(db: Session, run: Run) -> Literal["local_community", "spatial_unit"]:
+    dv = db.get(DataVersion, run.data_version_id)
+    value = (dv.manifest if dv else {}).get("spatial_unit_type")
+    return "local_community" if value == "local_community" else "spatial_unit"
+
+
+def _indicator(model_id: str, stored: dict[str, Any]) -> IndicatorOut:
+    """An indicator as stored with the run; ``better`` from the model registry when absent."""
+    out = IndicatorOut(**stored)
+    if out.better is None:
+        try:
+            spec = next(
+                (i for i in get_registry().get(model_id).indicators if i.id == out.id), None
+            )
+        except KeyError:
+            spec = None
+        if spec is not None:
+            out.better = spec.better
+    return out
 
 
 def get_visible_run(db: Session, run_id: uuid.UUID, user: Principal) -> Run:
@@ -256,7 +280,15 @@ def _results(
         ),
         {"run": run.id, "dv": run.data_version_id, "g": group, "s": service, "i": indicator},
     ).mappings()
-    return [ResultRow(**row) for row in rows]
+    return [
+        ResultRow(
+            **row,
+            difference=row["median"] - row["baseline"]
+            if row["median"] is not None and row["baseline"] is not None
+            else None,
+        )
+        for row in rows
+    ]
 
 
 @router.get("/{run_id}/results", response_model=list[ResultRow])
@@ -272,6 +304,52 @@ def run_results(
     run = get_visible_run(db, run_id, user)
     _require_succeeded(db, run)
     return _results(db, run, group, service, indicator)
+
+
+@router.get("/{run_id}/summary", response_model=ResultSummaryOut)
+def run_summary(
+    run_id: uuid.UUID,
+    user: CurrentUser,
+    db: Db,
+    group: Annotated[str, Query()],
+    service: Annotated[str, Query()],
+    indicator: Annotated[str, Query()],
+) -> ResultSummaryOut:
+    """Which core units change with the scenario, for one indicator, group and service.
+
+    A unit changes when its median with the scenario differs from its value without it. Units
+    without a value without the scenario are counted apart (``without_baseline``).
+    """
+    run = get_visible_run(db, run_id, user)
+    _require_succeeded(db, run)
+    rows = _results(db, run, group, service, indicator)
+    changed = sorted(
+        (
+            ChangedUnitOut(
+                unit_id=r.unit_id,
+                unit_name=r.unit_name,
+                before=r.baseline,
+                after=r.median,
+                difference=r.difference,
+            )
+            for r in rows
+            if r.difference is not None
+            and r.baseline is not None
+            and r.median is not None
+            and abs(r.difference) > 1e-9
+        ),
+        key=lambda c: (-abs(c.difference), c.unit_id),
+    )
+    without = sum(1 for r in rows if r.difference is None)
+    return ResultSummaryOut(
+        indicator=indicator,
+        group_id=group,
+        service_id=service,
+        units=len(rows),
+        changed=changed,
+        unchanged=len(rows) - len(changed) - without,
+        without_baseline=without,
+    )
 
 
 @router.get("/{run_id}/tables/{name}")

@@ -89,6 +89,9 @@ function compile(templates: Record<string, string>): Template[] {
 const TEMPLATES = compile(catalogue);
 
 /** Parameters that are themselves server texts (or lists of them, with their separator). */
+/** Parameters shown by name when the caller gives `display` (ids → names, #162). */
+const DISPLAYED = new Set(["municipality", "facility", "service", "unit", "group"]);
+
 const NESTED: Record<string, string | null> = { detail: null, details: "; ", times: ", " };
 
 /** Parameters whose values are ids with a translated label. */
@@ -153,16 +156,16 @@ export function serverText(
   if (!(key in en)) return text;
   const vars: Record<string, string> = {};
   for (const [name, value] of Object.entries(parsed.params)) {
-    if (name === "municipality" && value in display) {
+    if (DISPLAYED.has(name) && value in display) {
       vars[name] = display[value] ?? value;
     } else if (name in NESTED) {
       const separator = NESTED[name];
       vars[name] = separator
         ? value
             .split(separator)
-            .map((part) => serverText(t, part))
+            .map((part) => serverText(t, part, display))
             .join(separator)
-        : serverText(t, value);
+        : serverText(t, value, display);
     } else if (name in LABELLED) {
       vars[name] = label(t, LABELLED[name] ?? name, value);
     } else if (QUANTITIES.has(name)) {

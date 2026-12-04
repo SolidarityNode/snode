@@ -26,6 +26,9 @@ concept's term the same everywhere; do not translate one concept two ways.
 | reference scenario (OQ-16) | σενάριο αναφοράς (never for "baseline") | in use | scenario editor |
 | social group / population group | ομάδα (πληθυσμού) | in use | results, scenarios |
 | all residents (population of a unit, OQ-6) | σύνολο κατοίκων | in use | study area |
+| local community (spatial unit type of Greek municipalities) | ΤΚ (Τοπική Κοινότητα) | in use | results table, run page |
+| with / without the scenario; difference (better / worse) | με / χωρίς το σενάριο· διαφορά (καλύτερα / χειρότερα) | in use | results table (#162) |
+| most likely (median with its range) | πιθανότατα (π.χ. «18 λεπτά (πιθανότατα 15–22)») | in use | results, compare (#162) |
 | parameter set (ADR 0021) | σύνολο παραμέτρων | in use | package import preview |
 | placeholder (value) | ενδεικτική τιμή | in use | package import preview, demo data |
 | spatial unit | χωρική μονάδα (short: μονάδα) | in use | study area, results |

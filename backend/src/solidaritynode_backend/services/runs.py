@@ -414,6 +414,7 @@ def execute_run(
                 "unit": i.unit,
                 "deterministic": i.deterministic,
                 "group_dependent": i.group_dependent,
+                "better": i.better,
             }
             for i in result.indicators
         ]

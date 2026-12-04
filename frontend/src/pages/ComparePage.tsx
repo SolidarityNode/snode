@@ -78,7 +78,7 @@ export function ComparePage() {
   const indicator = data?.run_a.indicators.find((i) => i.id === selection?.indicator);
   const unit = indicator?.unit ?? "";
   // Interval names per run; the shared one only when both runs use the same quantile levels.
-  const { interval, intervalA, intervalB, statistic } = useMemo(() => {
+  const { interval, intervalA, intervalB } = useMemo(() => {
     const levelsA = data?.run_a.interval_quantiles;
     const levelsB = data?.run_b.interval_quantiles;
     const same = JSON.stringify(levelsA) === JSON.stringify(levelsB);
@@ -87,7 +87,6 @@ export function ComparePage() {
       interval: shared,
       intervalA: intervalLabel(t, lang, levelsA),
       intervalB: intervalLabel(t, lang, levelsB),
-      statistic: t("result.statistic", { interval: shared }),
     };
   }, [data, lang, t]);
   const probability = isProbability(indicator);
@@ -137,8 +136,7 @@ export function ComparePage() {
         options.uncertainty
           ? scaleColour(wScale, intervalWidth(pick(r).low, pick(r).high))
           : scaleColour(scale, pick(r).median),
-      tip: (r: Row) =>
-        `${statistic}: ${intervalText(t, lang, pick(r).median, pick(r).low, pick(r).high, unit)}`,
+      tip: (r: Row) => intervalText(t, lang, pick(r).median, pick(r).low, pick(r).high, unit),
     });
     const a = side((r) => r.a);
     const b = side((r) => r.b);
@@ -152,7 +150,7 @@ export function ComparePage() {
         (r) => `${t("compare.col_diff")}: ${num(r.difference_of_medians, lang)}`,
       ),
     };
-  }, [units, rows, scale, wScale, maxAbs, options, unit, statistic, lang, t]);
+  }, [units, rows, scale, wScale, maxAbs, options, unit, lang, t]);
 
   if (!data || !catalog || !selection) {
     return (
@@ -264,6 +262,7 @@ export function ComparePage() {
             service:
               catalog.services.find((s) => s.service_id === selection.service)?.name ??
               selection.service,
+            unit_plural: label(t, "unit_type", `${data.run_a.unit_type}_plural`),
           })}
         </caption>
         <thead>

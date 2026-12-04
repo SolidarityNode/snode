@@ -1173,6 +1173,29 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/runs/{run_id}/summary": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Run Summary
+     * @description Which core units change with the scenario, for one indicator, group and service.
+     *
+     *     A unit changes when its median with the scenario differs from its value without it. Units
+     *     without a value without the scenario are counted apart (``without_baseline``).
+     */
+    get: operations["run_summary_runs__run_id__summary_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/runs/{run_id}/tables/{name}": {
     parameters: {
       query?: never;
@@ -1523,6 +1546,22 @@ export interface components {
       groups: components["schemas"]["GroupOut"][];
       /** Services */
       services: components["schemas"]["ServiceOut"][];
+    };
+    /**
+     * ChangedUnitOut
+     * @description A unit whose value changes with the scenario (see :class:`ResultSummaryOut`).
+     */
+    ChangedUnitOut: {
+      /** After */
+      after: number;
+      /** Before */
+      before: number;
+      /** Difference */
+      difference: number;
+      /** Unit Id */
+      unit_id: string;
+      /** Unit Name */
+      unit_name: string;
     };
     /**
      * ChangesetItemOut
@@ -2104,6 +2143,11 @@ export interface components {
      * @description Description of an output indicator.
      */
     IndicatorOut: {
+      /**
+       * Better
+       * @description Which direction is better for the people concerned (lower, higher) or null; screens use it to say whether a change is better or worse
+       */
+      better?: ("lower" | "higher") | null;
       /** Deterministic */
       deterministic: boolean;
       /** Group Dependent */
@@ -2647,6 +2691,11 @@ export interface components {
     ResultRow: {
       /** Baseline */
       baseline: number | null;
+      /**
+       * Difference
+       * @description With the scenario minus without it (median minus baseline), where both exist; same unit as the indicator
+       */
+      difference?: number | null;
       /** Edge Effect Warning */
       edge_effect_warning: boolean;
       /** Group Id */
@@ -2669,6 +2718,29 @@ export interface components {
       unit_id: string;
       /** Unit Name */
       unit_name: string;
+    };
+    /**
+     * ResultSummaryOut
+     * @description What changes with the scenario for one indicator, group and service (core units only).
+     *
+     *     ``after`` is the median with the scenario and ``before`` the value without it; units are
+     *     listed from the largest change to the smallest. Screens turn this into a sentence.
+     */
+    ResultSummaryOut: {
+      /** Changed */
+      changed: components["schemas"]["ChangedUnitOut"][];
+      /** Group Id */
+      group_id: string;
+      /** Indicator */
+      indicator: string;
+      /** Service Id */
+      service_id: string;
+      /** Unchanged */
+      unchanged: number;
+      /** Units */
+      units: number;
+      /** Without Baseline */
+      without_baseline: number;
     };
     /**
      * RevalidationOut
@@ -2884,6 +2956,13 @@ export interface components {
        * @enum {string}
        */
       status: "queued" | "running" | "succeeded" | "failed" | "cancelled";
+      /**
+       * Unit Type
+       * @description What the spatial units of the run's data are (data package manifest spatial_unit_type): local_community (ΤΚ) or a generic spatial unit
+       * @default spatial_unit
+       * @enum {string}
+       */
+      unit_type: "local_community" | "spatial_unit";
     };
     /**
      * RunSummary
@@ -5396,6 +5475,41 @@ export interface operations {
           [name: string]: unknown;
         };
         content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  run_summary_runs__run_id__summary_get: {
+    parameters: {
+      query: {
+        group: string;
+        service: string;
+        indicator: string;
+      };
+      header?: never;
+      path: {
+        run_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ResultSummaryOut"];
+        };
       };
       /** @description Validation Error */
       422: {

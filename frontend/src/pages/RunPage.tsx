@@ -21,8 +21,17 @@ import { RunStatus } from "../components/RunStatus";
 import { ResultSelectors } from "../components/ResultSelectors";
 import { defaultSelection, type Selection } from "../components/selection";
 import { ScaleLegend } from "../components/ScaleLegend";
-import { intervalLabel, intervalText, isProbability, label, num } from "../components/labels";
-import { useT } from "../i18n/context";
+import {
+  differenceText,
+  intervalLabel,
+  measure,
+  phraseText,
+  intervalText,
+  isProbability,
+  label,
+  num,
+} from "../components/labels";
+import { useT, type Translate } from "../i18n/context";
 import { platformText, serverText } from "../i18n/server";
 import { MapView, type MapLayer } from "../map/MapView";
 import {
@@ -49,6 +58,7 @@ export function RunPage() {
   const [error, setError] = useState<unknown>(null);
   const [cancelling, setCancelling] = useState(false);
   const [units, setUnits] = useState<FeatureCollection | null>(null);
+  const [facilities, setFacilities] = useState<FeatureCollection | null>(null);
   const [catalog, setCatalog] = useState<Schemas["CatalogOut"] | null>(null);
   const [rows, setRows] = useState<Row[]>([]);
   const [changes, setChanges] = useState<Record<string, unknown>[]>([]);
@@ -88,6 +98,8 @@ export function RunPage() {
     Promise.all([
       getLayer(run.data_version_id, "spatial_units"),
       getCatalog(run.data_version_id),
+      // Facility names only make the list of changes readable; it works without them.
+      getLayer(run.data_version_id, "facilities").catch(() => null),
       unwrap(api.GET("/runs/{run_id}/results", { params: { path: { run_id: run.id } } })),
       unwrap(
         api.GET("/runs/{run_id}/tables/{name}", {
@@ -95,8 +107,9 @@ export function RunPage() {
         }),
       ),
     ])
-      .then(([u, c, r, ch]) => {
+      .then(([u, c, f, r, ch]) => {
         setUnits(u);
+        setFacilities(f);
         setCatalog(c);
         setRows(r);
         setChanges(ch);
@@ -147,7 +160,6 @@ export function RunPage() {
   const indicator = run?.indicators.find((i) => i.id === selection?.indicator);
   const unitOfMeasure = indicator?.unit ?? "";
   const interval = intervalLabel(t, lang, run?.interval_quantiles);
-  const statistic = t("result.statistic", { interval });
   const probability = isProbability(indicator);
   const scale = useMemo(
     () =>
@@ -181,7 +193,7 @@ export function RunPage() {
       if (!row) return `${String(f.id)}: ${t("results.not_reported")}`;
       const text = intervalText(t, lang, row.median, row.low, row.high, unitOfMeasure);
       const warn = row.edge_effect_warning ? ` ⚠ ${t("results.edge_effect")}` : "";
-      return `${row.unit_name}, ${statistic}: ${text}${warn}`;
+      return `${row.unit_name}: ${text}${warn}`;
     };
     const layer = (id: string, fill: (r: Row) => string, tip = tooltip): MapLayer => ({
       id,
@@ -212,7 +224,7 @@ export function RunPage() {
         ...qualityLayer,
       ],
     };
-  }, [units, visible, scale, wScale, options.quality, unitOfMeasure, interval, statistic, lang, t]);
+  }, [units, visible, scale, wScale, options.quality, unitOfMeasure, interval, lang, t]);
 
   if (!run && error instanceof ApiError && error.status === 404) {
     return (
@@ -255,6 +267,15 @@ export function RunPage() {
   const checkedModes = modesChecked.filter(([, n]) => n > 0).map(([m]) => label(t, "mode", m));
   const uncheckedModes = modesChecked.filter(([, n]) => n === 0).map(([m]) => label(t, "mode", m));
   const changedUnits = changes.filter((c) => (c.details as string[]).length > 0);
+  // Names of units, facilities, services and groups, to write changes in words (#162).
+  const names = Object.fromEntries<string>([
+    ...[...(units?.features ?? []), ...(facilities?.features ?? [])]
+      .filter((f) => typeof f.properties?.name === "string")
+      .map((f): [string, string] => [String(f.id), String(f.properties?.name)]),
+    ...(catalog?.services ?? []).map((s): [string, string] => [s.service_id, s.name]),
+    ...(catalog?.groups ?? []).map((g): [string, string] => [g.group_id, g.name]),
+  ]);
+
   const groupName = catalog?.groups.find((g) => g.group_id === selection?.group)?.name;
   const serviceName = catalog?.services.find((s) => s.service_id === selection?.service)?.name;
 
@@ -322,7 +343,9 @@ export function RunPage() {
           />
           {run.edge_effect_units.length > 0 && (
             <p className="banner banner--warning" role="note">
-              {t("results.edge_effect_units", { units: run.edge_effect_units.join(", ") })}
+              {t("results.edge_effect_units", {
+                units: run.edge_effect_units.map((u) => names[u] ?? u).join(", "),
+              })}
             </p>
           )}
           <MapOptions value={options} onChange={setOptions} />
@@ -342,7 +365,7 @@ export function RunPage() {
                       })
                     : t("legend.value_title", {
                         indicator: label(t, "indicator", selection.indicator),
-                        unit: unitOfMeasure,
+                        unit: measure(t, unitOfMeasure) || unitOfMeasure,
                       })
                 }
                 scale={scale}
@@ -362,7 +385,7 @@ export function RunPage() {
                   title={t("legend.uncertainty_title", {
                     interval,
                     indicator: label(t, "indicator", selection.indicator),
-                    unit: unitOfMeasure,
+                    unit: measure(t, unitOfMeasure) || unitOfMeasure,
                   })}
                   scale={wScale}
                   quality={options.quality}
@@ -379,18 +402,32 @@ export function RunPage() {
               {t("results.quality_hidden", { count: lowQuality })}
             </p>
           )}
+          <ResultsSummary
+            runId={run.id}
+            selection={selection}
+            unitType={run.unit_type}
+            unit={unitOfMeasure}
+            better={indicator?.better}
+            serviceName={serviceName ?? selection.service}
+          />
+          {indicator?.deterministic && (
+            <p className="muted" data-testid="exact-note">
+              {t("results.exact_note")}
+            </p>
+          )}
           <table data-testid="results-table">
             <caption>
               {t("results.table_caption", {
                 indicator: label(t, "indicator", selection.indicator),
                 group: groupName ?? selection.group,
                 service: serviceName ?? selection.service,
+                unit_plural: label(t, "unit_type", `${run.unit_type}_plural`),
               })}
             </caption>
             <thead>
               <tr>
-                <th scope="col">{t("results.unit")}</th>
-                <th scope="col">{t("results.value", { interval })}</th>
+                <th scope="col">{label(t, "unit_type", run.unit_type)}</th>
+                <th scope="col">{t("results.value")}</th>
                 <th scope="col">{t("results.before")}</th>
                 <th scope="col">{t("results.changed")}</th>
                 <th scope="col">{t("results.warnings")}</th>
@@ -398,38 +435,16 @@ export function RunPage() {
             </thead>
             <tbody>
               {visible.map((r) => (
-                <tr key={r.unit_id} data-unit={r.unit_id}>
-                  <th scope="row">{r.unit_name}</th>
-                  <td>
-                    <IntervalValue
-                      value={r.median}
-                      low={r.low}
-                      high={r.high}
-                      unit={unitOfMeasure}
-                      interval={interval}
-                    />
-                  </td>
-                  <td>{r.baseline === null ? "—" : num(r.baseline, lang)}</td>
-                  <td>
-                    {r.baseline !== null && r.baseline !== r.median ? (
-                      <strong data-testid="changed">{t("results.yes_changed")}</strong>
-                    ) : (
-                      t("results.no")
-                    )}
-                  </td>
-                  <td>
-                    {[
-                      r.edge_effect_warning ? `⚠ ${t("results.edge_effect")}` : "",
-                      ["estimated", "open_data"].includes(quality.get(r.unit_id) ?? "")
-                        ? t("results.quality_mark", {
-                            quality: label(t, "quality", quality.get(r.unit_id)),
-                          })
-                        : "",
-                    ]
-                      .filter(Boolean)
-                      .join(" · ")}
-                  </td>
-                </tr>
+                <ResultTableRow
+                  key={r.unit_id}
+                  row={r}
+                  quality={quality.get(r.unit_id) ?? ""}
+                  unit={unitOfMeasure}
+                  interval={interval}
+                  better={indicator?.better}
+                  indicator={selection.indicator}
+                  service={serviceName ?? selection.service}
+                />
               ))}
             </tbody>
           </table>
@@ -474,15 +489,20 @@ export function RunPage() {
               </ul>
             </>
           )}
-          <h3>{t("run.changes_title")}</h3>
+          <h3>{t("run.changes_title", { unit: label(t, "unit_type", run.unit_type) })}</h3>
           {changedUnits.length === 0 ? (
             <p data-testid="no-changes">{t("run.no_changes")}</p>
           ) : (
             <ul data-testid="unit-changes">
               {changedUnits.map((c) => (
                 <li key={String(c.unit_id)}>
-                  <strong>{String(c.unit_id)}</strong>:{" "}
-                  {(c.details as string[]).map((d) => serverText(t, d)).join("; ")}
+                  <strong>{names[String(c.unit_id)] ?? String(c.unit_id)}</strong>{" "}
+                  <span className="muted">{t("results.code", { code: String(c.unit_id) })}</span>
+                  <ul>
+                    {(c.details as string[]).map((d) => (
+                      <li key={d}>{serverText(t, d, names)}</li>
+                    ))}
+                  </ul>
                 </li>
               ))}
             </ul>
@@ -561,5 +581,161 @@ export function RunPage() {
         <Link to={`/scenarios/${run.scenario_id}`}>{t("run.open_scenario")}</Link>
       </p>
     </section>
+  );
+}
+
+/** The sentence above the results table (#162), from the backend summary of changes. */
+function ResultsSummary({
+  runId,
+  selection,
+  unitType,
+  unit,
+  better,
+  serviceName,
+}: {
+  runId: string;
+  selection: Selection;
+  unitType: string;
+  unit: string;
+  better: "lower" | "higher" | null | undefined;
+  serviceName: string;
+}) {
+  const { t, lang } = useT();
+  const [summary, setSummary] = useState<Schemas["ResultSummaryOut"] | null>(null);
+  const { group, service, indicator } = selection;
+  useEffect(() => {
+    unwrap(
+      api.GET("/runs/{run_id}/summary", {
+        params: { path: { run_id: runId }, query: { group, service, indicator } },
+      }),
+    )
+      .then(setSummary)
+      // The sentence only adds to the table below it: without it the page still says everything.
+      .catch(() => {
+        setSummary(null);
+      });
+  }, [runId, group, service, indicator]);
+  if (!summary) return null;
+  return (
+    <p data-testid="results-summary">
+      {summaryText(t, lang, summary, unitType, unit, better, serviceName)}
+    </p>
+  );
+}
+
+function summaryText(
+  t: Translate,
+  lang: string,
+  sum: Schemas["ResultSummaryOut"],
+  unitType: string,
+  unit: string,
+  better: "lower" | "higher" | null | undefined,
+  service: string,
+): string {
+  const unitPlural = label(t, "unit_type", `${unitType}_plural`);
+  const indicatorName = label(t, "indicator", sum.indicator);
+  const value = (v: number) => intervalText(t, lang, v, v, v, unit);
+  if (sum.changed.length === 0) {
+    return t("results.summary_none", {
+      indicator: indicatorName,
+      units: sum.units,
+      unit_plural: unitPlural,
+    });
+  }
+  const shown = sum.changed.slice(0, 3).map((c) =>
+    t("results.summary_item", {
+      name: c.unit_name,
+      before: value(c.before),
+      after: value(c.after),
+      phrase:
+        phraseText(t, lang, sum.indicator, c.difference, unit, service) ??
+        differenceText(t, lang, c.difference, unit, better),
+    }),
+  );
+  if (sum.changed.length > 3) {
+    shown.push(t("results.summary_more", { count: sum.changed.length - 3 }));
+  }
+  const parts = [
+    t("results.summary_changed", {
+      indicator: indicatorName,
+      changed: sum.changed.length,
+      units: sum.units,
+      unit_plural: unitPlural,
+      list: shown.join("; "),
+    }),
+  ];
+  if (sum.unchanged > 0) parts.push(t("results.summary_unchanged", { unchanged: sum.unchanged }));
+  if (sum.without_baseline > 0) {
+    parts.push(t("results.summary_without_baseline", { count: sum.without_baseline }));
+  }
+  return parts.join(" ");
+}
+
+/** One row of the results table (#162): name and code, with and without the scenario, the
+ * difference in words, and notes (edge effect, data quality) with their explanations. */
+function ResultTableRow({
+  row: r,
+  quality: q,
+  unit,
+  interval,
+  better,
+  indicator,
+  service,
+}: {
+  row: Row;
+  quality: string;
+  unit: string;
+  interval: string;
+  better: "lower" | "higher" | null | undefined;
+  indicator: string;
+  service: string;
+}) {
+  const { t, lang } = useT();
+  const diff = differenceText(t, lang, r.difference, unit, better);
+  const phrase = phraseText(t, lang, indicator, r.difference, unit, service);
+  const changed = r.difference != null && Math.abs(r.difference) > 1e-9;
+  const lowQuality = ["estimated", "open_data"].includes(q);
+  return (
+    <tr data-unit={r.unit_id}>
+      <th scope="row">
+        {r.unit_name} <span className="muted">{t("results.code", { code: r.unit_id })}</span>
+      </th>
+      <td>
+        <IntervalValue value={r.median} low={r.low} high={r.high} unit={unit} interval={interval} />
+      </td>
+      <td>
+        {r.baseline === null
+          ? "—"
+          : intervalText(t, lang, r.baseline, r.baseline, r.baseline, unit)}
+      </td>
+      <td>
+        {changed ? <strong data-testid="changed">{diff}</strong> : diff}
+        {changed && phrase && (
+          <>
+            <br />
+            <small className="muted" data-testid="phrase">
+              {phrase}
+            </small>
+          </>
+        )}
+      </td>
+      <td>
+        {r.edge_effect_warning && (
+          <span title={t("results.edge_effect_tooltip")}>
+            ⚠ {t("results.edge_effect")}
+            <span className="sr-only"> {t("results.edge_effect_tooltip")}</span>
+          </span>
+        )}
+        {r.edge_effect_warning && lowQuality && " · "}
+        {lowQuality && (
+          <span
+            className="badge"
+            title={t("results.quality_tooltip", { quality: label(t, "quality", q) })}
+          >
+            {label(t, "quality", q)}
+          </span>
+        )}
+      </td>
+    </tr>
   );
 }

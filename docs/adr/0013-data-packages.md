@@ -121,6 +121,12 @@ once, and a package where a group of a unit is larger than its total is refused 
 Additive like the parameter set layer: a package without the table imports as before, with no
 total population.
 
+**Schema 2.1 (2026-12-04, #162): spatial unit type.** The optional manifest key
+`spatial_unit_type` says what the spatial units are, for screens: `local_community` (a Greek
+Τοπική Κοινότητα, ΤΚ) or `spatial_unit` (the default, also when the key is absent). Any other
+value is refused. The demo packages and the hub's packages (ELSTAT ΤΚ, DP-003) say
+`local_community`; OQ-37 may give large municipalities another unit.
+
 **Schema 2.1 (2026-12-03, #62): capacity fields (OQ-42).** `tables/facility_services.csv` may
 carry, per facility and service, `staff_hours_week`, `opening_hours` (the template's text form,
 for example `Mo-Fr 08:00-16:00`, OQ-39), `declared_max_week`, and the source-ladder level of

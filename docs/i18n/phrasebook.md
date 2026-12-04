@@ -1,0 +1,46 @@
+# Phrasebook: how the platform talks about results
+
+The [glossary](glossary.md) fixes **terms** (one Greek word per concept). This page fixes **how the platform says what a result means**, so every screen, export and News post uses the same words. It applies to the run page, the compare page and anything new that shows results.
+
+The texts themselves live in the UI catalogues (`frontend/src/i18n/en.json`, `el.json`). The backend test `backend/tests/test_phrases.py` fails when an indicator of any registered model lacks its label or one of its three phrases, in either language.
+
+## Rules
+
+1. **Every number has words.** A value is shown with its unit in words («λεπτά», not "min"), and every change has a sentence saying what it means for the people concerned.
+2. **Uncertainty in plain words.** An uncertain value reads `18 λεπτά (πιθανότατα 15–22)`: the most likely value and its range. Never «διάμεσος», «ντετερμινιστικό» or «διάστημα εμπιστοσύνης» on a results screen. A value without uncertainty is shown alone, and one note says it has none.
+3. **Direction is explicit.** A difference has a sign and, when the indicator has a direction, «(καλύτερα)» or «(χειρότερα)». «καμία αλλαγή» when it does not change.
+4. **Names, not codes.** Units, facilities, services and groups appear by name, with the unit's code next to its name («Unit A3 (fictional) κωδ. A3»). Open-question numbers (OQ-n) and ADRs stay in tooltips and the user guide, never in a results cell.
+5. **Notes say why.** A note is a few words on the screen and its reason in the tooltip («στα όρια του δήμου»: some residents may use facilities of the neighbouring municipality, which are not in the data).
+
+## Standard words
+
+| Concept | English | Ελληνικά |
+| --- | --- | --- |
+| most likely value (median) and its range | 18 min (most likely 15–22) | 18 λεπτά (πιθανότατα 15–22) |
+| with / without the scenario | With the scenario / Without the scenario | Με το σενάριο / Χωρίς το σενάριο |
+| difference, direction | +36 min (worse), −10 min (better), no change | +36 λεπτά (χειρότερα), −10 λεπτά (καλύτερα), καμία αλλαγή |
+| more time / less time | needs 36 min more; arrives 10 min sooner | χρειάζεται 36 λεπτά περισσότερα· φτάνει 10 λεπτά νωρίτερα |
+| edge effect | at the municipality's edge | στα όρια του δήμου |
+| units reported | only the municipality's own local communities (ΤΚ) | μόνο οι ΤΚ του δήμου |
+| recorded only | recorded, but not used by the results yet | καταγράφεται, δεν επηρεάζει ακόμη τα αποτελέσματα |
+| probability of being unable to serve (Paper 1, future indicator) | the probability that the service cannot serve | η πιθανότητα αδυναμίας εξυπηρέτησης |
+
+## Phrases per indicator
+
+Each indicator has three phrases: **increase**, **decrease** and **same**. Keys: `phrase.<indicator id>.increase|decrease|same`. Placeholders: `{amount}` (the absolute change with its unit in words) and `{service}` (the service's name). Phrases start in lower case: the screen places them after a name or under a number.
+
+| Indicator | Increase (EL) | Decrease (EL) | Same (EL) |
+| --- | --- | --- | --- |
+| `travel_time_walk_min` | ο πεζός χρειάζεται {amount} περισσότερα για να φτάσει στην πλησιέστερη δομή που προσφέρει «{service}» | ο πεζός φτάνει {amount} νωρίτερα στην πλησιέστερη δομή που προσφέρει «{service}» | ο χρόνος πεζή ως την πλησιέστερη δομή δεν αλλάζει |
+| `travel_time_car_min` | με αυτοκίνητο χρειάζονται {amount} περισσότερα για να φτάσει κανείς … | με αυτοκίνητο φτάνει κανείς {amount} νωρίτερα … | ο χρόνος με αυτοκίνητο … δεν αλλάζει |
+| `facilities_affected` | το σενάριο αλλάζει {amount} περισσότερες δομές που προσφέρουν «{service}» … | … {amount} λιγότερες δομές … | καμία δομή αυτής της υπηρεσίας δεν αλλάζει εδώ |
+| `closed_edges` | κλείνουν {amount} περισσότερα τμήματα δικτύου που αγγίζουν τη μονάδα | κλείνουν {amount} λιγότερα τμήματα … | κανένα τμήμα δικτύου που αγγίζει τη μονάδα δεν κλείνει |
+| `diagnostic_noise` | ο διαγνωστικός θόρυβος αυξάνεται κατά {amount} (δεν έχει νόημα· …) | … μειώνεται κατά {amount} … | ο διαγνωστικός θόρυβος δεν αλλάζει |
+
+**Example for a future Paper 1 indicator** (probability of a high service gap, not implemented yet): increase «η πιθανότητα αδυναμίας εξυπηρέτησης αυξάνεται κατά {amount}», decrease «… μειώνεται κατά {amount}», same «η πιθανότητα αδυναμίας εξυπηρέτησης δεν αλλάζει». The ticket that adds the indicator adds its phrases; the test above enforces it.
+
+## Adding an indicator
+
+1. Give it a direction (`better`: `lower`, `higher` or none) in its `IndicatorSpec`.
+2. Add its label and three phrases to `en.json` and `el.json`, following the rules above and the glossary's terms.
+3. Add a row to the table above.

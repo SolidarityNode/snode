@@ -10,7 +10,7 @@ On a succeeded run, **Compare with baseline** opens the **Compare runs** page: r
 
 - Three maps: **A**, **B** and **Difference A − B**.
 - **One colour scale for A and B**: a unit with the same value has the same colour on both maps.
-- The table gives "A: median (90 % interval)", "B: median (90 % interval)" and the **difference of medians A − B**. The difference is between the two central values; its own uncertainty is not computed yet ([ADR 0017](../adr/0017-run-reproducibility-and-result-storage.md)).
+- The table gives "A: most likely value (90 % interval)", "B: most likely value (90 % interval)" and the **Difference A − B (of the most likely values)**, that is the difference of the medians. Its own uncertainty is not computed yet ([ADR 0017](../adr/0017-run-reproducibility-and-result-storage.md)).
 - **Uncertainty** switches maps A and B to the width of their intervals, again with one scale.
 
 ## Which runs can be compared
