@@ -272,6 +272,7 @@ All demo values stay synthetic and labelled as placeholders (DP-001). Each real 
 | OQ-6 (open part) | group definitions and thresholds; demand rates per group and their sources | real-data runs; not the demo |
 | OQ-7 | BN engine, discretisation thresholds, elicitation protocol (ADR 0004, ADR 0005) | gap states, `P(SG)`, CPT learning (R25, R26) |
 | OQ-50 | structure of the BBN | CPT learning and explanation queries (R26) |
+| OQ-51 | origin points of a unit for travel times | real-data travel times (R13); not the demo |
 | OQ-22, OQ-23 | terminology; "digital twin" wording in §17 | wording only |
 | OQ-26 (values) | maximum acceptable waiting time per service; see OQ-47 for its role in Paper 1 | — |
 | OQ-28 (open parts) | edge-effect test; what to do when a neighbour has no facility data (warning only today) | validation of the buffer |
@@ -291,6 +292,7 @@ Recorded in [`open-questions.md`](open-questions.md) with options and a recommen
 - **OQ-48**: whether a scenario's population change for a group also changes the all-residents population.
 - **OQ-49**: how the gaps of the two car-access classes combine into the group gap. **Decided 2026-12-02: sum of class gaps.**
 - **OQ-50**: structure of the BBN (edges of accessibility and population group, nodes for uncertain inputs); open, to investigate.
+- **OQ-51**: from which place or places inside a unit travel times are measured (one node, population-weighted centre, or several origins weighted by population); open.
 
 ### 7.3 Notes
 

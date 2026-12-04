@@ -58,6 +58,7 @@
 | OQ-48 | population change of a group in a scenario, §13, §15.7 | open |
 | OQ-49 | group gap from the two car-access classes, §8 | decided (2026-12-02) |
 | OQ-50 | structure of the Paper 1 BBN, §2, §9 | open |
+| OQ-51 | origin points of a spatial unit for travel times, §5 | open |
 
 Future-work notes (`N-…`): N-2a 3SFCA, N-2b constrained allocation for sensitivity, N-2c constrained allocation in Paper 4, N-8a intensity of hidden need, N-8b small area estimation, N-8c direct validation of hidden need, N-24a severity weighting, N-24b breadth as BN parent.
 
@@ -271,6 +272,18 @@ Future-work notes (`N-…`): N-2a 3SFCA, N-2b constrained allocation for sensiti
 - **To investigate.** Which parents Effective supply has (functional capacity, accessibility, competing demand of all residents, OQ-6); whether accessibility is one node or one per mode or car-access class (OQ-5); whether population group is a node or the network is built per group (as Paper 3 runs vulnerability per group); which uncertain inputs (Spec 01 §4.2) become nodes so that their per-draw states can be stored (OQ-4); CPT size for the chosen structure (with OQ-7).
 - **Candidate.** Accessibility → Effective supply, as in §2 and in the 2SFCA computation, with the network built per group; to be checked on the demo draws (how much each structure explains, size of CPTs).
 - **Spec impact.** Spec 01 §4.4, R26; Paper 1 §2, §9, final diagram.
+
+**OQ-51 (origin points of a spatial unit for travel times, §5; raised 2026-12-04).** Travel time `T_if^{g,m}` is measured from unit `i` to facility `f`, but the paper does not say from which place inside the unit. Today one network node per unit is used (the node given by the source, otherwise the node nearest to a point on the unit's surface; DP-003 step 6, `hub.base.centroid_rule`). A single point hides differences inside the unit (OQ-37) and can lie where nobody lives. Status: open.
+
+- **Options.**
+  1. **One representative node per unit** (today): simple, needs no extra layer; wrong for large or elongated units and for units whose geometric centre is empty.
+  2. **Population-weighted centre** of the unit: one node, from population on a finer grid or on building blocks (needs the population layer of OQ-37).
+  3. **Several origins per unit, weighted by population**: settlement nodes (οικιστικές περιοχές) or the centre of each residential land-use patch; `T_i` is the population-weighted mean (or each origin enters `w(T)` and the weights are averaged), so a unit with two villages is not described by the empty land between them.
+  4. **Origins from building footprints** or address points: the finest; needs data that is rarely open and raises small-number and privacy questions (OQ-21, OQ-35).
+- **To decide.** Which option the baseline uses; whether the weight `w(T)` is applied per origin and then averaged, or to the mean time (these differ because `w` is not linear); how the choice is stored in the package (layer of origins with population share, stable ids, method and version, `DP-NNN` note; ADR 0013 format change); and that the same origins serve every group (group travel times act through `T₀`, OQ-36).
+- **Data needed for options 2–3** (issue #164): land-use or settlement layer and a way to assign population to its parts, both with a processing note and a licence.
+- **Recommendation:** none until the open data of a first study area has been looked at (v0.4); keep option 1 for the demo and the synthetic baseline, behind a single point of definition (the package's unit-to-node table) so that options 2 and 3 only change what fills it.
+- **Spec impact.** Spec 01 §4.3 (travel time), R13; Paper 1 §5; DP-003 step 6; ADR 0013.
 
 ## Paper 2 (hidden need)
 

@@ -168,7 +168,7 @@ Each paper adds an analytical tool on top of the foundation, in the order 1 → 
 The method still has open questions; code never resolves them ([how they are handled](../CONTRIBUTING.md#how-open-questions-are-handled)). Current state, counted from the summary table of [`open-questions.md`](specs/open-questions.md):
 
 <!-- BEGIN GENERATED: oq-counts (scripts/docs_indexes.py) -->
-50 questions: **21 decided**, 4 partly decided, 1 proposed, **24 open**.
+51 questions: **21 decided**, 4 partly decided, 1 proposed, **25 open**.
 <!-- END GENERATED: oq-counts -->
 
 ## Background
