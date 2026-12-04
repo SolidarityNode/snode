@@ -10,6 +10,7 @@ The page of a run now starts with one sentence: what changes with the scenario, 
 ## What you can do now
 
 - Open a run and read the sentence above the table.
+- Under each change, read what it means, for example "on foot, people need 36 min more to reach the nearest facility".
 - Hover over a value or a note to see what it means.
 - Read the list of changes of the scenario with the names of facilities and services.
 

@@ -83,3 +83,26 @@ export function intervalLabel(
   }
   return t("result.interval_quantiles", { low: num(low * 100, lang), high: num(high * 100, lang) });
 }
+
+/**
+ * What a difference means for the people concerned, in words (#162, docs/i18n/phrasebook.md):
+ * the indicator's own phrase for an increase, a decrease or no change, for example "on foot,
+ * people need 36 min more to reach the nearest facility offering Home care". `null` when the
+ * indicator has no phrases or there is no difference.
+ */
+export function phraseText(
+  t: Translate,
+  lang: string,
+  indicator: string,
+  difference: number | null | undefined,
+  unit: string,
+  service: string,
+): string | null {
+  if (difference === null || difference === undefined) return null;
+  const direction = Math.abs(difference) < 1e-9 ? "same" : difference > 0 ? "increase" : "decrease";
+  const key = `phrase.${indicator}.${direction}`;
+  if (!(key in en)) return null;
+  const words = measure(t, unit);
+  const amount = `${num(Math.abs(difference), lang)}${words ? ` ${words}` : ""}`;
+  return t(key as MessageKey, { amount, service });
+}

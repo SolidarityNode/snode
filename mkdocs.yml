@@ -113,6 +113,7 @@ plugins:
             Roles: Ρόλοι
             FAQ: Συχνές ερωτήσεις
             Greek–English glossary: Γλωσσάριο ελληνικών–αγγλικών (στα αγγλικά)
+            Phrasebook for results: Λεξικό απαντήσεων της πλατφόρμας (στα αγγλικά)
             Concepts: Βασικές έννοιες
             Testing (UAT): Δοκιμές αποδοχής (στα αγγλικά)
             Method: Μέθοδος (στα αγγλικά)
@@ -166,6 +167,7 @@ nav:
       - Roles: user-guide/roles.md
       - FAQ: user-guide/faq.md
       - Greek–English glossary: i18n/glossary.md
+      - Phrasebook for results: i18n/phrasebook.md
   - Concepts: concepts.md
   - Testing (UAT):
       - uat/README.md

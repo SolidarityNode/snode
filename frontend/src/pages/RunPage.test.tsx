@@ -261,11 +261,15 @@ describe("RunPage provenance warnings", () => {
 describe("RunPage readable results (#162)", () => {
   it("names the ΤΚ with its code, shows differences in words and a summary sentence", async () => {
     localStorage.setItem("sn-lang", "el");
-    const walk = { ...indicator("walk", "min"), deterministic: true, better: "lower" };
+    const walk = {
+      ...indicator("travel_time_walk_min", "min"),
+      deterministic: true,
+      better: "lower",
+    };
     const readable = run("r1", [walk], { unit_type: "local_community" });
     const row = (unit: string, value: number, before: number) => ({
       ...result(unit, value, value, value),
-      indicator: "walk",
+      indicator: "travel_time_walk_min",
       baseline: before,
       difference: value - before,
     });
@@ -282,7 +286,7 @@ describe("RunPage readable results (#162)", () => {
       "GET /data-versions/1/catalog": () => CATALOG,
       "GET /runs/r1/results": () => [row("U1", 66, 30), row("U2", 18, 18)],
       "GET /runs/r1/summary": () => ({
-        indicator: "walk",
+        indicator: "travel_time_walk_min",
         group_id: "G1",
         service_id: "S1",
         units: 2,
@@ -297,7 +301,7 @@ describe("RunPage readable results (#162)", () => {
     try {
       renderWithSession(<RunPage />, { path: "/runs/r1", route: "/runs/:runId" });
       expect(await screen.findByTestId("results-summary")).toHaveTextContent(
-        "Με το σενάριο, ο δείκτης «walk» αλλάζει σε 1 από τις 2 ΤΚ: Unit U1, από 30 λεπτά σε 66 λεπτά (+36 λεπτά (χειρότερα)). Στις άλλες 1 δεν αλλάζει.",
+        "Με το σενάριο, ο δείκτης «Χρόνος πεζή έως την πλησιέστερη δομή (διαγνωστικό)» αλλάζει σε 1 από τις 2 ΤΚ: Unit U1: ο πεζός χρειάζεται 36 λεπτά περισσότερα για να φτάσει στην πλησιέστερη δομή που προσφέρει «Service 1» (από 30 λεπτά σε 66 λεπτά). Στις άλλες 1 δεν αλλάζει τίποτα.",
       );
       expect(screen.getByRole("columnheader", { name: "ΤΚ" })).toBeVisible();
       expect(screen.getByRole("columnheader", { name: "Διαφορά" })).toBeVisible();
@@ -306,6 +310,9 @@ describe("RunPage readable results (#162)", () => {
       expect(table).toHaveTextContent("Unit U1 κωδ. U1");
       expect(table).toHaveTextContent("66 λεπτά");
       expect(screen.getByTestId("changed")).toHaveTextContent("+36 λεπτά (χειρότερα)");
+      expect(screen.getByTestId("phrase")).toHaveTextContent(
+        "ο πεζός χρειάζεται 36 λεπτά περισσότερα για να φτάσει στην πλησιέστερη δομή που προσφέρει «Service 1»",
+      );
       expect(table).toHaveTextContent("καμία αλλαγή");
       expect(table).not.toHaveTextContent("ντετερμινιστικό");
       expect(screen.getByTestId("unit-changes")).toHaveTextContent(

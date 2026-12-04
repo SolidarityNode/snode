@@ -1,0 +1,44 @@
+"""Every indicator a user can see has its words (#162, docs/i18n/phrasebook.md).
+
+For each indicator of every registered model, both UI catalogues (English and Greek) must have
+its label and its three phrases (increase, decrease, same), and each phrase must use only the
+placeholders of the phrasebook ({amount}, {service}). A new model cannot show numbers without
+saying what they mean.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+from pathlib import Path
+
+import pytest
+from solidaritynode_core.model import get_registry
+
+I18N = Path(__file__).resolve().parents[2] / "frontend" / "src" / "i18n"
+DIRECTIONS = ("increase", "decrease", "same")
+ALLOWED = {"amount", "service"}
+
+
+def _indicators() -> list[str]:
+    registry = get_registry()
+    return sorted({i.id for m in registry.ids() for i in registry.get(m).indicators})
+
+
+@pytest.mark.parametrize("lang", ["en", "el"])
+def test_every_indicator_has_a_label_and_three_phrases(lang: str) -> None:
+    catalogue = json.loads((I18N / f"{lang}.json").read_text(encoding="utf-8"))
+    missing = [
+        key
+        for indicator in _indicators()
+        for key in (
+            f"indicator.{indicator}",
+            *(f"phrase.{indicator}.{d}" for d in DIRECTIONS),
+        )
+        if not catalogue.get(key, "").strip()
+    ]
+    assert missing == [], f"{lang}.json lacks {', '.join(missing)} (docs/i18n/phrasebook.md)"
+    for indicator in _indicators():
+        for d in DIRECTIONS:
+            used = set(re.findall(r"\{(\w+)\}", catalogue[f"phrase.{indicator}.{d}"]))
+            assert used <= ALLOWED, f"phrase.{indicator}.{d} uses {used - ALLOWED}"

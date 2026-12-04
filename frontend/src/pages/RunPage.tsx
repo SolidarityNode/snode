@@ -25,6 +25,7 @@ import {
   differenceText,
   intervalLabel,
   measure,
+  phraseText,
   intervalText,
   isProbability,
   label,
@@ -407,6 +408,7 @@ export function RunPage() {
             unitType={run.unit_type}
             unit={unitOfMeasure}
             better={indicator?.better}
+            serviceName={serviceName ?? selection.service}
           />
           {indicator?.deterministic && (
             <p className="muted" data-testid="exact-note">
@@ -440,6 +442,8 @@ export function RunPage() {
                   unit={unitOfMeasure}
                   interval={interval}
                   better={indicator?.better}
+                  indicator={selection.indicator}
+                  service={serviceName ?? selection.service}
                 />
               ))}
             </tbody>
@@ -587,12 +591,14 @@ function ResultsSummary({
   unitType,
   unit,
   better,
+  serviceName,
 }: {
   runId: string;
   selection: Selection;
   unitType: string;
   unit: string;
   better: "lower" | "higher" | null | undefined;
+  serviceName: string;
 }) {
   const { t, lang } = useT();
   const [summary, setSummary] = useState<Schemas["ResultSummaryOut"] | null>(null);
@@ -611,7 +617,9 @@ function ResultsSummary({
   }, [runId, group, service, indicator]);
   if (!summary) return null;
   return (
-    <p data-testid="results-summary">{summaryText(t, lang, summary, unitType, unit, better)}</p>
+    <p data-testid="results-summary">
+      {summaryText(t, lang, summary, unitType, unit, better, serviceName)}
+    </p>
   );
 }
 
@@ -622,6 +630,7 @@ function summaryText(
   unitType: string,
   unit: string,
   better: "lower" | "higher" | null | undefined,
+  service: string,
 ): string {
   const unitPlural = label(t, "unit_type", `${unitType}_plural`);
   const indicatorName = label(t, "indicator", sum.indicator);
@@ -638,7 +647,9 @@ function summaryText(
       name: c.unit_name,
       before: value(c.before),
       after: value(c.after),
-      difference: differenceText(t, lang, c.difference, unit, better),
+      phrase:
+        phraseText(t, lang, sum.indicator, c.difference, unit, service) ??
+        differenceText(t, lang, c.difference, unit, better),
     }),
   );
   if (sum.changed.length > 3) {
@@ -668,15 +679,20 @@ function ResultTableRow({
   unit,
   interval,
   better,
+  indicator,
+  service,
 }: {
   row: Row;
   quality: string;
   unit: string;
   interval: string;
   better: "lower" | "higher" | null | undefined;
+  indicator: string;
+  service: string;
 }) {
   const { t, lang } = useT();
   const diff = differenceText(t, lang, r.difference, unit, better);
+  const phrase = phraseText(t, lang, indicator, r.difference, unit, service);
   const changed = r.difference != null && Math.abs(r.difference) > 1e-9;
   const lowQuality = ["estimated", "open_data"].includes(q);
   return (
@@ -692,7 +708,17 @@ function ResultTableRow({
           ? "—"
           : intervalText(t, lang, r.baseline, r.baseline, r.baseline, unit)}
       </td>
-      <td>{changed ? <strong data-testid="changed">{diff}</strong> : diff}</td>
+      <td>
+        {changed ? <strong data-testid="changed">{diff}</strong> : diff}
+        {changed && phrase && (
+          <>
+            <br />
+            <small className="muted" data-testid="phrase">
+              {phrase}
+            </small>
+          </>
+        )}
+      </td>
       <td>
         {r.edge_effect_warning && (
           <span title={t("results.edge_effect_tooltip")}>
