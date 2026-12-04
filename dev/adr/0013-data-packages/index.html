@@ -705,6 +705,8 @@
       
         
       
+        
+      
     
     
     
@@ -1138,6 +1140,34 @@
     
   
     Greek–English glossary
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../i18n/phrasebook/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Phrasebook for results
   
 
     
@@ -2876,6 +2906,11 @@ of each unit, whom every group competes with for capacity (OQ-6). Each unit appe
 once, and a package where a group of a unit is larger than its total is refused (Spec 01 R5).
 Additive like the parameter set layer: a package without the table imports as before, with no
 total population.</p>
+<p><strong>Schema 2.1 (2026-12-04, #162): spatial unit type.</strong> The optional manifest key
+<code>spatial_unit_type</code> says what the spatial units are, for screens: <code>local_community</code> (a Greek
+Τοπική Κοινότητα, ΤΚ) or <code>spatial_unit</code> (the default, also when the key is absent). Any other
+value is refused. The demo packages and the hub's packages (ELSTAT ΤΚ, DP-003) say
+<code>local_community</code>; OQ-37 may give large municipalities another unit.</p>
 <p><strong>Schema 2.1 (2026-12-03, #62): capacity fields (OQ-42).</strong> <code>tables/facility_services.csv</code> may
 carry, per facility and service, <code>staff_hours_week</code>, <code>opening_hours</code> (the template's text form,
 for example <code>Mo-Fr 08:00-16:00</code>, OQ-39), <code>declared_max_week</code>, and the source-ladder level of

@@ -713,6 +713,8 @@
       
         
       
+        
+      
     
     
     
@@ -1279,6 +1281,34 @@
     
   
     Greek–English glossary
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../i18n/phrasebook/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Phrasebook for results
   
 
     
@@ -2928,9 +2958,10 @@
 <li>The yellow banner: <strong>Diagnostic model: not a research result.</strong></li>
 <li>Under <strong>Show</strong>, choose the <strong>Group</strong>, <strong>Service</strong> and <strong>Indicator</strong>.</li>
 <li>The <strong>map</strong> colours the core units; buffer units are grey ("Not reported"). Orange outlines mark the <a href="../faq/#what-is-the-edge-effect">edge effect</a>.</li>
-<li>The <strong>table</strong> gives, per unit, the value, the value <strong>Before the scenario</strong>, whether it <strong>Changed</strong>, and <strong>Warnings</strong> in words.</li>
+<li>A <strong>sentence</strong> above the table says what changes with the scenario, for example: "With the scenario, “Shortest walking time …” changes in 1 of the 6 local communities (ΤΚ): Unit A3, from 30 min to 66 min (+36 min (worse)). It does not change in the other 5."</li>
+<li>The <strong>table</strong> gives, per local community (ΤΚ), its name and code, the value <strong>With the scenario</strong>, the value <strong>Without the scenario</strong>, the <strong>Difference</strong> (with "better" or "worse" when the indicator has a direction, and under it a sentence on what it means, for example "on foot, people need 36 min more to reach the nearest facility offering Home care") and <strong>Notes</strong>: "⚠ at the municipality's edge" (<a href="../faq/#what-is-the-edge-effect">edge effect</a>) and a small mark for estimated or open data. Hover over a note for its explanation. The first column is named after the spatial units of the data package: "Local community (ΤΚ)" in Greek municipalities, otherwise "Spatial unit".</li>
 </ol>
-<p><strong>Uncertainty is always shown.</strong> A value is the <strong>median</strong> (διάμεσος) with its <strong>90 % interval</strong> (διάστημα) in brackets, for example <code>0.05 (-1.6–1.7)</code>; the column heading says "Median (90 % interval)". Values that have no uncertainty say "(deterministic, no uncertainty)".</p>
+<p><strong>Uncertainty is always shown.</strong> When an indicator is uncertain, a value reads <code>18 min (most likely 15–22)</code>: the most likely value (the median of the draws) and the range that holds it in 90 % of the draws; hover over it for the explanation. When an indicator has no uncertainty (for example a travel time on the network), the value is shown alone, and one note above the table says "This indicator is computed exactly from the data, with no uncertainty."</p>
 <p><img alt="The noise indicator with intervals" src="../../uat/screenshots/01-platform/07-run-noise-intervals.png" /></p>
 <p><strong>Map layers</strong> (both off by default):</p>
 <ul>
@@ -2940,8 +2971,8 @@
 <p>Below the table:</p>
 <ul>
 <li><strong>Hand-check of travel times</strong>: the diagnostic travel times are checked against hand-computed values from the data package.</li>
-<li><strong>What changed per unit</strong>: each change of the scenario, in words.</li>
-<li><strong>Recorded, no effect yet</strong>: changes the platform keeps but does not apply yet (<a href="../scenario-editor/#what-has-an-effect-today">Scenario editor</a>).</li>
+<li><strong>What the scenario changes, per local community (ΤΚ)</strong>: each change in words, with the names of the facilities and services, for example "Community centre 1: Home care: staff from 4 to 4.8" or "network edge E02 is closed".</li>
+<li><strong>Recorded, but not used by the results yet</strong>: changes the platform keeps but does not apply yet (<a href="../scenario-editor/#what-has-an-effect-today">Scenario editor</a>).</li>
 </ul>
 <h2 id="reproducibility">Reproducibility<a class="headerlink" href="#reproducibility" title="Permanent link">&para;</a></h2>
 <p>The <strong>Reproducibility</strong> section lists everything needed to repeat the run: scenario and version, data package and version, code version (git commit), model and version, random seed, configuration, input hash, the checksum of the samples file, and the environment that executed it (platform, Python and NumPy versions). An orange note appears when the code had local changes (<code>-dirty</code>): such a run can be repeated only on the machine that made it. Details: <a href="../../adr/0017-run-reproducibility-and-result-storage/">ADR 0017</a>.</p>

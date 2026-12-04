@@ -709,6 +709,8 @@
       
         
       
+        
+      
     
     
     
@@ -1142,6 +1144,34 @@
     
   
     Γλωσσάριο ελληνικών–αγγλικών (στα αγγλικά)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../i18n/phrasebook/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Λεξικό απαντήσεων της πλατφόρμας (στα αγγλικά)
   
 
     
@@ -2978,6 +3008,7 @@
 <h2 id="unreleased"><a href="https://github.com/SolidarityNode/snode/compare/v0.1.0...HEAD">Unreleased</a><a class="headerlink" href="#unreleased" title="Permanent link">&para;</a></h2>
 <h3 id="added-for-users">Added: for users<a class="headerlink" href="#added-for-users" title="Permanent link">&para;</a></h3>
 <ul>
+<li><strong>Readable run results</strong> (#162): every difference also says in words what it means ("on foot, people need 36 min more to reach the nearest facility offering Home care"), following the new <a href="../i18n/phrasebook/">phrasebook</a> of the platform's wording; a backend test fails when an indicator lacks its label or its three phrases. The run page says in one sentence what changes with the scenario ("… changes in 1 of the 6 ΤΚ: Unit A3, from 30 min to 66 min (+36 min (worse))"). The table names each local community (ΤΚ) with its code and shows <strong>With the scenario / Without the scenario / Difference / Notes</strong>; uncertain values read "18 min (most likely 15–22)" with an explanation on hover, values without uncertainty are shown alone with one note above the table, differences say "better" or "worse" when the indicator has a direction, and notes are words with explanations instead of codes. The list of changes names facilities and services. Data packages may say what their spatial units are (<code>spatial_unit_type</code>, schema 2.1, ADR 0013); the demo and hub packages say ΤΚ. The compare page uses the same value format.</li>
 <li><strong>Run samples are kept 30 days</strong> (#41, ADR 0017): the run page says until when a run's samples (every Monte Carlo draw) are kept, with a tooltip, and offers <strong>Download samples (Parquet)</strong> (the CSV export plus <code>samples.parquet</code>). After 30 days the worker deletes the samples file; results, maps, intervals and exports stay, and the samples download is locked with a notice that offers <strong>Recompute samples</strong> to every role, viewers included: the same run is drawn again with its seed, checked against its SHA-256 and kept another 30 days. Administrators can keep a run's samples with no expiry in Admin → Results storage, which now lists every run with its size and expiry. <code>make expire-samples</code> deletes expired samples at once (<code>DRY_RUN=1</code>, <code>DAYS=…</code>). New settings <code>SOLIDARITYNODE_SAMPLES_RETENTION_DAYS</code> (30) and <code>SOLIDARITYNODE_SAMPLES_RETENTION_CHECK_SECONDS</code> (3600); migration 0013. Upgrade note: existing runs start their 30 days from when they finished, so samples older than 30 days are deleted at the first check after the upgrade unless kept.</li>
 <li><strong>Capacity fields per OQ-42</strong> (#62): per facility and service, the demo and its packages give staff hours per week, opening hours, an optional declared maximum per week, and the source level of each input (declared by the municipality, facility data, regulatory data, expert estimate); one facility (F2, social services desk) delivers more than the bottleneck rule allows, for the later warning. The Study area page shows them with their sources. Packages may carry these optional columns in <code>tables/facility_services.csv</code> (schema 2.1, ADR 0013); the import checks the opening hours and the levels. <code>throughput</code> keeps its name but is now labelled <strong>services delivered per week</strong> (Greek <strong>αριθμός εξυπηρετήσεων (την εβδομάδα)</strong>, replacing «δυναμικότητα εξυπηρέτησης»): a check, not capacity. The glossary, the screens, the hub template instructions and the Greek user guide use the new term.</li>
 <li><strong>Demo parameter set</strong> (#61): the demo data and packages carry the Paper 1 parameter set of ADR 0021 (<code>parameters/values.csv</code>: 35 uncertain inputs such as demand rates, intensity, <code>T₀</code> per mode with one group correction, staff <code>T₀</code>, car access, productivity per capacity component, availability; <code>parameters/services.csv</code>: who travels and which capacity components each service uses). Every value is a placeholder. A package import now checks this layer against the ADR 0021 schema (families and their columns, ranges, units, keys, sources, ladder levels, one configuration per service), refuses a package with only one of the two files, and keeps the rows with the data version; the import preview, on the Admin page and in <code>make import-package</code>, says how many values and services the parameter set has and how many are placeholders, or that the package has none.</li>

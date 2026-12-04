@@ -711,6 +711,8 @@
       
         
       
+        
+      
     
     
     
@@ -1144,6 +1146,34 @@
     
   
     Greek–English glossary
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../i18n/phrasebook/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Phrasebook for results
   
 
     
@@ -2691,6 +2721,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#results-in-words" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Results in words
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#libraries-only-as-decided-in-adrs" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2901,6 +2942,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#results-in-words" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Results in words
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#libraries-only-as-decided-in-adrs" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2981,6 +3033,10 @@ which matches them against the exported templates (<code>src/api/messages.json</
 <code>server.&lt;code&gt;</code>.</p>
 <p><strong>Why:</strong> one concept translated two ways confuses users and reviewers; server texts in English
 inside the Greek UI were the most visible gap in UAT.</p>
+<h2 id="results-in-words">Results in words<a class="headerlink" href="#results-in-words" title="Permanent link">&para;</a></h2>
+<p>Every result has a sentence that says what it means for the people concerned, with the wording of the <a href="../../i18n/phrasebook/">phrasebook</a>: values with their unit in words, uncertainty as "most likely 15–22", differences with "better" or "worse", names instead of codes, and each indicator's own phrase for an increase, a decrease or no change.</p>
+<p><strong>Why:</strong> the people who read the platform (municipal staff, researchers, residents) are not the people who wrote the model; a number without words is easy to misread.</p>
+<p>Example: "+36 min (worse)" with, under it, "on foot, people need 36 min more to reach the nearest facility offering Home care". A new indicator without its label or phrases fails <code>backend/tests/test_phrases.py</code>.</p>
 <h2 id="libraries-only-as-decided-in-adrs">Libraries only as decided in ADRs<a class="headerlink" href="#libraries-only-as-decided-in-adrs" title="Permanent link">&para;</a></h2>
 <p>Use the map library and other major libraries only as decided in ADRs (for example ADR 0007, map library).</p>
 <p><strong>Why:</strong> major libraries shape the architecture and must pass the licence check.</p>
