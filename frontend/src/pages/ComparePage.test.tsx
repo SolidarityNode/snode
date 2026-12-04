@@ -76,10 +76,14 @@ describe("ComparePage", () => {
       expect(within(legends[0] as HTMLElement).getByText("> 8.2")).toBeInTheDocument();
       // The table shows every median with its interval, and names the statistic.
       expect(screen.getAllByText("10 min (most likely 9–11)")).toHaveLength(1);
-      expect(screen.getByRole("columnheader", { name: "A: median (90 % interval)" })).toBeVisible();
-      expect(screen.getByRole("columnheader", { name: "B: median (90 % interval)" })).toBeVisible();
       expect(
-        screen.getByRole("columnheader", { name: "Difference of medians A − B" }),
+        screen.getByRole("columnheader", { name: "A: most likely value (90 % interval)" }),
+      ).toBeVisible();
+      expect(
+        screen.getByRole("columnheader", { name: "B: most likely value (90 % interval)" }),
+      ).toBeVisible();
+      expect(
+        screen.getByRole("columnheader", { name: "Difference A − B (of the most likely values)" }),
       ).toBeVisible();
       const tooltip = maps.layers("A: Scenario a")[0]?.tooltip?.({
         type: "Feature",
@@ -95,8 +99,8 @@ describe("ComparePage", () => {
     stub("min", false);
     show();
     const table = await screen.findByTestId("compare-table");
-    const caption = within(table).getByText(/for group/);
-    expect(caption).toHaveTextContent("for group Group 1, service Service 1");
+    const caption = within(table).getByText(/for the group/);
+    expect(caption).toHaveTextContent("for the group Group 1, service Service 1");
     expect(caption).not.toHaveTextContent("G1");
   });
 
@@ -104,7 +108,7 @@ describe("ComparePage", () => {
     stub("probability", false);
     show();
     const legend = await screen.findByTestId("shared-legend");
-    expect(legend).toHaveTextContent("median probability (fixed scale 0–1)");
+    expect(legend).toHaveTextContent("probability, most likely value (fixed scale 0–1)");
     expect(within(legend).getByText("≤ 0.2")).toBeInTheDocument();
     expect(within(legend).getByText("> 0.8")).toBeInTheDocument();
   });
@@ -114,7 +118,9 @@ describe("ComparePage", () => {
     show();
     await screen.findByTestId("shared-legend");
     await userEvent.click(screen.getByLabelText(/Uncertainty/));
-    expect(screen.getByTestId("shared-legend")).toHaveTextContent("width of the 90 % interval");
+    expect(screen.getByTestId("shared-legend")).toHaveTextContent(
+      "how wide the range is (90 % interval",
+    );
     const maps = recorder.current;
     if (!maps) throw new Error("no recorder");
     // A's intervals are 1 wide, B's 2 wide: lightest and darkest class of one shared scale.

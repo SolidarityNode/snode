@@ -262,6 +262,7 @@ export function ComparePage() {
             service:
               catalog.services.find((s) => s.service_id === selection.service)?.name ??
               selection.service,
+            unit_plural: label(t, "unit_type", `${data.run_a.unit_type}_plural`),
           })}
         </caption>
         <thead>

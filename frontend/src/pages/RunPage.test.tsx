@@ -15,7 +15,7 @@ vi.mock("../map/MapView", () => ({
   },
 }));
 
-const MAP = "Results map of the selected indicator per core unit";
+const MAP = "Results map of the selected indicator, per unit of the municipality";
 const RUN = run("r1", [indicator("risk", "probability")]);
 
 function result(unit: string, value: number, low: number, high: number) {
@@ -52,13 +52,15 @@ describe("RunPage results map", () => {
     renderWithSession(<RunPage />, { path: "/runs/r1", route: "/runs/:runId" });
     expect(await screen.findByText("0.42 (most likely 0.31–0.55)")).toBeInTheDocument();
     expect(screen.getByTestId("value-legend")).toHaveTextContent(
-      "risk: median probability (fixed scale 0–1)",
+      "risk: probability, most likely value (fixed scale 0–1)",
     );
     const maps = recorder.current;
     if (!maps) throw new Error("no recorder");
     expect(screen.getByRole("columnheader", { name: "With the scenario" })).toBeVisible();
     expect(screen.getByRole("columnheader", { name: "Spatial unit" })).toBeVisible();
-    expect(screen.getByText(/Colours show the median; the 90 % interval/)).toBeVisible();
+    expect(
+      screen.getByText(/Colours show the most likely value; its range \(90 % interval\)/),
+    ).toBeVisible();
     expect(
       maps.layers(MAP)[0]?.tooltip?.({
         type: "Feature",
@@ -71,7 +73,9 @@ describe("RunPage results map", () => {
     // Defaults: no uncertainty map, no quality layer; the table still marks quality in words.
     expect(screen.queryByTestId("uncertainty-map")).not.toBeInTheDocument();
     expect(maps.layers(MAP).map((l) => l.id)).toEqual(["results"]);
-    expect(screen.getByTestId("quality-hidden")).toHaveTextContent("1 of these units");
+    expect(screen.getByTestId("quality-hidden")).toHaveTextContent(
+      "1 of these use estimated or open data",
+    );
     const badge = screen.getByText("estimated", { selector: ".badge" });
     expect(badge).toHaveAttribute(
       "title",
@@ -82,11 +86,11 @@ describe("RunPage results map", () => {
     await userEvent.click(screen.getByLabelText(/Uncertainty/));
     expect(screen.getByTestId("uncertainty-map")).toBeInTheDocument();
     expect(screen.getByTestId("uncertainty-legend")).toHaveTextContent(
-      "width of the 90 % interval",
+      "how wide the range is (90 % interval",
     );
-    expect(maps.layers("Map of the interval width per core unit").map((l) => l.id)).toEqual([
-      "widths",
-    ]);
+    expect(
+      maps.layers("Map of how wide the range is, per unit of the municipality").map((l) => l.id),
+    ).toEqual(["widths"]);
 
     await userEvent.click(screen.getByLabelText(/Data quality/));
     expect(maps.layers(MAP).map((l) => l.id)).toEqual(["results", "quality"]);

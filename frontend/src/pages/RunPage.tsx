@@ -24,6 +24,7 @@ import { ScaleLegend } from "../components/ScaleLegend";
 import {
   differenceText,
   intervalLabel,
+  measure,
   intervalText,
   isProbability,
   label,
@@ -341,7 +342,9 @@ export function RunPage() {
           />
           {run.edge_effect_units.length > 0 && (
             <p className="banner banner--warning" role="note">
-              {t("results.edge_effect_units", { units: run.edge_effect_units.join(", ") })}
+              {t("results.edge_effect_units", {
+                units: run.edge_effect_units.map((u) => names[u] ?? u).join(", "),
+              })}
             </p>
           )}
           <MapOptions value={options} onChange={setOptions} />
@@ -361,7 +364,7 @@ export function RunPage() {
                       })
                     : t("legend.value_title", {
                         indicator: label(t, "indicator", selection.indicator),
-                        unit: unitOfMeasure,
+                        unit: measure(t, unitOfMeasure) || unitOfMeasure,
                       })
                 }
                 scale={scale}
@@ -381,7 +384,7 @@ export function RunPage() {
                   title={t("legend.uncertainty_title", {
                     interval,
                     indicator: label(t, "indicator", selection.indicator),
-                    unit: unitOfMeasure,
+                    unit: measure(t, unitOfMeasure) || unitOfMeasure,
                   })}
                   scale={wScale}
                   quality={options.quality}
@@ -416,6 +419,7 @@ export function RunPage() {
                 indicator: label(t, "indicator", selection.indicator),
                 group: groupName ?? selection.group,
                 service: serviceName ?? selection.service,
+                unit_plural: label(t, "unit_type", `${run.unit_type}_plural`),
               })}
             </caption>
             <thead>
