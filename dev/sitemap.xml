@@ -225,6 +225,13 @@
         <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/devel/adr/0023-passwordless-sign-in-by-email/"/>
     </url>
     <url>
+        <loc>https://solidaritynode.github.io/snode/dev/adr/0024-directed-network/</loc>
+        <lastmod>2026-12-06</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/dev/adr/0024-directed-network/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/devel/adr/0024-directed-network/"/>
+    </url>
+    <url>
         <loc>https://solidaritynode.github.io/snode/dev/adr/template/</loc>
         <lastmod>2026-12-06</lastmod>
         <changefreq>daily</changefreq>
@@ -888,6 +895,13 @@
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/dev/el/adr/0023-passwordless-sign-in-by-email/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/devadr/0023-passwordless-sign-in-by-email/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/dev/el/adr/0024-directed-network/</loc>
+        <lastmod>2026-12-06</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/dev/el/adr/0024-directed-network/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/devadr/0024-directed-network/"/>
     </url>
     <url>
         <loc>https://solidaritynode.github.io/snode/dev/el/adr/template/</loc>
