@@ -53,6 +53,14 @@ Status: **proposed** · DOI checked 2026-12-02 · Key: `foster1984`
 
 - **OQ-24**: the Foster–Greer–Thorbecke family of decomposable measures of breadth, depth and severity of shortfall. Where: *not yet located: find it when reading*
 
+### INSPIRE Thematic Working Group Transport Networks (2024) { #inspiretn }
+
+INSPIRE Thematic Working Group Transport Networks,  (2024). D2.8.I.7 INSPIRE Data Specification on Transport Networks – Technical Guidelines. European Commission, Joint Research Centre. <https://knowledge-base.inspire.ec.europa.eu/publications/inspire-data-specification-transport-networks-technical-guidelines_en>
+
+Status: **proposed** · Key: `inspiretn`
+
+- **ADR 0024**: road links carry a direction from the code list LinkDirectionValue, relative to the link geometry, in the road transport network application schema. Where: *not yet located: find it when reading*
+
 ### Koller & Friedman (2009) { #koller2009 }
 
 Koller, D., Friedman, N. (2009). Probabilistic Graphical Models: Principles and Techniques. MIT Press.

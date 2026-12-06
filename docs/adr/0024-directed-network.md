@@ -23,7 +23,9 @@ Established conventions:
   value means the direction is not in the graph ([pgRouting](../specs/references.md#pgrouting)).
 - **INSPIRE Transport Networks** gives a link a direction from the code list
   `LinkDirectionValue`: `bothDirections`, `inDirection`, `inOppositeDirection`, relative to the
-  link's digitising order ([Commission Regulation (EU) No 102/2011](../specs/references.md#eu2011)).
+  link's digitising order ([Commission Regulation (EU) No 102/2011](../specs/references.md#eu2011);
+  [Technical Guidelines](../specs/references.md#inspiretn)). It is the EU standard that public
+  road data in INSPIRE form (for example from a national mapping agency or a region) follows.
 - **OpenStreetMap** marks one-way ways with `oneway=yes`, `-1` or `no`, also per mode
   ([OSM wiki](../specs/references.md#osmoneway)).
 
@@ -60,7 +62,10 @@ Established conventions:
 5. **Package schema.** The new column is optional in **schema 2.1** (not yet released, like the
    other optional additions of v0.2, ADR 0013); installations read packages with or without it.
 6. **Sources.** The base step maps OSM `oneway` (per mode), ArcGIS `FT`/`TF` fields and INSPIRE
-   `direction` onto the two columns; the rules go into DP-003.
+   road links (`direction`, `LinkDirectionValue`) onto the two columns; the rules go into DP-003.
+   OpenStreetMap stays the default source: no open, street-level road network in INSPIRE form
+   for Greece was found on 2026-12-06 (EuroRegionalMap is open but at 1:250 000, too coarse for
+   local access). An INSPIRE network is read when a source provides one.
 
 Out of scope: public transport (GTFS is directed by nature and comes with its data); whether
 slope makes uphill and downhill times differ stays OQ-36.
