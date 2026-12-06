@@ -223,7 +223,7 @@ def statuses(
     out = []
     for row in db.execute(
         text(
-            "SELECT c.*, d.username AS decided_by_name FROM hub_changesets c "
+            "SELECT c.*, d.name AS decided_by_name FROM hub_changesets c "
             "LEFT JOIN users d ON d.id = c.decided_by "
             "WHERE c.installation_id = :i AND c.submission_uuid = ANY(:ids)"
         ),

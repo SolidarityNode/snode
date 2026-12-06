@@ -35,6 +35,7 @@ __all__ = [
     "Scenario",
     "ScenarioVersion",
     "Session",
+    "SignInToken",
     "User",
 ]
 
@@ -42,15 +43,33 @@ _JSON = JSON().with_variant(JSONB(), "postgresql")
 
 
 class User(Base):
-    """Local account (ADR 0015): ``admin``, ``analyst`` or ``viewer``."""
+    """User account (ADR 0015, ADR 0023): ``admin``, ``analyst`` or ``viewer``.
+
+    The email address is the sign-in identifier (lower case, unique); ``active`` is ``False``
+    while an administrator has blocked the user. ``language`` is the interface and email
+    language (``en``, ``el`` or ``None``).
+    """
 
     __tablename__ = "users"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    username: Mapped[str] = mapped_column(Text, unique=True)
-    password_hash: Mapped[str] = mapped_column(Text)
+    name: Mapped[str] = mapped_column(Text)
+    email: Mapped[str | None] = mapped_column(Text, unique=True)
+    language: Mapped[str | None] = mapped_column(Text)
     role: Mapped[str] = mapped_column(Text)
     active: Mapped[bool] = mapped_column(default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class SignInToken(Base):
+    """The pending sign-in link and code of a user (ADR 0023); only SHA-256 hashes."""
+
+    __tablename__ = "sign_in_tokens"
+
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    link_hash: Mapped[str] = mapped_column(Text, unique=True)
+    code_hash: Mapped[str] = mapped_column(Text)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 

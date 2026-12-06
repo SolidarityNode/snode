@@ -20,7 +20,7 @@ from sqlalchemy import Engine, create_engine, text
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session
 
-from tests.conftest import BACKEND, PASSWORDS, REPO
+from tests.conftest import BACKEND, REPO, email_of, login, outbox
 
 HUB_DEMO = REPO / "data" / "synthetic" / "demo" / "hub"
 SOURCES = HUB_DEMO / "sources"
@@ -118,6 +118,7 @@ def hub_app(hub_settings: Any, hub_engine: Engine) -> Any:
     application.dependency_overrides[get_settings] = lambda: hub_settings
     application.dependency_overrides[get_session] = session
     application.dependency_overrides[get_engine] = lambda: hub_engine
+    outbox(application)
     return application
 
 
@@ -132,18 +133,17 @@ def hub_worker(hub_engine: Engine, hub_settings: Any) -> Any:
 def hub_users(hub_db: Session) -> dict[str, int]:
     from solidaritynode_backend.auth import create_user
 
-    ids = {role: create_user(hub_db, role, pw, role).id for role, pw in PASSWORDS.items()}  # type: ignore[arg-type]
+    ids = {
+        role: create_user(hub_db, email_of(role), role, role).id  # type: ignore[arg-type]
+        for role in ("admin", "analyst", "viewer")
+    }
     hub_db.commit()
     return ids
 
 
-def hub_login(app: Any, username: str) -> TestClient:
-    client = TestClient(app)
-    response = client.post(
-        "/auth/login", json={"username": username, "password": PASSWORDS[username]}
-    )
-    assert response.status_code == 200, response.text
-    return client
+def hub_login(app: Any, name: str) -> TestClient:
+    """Return a client signed in to the hub as test user ``name``."""
+    return login(app, name)
 
 
 @pytest.fixture

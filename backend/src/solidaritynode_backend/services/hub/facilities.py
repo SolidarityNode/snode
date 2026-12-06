@@ -1511,8 +1511,8 @@ def _changeset_row(db: Session, changeset_id: int, lock: bool = False) -> RowMap
     row = (
         db.execute(
             text(
-                "SELECT c.*, u.username AS created_by_name, d.username AS decided_by_name, "
-                "r.username AS review_started_by_name, o.name AS municipality_name "
+                "SELECT c.*, u.name AS created_by_name, d.name AS decided_by_name, "
+                "r.name AS review_started_by_name, o.name AS municipality_name "
                 "FROM hub_changesets c LEFT JOIN users u ON u.id = c.created_by "
                 "LEFT JOIN hub_onboarding o ON o.municipality_id = c.municipality_id "
                 "LEFT JOIN users d ON d.id = c.decided_by "
@@ -1565,7 +1565,7 @@ def list_changesets(db: Session, municipality_id: str | None = None) -> list[dic
             text(
                 "SELECT c.id, c.kind, c.municipality_id, c.status, c.source, c.comment, "
                 "c.file_name, c.complete_list, c.is_correction, c.created_at, c.decided_at, "
-                "u.username AS created_by_name, d.username AS decided_by_name, "
+                "u.name AS created_by_name, d.name AS decided_by_name, "
                 "c.report->'summary' AS summary, (c.report->>'errors')::int AS errors, "
                 "o.name AS municipality_name "
                 "FROM hub_changesets c LEFT JOIN users u ON u.id = c.created_by "
@@ -1831,8 +1831,8 @@ def facility_history(db: Session, facility_id: str) -> list[dict[str, Any]]:
         for r in db.execute(
             text(
                 "SELECT c.id AS changeset_id, c.kind, i.action, i.fields, i.before, i.after, "
-                "c.source, c.comment, c.file_name, c.created_at, u.username AS created_by_name, "
-                "c.decided_at, d.username AS decided_by_name, c.decision_comment "
+                "c.source, c.comment, c.file_name, c.created_at, u.name AS created_by_name, "
+                "c.decided_at, d.name AS decided_by_name, c.decision_comment "
                 "FROM hub_changeset_items i JOIN hub_changesets c ON c.id = i.changeset_id "
                 "LEFT JOIN users u ON u.id = c.created_by LEFT JOIN users d ON d.id = c.decided_by "
                 "WHERE i.facility_id = :f AND c.status = 'approved' "

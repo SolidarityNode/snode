@@ -210,7 +210,7 @@ def coverage(
 def _records(db: Session, where: str, params: dict[str, Any]) -> list[RecordOut]:
     rows = db.execute(
         text(
-            "SELECT r.*, u.username AS created_by_name FROM hub_processing_records r "
+            "SELECT r.*, u.name AS created_by_name FROM hub_processing_records r "
             f"LEFT JOIN users u ON u.id = r.created_by WHERE {where} ORDER BY r.id DESC"
         ),
         params,
@@ -235,7 +235,7 @@ def onboarding_detail(
         dict(e)
         for e in db.execute(
             text(
-                "SELECT e.from_status, e.to_status, u.username AS by, e.at, e.note "
+                "SELECT e.from_status, e.to_status, u.name AS by, e.at, e.note "
                 "FROM hub_onboarding_events e LEFT JOIN users u ON u.id = e.by_user "
                 "WHERE e.municipality_id = :m ORDER BY e.id"
             ),

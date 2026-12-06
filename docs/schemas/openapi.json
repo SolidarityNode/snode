@@ -1153,30 +1153,6 @@
         "title": "LayerLicenceOut",
         "type": "object"
       },
-      "LoginIn": {
-        "additionalProperties": false,
-        "description": "Credentials.",
-        "properties": {
-          "password": {
-            "maxLength": 256,
-            "minLength": 1,
-            "title": "Password",
-            "type": "string"
-          },
-          "username": {
-            "maxLength": 64,
-            "minLength": 1,
-            "title": "Username",
-            "type": "string"
-          }
-        },
-        "required": [
-          "username",
-          "password"
-        ],
-        "title": "LoginIn",
-        "type": "object"
-      },
       "NetworkChangesIn": {
         "additionalProperties": false,
         "description": "Network interventions: edge changes and new edges (placeholders, recorded only).",
@@ -1556,9 +1532,49 @@
         "title": "PreviewOut",
         "type": "object"
       },
+      "ProfilePatch": {
+        "additionalProperties": false,
+        "description": "A user changes their own name or language.",
+        "properties": {
+          "language": {
+            "anyOf": [
+              {
+                "enum": [
+                  "en",
+                  "el"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          }
+        },
+        "title": "ProfilePatch",
+        "type": "object"
+      },
       "PseudonymOut": {
         "description": "Which user a pseudonymous id stands for (administrators only).",
         "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
           "pseudonym": {
             "title": "Pseudonym",
             "type": "string"
@@ -1566,15 +1582,11 @@
           "role": {
             "title": "Role",
             "type": "string"
-          },
-          "username": {
-            "title": "Username",
-            "type": "string"
           }
         },
         "required": [
           "pseudonym",
-          "username",
+          "name",
           "role"
         ],
         "title": "PseudonymOut",
@@ -2917,6 +2929,98 @@
         "title": "SeverityIn",
         "type": "object"
       },
+      "SignInCodeIn": {
+        "additionalProperties": false,
+        "description": "Sign in with the 6-digit code of the email.",
+        "properties": {
+          "code": {
+            "pattern": "^\\s*\\d{6}\\s*$",
+            "title": "Code",
+            "type": "string"
+          },
+          "email": {
+            "maxLength": 254,
+            "minLength": 3,
+            "title": "Email",
+            "type": "string"
+          }
+        },
+        "required": [
+          "email",
+          "code"
+        ],
+        "title": "SignInCodeIn",
+        "type": "object"
+      },
+      "SignInLinkIn": {
+        "additionalProperties": false,
+        "description": "Sign in with the token of the email's link (the part after ``#``).",
+        "properties": {
+          "token": {
+            "maxLength": 128,
+            "minLength": 20,
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token"
+        ],
+        "title": "SignInLinkIn",
+        "type": "object"
+      },
+      "SignInRequestIn": {
+        "additionalProperties": false,
+        "description": "Ask for a sign-in email (ADR 0023).",
+        "properties": {
+          "email": {
+            "maxLength": 254,
+            "minLength": 3,
+            "title": "Email",
+            "type": "string"
+          },
+          "language": {
+            "anyOf": [
+              {
+                "enum": [
+                  "en",
+                  "el"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Language of the email if the user has none set",
+            "title": "Language"
+          }
+        },
+        "required": [
+          "email"
+        ],
+        "title": "SignInRequestIn",
+        "type": "object"
+      },
+      "SignInSentOut": {
+        "description": "The same answer whether or not the address is registered.",
+        "properties": {
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "minutes": {
+            "title": "Minutes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "detail",
+          "minutes"
+        ],
+        "title": "SignInSentOut",
+        "type": "object"
+      },
       "StorageOut": {
         "description": "Disk usage of the results volume (admin; ADR 0017).",
         "properties": {
@@ -3235,6 +3339,17 @@
             "title": "Created At",
             "type": "string"
           },
+          "created_by": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By"
+          },
           "created_by_name": {
             "anyOf": [
               {
@@ -3514,6 +3629,17 @@
             "title": "Created At",
             "type": "string"
           },
+          "created_by": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By"
+          },
           "created_by_name": {
             "anyOf": [
               {
@@ -3759,12 +3885,33 @@
       },
       "UserIn": {
         "additionalProperties": false,
-        "description": "New user.",
+        "description": "New user; a welcome email with a sign-in link and code is sent.",
         "properties": {
-          "password": {
-            "maxLength": 256,
-            "minLength": 12,
-            "title": "Password",
+          "email": {
+            "maxLength": 254,
+            "minLength": 3,
+            "title": "Email",
+            "type": "string"
+          },
+          "language": {
+            "anyOf": [
+              {
+                "enum": [
+                  "en",
+                  "el"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language"
+          },
+          "name": {
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Name",
             "type": "string"
           },
           "role": {
@@ -3775,31 +3922,57 @@
             ],
             "title": "Role",
             "type": "string"
-          },
-          "username": {
-            "pattern": "^[A-Za-z0-9_.-]{3,64}$",
-            "title": "Username",
-            "type": "string"
           }
         },
         "required": [
-          "username",
-          "password",
+          "email",
+          "name",
           "role"
         ],
         "title": "UserIn",
         "type": "object"
       },
       "UserOut": {
-        "description": "A user account (never includes the password hash).",
+        "description": "A user account.",
         "properties": {
           "active": {
+            "description": "False while an administrator has blocked the user",
             "title": "Active",
             "type": "boolean"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
           },
           "id": {
             "title": "Id",
             "type": "integer"
+          },
+          "language": {
+            "anyOf": [
+              {
+                "enum": [
+                  "en",
+                  "el"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
           },
           "role": {
             "enum": [
@@ -3809,24 +3982,22 @@
             ],
             "title": "Role",
             "type": "string"
-          },
-          "username": {
-            "title": "Username",
-            "type": "string"
           }
         },
         "required": [
           "id",
-          "username",
+          "name",
+          "email",
           "role",
-          "active"
+          "active",
+          "language"
         ],
         "title": "UserOut",
         "type": "object"
       },
       "UserPatch": {
         "additionalProperties": false,
-        "description": "Change a user's role, status or password.",
+        "description": "An administrator changes a user's role, status (block), address, name or language.",
         "properties": {
           "active": {
             "anyOf": [
@@ -3839,18 +4010,46 @@
             ],
             "title": "Active"
           },
-          "password": {
+          "email": {
             "anyOf": [
               {
-                "maxLength": 256,
-                "minLength": 12,
+                "maxLength": 254,
+                "minLength": 3,
                 "type": "string"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Password"
+            "title": "Email"
+          },
+          "language": {
+            "anyOf": [
+              {
+                "enum": [
+                  "en",
+                  "el"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
           },
           "role": {
             "anyOf": [
@@ -4011,15 +4210,15 @@
   },
   "openapi": "3.1.0",
   "paths": {
-    "/auth/login": {
+    "/auth/code": {
       "post": {
-        "description": "Check credentials and set the session cookie (HttpOnly, SameSite=Strict).\n\nThrottled per username and per client address (ADR 0015): while delayed or locked the answer\nis a generic 429 with ``Retry-After``, whether or not the user exists, and the password is\nnot checked; a 429 is not counted and does not extend the delay or lock. Failures answer the\nsame 401 for unknown users and wrong passwords. The client address comes from a trusted\nproxy's headers only (``SOLIDARITYNODE_TRUSTED_PROXIES``); when it is unknown, only the\nper-username limit applies.",
-        "operationId": "login_auth_login_post",
+        "description": "Sign in with the email address and the 6-digit code; set the session cookie.\n\nThrottled per address and per client address (ADR 0015): while\ndelayed or locked the answer is a generic 429 with ``Retry-After`` and the code is not\nchecked. Wrong codes, unknown and blocked addresses all answer the same 401.",
+        "operationId": "sign_in_with_code_auth_code_post",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/LoginIn"
+                "$ref": "#/components/schemas/SignInCodeIn"
               }
             }
           },
@@ -4037,7 +4236,7 @@
             "description": "Successful Response"
           },
           "401": {
-            "description": "Wrong username or password"
+            "description": "Wrong or expired code"
           },
           "422": {
             "content": {
@@ -4050,10 +4249,58 @@
             "description": "Validation Error"
           },
           "429": {
-            "description": "Too many failed attempts for this username or client address"
+            "description": "Too many failed attempts for this address or client address"
           }
         },
-        "summary": "Login",
+        "summary": "Sign In With Code",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/link": {
+      "post": {
+        "description": "Sign in with the token of the email's link; set the session cookie.\n\nThe link opens a page with a **Sign in** button that calls this endpoint, so a mail scanner\nthat opens links cannot use it up (ADR 0023). Failures are counted per client address.",
+        "operationId": "sign_in_with_link_auth_link_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignInLinkIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Expired or used link"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many failed attempts for this address or client address"
+          }
+        },
+        "summary": "Sign In With Link",
         "tags": [
           "auth"
         ]
@@ -4076,7 +4323,7 @@
     },
     "/auth/me": {
       "get": {
-        "description": "Return the logged-in user (401 if not logged in).",
+        "description": "Return the logged-in user's profile (401 if not logged in).",
         "operationId": "me_auth_me_get",
         "responses": {
           "200": {
@@ -4091,6 +4338,88 @@
           }
         },
         "summary": "Me",
+        "tags": [
+          "auth"
+        ]
+      },
+      "patch": {
+        "description": "Change one's own name or interface language (ADR 0023).\n\nThe role and the email address are changed by an administrator.",
+        "operationId": "change_profile_auth_me_patch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProfilePatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Change Profile",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/request": {
+      "post": {
+        "description": "Send a sign-in email with a link and a code to an active user (ADR 0023).\n\nThe answer is the same whether or not the address is registered or blocked, so nobody learns\nwhich addresses exist. Asking again replaces the earlier link and code.",
+        "operationId": "request_sign_in_auth_request_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignInRequestIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignInSentOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Request Sign In",
         "tags": [
           "auth"
         ]
@@ -6315,7 +6644,7 @@
     },
     "/users": {
       "get": {
-        "description": "List all users.",
+        "description": "List all users (email addresses are shown to administrators only).",
         "operationId": "list_users_users_get",
         "responses": {
           "200": {
@@ -6339,7 +6668,7 @@
         ]
       },
       "post": {
-        "description": "Create a local account.",
+        "description": "Add a user and send a welcome email with a sign-in link and code (ADR 0023).",
         "operationId": "add_user_users_post",
         "requestBody": {
           "content": {
@@ -6381,7 +6710,7 @@
     },
     "/users/{user_id}": {
       "patch": {
-        "description": "Change role, active flag or password.\n\nAdmins cannot demote or disable themselves, and the last active admin can never be demoted\nor disabled (409).",
+        "description": "Change a user's role, block or unblock them, or change their address, name or language.\n\nBlocking (``active: false``) ends the user's sessions and pending sign-in; so does a new\naddress. Admins cannot demote or block themselves, and the last active admin can never be\ndemoted or blocked (409). A user without an address cannot be unblocked (409).",
         "operationId": "change_user_users__user_id__patch",
         "parameters": [
           {

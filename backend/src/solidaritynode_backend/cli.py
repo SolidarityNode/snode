@@ -5,11 +5,12 @@
     python -m solidaritynode_backend.cli import-package PATH [--yes] [--preview-only]
     python -m solidaritynode_backend.cli import-package - [--yes]   # archive on stdin
     python -m solidaritynode_backend.cli create-admin                # interactive
+    python -m solidaritynode_backend.cli login-link EMAIL            # print a sign-in link
     python -m solidaritynode_backend.cli seed-demo-users             # APP_ENV=development only
     python -m solidaritynode_backend.cli wait-runs [--timeout 120]   # until no job is pending
     python -m solidaritynode_backend.cli export-schemas DIR          # JSON Schema and OpenAPI
     python -m solidaritynode_backend.cli check-config                # list every settings problem
-    python -m solidaritynode_backend.cli clear-login-locks [--all | --username NAME]
+    python -m solidaritynode_backend.cli clear-login-locks [--all | --email ADDRESS]
     python -m solidaritynode_backend.cli expire-samples [--days N] [--dry-run]
 
 Hub only (``DEPLOYMENT_MODE=hub``)::
@@ -25,7 +26,6 @@ Hub only (``DEPLOYMENT_MODE=hub``)::
 from __future__ import annotations
 
 import argparse
-import getpass
 import json
 import os
 import sys
@@ -40,7 +40,7 @@ from pydantic import ValidationError
 from sqlalchemy import create_engine, func, select, text
 from sqlalchemy.orm import Session
 
-from solidaritynode_backend.auth import create_user
+from solidaritynode_backend.auth import SIGN_IN_MINUTES, create_user, issue_sign_in, normalise_email
 from solidaritynode_backend.config import PROBLEM_SEPARATOR, Settings, get_settings
 from solidaritynode_backend.messages import messages_json
 from solidaritynode_backend.orm import DataVersion, Job, User
@@ -60,11 +60,12 @@ __all__ = ["DEMO_USERS", "NOTHING_TO_DO", "config_problems", "main"]
 #: Exit code of ``import-package --preview-only`` when the version is already imported.
 NOTHING_TO_DO = 3
 
-#: Demo accounts for UAT, created only when APP_ENV=development (docs/uat/README.md).
-#: These passwords are public on purpose; never use them outside a local development stack.
+#: Demo accounts for UAT ``(email, name, role)``, created only when APP_ENV=development
+#: (docs/uat/README.md). Their addresses end in ``example.invalid``, which never delivers; the
+#: development stack sends sign-in emails to Mailpit (http://127.0.0.1:8025).
 DEMO_USERS = (
-    ("demo-admin", "demo-admin-pass", "admin"),
-    ("demo-analyst", "demo-analyst-pass", "analyst"),
+    ("demo-admin@example.invalid", "demo-admin", "admin"),
+    ("demo-analyst@example.invalid", "demo-analyst", "analyst"),
 )
 
 
@@ -205,20 +206,44 @@ def activate_command(settings: Settings, version: str, package_id: str | None, y
 
 
 def create_admin(settings: Settings) -> int:
-    """Create an administrator interactively."""
-    username = input("Admin username: ").strip()
-    password = getpass.getpass("Password (at least 12 characters; common passwords are refused): ")
-    if password != getpass.getpass("Repeat password: "):
-        print("Passwords differ; nothing created.", file=sys.stderr)
-        return 1
+    """Create an administrator interactively (email address and name; ADR 0023)."""
+    email = input("Administrator's e-mail address: ").strip()
+    name = input("Administrator's name: ").strip()
     with _session(settings) as db:
         try:
-            create_user(db, username, password, "admin")
+            user = create_user(db, email, name, "admin")
         except ValueError as exc:
             print(f"create-admin: {exc}", file=sys.stderr)
             return 1
         db.commit()
-    print(f"Administrator {username!r} created.")
+        address = user.email
+    print(
+        f"Administrator {name!r} <{address}> created. Sign in at {settings.public_url} with this "
+        "address (a link and a code are sent by e-mail), or run "
+        f"`make login-link EMAIL={address}` for a link without e-mail."
+    )
+    return 0
+
+
+def login_link(settings: Settings, email: str) -> int:
+    """Print a one-time sign-in link for an active user; send nothing (ADR 0023).
+
+    For emergencies, when e-mail does not work. It replaces any link or code sent earlier.
+    """
+    try:
+        address = normalise_email(email)
+    except ValueError as exc:
+        print(f"login-link: {exc}", file=sys.stderr)
+        return 1
+    with _session(settings) as db:
+        user = db.scalar(select(User).where(User.email == address))
+        if user is None or not user.active:
+            print(f"login-link: no active user with the address {address}", file=sys.stderr)
+            return 1
+        token, _code = issue_sign_in(db, user)
+        db.commit()
+    print(f"Sign-in link for {address} (works once, for {SIGN_IN_MINUTES} minutes):")
+    print(f"{settings.sign_in_url()}#{token}")
     return 0
 
 
@@ -228,10 +253,10 @@ def seed_demo_users(settings: Settings) -> int:
         print("seed-demo-users: refused, APP_ENV is not development.", file=sys.stderr)
         return 1
     with _session(settings) as db:
-        for username, password, role in DEMO_USERS:
-            if db.scalar(select(User.id).where(User.username == username)) is None:
-                create_user(db, username, password, role)  # type: ignore[arg-type]
-                print(f"created demo user {username} ({role})")
+        for email, name, role in DEMO_USERS:
+            if db.scalar(select(User.id).where(User.email == email)) is None:
+                create_user(db, email, name, role)  # type: ignore[arg-type]
+                print(f"created demo user {name} <{email}> ({role})")
         db.commit()
     return 0
 
@@ -327,19 +352,19 @@ def expire_samples_command(settings: Settings, days: float | None, dry_run: bool
     return 0
 
 
-def clear_login_locks(settings: Settings, username: str | None) -> int:
-    """Clear sign-in delays and locks (ADR 0015): of one username, or all of them."""
+def clear_login_locks(settings: Settings, email: str | None) -> int:
+    """Clear sign-in delays and locks (ADR 0015): of one email address, or all of them."""
     with _session(settings) as db:
-        if username is None:
+        if email is None:
             deleted = db.execute(text("DELETE FROM login_throttle RETURNING 1")).all()
         else:
-            kind, key = throttle_keys(username, None)[0]
+            kind, key = throttle_keys(email, None)[0]
             deleted = db.execute(
                 text("DELETE FROM login_throttle WHERE kind = :k AND key_hash = :h RETURNING 1"),
                 {"k": kind, "h": key},
             ).all()
         db.commit()
-    who = "all usernames and addresses" if username is None else f"username {username!r}"
+    who = "all accounts and addresses" if email is None else f"the address {email!r}"
     print(f"Cleared {len(deleted)} sign-in delay/lock record(s) for {who}.")
     return 0
 
@@ -530,6 +555,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     act.add_argument("--package-id", help="needed only if several packages have that version")
     act.add_argument("--yes", action="store_true", help="activate (otherwise only describe)")
     sub.add_parser("create-admin", help="create an administrator interactively")
+    link = sub.add_parser("login-link", help="print a one-time sign-in link; sends no e-mail")
+    link.add_argument("email", help="e-mail address of an active user")
     sub.add_parser("seed-demo-users", help="create UAT demo users (development only)")
     wait = sub.add_parser("wait-runs", help="wait until no job is pending")
     wait.add_argument("--timeout", type=float, default=180)
@@ -538,8 +565,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     sub.add_parser("check-config", help="validate the settings and list every problem")
     clear = sub.add_parser("clear-login-locks", help="clear sign-in delays and locks")
     which = clear.add_mutually_exclusive_group(required=True)
-    which.add_argument("--all", action="store_true", help="every username and address")
-    which.add_argument("--username", help="only this username")
+    which.add_argument("--all", action="store_true", help="every account and client address")
+    which.add_argument("--email", help="only this e-mail address")
     expire = sub.add_parser(
         "expire-samples", help="delete expired run samples now (the worker does it periodically)"
     )
@@ -597,12 +624,14 @@ def main(argv: Sequence[str] | None = None) -> int:
         return activate_command(settings, args.version, args.package_id, args.yes)
     if args.command == "create-admin":
         return create_admin(settings)
+    if args.command == "login-link":
+        return login_link(settings, args.email)
     if args.command == "seed-demo-users":
         return seed_demo_users(settings)
     if args.command == "wait-runs":
         return wait_runs(settings, args.timeout)
     if args.command == "clear-login-locks":
-        return clear_login_locks(settings, args.username)
+        return clear_login_locks(settings, args.email)
     if args.command == "expire-samples":
         return expire_samples_command(settings, args.days, args.dry_run)
     if args.command.startswith("hub-") and not _hub_only(settings):

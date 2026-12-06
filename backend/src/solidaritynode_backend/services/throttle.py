@@ -1,14 +1,17 @@
-"""Login throttling per account and per client address (ADR 0015).
+"""Sign-in throttling per account and per client address (ADR 0015, ADR 0023).
 
-After a failed sign-in, the next attempt for the same username is refused for an increasing
+An account is an email address; a failed attempt is a wrong sign-in code (for that address and
+the client address) or an expired or unknown sign-in link (for the client address only).
+
+After a failed sign-in, the next attempt for the same account is refused for an increasing
 delay (``login_delay_base_s × 2^(n-1)``, capped). A client address gets the same increasing
 delay only from half its limit on (so one person's typo does not delay colleagues behind the
 same office address), and after
-``login_max_failures_account`` (per username) or ``login_max_failures_address`` (per address)
+``login_max_failures_account`` (per account) or ``login_max_failures_address`` (per address)
 failures within ``login_lock_minutes`` the key is locked for that long. While a key is delayed
-or locked, credentials are **not checked** and the answer is the same generic 429 for existing
-and unknown usernames, so throttling reveals nothing about which accounts exist. A successful
-sign-in clears the username and the address.
+or locked, codes and links are **not checked** and the answer is the same generic 429 for
+existing and unknown addresses, so throttling reveals nothing about which accounts exist. A
+successful sign-in clears the account and the client address.
 
 Keys are stored as SHA-256 hashes (migration 0009). A refused (429) attempt is not a failure:
 it neither counts nor extends a delay or lock, so a lock ends at the stated time.
@@ -19,7 +22,7 @@ nearest untrusted ``X-Forwarded-For`` entry) set by that proxy. If what the prox
 itself a proxy address, the proxy could not see the client: behind rootless Podman's port
 forwarder every browser reaches nginx from nginx's own address. Counting those together would
 let one person's typos lock out everyone, so the address is then **unknown** and only the
-per-username limit applies (a warning is logged once).
+per-account limit applies (a warning is logged once).
 """
 
 from __future__ import annotations
@@ -90,7 +93,7 @@ def client_address(
             _log.warning(
                 "sign-in throttling: the proxy reports client address %s, itself a trusted "
                 "proxy address, so client addresses are not visible (for example behind "
-                "rootless Podman's port forwarder); only per-username limits apply (ADR 0015)",
+                "rootless Podman's port forwarder); only per-account limits apply (ADR 0015)",
                 candidate,
             )
         return None
@@ -101,9 +104,14 @@ def _hash(value: str) -> str:
     return hashlib.sha256(value.encode()).hexdigest()
 
 
-def throttle_keys(username: str, address: str | None) -> list[tuple[str, str]]:
-    """Return the ``(kind, key hash)`` pairs a sign-in attempt is counted against."""
-    keys = [("account", _hash(username.strip().casefold()))]
+def throttle_keys(account: str | None, address: str | None) -> list[tuple[str, str]]:
+    """Return the ``(kind, key hash)`` pairs a sign-in attempt is counted against.
+
+    Args:
+        account: The email address the attempt is for (``None`` for a link, which names none).
+        address: The client address, or ``None`` when it is unknown.
+    """
+    keys = [("account", _hash(account.strip().casefold()))] if account is not None else []
     if address:
         keys.append(("address", _hash(address)))
     return keys

@@ -257,7 +257,7 @@ def _download(db: Session, download_id: uuid.UUID) -> DownloadOut:
         db.execute(
             text(
                 "SELECT d.id, d.version, d.status, d.staging_id, d.error, d.requested_at, "
-                "u.username AS requested_by FROM hub_downloads d "
+                "u.name AS requested_by FROM hub_downloads d "
                 "LEFT JOIN users u ON u.id = d.requested_by WHERE d.id = :i"
             ),
             {"i": download_id},

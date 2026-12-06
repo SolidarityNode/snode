@@ -65,9 +65,12 @@ def test_production_accepts_real_secrets(monkeypatch: pytest.MonkeyPatch) -> Non
     monkeypatch.setenv("GIT_COMMIT", "0123456789ab")
     monkeypatch.setenv("SOLIDARITYNODE_SESSION_COOKIE_SECURE", "true")
     monkeypatch.setenv("SOLIDARITYNODE_DATABASE_URL", REAL_URL)
+    monkeypatch.setenv("SOLIDARITYNODE_PUBLIC_URL", "https://kintsugi.example.gr")
+    monkeypatch.setenv("SOLIDARITYNODE_SMTP_PASSWORD", "real-s3cr3t")
     settings = Settings()
     assert settings.placeholder_secrets() == []
     assert "s3cr3t" not in repr(settings)
+    assert settings.sign_in_url() == "https://kintsugi.example.gr/sign-in"
 
 
 def test_production_requires_a_secure_session_cookie(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -121,12 +124,13 @@ def test_check_config_lists_every_problem_without_secrets(
     monkeypatch.setenv("SOLIDARITYNODE_SESSION_HOURS", "12")
     assert main(["check-config"]) == 1
     err = capsys.readouterr().err
-    assert err.splitlines()[0] == "configuration INVALID (APP_ENV=production): 4 problem(s)"
+    assert err.splitlines()[0] == "configuration INVALID (APP_ENV=production): 5 problem(s)"
     for expected in (
         "clean code version",
         "SESSION_COOKIE_SECURE=true",
         "placeholder secrets",
         "trusted_proxies",
+        "https SOLIDARITYNODE_PUBLIC_URL",
     ):
         assert expected in err
     assert "change-me" not in err.replace("start with ``change-me``", "")
@@ -151,12 +155,32 @@ def test_hub_url_must_be_https_in_production() -> None:
         "git_commit": "abc123",
         "session_cookie_secure": True,
         "database_url": "postgresql+psycopg://u:secret@db/x",
+        "public_url": "https://kintsugi.example.gr",
     }
     with pytest.raises(ValueError, match="needs an https SOLIDARITYNODE_HUB_URL"):
         Settings(**base, hub_url="http://hub.example.org/api")
     assert Settings(**base, hub_url="https://hub.example.org/api").hub_url
     assert Settings(**base, hub_url="http://localhost:8180/api").hub_url
     assert Settings(app_env="development", hub_url="http://sn-hub:8080/api").hub_url
+
+
+def test_sign_in_links_need_https_in_production_and_smtp_secrets_are_checked() -> None:
+    """ADR 0023: sign-in links open over HTTPS in production; no change-me mail password."""
+    base = {
+        "app_env": "production",
+        "git_commit": "abc123",
+        "session_cookie_secure": True,
+        "database_url": "postgresql+psycopg://u:secret@db/x",
+    }
+    with pytest.raises(ValueError, match="needs an https SOLIDARITYNODE_PUBLIC_URL"):
+        Settings(**base, public_url="http://kintsugi.example.gr")
+    with pytest.raises(ValueError, match="smtp_password"):
+        Settings(**base, public_url="https://k.example.gr", smtp_password="change-me")
+    with pytest.raises(ValueError, match="public_url: expected"):
+        Settings(public_url="kintsugi.example.gr")
+    assert Settings(public_url="http://127.0.0.1:8080/").sign_in_url() == (
+        "http://127.0.0.1:8080/sign-in"
+    )
 
 
 def test_worker_ticks_only_with_a_hub_link(engine: Any, settings: Any) -> None:

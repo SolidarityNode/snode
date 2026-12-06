@@ -281,21 +281,28 @@ HUB_MESSAGES: Final[Mapping[str, str]] = MappingProxyType(
 BACKEND_MESSAGES: Final[Mapping[str, str]] = MappingProxyType(
     {
         **HUB_MESSAGES,
-        # Sign-in and roles (ADR 0015)
+        # Sign-in and roles (ADR 0015, ADR 0023)
         "error.login_required": "login required",
         "error.requires_role": "requires role {roles}",
         "error.requires_editor": "requires role analyst or admin",
-        "error.wrong_credentials": "wrong username or password",
-        "error.too_many_attempts": "too many failed sign-in attempts; try again later",
-        "error.password_short": "password must have at least {length} characters",
-        "error.password_common": (
-            "this password is on the list of commonly used passwords; choose another one"
+        "auth.sign_in_sent": (
+            "if the address is registered, we sent a link and a code to it; they expire in "
+            "{minutes} minutes"
         ),
-        "error.user_exists": "user {username} already exists",
+        "error.wrong_code": "wrong or expired code",
+        "error.link_invalid": (
+            "this sign-in link has expired or was already used; ask for a new one"
+        ),
+        "error.too_many_attempts": "too many failed sign-in attempts; try again later",
+        "error.bad_email": "not a valid e-mail address",
+        "error.bad_name": "give a name of 1 to 100 characters",
+        "error.unknown_language": "unknown language {language}",
+        "error.user_exists": "a user with the e-mail address {email} already exists",
         "error.unknown_role": "unknown role {role}",
         "error.user_not_found": "user not found",
-        "error.self_demote": "you cannot demote or disable yourself",
-        "error.last_admin": "the last active administrator cannot be disabled or demoted",
+        "error.self_demote": "you cannot demote or block yourself",
+        "error.last_admin": "the last active administrator cannot be blocked or demoted",
+        "error.email_required": "give the user an e-mail address before unblocking them",
         # Health
         "error.database_unavailable": "database unavailable",
         # Data
