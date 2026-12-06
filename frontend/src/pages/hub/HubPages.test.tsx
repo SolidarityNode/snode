@@ -20,7 +20,14 @@ const HUB_CONFIG = {
   diagnostic_label: "Diagnostic model: not a research result",
   docs_url: "https://solidaritynode.github.io/snode/dev/",
 };
-const ADMIN = { id: 1, username: "admin", role: "admin" as const, active: true };
+const ADMIN = {
+  id: 1,
+  name: "admin",
+  email: "admin@example.invalid",
+  role: "admin" as const,
+  active: true,
+  language: null,
+};
 const cell = (status: string, version = "-") => ({ status, version, updated_at: null });
 
 function row(id: string, status: string, facilities: string) {

@@ -31,12 +31,12 @@ make setup   # check the tools, create .env, install locked dependencies
 make uat     # fresh database, synthetic demo package, baseline run (asks you to type yes)
 ```
 
-Open <http://127.0.0.1:8080> (everything listens on `127.0.0.1` only) and sign in with a demo account. These accounts exist **only with `APP_ENV=development`** (the default) and their passwords are public: never use them anywhere else.
+Open <http://127.0.0.1:8080> (everything listens on `127.0.0.1` only) and sign in with a demo account. There are no passwords: enter the address, then open the sign-in e-mail in Mailpit (<http://127.0.0.1:8025>), which keeps the e-mails of the test machine and delivers nothing. These accounts exist **only with `APP_ENV=development`** (the default).
 
-| Username | Password | Role |
-| --- | --- | --- |
-| `demo-admin` | `demo-admin-pass` | administrator: users and data packages |
-| `demo-analyst` | `demo-analyst-pass` | analyst: scenarios and runs |
+| E-mail address | Role |
+| --- | --- |
+| `demo-admin@example.invalid` | administrator: users and data packages |
+| `demo-analyst@example.invalid` | analyst: scenarios and runs |
 
 Then follow the [UAT guide](docs/uat/README.md) (setup on Windows with WSL2, Docker instead of Podman, logs, database). For a real installation create the first administrator with `make create-admin`.
 

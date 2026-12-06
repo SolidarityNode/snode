@@ -61,14 +61,36 @@ class Settings(BaseSettings):
         results_dir: Directory for per-sample results (Parquet) and package staging; a mounted
             volume in compose.
         basemap: ``osm`` (OpenStreetMap tiles, needs internet) or ``blank`` (offline).
-        auth_backend: Authentication backend (ADR 0015); only ``local`` accounts in v0.1.
+        auth_backend: Authentication backend (ADR 0015); only ``local`` accounts (sign-in by
+            email, ADR 0023).
         session_hours: Lifetime of a login session.
+        public_url: Address of the web interface as users open it (for example
+            ``https://kintsugi.example.gr``). Sign-in emails link to ``<public_url>/sign-in``.
+            With ``APP_ENV=production`` it must use ``https``.
+        smtp_host: Outgoing mail server for sign-in emails (ADR 0023). Development and the
+            test stacks use the local catcher Mailpit, which never delivers to real addresses.
+        smtp_port: Port of the mail server.
+        smtp_security: ``none``, ``starttls`` or ``tls`` (implicit TLS, usually port 465).
+        smtp_user: User name at the mail server; empty for no authentication.
+        smtp_password: Password at the mail server (secret, never logged or shown).
+        mail_from: Sender of sign-in emails, for example ``SN Kintsugi <no-reply@example.gr>``.
+        sign_in_resend_seconds: After a sign-in email to an address, further requests for it
+            within this many seconds send nothing and keep the code that was sent (ADR 0023,
+            amendment). The answer stays the same.
+        sign_in_max_per_hour: At most this many sign-in emails to one address within an hour;
+            further requests send nothing and keep the code that was sent.
+        sign_in_max_requests_address: Sign-in email requests allowed from one client address
+            within ``sign_in_request_window_minutes``; beyond that the answer is a generic 429,
+            whatever the email address. Applies only when the client address is known.
+        sign_in_request_window_minutes: The window of ``sign_in_max_requests_address``.
         session_cookie_secure: Send the session cookie only over HTTPS. Required (``true``) with
             ``APP_ENV=production``: the backend refuses to start otherwise.
-        login_max_failures_account: Failed sign-ins for one username before it is locked.
-        login_max_failures_address: Failed sign-ins from one client address before it is locked.
+        login_max_failures_account: Wrong sign-in codes for one email address before it is
+            locked.
+        login_max_failures_address: Failed sign-ins (wrong codes or links) from one client
+            address before it is locked.
         login_lock_minutes: How long a lock lasts; failures older than this are forgotten.
-        login_delay_base_s: After failure ``n``, the next attempt for that username is refused for
+        login_delay_base_s: After failure ``n``, the next attempt for that address is refused for
             ``base × 2^(n-1)`` seconds (capped by ``login_delay_max_s``); a client address is
             delayed the same way from half its lock limit on.
         login_delay_max_s: Upper bound of that delay.
@@ -76,7 +98,7 @@ class Settings(BaseSettings):
             whose ``X-Real-IP`` / ``X-Forwarded-For`` give the client address (ADR 0015).
             Headers from any other peer are ignored. When the address a proxy reports is itself
             a proxy address (the proxy could not see the client, as behind rootless Podman's
-            port forwarder), the client address is unknown and only per-username throttling
+            port forwarder), the client address is unknown and only per-account throttling
             applies.
         diagnostic_step_delay_s: Pause after each progress step of a run, so progress and
             cancellation can be followed by hand. Part of the run configuration (and its hash).
@@ -151,6 +173,17 @@ class Settings(BaseSettings):
     auth_backend: Literal["local"] = "local"
     session_hours: float = Field(default=12.0, gt=0)
     session_cookie_secure: bool = False
+    public_url: str = "http://127.0.0.1:8080"
+    smtp_host: str = "localhost"
+    smtp_port: int = Field(default=1025, ge=1, le=65535)
+    smtp_security: Literal["none", "starttls", "tls"] = "none"
+    smtp_user: str = ""
+    smtp_password: SecretStr = SecretStr("")
+    mail_from: str = "SN Kintsugi <no-reply@example.invalid>"
+    sign_in_resend_seconds: float = Field(default=60.0, ge=0)
+    sign_in_max_per_hour: int = Field(default=5, ge=1)
+    sign_in_max_requests_address: int = Field(default=20, ge=1)
+    sign_in_request_window_minutes: float = Field(default=10.0, gt=0)
     login_max_failures_account: int = Field(default=5, ge=1)
     login_max_failures_address: int = Field(default=20, ge=1)
     login_lock_minutes: float = Field(default=15.0, gt=0)
@@ -250,6 +283,8 @@ class Settings(BaseSettings):
         password = make_url(self.database_url.get_secret_value()).password
         if password is not None and str(password).startswith(PLACEHOLDER_PREFIX):
             found.append("database_url (password)")
+        if self.smtp_password.get_secret_value().startswith(PLACEHOLDER_PREFIX):
+            found.append("smtp_password")
         return found
 
     def problems(self) -> list[str]:
@@ -286,6 +321,7 @@ class Settings(BaseSettings):
                 "jobs would be failed as stale"
             )
         found.extend(self._hub_url_problems())
+        found.extend(self._public_url_problems())
         token = self.hub_token.get_secret_value()
         if token and installation_id_of(token) is None:
             found.append(
@@ -315,6 +351,21 @@ class Settings(BaseSettings):
                 "localhost), so submissions and packages travel encrypted (ADR 0014)"
             ]
         return []
+
+    def _public_url_problems(self) -> list[str]:
+        url = urlsplit(self.public_url)
+        if url.scheme not in ("http", "https") or not url.hostname:
+            return ["public_url: expected the http(s) address of the web interface"]
+        if self.app_env == "production" and url.scheme != "https":
+            return [
+                "APP_ENV=production needs an https SOLIDARITYNODE_PUBLIC_URL: sign-in links "
+                "must open over HTTPS (ADR 0023)"
+            ]
+        return []
+
+    def sign_in_url(self) -> str:
+        """Return the address of the sign-in link page, ``<public_url>/sign-in``."""
+        return self.public_url.rstrip("/") + "/sign-in"
 
     @model_validator(mode="after")
     def _check(self) -> Self:

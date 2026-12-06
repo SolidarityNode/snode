@@ -3,7 +3,8 @@
 # CONTAINER_ENGINE and COMPOSE. All values can be overridden in .env (see .env.example).
 # Ports are non-privileged and bound to 127.0.0.1. No bind mounts: data lives in named volumes
 # (db-data for PostgreSQL, results for per-sample Parquet files and package uploads, hub for the
-# raw sources and published packages of a hub).
+# raw sources and published packages of a hub). Sign-in emails go to the mailpit service
+# (development mail catcher, web view on 127.0.0.1:8025) unless SOLIDARITYNODE_SMTP_HOST is set.
 # GIT_COMMIT is passed as a build argument by `make up` so /version and the frontend footer
 # show which build is under test.
 name: solidaritynode
@@ -20,6 +21,22 @@ x-backend-env: &backend-env
   SOLIDARITYNODE_DIAGNOSTIC_STEP_DELAY_S: ${SOLIDARITYNODE_DIAGNOSTIC_STEP_DELAY_S:-0.5}
   SOLIDARITYNODE_SESSION_HOURS: ${SOLIDARITYNODE_SESSION_HOURS:-12}
   SOLIDARITYNODE_SESSION_COOKIE_SECURE: ${SOLIDARITYNODE_SESSION_COOKIE_SECURE:-false}
+  # Sign-in by email (ADR 0023): the address in sign-in links and the outgoing mail server. The
+  # default sends every email to the mailpit service below, which delivers nothing.
+  SOLIDARITYNODE_PUBLIC_URL: ${SOLIDARITYNODE_PUBLIC_URL:-http://127.0.0.1:8080}
+  SOLIDARITYNODE_SMTP_HOST: ${SOLIDARITYNODE_SMTP_HOST:-mailpit}
+  SOLIDARITYNODE_SMTP_PORT: ${SOLIDARITYNODE_SMTP_PORT:-1025}
+  SOLIDARITYNODE_SMTP_SECURITY: ${SOLIDARITYNODE_SMTP_SECURITY:-none}
+  SOLIDARITYNODE_SMTP_USER: ${SOLIDARITYNODE_SMTP_USER:-}
+  SOLIDARITYNODE_SMTP_PASSWORD: ${SOLIDARITYNODE_SMTP_PASSWORD:-}
+  SOLIDARITYNODE_MAIL_FROM: ${SOLIDARITYNODE_MAIL_FROM:-SN Kintsugi <no-reply@example.invalid>}
+  # Sending limits of sign-in e-mails (ADR 0023, amendment).
+  SOLIDARITYNODE_SIGN_IN_RESEND_SECONDS: ${SOLIDARITYNODE_SIGN_IN_RESEND_SECONDS:-60}
+  SOLIDARITYNODE_SIGN_IN_MAX_PER_HOUR: ${SOLIDARITYNODE_SIGN_IN_MAX_PER_HOUR:-5}
+  SOLIDARITYNODE_SIGN_IN_MAX_REQUESTS_ADDRESS: ${SOLIDARITYNODE_SIGN_IN_MAX_REQUESTS_ADDRESS:-20}
+  SOLIDARITYNODE_SIGN_IN_REQUEST_WINDOW_MINUTES: ${SOLIDARITYNODE_SIGN_IN_REQUEST_WINDOW_MINUTES:-10}
+  # Upgrade to 0.2 only: e-mail addresses of existing users (migration 0014, ADR 0023).
+  SOLIDARITYNODE_UPGRADE_USER_EMAILS: ${SOLIDARITYNODE_UPGRADE_USER_EMAILS:-}
   SOLIDARITYNODE_LOGIN_MAX_FAILURES_ACCOUNT: ${SOLIDARITYNODE_LOGIN_MAX_FAILURES_ACCOUNT:-5}
   SOLIDARITYNODE_LOGIN_MAX_FAILURES_ADDRESS: ${SOLIDARITYNODE_LOGIN_MAX_FAILURES_ADDRESS:-20}
   SOLIDARITYNODE_LOGIN_LOCK_MINUTES: ${SOLIDARITYNODE_LOGIN_LOCK_MINUTES:-15}
@@ -65,6 +82,15 @@ services:
       timeout: 3s
       retries: 20
       start_period: 10s
+    restart: unless-stopped
+
+  # Development mail catcher (ADR 0023, Mailpit, MIT): keeps every sign-in email and delivers
+  # nothing. Read them at http://127.0.0.1:8025 (MAILPIT_HOST_PORT). An installation with a real
+  # mail server sets SOLIDARITYNODE_SMTP_HOST and can stop this service.
+  mailpit:
+    image: docker.io/axllent/mailpit:v1.27
+    ports:
+      - "127.0.0.1:${MAILPIT_HOST_PORT:-8025}:8025"
     restart: unless-stopped
 
   backend:

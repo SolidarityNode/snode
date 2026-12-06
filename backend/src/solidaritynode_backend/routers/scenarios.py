@@ -92,8 +92,8 @@ class _Areas:
         return check_references(self._cache[data_version_id], body.to_core("check", "check"))
 
 
-def _usernames(db: Session) -> dict[int, str]:
-    return {u.id: u.username for u in db.scalars(select(User))}
+def _user_names(db: Session) -> dict[int, str]:
+    return {u.id: u.name for u in db.scalars(select(User))}
 
 
 def _latest_run(
@@ -178,7 +178,7 @@ def _latest(db: Session, scenario: Scenario) -> ScenarioVersion:
 
 
 def _scenario_out(db: Session, scenario: Scenario, user: Principal) -> ScenarioOut:
-    names = _usernames(db)
+    names = _user_names(db)
     version = _latest(db, scenario)
     active = db.scalar(select(DataVersion).where(DataVersion.active))
     versions = list(
@@ -208,7 +208,7 @@ def list_scenarios(
     ``problems`` lists references that do not resolve against the active data version (closed
     or missing features), so scenarios made on an older version are revalidated.
     """
-    names = _usernames(db)
+    names = _user_names(db)
     areas = _Areas(db)
     active = db.scalar(select(DataVersion).where(DataVersion.active))
     out = []
@@ -298,7 +298,7 @@ def get_version(
     row = db.get(ScenarioVersion, (scenario_id, version))
     if row is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, msg("error.version_not_found"))
-    return _version_out(db, row, _usernames(db))
+    return _version_out(db, row, _user_names(db))
 
 
 @router.get("/{scenario_id}/check", response_model=ValidationOut)

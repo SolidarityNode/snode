@@ -4,7 +4,7 @@
  */
 
 export interface paths {
-  "/auth/login": {
+  "/auth/code": {
     parameters: {
       query?: never;
       header?: never;
@@ -14,17 +14,37 @@ export interface paths {
     get?: never;
     put?: never;
     /**
-     * Login
-     * @description Check credentials and set the session cookie (HttpOnly, SameSite=Strict).
+     * Sign In With Code
+     * @description Sign in with the email address and the 6-digit code; set the session cookie.
      *
-     *     Throttled per username and per client address (ADR 0015): while delayed or locked the answer
-     *     is a generic 429 with ``Retry-After``, whether or not the user exists, and the password is
-     *     not checked; a 429 is not counted and does not extend the delay or lock. Failures answer the
-     *     same 401 for unknown users and wrong passwords. The client address comes from a trusted
-     *     proxy's headers only (``SOLIDARITYNODE_TRUSTED_PROXIES``); when it is unknown, only the
-     *     per-username limit applies.
+     *     Throttled per address and per client address (ADR 0015): while
+     *     delayed or locked the answer is a generic 429 with ``Retry-After`` and the code is not
+     *     checked. Wrong codes, unknown and blocked addresses all answer the same 401.
      */
-    post: operations["login_auth_login_post"];
+    post: operations["sign_in_with_code_auth_code_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/auth/link": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Sign In With Link
+     * @description Sign in with the token of the email's link; set the session cookie.
+     *
+     *     The link opens a page with a **Sign in** button that calls this endpoint, so a mail scanner
+     *     that opens links cannot use it up (ADR 0023). Failures are counted per client address.
+     */
+    post: operations["sign_in_with_link_auth_link_post"];
     delete?: never;
     options?: never;
     head?: never;
@@ -60,11 +80,45 @@ export interface paths {
     };
     /**
      * Me
-     * @description Return the logged-in user (401 if not logged in).
+     * @description Return the logged-in user's profile (401 if not logged in).
      */
     get: operations["me_auth_me_get"];
     put?: never;
     post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    /**
+     * Change Profile
+     * @description Change one's own name or interface language (ADR 0023).
+     *
+     *     The role and the email address are changed by an administrator.
+     */
+    patch: operations["change_profile_auth_me_patch"];
+    trace?: never;
+  };
+  "/auth/request": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Request Sign In
+     * @description Send a sign-in email with a link and a code to an active user (ADR 0023).
+     *
+     *     The answer is the same whether or not the address is registered or blocked, so nobody learns
+     *     which addresses exist. Asking again replaces the earlier link and code, within the sending
+     *     limits (ADR 0023, amendment): no new email within ``sign_in_resend_seconds`` of the last
+     *     one, at most ``sign_in_max_per_hour`` an hour; otherwise nothing is sent and the code already
+     *     sent stays valid, with the same answer. A client address that asks more than
+     *     ``sign_in_max_requests_address`` times within ``sign_in_request_window_minutes`` gets a
+     *     generic 429, whatever the address asked for (only when the client address is known).
+     */
+    post: operations["request_sign_in_auth_request_post"];
     delete?: never;
     options?: never;
     head?: never;
@@ -1009,13 +1063,13 @@ export interface paths {
     };
     /**
      * List Users
-     * @description List all users.
+     * @description List all users (email addresses are shown to administrators only).
      */
     get: operations["list_users_users_get"];
     put?: never;
     /**
      * Add User
-     * @description Create a local account.
+     * @description Add a user and send a welcome email with a sign-in link and code (ADR 0023).
      */
     post: operations["add_user_users_post"];
     delete?: never;
@@ -1039,10 +1093,11 @@ export interface paths {
     head?: never;
     /**
      * Change User
-     * @description Change role, active flag or password.
+     * @description Change a user's role, block or unblock them, or change their address, name or language.
      *
-     *     Admins cannot demote or disable themselves, and the last active admin can never be demoted
-     *     or disabled (409).
+     *     Blocking (``active: false``) ends the user's sessions and pending sign-in; so does a new
+     *     address. Admins cannot demote or block themselves, and the last active admin can never be
+     *     demoted or blocked (409). A user without an address cannot be unblocked (409).
      */
     patch: operations["change_user_users__user_id__patch"];
     trace?: never;
@@ -1548,16 +1603,6 @@ export interface components {
       licence: string;
     };
     /**
-     * LoginIn
-     * @description Credentials.
-     */
-    LoginIn: {
-      /** Password */
-      password: string;
-      /** Username */
-      username: string;
-    };
-    /**
      * NetworkChangesIn
      * @description Network interventions: edge changes and new edges (placeholders, recorded only).
      */
@@ -1708,16 +1753,26 @@ export interface components {
       warnings: string[];
     };
     /**
+     * ProfilePatch
+     * @description A user changes their own name or language.
+     */
+    ProfilePatch: {
+      /** Language */
+      language?: ("en" | "el") | null;
+      /** Name */
+      name?: string | null;
+    };
+    /**
      * PseudonymOut
      * @description Which user a pseudonymous id stands for (administrators only).
      */
     PseudonymOut: {
+      /** Name */
+      name: string;
       /** Pseudonym */
       pseudonym: string;
       /** Role */
       role: string;
-      /** Username */
-      username: string;
     };
     /**
      * ResultRow
@@ -2265,6 +2320,52 @@ export interface components {
       severity: number;
     };
     /**
+     * SignInCodeIn
+     * @description Sign in with the 6-digit code of the email.
+     */
+    SignInCodeIn: {
+      /** Code */
+      code: string;
+      /** Email */
+      email: string;
+    };
+    /**
+     * SignInLinkIn
+     * @description Sign in with the token of the email's link (the part after ``#``).
+     */
+    SignInLinkIn: {
+      /** Token */
+      token: string;
+    };
+    /**
+     * SignInRequestIn
+     * @description Ask for a sign-in email (ADR 0023).
+     */
+    SignInRequestIn: {
+      /** Email */
+      email: string;
+      /**
+       * Language
+       * @description Language of the email if the user has none set
+       */
+      language?: ("en" | "el") | null;
+    };
+    /**
+     * SignInSentOut
+     * @description The same answer whether or not the address is registered.
+     */
+    SignInSentOut: {
+      /** Detail */
+      detail: string;
+      /** Minutes */
+      minutes: number;
+      /**
+       * Resend Seconds
+       * @description Seconds before asking again can send a new e-mail (the UI waits as long)
+       */
+      resend_seconds: number;
+    };
+    /**
      * StorageOut
      * @description Disk usage of the results volume (admin; ADR 0017).
      */
@@ -2413,6 +2514,8 @@ export interface components {
        * Format: date-time
        */
       created_at: string;
+      /** Created By */
+      created_by?: number | null;
       /** Created By Name */
       created_by_name: string | null;
       /** Errors */
@@ -2511,6 +2614,8 @@ export interface components {
        * Format: date-time
        */
       created_at: string;
+      /** Created By */
+      created_by?: number | null;
       /** Created By Name */
       created_by_name: string | null;
       /** Errors */
@@ -2588,45 +2693,58 @@ export interface components {
     };
     /**
      * UserIn
-     * @description New user.
+     * @description New user; a welcome email with a sign-in link and code is sent.
      */
     UserIn: {
-      /** Password */
-      password: string;
+      /** Email */
+      email: string;
+      /** Language */
+      language?: ("en" | "el") | null;
+      /** Name */
+      name: string;
       /**
        * Role
        * @enum {string}
        */
       role: "admin" | "analyst" | "viewer";
-      /** Username */
-      username: string;
     };
     /**
      * UserOut
-     * @description A user account (never includes the password hash).
+     * @description A user account.
      */
     UserOut: {
-      /** Active */
+      /**
+       * Active
+       * @description False while an administrator has blocked the user
+       */
       active: boolean;
+      /** Email */
+      email: string | null;
       /** Id */
       id: number;
+      /** Language */
+      language: ("en" | "el") | null;
+      /** Name */
+      name: string;
       /**
        * Role
        * @enum {string}
        */
       role: "admin" | "analyst" | "viewer";
-      /** Username */
-      username: string;
     };
     /**
      * UserPatch
-     * @description Change a user's role, status or password.
+     * @description An administrator changes a user's role, status (block), address, name or language.
      */
     UserPatch: {
       /** Active */
       active?: boolean | null;
-      /** Password */
-      password?: string | null;
+      /** Email */
+      email?: string | null;
+      /** Language */
+      language?: ("en" | "el") | null;
+      /** Name */
+      name?: string | null;
       /** Role */
       role?: ("admin" | "analyst" | "viewer") | null;
     };
@@ -2690,7 +2808,7 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-  login_auth_login_post: {
+  sign_in_with_code_auth_code_post: {
     parameters: {
       query?: never;
       header?: never;
@@ -2699,7 +2817,7 @@ export interface operations {
     };
     requestBody: {
       content: {
-        "application/json": components["schemas"]["LoginIn"];
+        "application/json": components["schemas"]["SignInCodeIn"];
       };
     };
     responses: {
@@ -2712,7 +2830,7 @@ export interface operations {
           "application/json": components["schemas"]["UserOut"];
         };
       };
-      /** @description Wrong username or password */
+      /** @description Wrong or expired code */
       401: {
         headers: {
           [name: string]: unknown;
@@ -2728,7 +2846,54 @@ export interface operations {
           "application/json": components["schemas"]["HTTPValidationError"];
         };
       };
-      /** @description Too many failed attempts for this username or client address */
+      /** @description Too many failed attempts for this address or client address */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  sign_in_with_link_auth_link_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SignInLinkIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["UserOut"];
+        };
+      };
+      /** @description Expired or used link */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+      /** @description Too many failed attempts for this address or client address */
       429: {
         headers: {
           [name: string]: unknown;
@@ -2772,6 +2937,79 @@ export interface operations {
         content: {
           "application/json": components["schemas"]["UserOut"];
         };
+      };
+    };
+  };
+  change_profile_auth_me_patch: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ProfilePatch"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["UserOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  request_sign_in_auth_request_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SignInRequestIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SignInSentOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+      /** @description Too many sign-in e-mail requests from this client address */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
     };
   };

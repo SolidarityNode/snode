@@ -58,16 +58,22 @@ prints the addresses to open:
 | Backend API documentation | http://127.0.0.1:8000/docs |
 | Backend health | http://127.0.0.1:8000/health |
 | Backend version | http://127.0.0.1:8000/version |
+| E-mails (Mailpit) | http://127.0.0.1:8025 |
 
 ### Demo accounts (development only)
 
 `make uat` and `make seed` create two accounts, **only when `APP_ENV=development`** (the default
-of `.env`). Their passwords are public on purpose; never use them outside your own machine.
+of `.env`). There are no passwords (ADR 0023): sign in with the address, then open the sign-in
+e-mail in **Mailpit** (http://127.0.0.1:8025), which keeps every e-mail of the test machine and
+delivers nothing. Use its link, or type its 6-digit code.
 
-| Username | Password | Role | Can |
-| --- | --- | --- | --- |
-| `demo-admin` | `demo-admin-pass` | admin | everything, plus users and data package import |
-| `demo-analyst` | `demo-analyst-pass` | analyst | create, edit, run and share own scenarios |
+| E-mail address | Role | Can |
+| --- | --- | --- |
+| `demo-admin@example.invalid` | admin | everything, plus users and data package import |
+| `demo-analyst@example.invalid` | analyst | create, edit, run and share own scenarios |
+
+Without the browser: `make login-link EMAIL=demo-analyst@example.invalid` prints a one-time
+sign-in link.
 
 A viewer (sees shared scenarios and results only) is created by the admin during the checklist.
 For a real installation create the first administrator with `make create-admin` instead.
@@ -119,15 +125,15 @@ The database is also reachable from desktop tools (for example QGIS or DBeaver) 
 
 ### Sign-in locks
 
-After repeated failed sign-ins a username is delayed, then locked for 15 minutes (ADR 0015).
-Behind rootless Podman the platform cannot see browser addresses, so only usernames are
-counted: one person's wrong username or password never locks out another username. To clear
+After repeated wrong sign-in codes an e-mail address is delayed, then locked for 15 minutes
+(ADR 0015, ADR 0023). Behind rootless Podman the platform cannot see browser addresses, so
+only e-mail addresses are counted: wrong codes for one address never lock out another. To clear
 locks before they expire:
 
 | Command | Effect |
 | --- | --- |
-| `make clear-login-locks USERNAME=demo-analyst` | clear the delay or lock of one username |
-| `make clear-login-locks` | clear every username and address |
+| `make clear-login-locks EMAIL=demo-analyst@example.invalid` | clear the delay or lock of one address |
+| `make clear-login-locks` | clear every address and client address |
 
 ## 5. Starting again
 

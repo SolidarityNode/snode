@@ -180,13 +180,13 @@ def pseudonym(db: Session, user_id: int) -> str:
 
 
 def pseudonyms(db: Session) -> list[dict[str, Any]]:
-    """Return the mapping pseudonym → username (administrators of this installation only)."""
+    """Return the mapping pseudonym → user name (administrators of this installation only)."""
     return [
         dict(r)
         for r in db.execute(
             text(
-                "SELECT p.pseudonym, u.username, u.role FROM user_pseudonyms p "
-                "JOIN users u ON u.id = p.user_id ORDER BY u.username"
+                "SELECT p.pseudonym, u.name, u.role FROM user_pseudonyms p "
+                "JOIN users u ON u.id = p.user_id ORDER BY u.name"
             )
         ).mappings()
     ]
@@ -364,7 +364,7 @@ def manual_draft(
 
 # --- Reading ------------------------------------------------------------------------------------
 
-_COLUMNS = "s.*, u.username AS created_by_name, p.pseudonym AS submitted_by"
+_COLUMNS = "s.*, u.name AS created_by_name, p.pseudonym AS submitted_by"
 
 
 def get(db: Session, submission_id: uuid.UUID, *, lock: bool = False) -> dict[str, Any]:
@@ -394,7 +394,7 @@ def get(db: Session, submission_id: uuid.UUID, *, lock: bool = False) -> dict[st
         dict(e)
         for e in db.execute(
             text(
-                "SELECT e.from_status, e.to_status, u.username AS by_user, e.by_hub, e.at, e.note "
+                "SELECT e.from_status, e.to_status, u.name AS by_user, e.by_hub, e.at, e.note "
                 "FROM submission_events e LEFT JOIN users u ON u.id = e.by_user "
                 "WHERE e.submission_id = :i ORDER BY e.id"
             ),
@@ -417,7 +417,7 @@ def list_submissions(db: Session) -> list[dict[str, Any]]:
                 "s.complete_list, s.created_at, s.sent_at, s.offline, s.last_error, "
                 "s.next_attempt_at, s.hub_comment, s.published_in, s.imported_in, "
                 "s.withdraw_requested, s.report->'summary' AS summary, "
-                "(s.report->>'errors')::int AS errors, u.username AS created_by_name "
+                "(s.report->>'errors')::int AS errors, s.created_by, u.name AS created_by_name "
                 "FROM submissions s LEFT JOIN users u ON u.id = s.created_by "
                 "ORDER BY s.created_at DESC"
             )
@@ -671,7 +671,7 @@ def hub_link(db: Session, settings: Settings) -> dict[str, Any]:
         for d in db.execute(
             text(
                 "SELECT d.id, d.version, d.status, d.staging_id, d.error, d.requested_at, "
-                "u.username AS requested_by FROM hub_downloads d "
+                "u.name AS requested_by FROM hub_downloads d "
                 "LEFT JOIN users u ON u.id = d.requested_by ORDER BY d.requested_at DESC LIMIT 20"
             )
         ).mappings()

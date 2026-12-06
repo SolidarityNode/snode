@@ -59,7 +59,7 @@ describe("App", () => {
       ),
     );
     renderAt("/");
-    expect(await screen.findByRole("heading", { level: 2, name: "Log in" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 2, name: "Sign in" })).toBeInTheDocument();
     expect(screen.getByRole("navigation", { name: "Main" })).toBeInTheDocument();
   });
 

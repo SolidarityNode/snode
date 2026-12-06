@@ -57,7 +57,7 @@ The module map and what each module will compute: [domain model §6](../specs/00
 | `schemas/` | Pydantic models of the API, the scenario schema (`docs/schemas/scenario.schema.json`) and tickets |
 | `orm.py`, `db.py`, `../../migrations/` | SQLAlchemy models; Alembic migrations (the only way the schema changes) |
 | `jobs/` | `JobRunner` protocol and `PostgresJobRunner` (ADR 0006) |
-| `cli.py` | `import-package`, `activate-version`, `create-admin`, `seed-demo-users`, `wait-runs`, `export-schemas`, `check-config`, `clear-login-locks` (called by `make` targets) |
+| `cli.py` | `import-package`, `activate-version`, `create-admin`, `login-link`, `seed-demo-users`, `wait-runs`, `export-schemas`, `check-config`, `clear-login-locks` (called by `make` targets) |
 | `messages.py` | server message catalogue with stable codes (translated by the frontend) |
 
 **Configuration.** `APP_ENV`, `DEPLOYMENT_MODE`, `POSTGRES_*` or `SOLIDARITYNODE_DATABASE_URL`, `SOLIDARITYNODE_CORS_ORIGINS`, `SOLIDARITYNODE_LOG_LEVEL`, `SOLIDARITYNODE_SESSION_*`, `SOLIDARITYNODE_LOGIN_*`, `SOLIDARITYNODE_TRUSTED_PROXIES`, `SOLIDARITYNODE_BASEMAP`, `SOLIDARITYNODE_RESULTS_DIR`, `SOLIDARITYNODE_PACKAGES_DIR`, `SOLIDARITYNODE_RESULT_INTERVAL_QUANTILES`, `SOLIDARITYNODE_SAMPLES_WARN_MB`, `GIT_COMMIT`. `make check-config APP_ENV=production` validates them.

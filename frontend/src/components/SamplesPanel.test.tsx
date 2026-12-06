@@ -57,7 +57,16 @@ describe("SamplesPanel", () => {
       }),
     });
     renderWithSession(<Harness initial={deleted} />, {
-      session: { user: { id: 3, username: "viewer", role: "viewer", active: true } },
+      session: {
+        user: {
+          id: 3,
+          name: "viewer",
+          email: "viewer@example.invalid",
+          role: "viewer",
+          active: true,
+          language: null,
+        },
+      },
     });
     expect(screen.queryByRole("link", { name: "Download samples (Parquet)" })).toBeNull();
     expect(screen.getByTestId("samples-expiry")).toHaveTextContent("Samples deleted on 02/01/2027");

@@ -12,6 +12,7 @@ import os
 
 os.environ["APP_ENV"] = "test"
 
+import re
 import uuid
 from collections.abc import Iterator
 from pathlib import Path
@@ -30,9 +31,42 @@ DEFAULT_SERVER = "postgresql+psycopg://solidaritynode:change-me@127.0.0.1:5432/s
 TABLES = (
     "hub_downloads, submission_events, submissions, user_pseudonyms, "
     "run_tables, run_results, runs, jobs, scenario_versions, scenarios, data_warnings, "
-    "data_coverage, data_records, data_features, data_versions, sessions, users, login_throttle"
+    "data_coverage, data_records, data_features, data_versions, sign_in_tokens, sessions, users, "
+    "login_throttle"
 )
-PASSWORDS = {"admin": "admin-pass-123", "analyst": "analyst-pass-123", "viewer": "viewer-pass-123"}
+#: The users of the ``users`` fixture; each signs in as ``<name>@example.invalid``.
+TEST_USERS = {"admin": "admin", "analyst": "analyst", "viewer": "viewer", "analyst2": "analyst"}
+
+
+def email_of(name: str) -> str:
+    """Return the email address of the test user ``name``."""
+    return f"{name}@example.invalid"
+
+
+def outbox(app: Any) -> Any:
+    """Return the in-memory outbox of ``app``, installing it as the app's mailer if needed."""
+    from solidaritynode_backend.services.mail import Outbox, get_mailer
+
+    box = getattr(app.state, "outbox", None)
+    if box is None:
+        box = Outbox()
+        app.state.outbox = box
+        app.dependency_overrides[get_mailer] = lambda: box
+    return box
+
+
+def code_in(body: str) -> str:
+    """Return the 6-digit sign-in code of an email body."""
+    found = re.search(r"^\s+(\d{6})$", body, re.MULTILINE)
+    assert found, body
+    return found.group(1)
+
+
+def link_token_in(body: str) -> str:
+    """Return the token of the sign-in link of an email body (the part after ``#``)."""
+    found = re.search(r"/sign-in#(\S+)$", body, re.MULTILINE)
+    assert found, body
+    return found.group(1)
 
 
 @pytest.fixture(scope="session")
@@ -98,6 +132,8 @@ def settings(engine: Engine, tmp_path: Path) -> Any:
         git_commit="test-commit",
         basemap="blank",
         login_delay_base_s=0,  # throttling tests set their own delays
+        sign_in_resend_seconds=0,  # the sending-limit tests set their own
+        sign_in_max_requests_address=10_000,  # many sign-ins from one test client
     )
 
 
@@ -114,6 +150,7 @@ def app(settings: Any) -> Any:
 
     application = create_app(settings)
     application.dependency_overrides[get_settings] = lambda: settings
+    outbox(application)
     return application
 
 
@@ -128,19 +165,22 @@ def worker(engine: Engine, settings: Any) -> Any:
 def users(db: Session) -> dict[str, int]:
     from solidaritynode_backend.auth import create_user
 
-    ids = {}
-    for role, password in PASSWORDS.items():
-        ids[role] = create_user(db, role, password, role).id  # type: ignore[arg-type]
-    ids["analyst2"] = create_user(db, "analyst2", PASSWORDS["analyst"], "analyst").id
+    ids = {
+        name: create_user(db, email_of(name), name, role).id  # type: ignore[arg-type]
+        for name, role in TEST_USERS.items()
+    }
     db.commit()
     return ids
 
 
-def login(app: Any, username: str) -> TestClient:
-    """Return a client logged in as ``username`` (users fixture)."""
+def login(app: Any, name: str) -> TestClient:
+    """Return a client signed in as test user ``name``, with the code of a sign-in email."""
     client = TestClient(app)
-    password = PASSWORDS.get(username, PASSWORDS["analyst"])
-    response = client.post("/auth/login", json={"username": username, "password": password})
+    box = outbox(app)
+    asked = client.post("/auth/request", json={"email": email_of(name)})
+    assert asked.status_code == 202, asked.text
+    code = code_in(box.last_to(email_of(name)).body)
+    response = client.post("/auth/code", json={"email": email_of(name), "code": code})
     assert response.status_code == 200, response.text
     return client
 

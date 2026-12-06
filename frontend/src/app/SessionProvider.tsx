@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 
 import { api, unwrap, type Schemas } from "../api/client";
+import { useT } from "../i18n/context";
 import { SessionContext } from "./session";
 
 export function SessionProvider({ children }: { children: ReactNode }) {
+  const { lang, setLang } = useT();
   const [config, setConfig] = useState<Schemas["AppConfigOut"] | null>(null);
   const [user, setUser] = useState<Schemas["UserOut"] | null>(null);
   const [dv, setDv] = useState<Schemas["DataVersionOut"] | null>(null);
@@ -17,6 +19,18 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  /** A signed-in user's own language wins over the one chosen before signing in. */
+  const signedIn = useCallback(
+    async (me: Schemas["UserOut"]) => {
+      setUser(me);
+      if (me.language) {
+        setLang(me.language);
+      }
+      await refreshDataVersion();
+    },
+    [refreshDataVersion, setLang],
+  );
+
   useEffect(() => {
     let cancelled = false;
     async function load() {
@@ -29,8 +43,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       try {
         const me = await unwrap(api.GET("/auth/me"));
         if (!cancelled) {
-          setUser(me);
-          await refreshDataVersion();
+          await signedIn(me);
         }
       } catch {
         if (!cancelled) setUser(null);
@@ -41,15 +54,39 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, [refreshDataVersion]);
+  }, [signedIn]);
 
-  const login = useCallback(
-    async (username: string, password: string) => {
-      const me = await unwrap(api.POST("/auth/login", { body: { username, password } }));
-      setUser(me);
-      await refreshDataVersion();
+  const requestSignIn = useCallback(
+    async (email: string) => {
+      const sent = await unwrap(api.POST("/auth/request", { body: { email, language: lang } }));
+      return sent.resend_seconds;
     },
-    [refreshDataVersion],
+    [lang],
+  );
+
+  const signInWithCode = useCallback(
+    async (email: string, code: string) => {
+      await signedIn(await unwrap(api.POST("/auth/code", { body: { email, code } })));
+    },
+    [signedIn],
+  );
+
+  const signInWithLink = useCallback(
+    async (token: string) => {
+      await signedIn(await unwrap(api.POST("/auth/link", { body: { token } })));
+    },
+    [signedIn],
+  );
+
+  const updateProfile = useCallback(
+    async (patch: Schemas["ProfilePatch"]) => {
+      const me = await unwrap(api.PATCH("/auth/me", { body: patch }));
+      setUser(me);
+      if (me.language) {
+        setLang(me.language);
+      }
+    },
+    [setLang],
   );
 
   const logout = useCallback(async () => {
@@ -64,11 +101,25 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       user,
       activeDataVersion: dv,
       loading,
-      login,
+      requestSignIn,
+      signInWithCode,
+      signInWithLink,
+      updateProfile,
       logout,
       refreshDataVersion,
     }),
-    [config, user, dv, loading, login, logout, refreshDataVersion],
+    [
+      config,
+      user,
+      dv,
+      loading,
+      requestSignIn,
+      signInWithCode,
+      signInWithLink,
+      updateProfile,
+      logout,
+      refreshDataVersion,
+    ],
   );
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }

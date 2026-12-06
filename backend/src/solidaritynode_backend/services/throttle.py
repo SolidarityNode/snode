@@ -1,14 +1,19 @@
-"""Login throttling per account and per client address (ADR 0015).
+"""Sign-in throttling per account and per client address (ADR 0015, ADR 0023).
 
-After a failed sign-in, the next attempt for the same username is refused for an increasing
+An account is an email address; a failed attempt is a wrong sign-in code (for that address and
+the client address) or an expired or unknown sign-in link (for the client address only).
+Requests for sign-in emails are counted per client address too (kind ``request``,
+:meth:`Throttle.count_request`).
+
+After a failed sign-in, the next attempt for the same account is refused for an increasing
 delay (``login_delay_base_s × 2^(n-1)``, capped). A client address gets the same increasing
 delay only from half its limit on (so one person's typo does not delay colleagues behind the
 same office address), and after
-``login_max_failures_account`` (per username) or ``login_max_failures_address`` (per address)
+``login_max_failures_account`` (per account) or ``login_max_failures_address`` (per address)
 failures within ``login_lock_minutes`` the key is locked for that long. While a key is delayed
-or locked, credentials are **not checked** and the answer is the same generic 429 for existing
-and unknown usernames, so throttling reveals nothing about which accounts exist. A successful
-sign-in clears the username and the address.
+or locked, codes and links are **not checked** and the answer is the same generic 429 for
+existing and unknown addresses, so throttling reveals nothing about which accounts exist. A
+successful sign-in clears the account and the client address.
 
 Keys are stored as SHA-256 hashes (migration 0009). A refused (429) attempt is not a failure:
 it neither counts nor extends a delay or lock, so a lock ends at the stated time.
@@ -19,7 +24,7 @@ nearest untrusted ``X-Forwarded-For`` entry) set by that proxy. If what the prox
 itself a proxy address, the proxy could not see the client: behind rootless Podman's port
 forwarder every browser reaches nginx from nginx's own address. Counting those together would
 let one person's typos lock out everyone, so the address is then **unknown** and only the
-per-username limit applies (a warning is logged once).
+per-account limit applies (a warning is logged once).
 """
 
 from __future__ import annotations
@@ -90,7 +95,7 @@ def client_address(
             _log.warning(
                 "sign-in throttling: the proxy reports client address %s, itself a trusted "
                 "proxy address, so client addresses are not visible (for example behind "
-                "rootless Podman's port forwarder); only per-username limits apply (ADR 0015)",
+                "rootless Podman's port forwarder); only per-account limits apply (ADR 0015)",
                 candidate,
             )
         return None
@@ -101,9 +106,14 @@ def _hash(value: str) -> str:
     return hashlib.sha256(value.encode()).hexdigest()
 
 
-def throttle_keys(username: str, address: str | None) -> list[tuple[str, str]]:
-    """Return the ``(kind, key hash)`` pairs a sign-in attempt is counted against."""
-    keys = [("account", _hash(username.strip().casefold()))]
+def throttle_keys(account: str | None, address: str | None) -> list[tuple[str, str]]:
+    """Return the ``(kind, key hash)`` pairs a sign-in attempt is counted against.
+
+    Args:
+        account: The email address the attempt is for (``None`` for a link, which names none).
+        address: The client address, or ``None`` when it is unknown.
+    """
+    keys = [("account", _hash(account.strip().casefold()))] if account is not None else []
     if address:
         keys.append(("address", _hash(address)))
     return keys
@@ -120,6 +130,8 @@ class Throttle:
         }
         self._window = timedelta(minutes=settings.login_lock_minutes)
         self._base = settings.login_delay_base_s
+        self._request_limit = settings.sign_in_max_requests_address
+        self._request_window = settings.sign_in_request_window_minutes
         self._max = settings.login_delay_max_s
         # Failure count from which each kind is delayed (addresses: half their lock limit).
         self._delay_from = {
@@ -132,7 +144,7 @@ class Throttle:
         now = datetime.now(UTC)
         db.execute(
             text(
-                "DELETE FROM login_throttle WHERE last_failure_at < :old "
+                "DELETE FROM login_throttle WHERE kind <> 'request' AND last_failure_at < :old "
                 "AND (locked_until IS NULL OR locked_until < :now)"
             ),
             {"old": now - self._window, "now": now},
@@ -193,6 +205,50 @@ class Throttle:
                     "locked": locked,
                 },
             )
+
+    def count_request(self, db: Session, address: str) -> int:
+        """Count a sign-in email request from client ``address`` (ADR 0023, amendment).
+
+        At most ``sign_in_max_requests_address`` requests within
+        ``sign_in_request_window_minutes``, whatever the email address asked for. Refused
+        requests are not counted.
+
+        Returns:
+            The seconds to wait (0: the request is allowed and counted; caller commits).
+        """
+        now = datetime.now(UTC)
+        window = timedelta(minutes=self._request_window)
+        key = _hash(address)
+        db.execute(
+            text("DELETE FROM login_throttle WHERE kind = 'request' AND last_failure_at < :old"),
+            {"old": now - window},
+        )
+        row = db.execute(
+            text(
+                "SELECT failures, last_failure_at FROM login_throttle "
+                "WHERE kind = 'request' AND key_hash = :h FOR UPDATE"
+            ),
+            {"h": key},
+        ).one_or_none()
+        start, count = now, 1
+        if row is not None:
+            if row.failures >= self._request_limit:
+                left: timedelta = row.last_failure_at + window - now
+                return max(1, math.ceil(left.total_seconds()))
+            start, count = row.last_failure_at, row.failures + 1
+        db.execute(
+            text(
+                """
+                INSERT INTO login_throttle
+                    (kind, key_hash, failures, last_failure_at, next_allowed_at)
+                VALUES ('request', :h, :f, :start, :start)
+                ON CONFLICT (kind, key_hash) DO UPDATE SET failures = :f,
+                    last_failure_at = :start, next_allowed_at = :start
+                """
+            ),
+            {"h": key, "f": count, "start": start},
+        )
+        return 0
 
     def success(self, db: Session, keys: list[tuple[str, str]]) -> None:
         """Forget the failures of every key after a successful sign-in (caller commits)."""

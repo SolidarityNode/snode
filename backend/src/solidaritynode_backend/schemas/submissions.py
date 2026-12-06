@@ -57,6 +57,8 @@ class SubmissionSummaryOut(BaseModel):
     """The hub refused a withdrawal (it started reviewing): it cannot be withdrawn any more."""
     summary: dict[str, int] | None
     errors: int | None
+    created_by: int | None = None
+    """Id of the local user who made the submission (who may withdraw it)."""
     created_by_name: str | None
 
 
@@ -117,7 +119,7 @@ class PseudonymOut(BaseModel):
     """Which user a pseudonymous id stands for (administrators only)."""
 
     pseudonym: str
-    username: str
+    name: str
     role: str
 
 

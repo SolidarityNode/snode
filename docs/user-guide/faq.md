@@ -38,4 +38,4 @@ No. The platform holds synthetic or aggregated data only. The future operational
 
 ## Where do I report a problem?
 
-Tell your administrator, or open an issue on GitHub with the steps, what you expected, what you saw, and the build line from the footer. Never paste passwords or real personal data ([UAT guide](../uat/README.md#6-reporting-a-problem)).
+Tell your administrator, or open an issue on GitHub with the steps, what you expected, what you saw, and the build line from the footer. Never paste sign-in links, codes or real personal data ([UAT guide](../uat/README.md#6-reporting-a-problem)).

@@ -9,9 +9,11 @@ import { AdminPage } from "./pages/AdminPage";
 import { ComparePage } from "./pages/ComparePage";
 import { HealthPage } from "./pages/HealthPage";
 import { LoginPage } from "./pages/LoginPage";
+import { ProfilePage } from "./pages/ProfilePage";
 import { RunPage } from "./pages/RunPage";
 import { ScenarioEditorPage } from "./pages/ScenarioEditorPage";
 import { ScenariosPage } from "./pages/ScenariosPage";
+import { SignInLinkPage } from "./pages/SignInLinkPage";
 import { StudyAreaPage } from "./pages/StudyAreaPage";
 import { SubmissionEditPage, SubmissionPage, SubmissionsPage } from "./pages/SubmissionsPage";
 import { HubCoveragePage } from "./pages/hub/HubCoveragePage";
@@ -49,6 +51,8 @@ export function App() {
     <Routes>
       <Route element={<Layout />}>
         <Route path="login" element={<LoginPage />} />
+        <Route path="sign-in" element={<SignInLinkPage />} />
+        <Route path="profile" element={auth(<ProfilePage />)} />
         <Route path="health" element={<HealthPage />} />
         {hub && hubRoutes()}
         {!hub && (

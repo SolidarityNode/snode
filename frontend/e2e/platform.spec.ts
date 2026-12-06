@@ -1,18 +1,18 @@
 import { expect, test } from "@playwright/test";
 
-// Demo account seeded by `make seed` in development (docs/uat/README.md).
-const USER = { name: "demo-analyst", password: "demo-analyst-pass" };
+import { MAIL, signIn } from "./signin";
 
-test("log in, close edge E02, run and see a changed travel time", async ({ page }) => {
+// Demo account seeded by `make seed` in development (docs/uat/README.md).
+const USER = "demo-analyst";
+
+test("sign in, close edge E02, run and see a changed travel time", async ({ page }) => {
   const scenario = `E2E close E02 ${String(Date.now())}`;
 
   const response = await page.goto("/");
   // Map tiles need a Referer (OSMF tile usage policy, ADR 0007).
   expect(response?.headers()["referrer-policy"]).toBe("strict-origin-when-cross-origin");
-  await expect(page.getByRole("heading", { name: "Log in" })).toBeVisible();
-  await page.getByLabel("Username").fill(USER.name);
-  await page.getByLabel("Password").fill(USER.password);
-  await page.getByRole("button", { name: "Log in" }).click();
+  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+  await signIn(page, "", MAIL, USER);
   await expect(page.getByRole("heading", { name: "Study area" })).toBeVisible();
 
   await page.getByRole("link", { name: "Scenarios" }).click();

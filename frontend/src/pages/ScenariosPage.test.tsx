@@ -55,7 +55,16 @@ describe("ScenariosPage latest run", () => {
   it("never links to a missing run and tells viewers to ask an analyst", async () => {
     stubApi({ "GET /scenarios": () => ITEMS.slice(0, 3) });
     renderWithSession(<ScenariosPage />, {
-      session: { user: { id: 3, username: "uat-viewer", role: "viewer", active: true } },
+      session: {
+        user: {
+          id: 3,
+          name: "uat-viewer",
+          email: "uat-viewer@example.invalid",
+          role: "viewer",
+          active: true,
+          language: null,
+        },
+      },
     });
     await screen.findByText("Never run");
     const none = within(row("Never run")).getByTestId("latest-run");
@@ -79,7 +88,16 @@ describe("ScenariosPage latest run", () => {
   it("labels other users' private scenarios for administrators", async () => {
     stubApi({ "GET /scenarios": () => ITEMS });
     renderWithSession(<ScenariosPage />, {
-      session: { user: { id: 1, username: "demo-admin", role: "admin", active: true } },
+      session: {
+        user: {
+          id: 1,
+          name: "demo-admin",
+          email: "demo-admin@example.invalid",
+          role: "admin",
+          active: true,
+          language: null,
+        },
+      },
     });
     const table = (await screen.findByText(/Private scenarios of other users/)).closest("table");
     if (!table) throw new Error("no table");

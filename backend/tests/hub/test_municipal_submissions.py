@@ -16,7 +16,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from tests.conftest import PASSWORDS
+from tests.conftest import login
 from tests.hub.conftest import IMPORTS, hub_login, onboard
 from tests.hub.test_publish import _area, _import_facilities, _package_dir, _publish
 
@@ -106,12 +106,8 @@ def linked(
     }
 
 
-def _login(app: Any, username: str) -> TestClient:
-    client = TestClient(app)
-    password = PASSWORDS.get(username, PASSWORDS["analyst"])
-    response = client.post("/auth/login", json={"username": username, "password": password})
-    assert response.status_code == 200, response.text
-    return client
+def _login(app: Any, name: str) -> TestClient:
+    return login(app, name)
 
 
 def _upload(client: TestClient, file: str, **params: Any) -> dict[str, Any]:

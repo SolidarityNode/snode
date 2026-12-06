@@ -192,7 +192,7 @@ export function HubLinkPanel({ onPreview }: { onPreview: (p: Schemas["PreviewOut
           <thead>
             <tr>
               <th scope="col">{t("link.pseudonym")}</th>
-              <th scope="col">{t("admin.username")}</th>
+              <th scope="col">{t("admin.name")}</th>
               <th scope="col">{t("admin.role")}</th>
             </tr>
           </thead>
@@ -202,7 +202,7 @@ export function HubLinkPanel({ onPreview }: { onPreview: (p: Schemas["PreviewOut
                 <td>
                   <code>{n.pseudonym}</code>
                 </td>
-                <td>{n.username}</td>
+                <td>{n.name}</td>
                 <td>{label(t, "role", n.role)}</td>
               </tr>
             ))}

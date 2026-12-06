@@ -20,9 +20,9 @@ __all__ = [
     "ImportIn",
     "ImportOut",
     "IndicatorOut",
-    "LoginIn",
     "PreviewIn",
     "PreviewOut",
+    "ProfilePatch",
     "ResultRow",
     "RunConfigIn",
     "RunIn",
@@ -31,6 +31,10 @@ __all__ = [
     "ScenarioListItem",
     "ScenarioOut",
     "ScenarioVersionOut",
+    "SignInCodeIn",
+    "SignInLinkIn",
+    "SignInRequestIn",
+    "SignInSentOut",
     "UserIn",
     "UserOut",
     "UserPatch",
@@ -50,36 +54,76 @@ class _In(BaseModel):
 # --- auth and users ---
 
 
-class LoginIn(_In):
-    """Credentials."""
+Language = Literal["en", "el"]
 
-    username: str = Field(min_length=1, max_length=64)
-    password: str = Field(min_length=1, max_length=256)
+
+class SignInRequestIn(_In):
+    """Ask for a sign-in email (ADR 0023)."""
+
+    email: str = Field(min_length=3, max_length=254)
+    language: Language | None = Field(
+        default=None, description="Language of the email if the user has none set"
+    )
+
+
+class SignInSentOut(BaseModel):
+    """The same answer whether or not the address is registered."""
+
+    detail: str
+    minutes: int
+    resend_seconds: int = Field(
+        description="Seconds before asking again can send a new e-mail (the UI waits as long)"
+    )
+
+
+class SignInCodeIn(_In):
+    """Sign in with the 6-digit code of the email."""
+
+    email: str = Field(min_length=3, max_length=254)
+    code: str = Field(pattern=r"^\s*\d{6}\s*$")
+
+
+class SignInLinkIn(_In):
+    """Sign in with the token of the email's link (the part after ``#``)."""
+
+    token: str = Field(min_length=20, max_length=128)
 
 
 class UserOut(BaseModel):
-    """A user account (never includes the password hash)."""
+    """A user account."""
 
     id: int
-    username: str
+    name: str
+    email: str | None
     role: Role
-    active: bool
+    active: bool = Field(description="False while an administrator has blocked the user")
+    language: Language | None
 
 
 class UserIn(_In):
-    """New user."""
+    """New user; a welcome email with a sign-in link and code is sent."""
 
-    username: str = Field(pattern=r"^[A-Za-z0-9_.-]{3,64}$")
-    password: str = Field(min_length=12, max_length=256)
+    email: str = Field(min_length=3, max_length=254)
+    name: str = Field(min_length=1, max_length=100)
     role: Role
+    language: Language | None = None
 
 
 class UserPatch(_In):
-    """Change a user's role, status or password."""
+    """An administrator changes a user's role, status (block), address, name or language."""
 
     role: Role | None = None
     active: bool | None = None
-    password: str | None = Field(default=None, min_length=12, max_length=256)
+    email: str | None = Field(default=None, min_length=3, max_length=254)
+    name: str | None = Field(default=None, min_length=1, max_length=100)
+    language: Language | None = None
+
+
+class ProfilePatch(_In):
+    """A user changes their own name or language."""
+
+    name: str | None = Field(default=None, min_length=1, max_length=100)
+    language: Language | None = None
 
 
 class AppConfigOut(BaseModel):
