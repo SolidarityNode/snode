@@ -118,6 +118,7 @@ concept's term the same everywhere; do not translate one concept two ways.
 | sign-in link / sign-in code (ADR 0023) | σύνδεσμος σύνδεσης / κωδικός σύνδεσης (6 ψηφία; never «συνθηματικό» or «κωδικός πρόσβασης», which is a password) | proposed | sign-in page, sign-in e-mail |
 | block / unblock (a user) | αποκλεισμός / άρση αποκλεισμού («Αποκλεισμός», «Άρση αποκλεισμού» on buttons; status «αποκλεισμένος/η») | proposed | Admin users |
 | profile | προφίλ | proposed | header, Profile page |
+| network address (of a client, for sign-in limits) | διεύθυνση δικτύου | proposed | sign-in page messages |
 | hub | κεντρική εγκατάσταση (first use on a page: «κεντρική εγκατάσταση (hub)»; never φορέας, which is an organisation, or κόμβος, which is a network node) | decided | Greek docs (concepts, data updates, roles, FAQ, home, roadmap) |
 | hub onboarding | ένταξη (δήμου) στην κεντρική εγκατάσταση | proposed | Greek docs (home, roadmap) |
 | municipal installation | εγκατάσταση δήμου («η εγκατάσταση του δήμου σας»; never bare «εγκατάσταση» where it could mean the hub) | decided | Greek docs |

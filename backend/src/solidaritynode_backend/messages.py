@@ -294,6 +294,9 @@ BACKEND_MESSAGES: Final[Mapping[str, str]] = MappingProxyType(
             "this sign-in link has expired or was already used; ask for a new one"
         ),
         "error.too_many_attempts": "too many failed sign-in attempts; try again later",
+        "error.too_many_requests": (
+            "too many requests for sign-in e-mails from this network address; try again later"
+        ),
         "error.bad_email": "not a valid e-mail address",
         "error.bad_name": "give a name of 1 to 100 characters",
         "error.unknown_language": "unknown language {language}",

@@ -88,7 +88,8 @@ Users will sometimes call you because they cannot sign in. What they see:
 | --- | --- | --- |
 | No e-mail arrives | The address is not registered, the user is blocked, the mail server does not deliver, or the user asked again within a minute or more than 5 times in an hour (the code already sent still works). The page answers the same in every case. | Check the address and the status in **Users**. If the mail server is the problem, give a link with `make login-link EMAIL=<address>`. |
 | "Wrong or expired code." | The code is wrong, used or older than 15 minutes, or a newer e-mail replaced it. | Use the newest e-mail, or press **Send again**. |
-| "Too many failed sign-in attempts. Wait a few minutes and try again." | After 5 wrong codes within 15 minutes the address is locked for 15 minutes. Waiting tries never extend the lock. | Wait, or clear the lock early in a terminal: `make clear-login-locks EMAIL=<address>`. |
+| "Too many failed sign-in attempts. Try again in *N* min." | After 5 wrong codes within 15 minutes the address is locked for 15 minutes. Waiting tries never extend the lock. | Wait, or clear the lock early in a terminal: `make clear-login-locks EMAIL=<address>`. |
+| "Too many requests for sign-in e-mails from this network address. Try again in *N* min." | More than 20 requests for sign-in e-mails from one network address within 10 minutes, for any addresses. | Wait the stated minutes. If a whole office shares one address and often hits it, the person who installs the platform raises `SOLIDARITYNODE_SIGN_IN_MAX_REQUESTS_ADDRESS`. |
 
 Wrong codes for one address never lock out another address. The limits are set by the person who installs the platform (`SOLIDARITYNODE_LOGIN_*` settings); reasons in [ADR 0023](../adr/0023-passwordless-sign-in-by-email.md).
 

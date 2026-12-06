@@ -5,6 +5,7 @@ import { ApiError } from "../api/client";
 import { useSession } from "../app/session";
 import { ErrorMessage } from "../components/ErrorMessage";
 import { useT } from "../i18n/context";
+import { waitMessage } from "./signInWait";
 
 /**
  * Opened by the link of a sign-in email (`/sign-in#<token>`). It never signs in by itself: the
@@ -28,7 +29,7 @@ export function SignInLinkPage() {
       void navigate("/", { replace: true });
     } catch (err) {
       const throttled = err instanceof ApiError && err.status === 429;
-      setError(new Error(t(throttled ? "login.throttled" : "login.link_failed")));
+      setError(new Error(throttled ? waitMessage(t, err) : t("login.link_failed")));
     } finally {
       setBusy(false);
     }

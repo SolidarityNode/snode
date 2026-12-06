@@ -323,7 +323,9 @@ def test_a_client_address_asking_too_often_is_refused_for_every_email(
         assert _ask(client, name).status_code == 202
     refused = _ask(client, "viewer")
     assert refused.status_code == 429
-    assert refused.json() == {"detail": "too many failed sign-in attempts; try again later"}
+    assert refused.json() == {
+        "detail": "too many requests for sign-in e-mails from this network address; try again later"
+    }
     assert 1 <= int(refused.headers["Retry-After"]) <= 600
     other = TestClient(app, client=("203.0.113.10", 5000))
     assert _ask(other, "viewer").status_code == 202  # another address is not affected

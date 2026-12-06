@@ -147,7 +147,9 @@ def request_sign_in(
         db.commit()
         if wait:
             raise HTTPException(
-                status.HTTP_429_TOO_MANY_REQUESTS, TOO_MANY, headers={"Retry-After": str(wait)}
+                status.HTTP_429_TOO_MANY_REQUESTS,
+                msg("error.too_many_requests"),
+                headers={"Retry-After": str(wait)},
             )
     sent = SignInSentOut(
         detail=msg("auth.sign_in_sent", minutes=SIGN_IN_MINUTES),

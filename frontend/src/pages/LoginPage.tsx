@@ -5,6 +5,7 @@ import { ApiError } from "../api/client";
 import { useSession } from "../app/session";
 import { ErrorMessage } from "../components/ErrorMessage";
 import { useT } from "../i18n/context";
+import { waitMessage } from "./signInWait";
 
 /**
  * Sign-in by email (ADR 0023): the user gives their address and receives one email with a
@@ -43,7 +44,7 @@ export function LoginPage() {
       setCode("");
     } catch (err) {
       const throttled = err instanceof ApiError && err.status === 429;
-      setError(throttled ? new Error(t("login.throttled")) : err);
+      setError(throttled ? new Error(waitMessage(t, err, true)) : err);
     } finally {
       setBusy(false);
     }
@@ -60,7 +61,7 @@ export function LoginPage() {
     } catch (err) {
       // The same generic messages whether or not the address is registered (ADR 0023).
       const throttled = err instanceof ApiError && err.status === 429;
-      setError(new Error(t(throttled ? "login.throttled" : "login.code_failed")));
+      setError(new Error(throttled ? waitMessage(t, err) : t("login.code_failed")));
     } finally {
       setBusy(false);
     }

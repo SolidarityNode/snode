@@ -22,8 +22,9 @@ Accounts are added by an administrator ([Admin](admin.md)); there is no self-reg
 ## Wrong code and locks
 
 - A wrong or expired code gives "Wrong or expired code.", the same for every address.
-- After several wrong codes for one address, the next tries are delayed, then the address is locked for about 15 minutes: "Too many failed sign-in attempts. Wait a few minutes and try again."
+- After several wrong codes for one address, the next tries are delayed, then the address is locked for about 15 minutes: "Too many failed sign-in attempts. Try again in *N* min."
 - Wrong codes for one address never lock out another address.
+- Too many requests for sign-in e-mails from one network address (20 in 10 minutes) give "Too many requests for sign-in e-mails from this network address. Try again in *N* min."
 - An administrator can clear a lock early (`make clear-login-locks EMAIL=…`, see the [UAT guide](../uat/README.md#sign-in-locks)).
 
 Reasons: [ADR 0023](../adr/0023-passwordless-sign-in-by-email.md).

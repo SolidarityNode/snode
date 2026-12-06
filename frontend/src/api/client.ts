@@ -24,13 +24,26 @@ export const FRONTEND_COMMIT: string =
 export class ApiError extends Error {
   readonly status: number;
   readonly problems: string[];
+  /** Seconds to wait before trying again (the `Retry-After` header of a 429), if given. */
+  readonly retryAfter: number | null;
 
-  constructor(status: number, message: string, problems: string[] = []) {
+  constructor(
+    status: number,
+    message: string,
+    problems: string[] = [],
+    retryAfter: number | null = null,
+  ) {
     super(message);
     this.name = "ApiError";
     this.status = status;
     this.problems = problems;
+    this.retryAfter = retryAfter;
   }
+}
+
+function retryAfterOf(response: Response): number | null {
+  const seconds = Number(response.headers.get("Retry-After"));
+  return Number.isFinite(seconds) && seconds > 0 ? seconds : null;
 }
 
 /** Absolute form of `API_BASE` (openapi-fetch builds `Request` objects, which need one). */
@@ -67,7 +80,7 @@ export async function unwrap<T>(
   if (!response.ok || data === undefined) {
     const detail = (error as { detail?: unknown } | undefined)?.detail;
     const { message, problems } = describe(detail, response.status);
-    throw new ApiError(response.status, message, problems);
+    throw new ApiError(response.status, message, problems, retryAfterOf(response));
   }
   return data;
 }

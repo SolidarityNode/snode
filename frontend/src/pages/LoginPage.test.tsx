@@ -70,7 +70,29 @@ describe("LoginPage", () => {
     await userEvent.type(screen.getByLabelText("E-mail address"), "a@example.invalid");
     await userEvent.click(screen.getByRole("button", { name: "Send link and code" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Too many failed sign-in attempts. Wait a few minutes",
+      "Too many requests for sign-in e-mails from this network address. Wait a few minutes",
+    );
+  });
+
+  it("says how many minutes to wait when the server gives the time", async () => {
+    const requestSignIn = vi.fn(() => Promise.reject(new ApiError(429, "x", [], 125)));
+    renderWithSession(<LoginPage />, { session: { user: null, requestSignIn } });
+    await userEvent.type(screen.getByLabelText("E-mail address"), "a@example.invalid");
+    await userEvent.click(screen.getByRole("button", { name: "Send link and code" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Too many requests for sign-in e-mails from this network address. Try again in 3 min.",
+    );
+  });
+
+  it("gives the wait of a locked address after a wrong code", async () => {
+    const signInWithCode = vi.fn(() => Promise.reject(new ApiError(429, "x", [], 600)));
+    renderWithSession(<LoginPage />, { session: { user: null, signInWithCode } });
+    await userEvent.type(screen.getByLabelText("E-mail address"), "a@example.invalid");
+    await userEvent.click(screen.getByRole("button", { name: "Send link and code" }));
+    await userEvent.type(await screen.findByLabelText("Code from the e-mail"), "123456");
+    await userEvent.click(screen.getByRole("button", { name: "Sign in" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Too many failed sign-in attempts. Try again in 10 min.",
     );
   });
 });

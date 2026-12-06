@@ -42,6 +42,7 @@
   "error.scenario_version_not_found": "scenario version not found",
   "error.self_demote": "you cannot demote or block yourself",
   "error.too_many_attempts": "too many failed sign-in attempts; try again later",
+  "error.too_many_requests": "too many requests for sign-in e-mails from this network address; try again later",
   "error.unknown_language": "unknown language {language}",
   "error.unknown_layer": "unknown layer {layer}",
   "error.unknown_role": "unknown role {role}",
