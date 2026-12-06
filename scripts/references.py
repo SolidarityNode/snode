@@ -123,6 +123,8 @@ def reference(entry: Entry) -> str:
         parts.append(f"{f['institution']}" + (f", report {f['number']}" if "number" in f else "") + ".")
     if "doi" in f:
         parts.append(f"<https://doi.org/{f['doi']}>")
+    elif "url" in f:
+        parts.append(f"<{f['url']}>")
     return " ".join(parts)
 
 
