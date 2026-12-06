@@ -314,7 +314,7 @@ export function SubmissionPage() {
   const closing = sub.summary?.close ?? 0;
   const empty = sub.items.length === 0;
   const withdrawn = sub.status === "withdrawn";
-  const mine = user?.role === "admin" || sub.created_by_name === user?.username;
+  const mine = user?.role === "admin" || (user !== null && sub.created_by === user.id);
   const canWithdraw =
     mine &&
     ["draft", "sent", "received", "pending_review"].includes(sub.status) &&

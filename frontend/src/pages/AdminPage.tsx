@@ -122,12 +122,17 @@ function Storage() {
   );
 }
 
+const EMPTY_USER = { email: "", name: "", role: "viewer" as Role };
+
+/** Users (ADR 0023): added with an e-mail address, a name and a role; no passwords. */
 function Users() {
   const { t } = useT();
   const { user: me } = useSession();
   const [users, setUsers] = useState<Schemas["UserOut"][]>([]);
   const [error, setError] = useState<unknown>(null);
-  const [form, setForm] = useState({ username: "", password: "", role: "viewer" as Role });
+  const [notice, setNotice] = useState<string | null>(null);
+  const [form, setForm] = useState(EMPTY_USER);
+  const [editing, setEditing] = useState<{ id: number; email: string; name: string } | null>(null);
   const load = useCallback(() => {
     unwrap(api.GET("/users")).then(setUsers).catch(setError);
   }, []);
@@ -135,25 +140,37 @@ function Users() {
 
   async function change(id: number, patch: Schemas["UserPatch"]) {
     setError(null);
+    setNotice(null);
     try {
       await unwrap(
         api.PATCH("/users/{user_id}", { params: { path: { user_id: id } }, body: patch }),
       );
       load();
+      return true;
     } catch (e) {
       setError(e);
+      return false;
     }
   }
 
   async function create(e: SyntheticEvent) {
     e.preventDefault();
     setError(null);
+    setNotice(null);
     try {
-      await unwrap(api.POST("/users", { body: form }));
-      setForm({ username: "", password: "", role: "viewer" });
+      const created = await unwrap(api.POST("/users", { body: form }));
+      setForm(EMPTY_USER);
+      setNotice(t("admin.user_added", { email: created.email ?? "" }));
       load();
     } catch (err) {
       setError(err);
+    }
+  }
+
+  async function saveEdit(e: SyntheticEvent) {
+    e.preventDefault();
+    if (editing && (await change(editing.id, { email: editing.email, name: editing.name }))) {
+      setEditing(null);
     }
   }
 
@@ -161,22 +178,26 @@ function Users() {
     <section aria-labelledby="users-title">
       <h3 id="users-title">{t("admin.users")}</h3>
       <ErrorMessage error={error} />
+      {notice && <p role="status">{notice}</p>}
       <table>
         <caption className="sr-only">{t("admin.users")}</caption>
         <thead>
           <tr>
-            <th scope="col">{t("admin.username")}</th>
+            <th scope="col">{t("admin.name")}</th>
+            <th scope="col">{t("admin.email")}</th>
             <th scope="col">{t("admin.role")}</th>
-            <th scope="col">{t("admin.active")}</th>
+            <th scope="col">{t("admin.status")}</th>
+            <th scope="col">{t("admin.actions")}</th>
           </tr>
         </thead>
         <tbody>
           {users.map((u) => (
             <tr key={u.id}>
-              <th scope="row">{u.username}</th>
+              <th scope="row">{u.name}</th>
+              <td>{u.email ?? "—"}</td>
               <td>
                 <select
-                  aria-label={t("admin.role_of", { user: u.username })}
+                  aria-label={t("admin.role_of", { user: u.name })}
                   value={u.role}
                   disabled={u.id === me?.id}
                   onChange={(e) => void change(u.id, { role: e.target.value as Role })}
@@ -188,42 +209,95 @@ function Users() {
                   ))}
                 </select>
               </td>
+              <td>{u.active ? t("admin.status_active") : t("admin.status_blocked")}</td>
               <td>
-                <input
-                  type="checkbox"
-                  aria-label={t("admin.active_of", { user: u.username })}
-                  checked={u.active}
-                  disabled={u.id === me?.id}
-                  onChange={(e) => void change(u.id, { active: e.target.checked })}
-                />
+                {u.id !== me?.id && (
+                  <button
+                    type="button"
+                    aria-label={t(u.active ? "admin.block_of" : "admin.unblock_of", {
+                      user: u.name,
+                    })}
+                    onClick={() => void change(u.id, { active: !u.active })}
+                  >
+                    {u.active ? t("admin.block") : t("admin.unblock")}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  aria-label={t("admin.edit_of", { user: u.name })}
+                  onClick={() => {
+                    setEditing({ id: u.id, email: u.email ?? "", name: u.name });
+                  }}
+                >
+                  {t("admin.edit")}
+                </button>
               </td>
             </tr>
           ))}
         </tbody>
       </table>
+      {editing && (
+        <form
+          onSubmit={(e) => void saveEdit(e)}
+          className="subform"
+          aria-label={t("admin.edit_user")}
+        >
+          <h4>{t("admin.edit_user")}</h4>
+          <label>
+            {t("admin.name")}
+            <input
+              value={editing.name}
+              required
+              maxLength={100}
+              onChange={(e) => {
+                setEditing({ ...editing, name: e.target.value });
+              }}
+            />
+          </label>
+          <label>
+            {t("admin.email")}
+            <input
+              type="email"
+              value={editing.email}
+              required
+              onChange={(e) => {
+                setEditing({ ...editing, email: e.target.value });
+              }}
+            />
+          </label>
+          <p className="muted">{t("admin.email_change_note")}</p>
+          <button type="submit">{t("admin.save")}</button>
+          <button
+            type="button"
+            onClick={() => {
+              setEditing(null);
+            }}
+          >
+            {t("admin.cancel")}
+          </button>
+        </form>
+      )}
       <form onSubmit={(e) => void create(e)} className="subform">
         <h4>{t("admin.new_user")}</h4>
         <label>
-          {t("admin.username")}
+          {t("admin.email")}
           <input
-            value={form.username}
+            type="email"
+            value={form.email}
             required
-            pattern="[A-Za-z0-9_.\-]{3,64}"
             onChange={(e) => {
-              setForm({ ...form, username: e.target.value });
+              setForm({ ...form, email: e.target.value });
             }}
           />
         </label>
         <label>
-          {t("admin.password")}
+          {t("admin.name")}
           <input
-            type="password"
-            autoComplete="new-password"
-            minLength={12}
+            value={form.name}
             required
-            value={form.password}
+            maxLength={100}
             onChange={(e) => {
-              setForm({ ...form, password: e.target.value });
+              setForm({ ...form, name: e.target.value });
             }}
           />
         </label>
@@ -242,6 +316,7 @@ function Users() {
             ))}
           </select>
         </label>
+        <p className="muted">{t("admin.welcome_note")}</p>
         <button type="submit">{t("admin.create_user")}</button>
       </form>
     </section>

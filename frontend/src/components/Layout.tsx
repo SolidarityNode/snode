@@ -8,7 +8,7 @@ import { label } from "./labels";
 
 export function Layout() {
   const { t, lang, setLang } = useT();
-  const { user, logout, activeDataVersion: dv, config } = useSession();
+  const { user, logout, updateProfile, activeDataVersion: dv, config } = useSession();
   const hub = config?.deployment_mode === "hub";
   const navigate = useNavigate();
   return (
@@ -59,7 +59,12 @@ export function Layout() {
             <select
               value={lang}
               onChange={(e) => {
-                setLang(e.target.value as Lang);
+                const next = e.target.value as Lang;
+                setLang(next);
+                // Signed in: the choice is kept in the profile and used for sign-in emails.
+                if (user) {
+                  void updateProfile({ language: next }).catch(() => undefined);
+                }
               }}
             >
               <option value="en">English</option>
@@ -68,7 +73,9 @@ export function Layout() {
           </label>
           {user && (
             <span>
-              {t("nav.signed_in_as", { user: user.username, role: label(t, "role", user.role) })}{" "}
+              <NavLink to="/profile">
+                {t("nav.signed_in_as", { user: user.name, role: label(t, "role", user.role) })}
+              </NavLink>{" "}
               <button
                 type="button"
                 onClick={() => {

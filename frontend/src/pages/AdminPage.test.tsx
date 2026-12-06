@@ -51,7 +51,16 @@ describe("AdminPage rollback", () => {
       },
     });
     renderWithSession(<AdminPage />, {
-      session: { user: { id: 1, username: "admin", role: "admin", active: true } },
+      session: {
+        user: {
+          id: 1,
+          name: "admin",
+          email: "admin@example.invalid",
+          role: "admin",
+          active: true,
+          language: null,
+        },
+      },
     });
     const table = await screen.findByRole("table", { name: /Imported versions/ });
     const rows = within(table).getAllByRole("row");
@@ -118,7 +127,16 @@ describe("AdminPage package of another study area", () => {
       }),
     });
     renderWithSession(<AdminPage />, {
-      session: { user: { id: 1, username: "admin", role: "admin", active: true } },
+      session: {
+        user: {
+          id: 1,
+          name: "admin",
+          email: "admin@example.invalid",
+          role: "admin",
+          active: true,
+          language: null,
+        },
+      },
     });
     await userEvent.click(await screen.findByRole("button", { name: "Preview other-1.0.0" }));
     const panel = await screen.findByTestId("package-preview");
@@ -196,7 +214,16 @@ describe("AdminPage in Greek", () => {
       }),
     });
     renderWithSession(<AdminPage />, {
-      session: { user: { id: 1, username: "admin", role: "admin", active: true } },
+      session: {
+        user: {
+          id: 1,
+          name: "admin",
+          email: "admin@example.invalid",
+          role: "admin",
+          active: true,
+          language: null,
+        },
+      },
     });
     expect(await screen.findByText("Επιλογή αρχείου")).toBeVisible();
     expect(screen.getByText("Δεν επιλέχθηκε αρχείο")).toBeVisible();
@@ -251,7 +278,16 @@ describe("AdminPage results storage", () => {
       },
     });
     renderWithSession(<AdminPage />, {
-      session: { user: { id: 1, username: "admin", role: "admin", active: true } },
+      session: {
+        user: {
+          id: 1,
+          name: "admin",
+          email: "admin@example.invalid",
+          role: "admin",
+          active: true,
+          language: null,
+        },
+      },
     });
     const table = await screen.findByTestId("storage-runs");
     expect(table).toHaveTextContent("Samples kept until 31/12/2026");
@@ -265,5 +301,89 @@ describe("AdminPage results storage", () => {
     expect(
       await within(table).findByText("Samples kept by an administrator (no expiry date)"),
     ).toBeInTheDocument();
+  });
+});
+
+describe("AdminPage users (ADR 0023)", () => {
+  const ADMIN = {
+    id: 1,
+    name: "admin",
+    email: "admin@example.invalid",
+    role: "admin" as const,
+    active: true,
+    language: null,
+  };
+  const VIEWER = {
+    id: 2,
+    name: "Vera",
+    email: "vera@example.invalid",
+    role: "viewer" as const,
+    active: true,
+    language: null,
+  };
+
+  function stub() {
+    let users: (typeof ADMIN | typeof VIEWER | Record<string, unknown>)[] = [ADMIN, VIEWER];
+    return stubApi({
+      "GET /data-versions": () => [],
+      "GET /packages/available": () => [],
+      "GET /storage": () => ({
+        results_dir: "/data/results",
+        runs_with_samples: 0,
+        samples_files: 0,
+        samples_bytes: 0,
+        total_bytes: 1,
+        free_bytes: 1,
+      }),
+      "GET /users": () => users,
+      "POST /users": () => {
+        const created = {
+          id: 3,
+          name: "Nikos",
+          email: "nikos@example.invalid",
+          role: "analyst" as const,
+          active: true,
+          language: null,
+        };
+        users = [...users, created];
+        return created;
+      },
+      "PATCH /users/2": () => {
+        users = [ADMIN, { ...VIEWER, active: false }];
+        return users[1];
+      },
+    });
+  }
+
+  it("adds a user with an e-mail address, a name and a role; no password", async () => {
+    const { calls } = stub();
+    renderWithSession(<AdminPage />, { session: { user: ADMIN } });
+    const form = (await screen.findByRole("heading", { name: "New user" })).closest("form");
+    expect(form).not.toBeNull();
+    const add = within(form as HTMLElement);
+    expect(add.queryByLabelText(/password/i)).not.toBeInTheDocument();
+    await userEvent.type(add.getByLabelText("E-mail address"), "nikos@example.invalid");
+    await userEvent.type(add.getByLabelText("Name"), "Nikos");
+    await userEvent.selectOptions(add.getByLabelText("Role"), "analyst");
+    await userEvent.click(add.getByRole("button", { name: "Create user" }));
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      "User added. A welcome e-mail was sent to nikos@example.invalid.",
+    );
+    const post = calls.find((c) => c.method === "POST" && c.path === "/users");
+    expect(post?.body).toEqual({ email: "nikos@example.invalid", name: "Nikos", role: "analyst" });
+    expect(await screen.findByRole("rowheader", { name: "Nikos" })).toBeVisible();
+  });
+
+  it("blocks another user, never oneself", async () => {
+    const { calls } = stub();
+    renderWithSession(<AdminPage />, { session: { user: ADMIN } });
+    expect(await screen.findByRole("rowheader", { name: "Vera" })).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Block admin" })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Block Vera" }));
+    const patch = calls.find((c) => c.method === "PATCH");
+    expect(patch?.body).toEqual({ active: false });
+    expect(await screen.findByRole("button", { name: "Unblock Vera" })).toBeVisible();
+    const row = screen.getByRole("rowheader", { name: "Vera" }).closest("tr") as HTMLElement;
+    expect(within(row).getByText("blocked")).toBeVisible();
   });
 });

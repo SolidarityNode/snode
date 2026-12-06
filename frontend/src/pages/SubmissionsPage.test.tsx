@@ -7,8 +7,22 @@ import { Layout } from "../components/Layout";
 import { HubLinkPanel } from "./HubLinkPanel";
 import { SubmissionPage, SubmissionsPage } from "./SubmissionsPage";
 
-const ADMIN = { id: 1, username: "admin", role: "admin" as const, active: true };
-const VIEWER = { id: 3, username: "viewer", role: "viewer" as const, active: true };
+const ADMIN = {
+  id: 1,
+  name: "admin",
+  email: "admin@example.invalid",
+  role: "admin" as const,
+  active: true,
+  language: null,
+};
+const VIEWER = {
+  id: 3,
+  name: "viewer",
+  email: "viewer@example.invalid",
+  role: "viewer" as const,
+  active: true,
+  language: null,
+};
 const SYNC = {
   configured: true,
   sync_enabled: true,
@@ -36,6 +50,7 @@ const SUMMARY = {
   withdraw_requested: false,
   summary: { add: 0, update: 1, close: 0 },
   errors: 0,
+  created_by: 1,
   created_by_name: "analyst",
 };
 
