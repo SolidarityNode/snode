@@ -112,8 +112,31 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
-    """Refuse: passwords cannot be restored; restore a backup taken before the upgrade."""
-    raise RuntimeError(
-        "Passwords were removed by migration 0014 (ADR 0023) and cannot be restored; restore "
-        "the backup taken before the upgrade."
+    """Go back to password columns, for a schema rollback only (restore a backup instead).
+
+    Passwords cannot be restored: every user gets an unusable password hash and can sign in only
+    after an administrator sets a new password with the earlier version. Names become usernames
+    where they fit the old rule and are unique, otherwise ``user-<id>``. Email addresses and
+    pending sign-ins are dropped.
+    """
+    op.execute("DROP TABLE sign_in_tokens")
+    op.execute("ALTER TABLE users DROP CONSTRAINT users_email_check")
+    op.execute("DROP INDEX users_email_key")
+    op.execute("ALTER TABLE users DROP COLUMN email")
+    op.execute("ALTER TABLE users DROP COLUMN language")
+    op.execute("ALTER TABLE users DROP CONSTRAINT users_name_check")
+    op.execute("ALTER TABLE users RENAME COLUMN name TO username")
+    op.execute(
+        """
+        UPDATE users u SET username = 'user-' || u.id
+        WHERE u.username !~ '^[A-Za-z0-9_.-]{3,64}$'
+           OR EXISTS (SELECT 1 FROM users o WHERE o.username = u.username AND o.id < u.id)
+        """
     )
+    op.execute(
+        "ALTER TABLE users ADD CONSTRAINT users_username_check "
+        "CHECK (username ~ '^[A-Za-z0-9_.-]{3,64}$')"
+    )
+    op.execute("ALTER TABLE users ADD CONSTRAINT users_username_key UNIQUE (username)")
+    op.execute("ALTER TABLE users ADD COLUMN password_hash text NOT NULL DEFAULT '!'")
+    op.execute("ALTER TABLE users ALTER COLUMN password_hash DROP DEFAULT")

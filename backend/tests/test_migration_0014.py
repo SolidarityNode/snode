@@ -112,3 +112,24 @@ def test_development_gives_example_invalid_addresses(
         "bob@example.invalid",
         "old-viewer@example.invalid",
     ]
+
+
+def test_downgrade_gives_back_password_columns_with_unusable_passwords(
+    at_0013: tuple[Config, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    cfg, engine = at_0013
+    monkeypatch.setenv("APP_ENV", "development")
+    command.upgrade(cfg, "head")
+    with engine.begin() as conn:
+        conn.execute(text("UPDATE users SET name = 'Bob Smith' WHERE name = 'bob'"))
+        conn.execute(text("UPDATE users SET name = 'alice' WHERE name = 'old-viewer'"))
+    command.downgrade(cfg, "0013")
+    with engine.connect() as conn:
+        rows = conn.execute(text("SELECT id, username, password_hash FROM users ORDER BY id")).all()
+    assert [(r.username, r.password_hash) for r in rows] == [
+        ("alice", "!"),
+        (f"user-{rows[1].id}", "!"),  # "Bob Smith" does not fit the old rule
+        (f"user-{rows[2].id}", "!"),  # a second "alice"
+    ]
+    assert "sign_in_tokens" not in inspect(engine).get_table_names()
+    command.upgrade(cfg, "head")  # and up again

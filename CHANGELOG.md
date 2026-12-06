@@ -87,7 +87,7 @@ Every pull request that changes behaviour adds a line under **Unreleased** (AGEN
 
 ### Upgrade notes
 
-- **Back up the database before upgrading**: migration 0014 removes passwords and cannot be undone.
+- **Back up the database before upgrading**: migration 0014 removes passwords. A downgrade restores the columns but not the passwords; restore the backup instead.
 - **Existing users need an e-mail address.** Give them in `SOLIDARITYNODE_UPGRADE_USER_EMAILS` (`name=email` pairs separated by commas) for the upgrade. Migration 0014 refuses to run, names the users and changes nothing while an active user has no address; alternatively block those users before upgrading and give them an address afterwards. In development every user gets `<name>@example.invalid`. Usernames become the users' names.
 - **Outgoing mail**: set `SOLIDARITYNODE_SMTP_HOST`, `SOLIDARITYNODE_SMTP_PORT`, `SOLIDARITYNODE_SMTP_SECURITY`, `SOLIDARITYNODE_SMTP_USER`, `SOLIDARITYNODE_SMTP_PASSWORD` and `SOLIDARITYNODE_MAIL_FROM` to your mail server, and `SOLIDARITYNODE_PUBLIC_URL` to the address users open (`https` in production; `make check-config` refuses otherwise). The default sends to the Mailpit service of `compose.yaml`, which delivers nothing.
 
