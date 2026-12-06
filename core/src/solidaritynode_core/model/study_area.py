@@ -36,15 +36,23 @@ type UnitRole = Literal["core", "buffer"]
 
 @dataclass(frozen=True, slots=True)
 class NetworkEdge:
-    """Undirected network edge with a travel time per transport mode (Spec 00 §3, Network).
+    """Network edge with a travel time per mode and direction (Spec 00 §3, Network; ADR 0024).
+
+    The edge is drawn from ``from_node`` to ``to_node``. ``travel_time_min`` is the time in that
+    direction (ArcGIS "FT"); ``reverse_travel_time_min`` the time from ``to_node`` back to
+    ``from_node`` (ArcGIS "TF", pgRouting ``reverse_cost``).
 
     Attributes:
         id: Stable edge id, the same in every package version.
         from_node: Start node.
         to_node: End node.
-        travel_time_min: Minutes to traverse the edge per mode; a missing mode means the edge
-            cannot be used with that mode.
+        travel_time_min: Minutes from ``from_node`` to ``to_node`` per mode; a missing mode means
+            that direction cannot be travelled with it.
         closable: Whether scenarios may close it (data attribute; not enforced here).
+        reverse_travel_time_min: Minutes from ``to_node`` to ``from_node`` per mode. ``None``
+            (the default, and every package without the column): the same time both ways. In
+            the mapping, ``None`` for a mode means that direction cannot be travelled with it
+            (one-way); a mode not in the mapping takes the forward time (or none, if it has none).
     """
 
     id: str
@@ -52,13 +60,42 @@ class NetworkEdge:
     to_node: NodeId
     travel_time_min: Mapping[TransportMode, float]
     closable: bool = False
+    reverse_travel_time_min: Mapping[TransportMode, float | None] | None = None
 
     def __post_init__(self) -> None:
-        """Validate non-negative finite times and freeze the mapping."""
+        """Validate non-negative finite times and freeze the mappings."""
         for mode, minutes in self.travel_time_min.items():
             if not math.isfinite(minutes) or minutes < 0:
                 raise ValueError(f"edge {self.id!r}: travel time for {mode} must be >= 0")
         object.__setattr__(self, "travel_time_min", MappingProxyType(dict(self.travel_time_min)))
+        if self.reverse_travel_time_min is not None:
+            for mode, back in self.reverse_travel_time_min.items():
+                if back is not None and (not math.isfinite(back) or back < 0):
+                    raise ValueError(
+                        f"edge {self.id!r}: reverse travel time for {mode} must be >= 0"
+                    )
+            object.__setattr__(
+                self,
+                "reverse_travel_time_min",
+                MappingProxyType(dict(self.reverse_travel_time_min)),
+            )
+
+    def minutes(self, mode: TransportMode, *, forward: bool = True) -> float | None:
+        """Return the minutes to traverse the edge by ``mode`` in one direction (ADR 0024).
+
+        Args:
+            mode: Transport mode.
+            forward: ``True`` for ``from_node`` → ``to_node``, ``False`` for the reverse.
+
+        Returns:
+            Minutes, or ``None`` when the edge cannot be travelled that way by ``mode``.
+        """
+        there = self.travel_time_min.get(mode)
+        if forward:
+            return there
+        if self.reverse_travel_time_min is None or mode not in self.reverse_travel_time_min:
+            return there
+        return self.reverse_travel_time_min[mode]
 
 
 @dataclass(frozen=True, slots=True)

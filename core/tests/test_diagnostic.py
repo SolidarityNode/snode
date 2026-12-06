@@ -214,7 +214,7 @@ def test_registry_holds_only_the_diagnostic_model() -> None:
     assert registry.ids() == ("diagnostic-v0",)
     spec = registry.get("diagnostic-v0")
     assert spec.diagnostic is True
-    assert spec.version == "0.2.1"
+    assert spec.version == "0.3.0"
     with pytest.raises(KeyError):
         registry.get("vulnerability")
 

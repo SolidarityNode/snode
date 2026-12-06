@@ -1,0 +1,152 @@
+"""Directed network: graph per mode, travel times in a stated direction (ADR 0024; Spec 01 §4.3).
+
+An edge is drawn from ``from_node`` to ``to_node`` and has a travel time per mode in each
+direction (:class:`~solidaritynode_core.model.NetworkEdge`). A scenario closes an edge in both
+directions or in one, with the INSPIRE ``LinkDirectionValue`` values relative to the edge's
+drawing order. Travel times always name their direction: services where the client travels use
+``to_facility`` (unit → facility), services where the staff travels use ``from_facility``
+(facility → unit; OQ-5, Spec 01 R13).
+
+Searches start from the facilities, which are few: towards a facility they run on the reversed
+graph, so one search per facility gives the time from every node.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Hashable, Iterable, Mapping
+from typing import Literal
+
+import networkx as nx
+
+from solidaritynode_core.model.entities import TransportMode
+from solidaritynode_core.model.study_area import NetworkEdge, NodeId
+
+__all__ = [
+    "ClosureDirection",
+    "TravelDirection",
+    "directed_graph",
+    "nearest_times",
+    "travel_times",
+]
+
+type ClosureDirection = Literal["bothDirections", "inDirection", "inOppositeDirection"]
+"""Which direction of an edge a closure applies to (INSPIRE ``LinkDirectionValue``; ADR 0024)."""
+
+type TravelDirection = Literal["to_facility", "from_facility"]
+"""Direction of a travel time: unit → facility (client travels) or facility → unit (staff)."""
+
+_FORWARD_CLOSED = ("bothDirections", "inDirection")
+_BACKWARD_CLOSED = ("bothDirections", "inOppositeDirection")
+
+
+def directed_graph(
+    edges: Iterable[NetworkEdge],
+    mode: TransportMode,
+    closed: Mapping[str, ClosureDirection] | None = None,
+) -> nx.DiGraph[NodeId]:
+    """Return the directed graph of ``mode`` with edge weights in minutes (ADR 0024).
+
+    Args:
+        edges: Network edges.
+        mode: Transport mode whose times are used.
+        closed: Edge id → closed direction (``bothDirections``, ``inDirection`` or
+            ``inOppositeDirection``, relative to ``from_node`` → ``to_node``). Edges not listed
+            are open.
+
+    Returns:
+        A ``networkx.DiGraph`` holding every edge end node, with an arc per direction that can
+        be travelled by ``mode`` and attribute ``weight`` (minutes). Parallel edges keep the
+        shorter time.
+    """
+    closures = closed or {}
+    graph: nx.DiGraph[NodeId] = nx.DiGraph()
+    for edge in edges:
+        graph.add_nodes_from((edge.from_node, edge.to_node))
+        shut = closures.get(edge.id)
+        arcs = (
+            (edge.from_node, edge.to_node, edge.minutes(mode), shut in _FORWARD_CLOSED),
+            (
+                edge.to_node,
+                edge.from_node,
+                edge.minutes(mode, forward=False),
+                shut in _BACKWARD_CLOSED,
+            ),
+        )
+        for start, end, minutes, is_closed in arcs:
+            if minutes is None or is_closed:
+                continue
+            if graph.has_edge(start, end):
+                minutes = min(minutes, graph.edges[start, end]["weight"])
+            graph.add_edge(start, end, weight=minutes)
+    return graph
+
+
+def _search_graph(graph: nx.DiGraph[NodeId], direction: TravelDirection) -> nx.DiGraph[NodeId]:
+    """The graph to search from facilities: reversed for times towards them."""
+    if direction == "to_facility":
+        return graph.reverse(copy=False)
+    if direction == "from_facility":
+        return graph
+    raise ValueError(f"unknown travel direction {direction!r}")
+
+
+def travel_times[O: Hashable, F: Hashable](
+    graph: nx.DiGraph[NodeId],
+    origins: Mapping[O, NodeId],
+    facilities: Mapping[F, NodeId],
+    direction: TravelDirection,
+) -> dict[tuple[O, F], float]:
+    """Return shortest travel times between origins and facilities in one direction.
+
+    Spec 01 §4.3 (travel time ``T_if^{g,m}``, R13), ADR 0024. One Dijkstra search per facility:
+    on the reversed graph for ``to_facility``, on the graph itself for ``from_facility``.
+
+    Args:
+        graph: Directed graph of one mode (:func:`directed_graph`), weights in minutes.
+        origins: Origin id (for example a spatial unit) → its network node.
+        facilities: Facility id → its network node.
+        direction: ``to_facility`` (origin → facility, the client travels) or
+            ``from_facility`` (facility → origin, the staff travels; OQ-5).
+
+    Returns:
+        Minutes per ``(origin, facility)``; pairs that cannot be reached are absent.
+    """
+    search = _search_graph(graph, direction)
+    times: dict[tuple[O, F], float] = {}
+    for facility, node in facilities.items():
+        if node not in search:
+            continue
+        reached = nx.single_source_dijkstra_path_length(search, node, weight="weight")
+        for origin, start in origins.items():
+            if start in reached:
+                times[(origin, facility)] = float(reached[start])
+    return times
+
+
+def nearest_times[O: Hashable](
+    graph: nx.DiGraph[NodeId],
+    origins: Mapping[O, NodeId],
+    facility_nodes: Iterable[NodeId],
+    direction: TravelDirection,
+) -> dict[O, float]:
+    """Return the time between each origin and its nearest facility, in one search.
+
+    ADR 0024: a multi-source Dijkstra from all facility nodes at once (on the reversed graph for
+    ``to_facility``), so the cost does not grow with the number of facilities.
+
+    Args:
+        graph: Directed graph of one mode (:func:`directed_graph`), weights in minutes.
+        origins: Origin id → its network node.
+        facility_nodes: Network nodes of the facilities to consider (for example those that
+            offer one service).
+        direction: ``to_facility`` or ``from_facility`` (see :func:`travel_times`).
+
+    Returns:
+        Minutes per origin; origins that reach no facility are absent.
+    """
+    search = _search_graph(graph, direction)
+    sources = {node for node in facility_nodes if node in search}
+    if not sources:
+        return {}
+    reached = nx.multi_source_dijkstra_path_length(search, sources, weight="weight")
+    return {origin: float(reached[node]) for origin, node in origins.items() if node in reached}
