@@ -51,7 +51,7 @@ def test_run_lifecycle_and_results(as_admin, as_analyst, worker, settings) -> No
     done = as_analyst.get(f"/runs/{run['id']}").json()
     assert (done["status"], done["progress"]) == ("succeeded", 100)
     assert done["diagnostics"]["hand_check"]["baseline"]["mismatches"] == []
-    assert done["diagnostics"]["hand_check"]["scenario"]["checked"] == 48
+    assert done["diagnostics"]["hand_check"]["scenario"]["checked"] == 96  # both directions
     rows = as_analyst.get(
         f"/runs/{run['id']}/results",
         params={"group": "G-OLD", "service": "S-HC", "indicator": "travel_time_walk_min"},

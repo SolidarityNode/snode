@@ -65,7 +65,8 @@ def test_reproduces_hand_check_travel_times(version: str) -> None:
     area = packages.load(version)
     result = run_diagnostic(area, None, {"n_samples": 10}, 1, _noop)
     check = result.diagnostics["hand_check"]["baseline"]
-    assert check["checked"] == 48
+    assert check["checked"] == 96  # both directions (ADR 0024)
+    assert check["by_direction"] == {"to_facility": 48, "from_facility": 48}
     assert check["mismatches"] == []
     assert result.diagnostics["label"] == DIAGNOSTIC_LABEL
     assert result.model_id == "diagnostic-v0"
@@ -86,16 +87,16 @@ def test_closing_e02_changes_exactly_the_expected_times() -> None:
     expected_changed = {
         (h.mode, h.unit, h.facility)
         for h in area.hand_checks
-        if h.closed_edges
+        if h.closed_edges and h.direction == "to_facility"
         for b in area.hand_checks
         if not b.closed_edges
-        and (b.mode, b.unit, b.facility) == (h.mode, h.unit, h.facility)
+        and (b.mode, b.direction, b.unit, b.facility) == (h.mode, h.direction, h.unit, h.facility)
         and b.travel_time_min != h.travel_time_min
     }
     assert expected_changed  # the demo is built so that some times change
     result = run_diagnostic(area, close_e02(), {"n_samples": 10}, 1, _noop)
-    assert result.diagnostics["hand_check"]["scenario"]["checked"] == 48
-    assert result.diagnostics["hand_check"]["scenario"]["by_mode"] == {"walk": 24, "car": 24}
+    assert result.diagnostics["hand_check"]["scenario"]["checked"] == 96
+    assert result.diagnostics["hand_check"]["scenario"]["by_mode"] == {"walk": 48, "car": 48}
     assert result.diagnostics["hand_check"]["scenario"]["mismatches"] == []
     changed = {
         (TransportMode(r["mode"]), r["unit_id"], r["facility_id"])
@@ -214,7 +215,7 @@ def test_registry_holds_only_the_diagnostic_model() -> None:
     assert registry.ids() == ("diagnostic-v0",)
     spec = registry.get("diagnostic-v0")
     assert spec.diagnostic is True
-    assert spec.version == "0.3.0"
+    assert spec.version == "0.3.1"
     with pytest.raises(KeyError):
         registry.get("vulnerability")
 
@@ -252,7 +253,7 @@ def test_hand_check_says_which_modes_were_not_checked() -> None:
 
     The package ships expected times for "no closure" and "E02 closed" only. Car (nothing
     closed) is checked against "no closure"; walking ({E02, E-NEW} closed) has no expected
-    times, so only 24 of the 48 pairs are checked and ``by_mode`` says which.
+    times, so only 48 of the 96 pairs (both directions) are checked and ``by_mode`` says which.
     """
     area = packages.load("1.0.0")
     base = close_e02()
@@ -268,5 +269,5 @@ def test_hand_check_says_which_modes_were_not_checked() -> None:
     )
     result = run_diagnostic(area, scenario, {"n_samples": 10}, 1, _noop)
     check = result.diagnostics["hand_check"]["scenario"]
-    assert check["by_mode"] == {"walk": 0, "car": 24}
-    assert (check["checked"], check["passed"]) == (24, 24)
+    assert check["by_mode"] == {"walk": 0, "car": 48}
+    assert (check["checked"], check["passed"]) == (48, 48)

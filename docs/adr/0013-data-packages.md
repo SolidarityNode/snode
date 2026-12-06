@@ -121,6 +121,13 @@ once, and a package where a group of a unit is larger than its total is refused 
 Additive like the parameter set layer: a package without the table imports as before, with no
 total population.
 
+**Schema 2.1 (2026-12-06, ADR 0024, #168): direction.** `network_edges` may carry
+`travel_time_walk_tf_min` and `travel_time_car_tf_min`, the time from `to_node_id` back to
+`from_node_id`; `travel_time_<mode>_min` is from → to. An empty value means that way cannot be
+travelled by that mode; a missing column means the same time both ways, so every earlier
+package keeps its meaning. Edge times must be numbers of minutes ≥ 0 or empty. The hand-check
+table may have a `direction` column (`to_facility`, the default, or `from_facility`).
+
 **Schema 2.1 (2026-12-04, #162): spatial unit type.** The optional manifest key
 `spatial_unit_type` says what the spatial units are, for screens: `local_community` (a Greek
 Τοπική Κοινότητα, ΤΚ) or `spatial_unit` (the default, also when the key is absent). Any other

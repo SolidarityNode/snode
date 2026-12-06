@@ -50,7 +50,8 @@ obsolete `crs` member, which RFC 7946 does not allow; schema 2.0 replaced it.)
    municipalities, layer version `1.1.0`.
 7. **Hand-check table**: copy `data/synthetic/demo/hand_check_travel_times.csv`, keep only rows
    whose facility is open in the version, and replace `scenario_id` by the set of closed edges
-   (`""` for the baseline, `E02` for `C-DEMO-REF`). The times are not recomputed.
+   (`""` for the baseline, `E02` for `C-DEMO-REF`); keep `direction` (`to_facility`,
+   `from_facility`; ADR 0024). The times are not recomputed.
 8. **Write** `layers.gpkg` with the shared standard-library GeoPackage writer
    (`backend/src/solidaritynode_backend/gpkg.py`; one table per layer, typed columns, BOOLEAN
    as 0/1, the SQLite version field of the header fixed so the bytes do not depend on the SQLite
@@ -71,12 +72,12 @@ python3 scripts/build_demo_packages.py
 | `layers.gpkg` table `spatial_units` | spatial units | 8 / 8 | `unit_id`, `municipality_id`, `role`, `quality` |
 | `layers.gpkg` table `facilities` | facilities | 3 / 4 (1 closed) | `facility_id`, `node_id`, `unit_id`, `valid_to` |
 | `layers.gpkg` table `network_nodes` | network nodes | 12 / 12 | `node_id`, `unit_id` |
-| `layers.gpkg` table `network_edges` | network edges | 13 / 13 | `edge_id`, `from_node_id`, `to_node_id`, `closable` |
+| `layers.gpkg` table `network_edges` | network edges; times from → to (`travel_time_<mode>_min`) and to → from (`travel_time_<mode>_tf_min`, empty = not passable; ADR 0024, schema 2.1) | 13 / 13 | `edge_id`, `from_node_id`, `to_node_id`, `closable` |
 | `tables/groups.csv`, `services.csv`, `population.csv` | attributes | 3, 2, 24 | |
 | `tables/total_population.csv` | all residents per unit (OQ-6) | 8 / 8 | `unit_id` |
 | `parameters/values.csv`, `parameters/services.csv` | parameter set, copied from DP-001 (placeholders) | 35, 2 / 35, 2 | `parameter` + key columns, `service_id` |
 | `tables/facility_services.csv` | capacity inputs, with the OQ-42 fields of DP-001 | 4 / 6 | `facility_id`, `service_id` |
-| `checks/hand_check_travel_times.csv` | expected times | 96 / 96 | `closed_edges`, `mode`, `unit_id`, `facility_id` |
+| `checks/hand_check_travel_times.csv` | expected times, both directions | 192 / 192 | `closed_edges`, `mode`, `direction`, `unit_id`, `facility_id` |
 
 ## Checks
 - [x] CRS is EPSG:2100 in every GeoPackage table and in the manifest (a layer in another CRS is

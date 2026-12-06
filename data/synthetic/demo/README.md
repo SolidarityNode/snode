@@ -42,29 +42,34 @@ real place is implied.
 | `services.csv` | 2 services with their service unit (`hour`, `appointment`) and a placeholder maximum acceptable waiting time (ISO 8601 duration; OQ-26 values are open) |
 | `facility_services.csv` | services offered per facility with placeholder capacity inputs (places, staff, `throughput` = services delivered per week, a check), and the OQ-42 fields: staff hours per week, opening hours, declared maximum per week, source level per input |
 | `network_nodes.csv` | network nodes: unit centroids and facility locations (x, y in EPSG:2100 metres) |
-| `network_edges.csv` | undirected edges, one row per edge and mode (`walk`, `car`), with length in metres, travel time in minutes and whether the edge can be closed |
-| `hand_check_travel_times.csv` | expected shortest travel time from every unit centroid to every facility, per mode, for the baseline and for the reference scenario, with one shortest path |
+| `network_edges.csv` | edges drawn from one node to the other, one row per edge and mode (`walk`, `car`), with length in metres, travel time in minutes from → to (`travel_time_min`) and to → from (`travel_time_tf_min`; empty: that way cannot be travelled; ADR 0024), and whether the edge can be closed |
+| `hand_check_travel_times.csv` | expected shortest travel time between every unit centroid and every facility, in both directions (`direction`: `to_facility` or `from_facility`), per mode, for the baseline and for the reference scenario, with one shortest path |
 | `scenarios/C-DEMO-REF.json` | the reference disruption scenario |
 | `manifest.json` | package metadata (draft format, ADR 0013): version, CRS, study area, coverage, `DP-NNN` processing notes, SHA-256 checksum of every file |
 
 ## Network
 
 Uniform placeholder speeds make times easy to check by hand: **walking 12 min per km**
-(5 km/h), **car 2 min per km** (30 km/h). The same edges exist for both modes.
+(5 km/h), **car 2 min per km** (30 km/h). The same edges exist for both modes, with the same
+time both ways, except two edges that exercise direction (ADR 0024; synthetic, no method behind
+them): E11 is **one-way for cars**, only from B2 to B1, and walking E04 takes **9 min from F4 to
+B1** and 6 min back. Both lie in the buffer, off every shortest path from a unit to a facility,
+so only times from the facilities to B1 and B2 change (for example by car from F4 to B2: 11 min
+instead of 5).
 
 | Edge | From – to | Length | Note |
 | --- | --- | --- | --- |
 | E01 | A1 – A2 | 2000 m | |
 | E02 | A2 – A3 | 2000 m | **closable**; closed in the reference scenario |
 | E03 | A3 – F4 | 1500 m | crosses the municipal boundary |
-| E04 | F4 – B1 | 500 m | |
+| E04 | F4 – B1 | 500 m | walking: 9 min F4 → B1, 6 min B1 → F4 |
 | E05 | A5 – A6 | 2000 m | |
 | E06 | A6 – B2 | 2000 m | |
 | E07 | A2 – F1 | 500 m | |
 | E08 | F1 – A5 | 1500 m | |
 | E09 | A3 – F2 | 1500 m | |
 | E10 | F2 – A6 | 500 m | |
-| E11 | B1 – B2 | 2000 m | |
+| E11 | B1 – B2 | 2000 m | car: one-way, only B2 → B1 |
 | E12 | A1 – F3 | 500 m | |
 | E13 | A4 – A5 | 5000 m | **A4 is badly connected**: its only link is a winding road; the length attribute is authoritative, not the straight line |
 

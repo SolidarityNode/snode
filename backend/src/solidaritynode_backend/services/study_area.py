@@ -37,6 +37,20 @@ _MODE_COLUMNS = {
     TransportMode.WALK: "travel_time_walk_min",
     TransportMode.CAR: "travel_time_car_min",
 }
+# To → from (ADR 0024, schema 2.1, optional): a missing column means the same time both ways,
+# an empty value that the edge cannot be travelled that way.
+_REVERSE_COLUMNS = {
+    TransportMode.WALK: "travel_time_walk_tf_min",
+    TransportMode.CAR: "travel_time_car_tf_min",
+}
+
+
+def _reverse(edge: dict[str, Any]) -> dict[TransportMode, float | None] | None:
+    """Return the to → from times of an edge's properties, or ``None`` without the columns."""
+    present = {m: c for m, c in _REVERSE_COLUMNS.items() if c in edge}
+    if not present:
+        return None
+    return {m: None if edge[c] is None else float(edge[c]) for m, c in present.items()}
 
 
 def is_open(properties: dict[str, Any], on: date) -> bool:
@@ -134,6 +148,7 @@ def load_study_area(db: Session, data_version_id: int) -> StudyArea:
                 e["to_node_id"],
                 {m: float(e[c]) for m, c in _MODE_COLUMNS.items() if e.get(c) is not None},
                 bool(e.get("closable", False)),
+                _reverse(e),
             )
             for e in edges
         ),
@@ -144,6 +159,7 @@ def load_study_area(db: Session, data_version_id: int) -> StudyArea:
                 UnitId(r["unit_id"]),
                 FacilityId(r["facility_id"]),
                 float(r["travel_time_min"]),
+                r.get("direction") or "to_facility",
             )
             for r in records.get("hand_checks", [])
         ),

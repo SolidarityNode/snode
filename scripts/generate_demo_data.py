@@ -355,7 +355,8 @@ def facility_service_rows(
 
 FACILITY_SERVICE_COLUMNS = ["facility_id", "service_id", "places", "staff", "throughput", *FACILITY_CAPACITY_COLUMNS]
 
-# Undirected edges, same for walking and car: id, from, to, length in metres, closable.
+# Edges, drawn from the first node to the second: id, from, to, length in metres, closable.
+# Time per mode is length × MIN_PER_KM, the same in both directions, except as DIRECTED says.
 EDGES = [
     ("E01", "N-A1", "N-A2", 2000, False),
     ("E02", "N-A2", "N-A3", 2000, True),  # closed in the reference scenario
@@ -373,6 +374,24 @@ EDGES = [
     # authoritative; the straight line between the two nodes is shorter.
     ("E13", "N-A4", "N-A5", 5000, False),
 ]
+
+# Direction (ADR 0024), only to exercise the package format; no method behind the values.
+# (edge, mode) → (minutes from → to, minutes to → from); None: that way cannot be travelled.
+# E11 is one-way for cars against its drawing order (only N-B2 → N-B1). Walking E04 takes
+# longer from N-F4 to N-B1 than back (a synthetic value, not a slope model: OQ-36 is open).
+# Both sit in the buffer away from every unit → facility shortest path, so the times towards
+# the facilities stay as before; the times from the facilities (staff travel) change.
+DIRECTED: dict[tuple[str, str], tuple[float | None, float | None]] = {
+    ("E11", "car"): (None, 4.0),
+    ("E04", "walk"): (9.0, 6.0),
+}
+
+
+def edge_times(eid: str, mode: str, length: float) -> tuple[float | None, float | None]:
+    """Return the minutes of edge ``eid`` by ``mode``: (from → to, to → from)."""
+    same = length / KM * MIN_PER_KM[mode]
+    return DIRECTED.get((eid, mode), (same, same))
+
 
 SCENARIO = {
     "schema": "solidaritynode-scenario/0.1-draft",
@@ -521,30 +540,42 @@ def nodes() -> list[tuple[str, float, float, str]]:
     return out
 
 
-def shortest_times(mode: str, closed: frozenset[str]) -> dict[str, dict[str, tuple[float, list[str]]]]:
-    """Dijkstra from every unit centroid; returns ``{source: {node: (minutes, path)}}``."""
+def _dijkstra(
+    adjacency: dict[str, list[tuple[str, float]]], source: str
+) -> dict[str, tuple[float, list[str]]]:
+    best: dict[str, tuple[float, list[str]]] = {}
+    heap: list[tuple[float, str, list[str]]] = [(0.0, source, [source])]
+    while heap:
+        dist, node, path = heapq.heappop(heap)
+        if node in best:
+            continue
+        best[node] = (dist, path)
+        for nxt, w in adjacency.get(node, []):
+            if nxt not in best:
+                heapq.heappush(heap, (dist + w, nxt, [*path, nxt]))
+    return best
+
+
+def shortest_times(
+    mode: str, closed: frozenset[str], direction: str = "to_facility"
+) -> dict[str, dict[str, tuple[float, list[str]]]]:
+    """Dijkstra on the directed network (ADR 0024).
+
+    ``to_facility``: from every unit centroid, ``{unit node: {node: (minutes, path)}}``.
+    ``from_facility``: from every facility node, ``{facility node: {node: (minutes, path)}}``.
+    """
     adjacency: dict[str, list[tuple[str, float]]] = {}
     for eid, a, b, length, _ in EDGES:
         if eid in closed:
             continue
-        minutes = length / KM * MIN_PER_KM[mode]
-        adjacency.setdefault(a, []).append((b, minutes))
-        adjacency.setdefault(b, []).append((a, minutes))
-    result = {}
-    for uid, *_ in UNITS:
-        source = f"N-{uid}"
-        best: dict[str, tuple[float, list[str]]] = {}
-        heap: list[tuple[float, str, list[str]]] = [(0.0, source, [source])]
-        while heap:
-            dist, node, path = heapq.heappop(heap)
-            if node in best:
-                continue
-            best[node] = (dist, path)
-            for nxt, w in adjacency.get(node, []):
-                if nxt not in best:
-                    heapq.heappush(heap, (dist + w, nxt, [*path, nxt]))
-        result[source] = best
-    return result
+        there, back = edge_times(eid, mode, length)
+        if there is not None:
+            adjacency.setdefault(a, []).append((b, there))
+        if back is not None:
+            adjacency.setdefault(b, []).append((a, back))
+    if direction == "to_facility":
+        return {f"N-{uid}": _dijkstra(adjacency, f"N-{uid}") for uid, *_ in UNITS}
+    return {node: _dijkstra(adjacency, node) for *_, node, _ in FACILITIES}
 
 
 def _write_csv(path: Path, header: Sequence[str], rows: Iterable[Sequence[object]]) -> None:
@@ -595,25 +626,48 @@ def write_tables(out: Path) -> None:
     )
     _write_csv(
         out / "network_edges.csv",
-        ["edge_id", "mode", "from_node_id", "to_node_id", "length_m", "travel_time_min", "closable"],
+        [
+            "edge_id",
+            "mode",
+            "from_node_id",
+            "to_node_id",
+            "length_m",
+            "travel_time_min",
+            "travel_time_tf_min",
+            "closable",
+        ],
         (
-            (eid, mode, a, b, length, _fmt(length / KM * MIN_PER_KM[mode]), str(closable).lower())
+            (
+                eid,
+                mode,
+                a,
+                b,
+                length,
+                *("" if t is None else _fmt(t) for t in edge_times(eid, mode, length)),
+                str(closable).lower(),
+            )
             for mode in MIN_PER_KM
             for eid, a, b, length, closable in EDGES
         ),
     )
     closed = frozenset(SCENARIO["network_disruption"]["affected_link_ids"])  # type: ignore[index]
     rows = []
-    for scenario_id, closed_edges in (("baseline", frozenset()), (SCENARIO["id"], closed)):
-        for mode in MIN_PER_KM:
-            table = shortest_times(mode, closed_edges)
-            for uid, *_ in UNITS:
-                for fid, *_, node, _ in FACILITIES:
-                    minutes, path = table[f"N-{uid}"][node]
-                    rows.append((scenario_id, mode, uid, fid, _fmt(minutes), " > ".join(path)))
+    for direction in ("to_facility", "from_facility"):
+        for scenario_id, closed_edges in (("baseline", frozenset()), (SCENARIO["id"], closed)):
+            for mode in MIN_PER_KM:
+                table = shortest_times(mode, closed_edges, direction)
+                for uid, *_ in UNITS:
+                    for fid, *_, node, _ in FACILITIES:
+                        start, end = (f"N-{uid}", node)
+                        if direction == "from_facility":
+                            start, end = end, start
+                        minutes, path = table[start][end]
+                        rows.append(
+                            (scenario_id, mode, direction, uid, fid, _fmt(minutes), " > ".join(path))
+                        )
     _write_csv(
         out / "hand_check_travel_times.csv",
-        ["scenario_id", "mode", "unit_id", "facility_id", "travel_time_min", "path"],
+        ["scenario_id", "mode", "direction", "unit_id", "facility_id", "travel_time_min", "path"],
         rows,
     )
     (out / "scenarios").mkdir(exist_ok=True)

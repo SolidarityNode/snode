@@ -136,9 +136,12 @@ def _shortest(mode: str, source: str, closed: set[str]) -> dict[str, float]:
     for e in _edges(mode):
         if e["edge_id"] in closed:
             continue
-        minutes = float(e["travel_time_min"])
-        adjacency.setdefault(e["from_node_id"], []).append((e["to_node_id"], minutes))
-        adjacency.setdefault(e["to_node_id"], []).append((e["from_node_id"], minutes))
+        if e["travel_time_min"]:  # ADR 0024: from → to, then to → from; empty = not passable
+            there = float(e["travel_time_min"])
+            adjacency.setdefault(e["from_node_id"], []).append((e["to_node_id"], there))
+        if e["travel_time_tf_min"]:
+            back = float(e["travel_time_tf_min"])
+            adjacency.setdefault(e["to_node_id"], []).append((e["from_node_id"], back))
     best: dict[str, float] = {}
     heap = [(0.0, source)]
     while heap:
@@ -159,17 +162,39 @@ def test_hand_check_table_matches_the_network() -> None:
     }
     node_of_facility = {f["facility_id"]: f["node_id"] for f in demo.read_layer("facilities")}
     rows = demo.read_csv("hand_check_travel_times.csv")
-    assert len(rows) == 2 * 2 * 8 * 4
+    assert len(rows) == 2 * 2 * 2 * 8 * 4  # directions × scenarios × modes × units × facilities
     for r in rows:
-        times = _shortest(r["mode"], f"N-{r['unit_id']}", closed_by[r["scenario_id"]])
-        assert times[node_of_facility[r["facility_id"]]] == pytest.approx(
-            float(r["travel_time_min"])
-        ), r
+        unit, facility = f"N-{r['unit_id']}", node_of_facility[r["facility_id"]]
+        start, end = (unit, facility) if r["direction"] == "to_facility" else (facility, unit)
+        times = _shortest(r["mode"], start, closed_by[r["scenario_id"]])
+        assert times[end] == pytest.approx(float(r["travel_time_min"])), r
+
+
+def test_a_one_way_edge_and_a_time_per_direction_change_only_the_times_from_facilities() -> None:
+    """ADR 0024 in the demo (DP-001): E11 one-way for cars, E04 slower on foot one way."""
+    edges = {(e["edge_id"], e["mode"]): e for e in demo.read_csv("network_edges.csv")}
+    assert (edges["E11", "car"]["travel_time_min"], edges["E11", "car"]["travel_time_tf_min"]) == (
+        "",
+        "4",
+    )
+    walk = edges["E04", "walk"]
+    assert (walk["travel_time_min"], walk["travel_time_tf_min"]) == ("9", "6")
+    rows = demo.read_csv("hand_check_travel_times.csv")
+    times = {
+        (r["scenario_id"], r["mode"], r["direction"], r["unit_id"], r["facility_id"]): float(
+            r["travel_time_min"]
+        )
+        for r in rows
+    }
+    assert times["baseline", "car", "to_facility", "B2", "F4"] == 5
+    assert times["baseline", "car", "from_facility", "B2", "F4"] == 11  # around the one-way
+    assert times["baseline", "walk", "to_facility", "B1", "F4"] == 6
+    assert times["baseline", "walk", "from_facility", "B1", "F4"] == 9
 
 
 def test_closing_the_edge_lengthens_some_trips() -> None:
     rows = demo.read_csv("hand_check_travel_times.csv")
-    key = lambda r: (r["mode"], r["unit_id"], r["facility_id"])  # noqa: E731
+    key = lambda r: (r["mode"], r["direction"], r["unit_id"], r["facility_id"])  # noqa: E731
     base = {key(r): float(r["travel_time_min"]) for r in rows if r["scenario_id"] == "baseline"}
     ref = {key(r): float(r["travel_time_min"]) for r in rows if r["scenario_id"] != "baseline"}
     assert all(ref[k] >= base[k] for k in base)
