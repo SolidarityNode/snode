@@ -45,6 +45,10 @@ FRONTEND = ROOT / "frontend"
 # Reviewed licences of container images (repository without tag -> (licence, note)).
 # A new image fails the check until it is added here.
 IMAGES: dict[str, tuple[str, str]] = {
+    "docker.io/axllent/mailpit": (
+        "MIT",
+        "development mail catcher for sign-in e-mails (separate program; ADR 0023)",
+    ),
     "docker.io/postgis/postgis": (
         "PostgreSQL; PostGIS GPL-2.0-or-later; image MIT",
         "database server (separate program)",

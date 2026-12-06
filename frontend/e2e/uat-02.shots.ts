@@ -14,6 +14,8 @@ import { ADMIN, ANALYST, expectNoEnglishLeft, logIn, newPage, shot } from "./sho
 // screens of the user guide are visited and captured.
 const HUB = process.env.SHOTS_HUB_URL ?? "http://127.0.0.1:18380";
 const MUNI = process.env.SHOTS_MUNI_URL ?? "http://127.0.0.1:18480";
+const HUB_MAIL = process.env.SHOTS_HUB_MAIL_URL ?? "http://127.0.0.1:18325";
+const MUNI_MAIL = process.env.SHOTS_MUNI_MAIL_URL ?? "http://127.0.0.1:18425";
 const DEMO =
   process.env.SHOTS_HUB_DEMO ?? join(process.cwd(), "..", "data", "synthetic", "demo", "hub");
 const SOURCE = "Synthetic municipal register";
@@ -168,8 +170,8 @@ test("UAT 02 screenshots", async ({ browser }) => {
   const hubAnalyst = await newPage(browser);
   const muniAdmin = await newPage(browser);
   const muniAnalyst = await newPage(browser);
-  await logIn(hubAdmin, ADMIN, HUB);
-  await logIn(hubAnalyst, ANALYST, HUB);
+  await logIn(hubAdmin, ADMIN, HUB, HUB_MAIL);
+  await logIn(hubAnalyst, ANALYST, HUB, HUB_MAIL);
 
   // B. Sources (UAT step 5).
   await hubAdmin.goto(`${HUB}/sources`);
@@ -231,12 +233,12 @@ test("UAT 02 screenshots", async ({ browser }) => {
   await shot(hubAdmin, "04-coverage-matrix");
 
   // G. The municipal installation imports 1.0.0, then 1.1.0 (steps 30-33).
-  await logIn(muniAdmin, ADMIN, MUNI);
+  await logIn(muniAdmin, ADMIN, MUNI, MUNI_MAIL);
   await importInMunicipality(hubAdmin, muniAdmin, "1.0.0");
   await importInMunicipality(hubAdmin, muniAdmin, "1.1.0");
 
   // I. Submissions (steps 39-42): drafts checked locally, the personal-data file sent.
-  await logIn(muniAnalyst, ANALYST, MUNI);
+  await logIn(muniAnalyst, ANALYST, MUNI, MUNI_MAIL);
   await draft(muniAnalyst, "M-A-hours-error.csv", hoursFile(",90,appointment,", ",90,visit,"));
   const text = await draft(
     muniAnalyst,

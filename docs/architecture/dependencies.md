@@ -14,13 +14,10 @@
 | annotated-doc | 0.0.7 | MIT | backend |
 | annotated-types | 0.8.0 | MIT | backend |
 | anyio | 4.16.0 | MIT | backend |
-| argon2-cffi | 25.1.0 | MIT | backend |
-| argon2-cffi-bindings | 26.2.0 | MIT | backend |
 | ast-serialize | 0.13.1 | MIT | dev only: backend, core |
 | babel | 2.19.0 | BSD-3-Clause | dev only: docs tooling |
 | backrefs | 8.3.1 | MIT | dev only: docs tooling |
 | certifi | 2026.11.20 | MPL-2.0 | dev only: backend, docs tooling |
-| cffi | 2.1.1 | MIT-0 | backend |
 | charset-normalizer | 3.5.3 | MIT | dev only: docs tooling |
 | click | 8.5.1 | BSD-3-Clause | backend; dev only: docs tooling |
 | colorama | 0.4.6 | BSD-3-Clause | dev only: docs tooling |
@@ -62,7 +59,6 @@
 | psycopg-binary | 3.3.9 | LGPL-3.0-only | backend |
 | pyarrow | 26.0.1 | Apache-2.0 | backend |
 | pyarrow-stubs | 20.0.0.20260819 | BSD-2-Clause | dev only: backend |
-| pycparser | 3.12 | BSD-3-Clause | backend |
 | pydantic | 2.14.4 | MIT | backend |
 | pydantic-core | 2.50.5 | MIT | backend |
 | pydantic-settings | 2.16.3 | MIT | backend |
@@ -362,6 +358,7 @@
 
 | Image | Tag | Licence | Use |
 | --- | --- | --- | --- |
+| `docker.io/axllent/mailpit` | `v1.27` | MIT | development mail catcher for sign-in e-mails (separate program; ADR 0023) |
 | `docker.io/library/node` | `26-alpine` | MIT; Alpine base packages under their own licences | build stage only (frontend image) |
 | `docker.io/library/python` | `3.12-slim` | PSF-2.0; Debian base packages under their own licences | backend and worker runtime |
 | `docker.io/nginxinc/nginx-unprivileged` | `1.30-alpine` | nginx BSD-2-Clause; image Apache-2.0 | frontend runtime (static files, /api proxy) |

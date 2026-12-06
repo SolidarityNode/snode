@@ -29,6 +29,7 @@ APP_ENV := $(SHELL_APP_ENV)
 endif
 BACKEND_HOST_PORT ?= 8000
 FRONTEND_HOST_PORT ?= 8080
+MAILPIT_HOST_PORT ?= 8025
 APP_ENV ?= development
 export APP_ENV
 
@@ -38,12 +39,13 @@ export GIT_COMMIT
 
 FRONTEND_URL := http://127.0.0.1:$(FRONTEND_HOST_PORT)
 BACKEND_URL := http://127.0.0.1:$(BACKEND_HOST_PORT)
+MAILPIT_URL := http://127.0.0.1:$(MAILPIT_HOST_PORT)
 
 .PHONY: help check-tools check-engine env check-config setup setup-core setup-backend setup-frontend \
         lint lint-repo lint-make-help lint-core lint-backend lint-frontend \
         test test-core test-backend test-frontend \
         fmt stop up down logs ps wait db-shell seed reset uat images licenses labels next-issue progress progress-page sync-status refs refs-doi clean distclean \
-        test-db test-e2e e2e-setup import-package activate-version create-admin schemas \
+        test-db test-e2e e2e-setup import-package activate-version create-admin login-link hub-login-link uat-muni-login-link schemas \
         clear-login-locks expire-samples version version-sync docs docs-setup docs-build docs-generate docs-check docs-stamp docs-links \
         deps-report deps-report-check hub-up hub-down hub-seed hub-register-source hub-export-package \
         uat-hub hub-link-network uat-screenshots uat-screenshots-01 uat-screenshots-02 \
@@ -185,12 +187,16 @@ E2E_HUB_BACKEND_PORT ?= 18100
 E2E_HUB_DB_PORT ?= 15433
 E2E_HUB_COMPOSE := $(COMPOSE) -p $(E2E_HUB_PROJECT) $(HUB_LINK_HUB_FILES)
 E2E_HUB_URL := http://127.0.0.1:$(E2E_HUB_FRONTEND_PORT)
+E2E_MAIL_PORT ?= 18025
+E2E_HUB_MAIL_PORT ?= 18125
 E2E_HUB_ENV := DEPLOYMENT_MODE=hub FRONTEND_HOST_PORT=$(E2E_HUB_FRONTEND_PORT) \
   BACKEND_HOST_PORT=$(E2E_HUB_BACKEND_PORT) DB_HOST_PORT=$(E2E_HUB_DB_PORT) \
-  HUB_LINK_NETWORK=$(E2E_LINK_NETWORK)
+  HUB_LINK_NETWORK=$(E2E_LINK_NETWORK) MAILPIT_HOST_PORT=$(E2E_HUB_MAIL_PORT) \
+  SOLIDARITYNODE_PUBLIC_URL=$(E2E_HUB_URL)
 # The e2e municipal installation is connected to the e2e hub (development token, 10 s sync).
 E2E_MUNI_ENV := FRONTEND_HOST_PORT=$(E2E_FRONTEND_PORT) BACKEND_HOST_PORT=$(E2E_BACKEND_PORT) \
   DB_HOST_PORT=$(E2E_DB_PORT) HUB_LINK_NETWORK=$(E2E_LINK_NETWORK) \
+  MAILPIT_HOST_PORT=$(E2E_MAIL_PORT) SOLIDARITYNODE_PUBLIC_URL=$(E2E_URL) \
   SOLIDARITYNODE_HUB_URL=http://$(HUB_LINK_HOST):8080/api \
   SOLIDARITYNODE_HUB_TOKEN=$(HUB_LINK_DEV_TOKEN) SOLIDARITYNODE_HUB_SYNC_SECONDS=10
 
@@ -213,11 +219,15 @@ test-e2e: check-engine ## End-to-end tests (Playwright) in throw-away stacks (mu
 	fi; \
 	if [ $$status -eq 0 ]; then \
 	  if [ "$(E2E_LOCAL)" = "1" ]; then \
-	    (cd frontend && E2E_BASE_URL=$(E2E_URL) E2E_HUB_URL=$(E2E_HUB_URL) $(PNPM) run test:e2e) || status=$$?; \
+	    (cd frontend && E2E_BASE_URL=$(E2E_URL) E2E_HUB_URL=$(E2E_HUB_URL) \
+	      E2E_MAIL_URL=http://127.0.0.1:$(E2E_MAIL_PORT) E2E_HUB_MAIL_URL=http://127.0.0.1:$(E2E_HUB_MAIL_PORT) \
+	      $(PNPM) run test:e2e) || status=$$?; \
 	  else \
 	    $(CONTAINER_ENGINE) run --rm --network host -v "$(CURDIR)/frontend:/work:Z" \
 	      -v "$(CURDIR)/data/synthetic/demo/hub:/hub-demo:ro,Z" -w /work \
 	      -e E2E_BASE_URL=$(E2E_URL) -e E2E_HUB_URL=$(E2E_HUB_URL) -e E2E_HUB_DEMO=/hub-demo \
+	      -e E2E_MAIL_URL=http://127.0.0.1:$(E2E_MAIL_PORT) \
+	      -e E2E_HUB_MAIL_URL=http://127.0.0.1:$(E2E_HUB_MAIL_PORT) \
 	      $(PLAYWRIGHT_IMAGE) npx playwright test || status=$$?; \
 	  fi; \
 	fi; \
@@ -248,8 +258,10 @@ SHOTS_BACKEND_PORT ?= 18200
 SHOTS_DB_PORT ?= 15434
 SHOTS_DIR := $(SHOTS_ROOT)/01-platform
 SHOTS_COMPOSE := $(COMPOSE) -p $(SHOTS_PROJECT) -f compose.yaml
+SHOTS_MAIL_PORT ?= 18225
 SHOTS_ENV := FRONTEND_HOST_PORT=$(SHOTS_FRONTEND_PORT) BACKEND_HOST_PORT=$(SHOTS_BACKEND_PORT) \
-  DB_HOST_PORT=$(SHOTS_DB_PORT) SOLIDARITYNODE_BASEMAP=$(SHOTS_BASEMAP)
+  DB_HOST_PORT=$(SHOTS_DB_PORT) SOLIDARITYNODE_BASEMAP=$(SHOTS_BASEMAP) \
+  MAILPIT_HOST_PORT=$(SHOTS_MAIL_PORT) SOLIDARITYNODE_PUBLIC_URL=http://127.0.0.1:$(SHOTS_FRONTEND_PORT)
 # UAT 02: a hub with the synthetic sources registered and an empty municipal installation
 # connected to it (development token, 10 s sync), as `make uat-hub` sets them up.
 SHOTS_HUB_PROJECT ?= solidaritynode-shots-hub
@@ -264,12 +276,18 @@ SHOTS_LINK_NETWORK ?= solidaritynode-shots-hub-link
 SHOTS_HUB_DIR := $(SHOTS_ROOT)/02-hub-onboarding
 SHOTS_HUB_COMPOSE := $(COMPOSE) -p $(SHOTS_HUB_PROJECT) $(HUB_LINK_HUB_FILES)
 SHOTS_MUNI_COMPOSE := $(COMPOSE) -p $(SHOTS_MUNI_PROJECT) $(HUB_LINK_MUNI_FILES)
+SHOTS_HUB_MAIL_PORT ?= 18325
+SHOTS_MUNI_MAIL_PORT ?= 18425
 SHOTS_HUB_ENV := DEPLOYMENT_MODE=hub FRONTEND_HOST_PORT=$(SHOTS_HUB_FRONTEND_PORT) \
   BACKEND_HOST_PORT=$(SHOTS_HUB_BACKEND_PORT) DB_HOST_PORT=$(SHOTS_HUB_DB_PORT) \
-  HUB_LINK_NETWORK=$(SHOTS_LINK_NETWORK) SOLIDARITYNODE_BASEMAP=$(SHOTS_BASEMAP)
+  HUB_LINK_NETWORK=$(SHOTS_LINK_NETWORK) SOLIDARITYNODE_BASEMAP=$(SHOTS_BASEMAP) \
+  MAILPIT_HOST_PORT=$(SHOTS_HUB_MAIL_PORT) \
+  SOLIDARITYNODE_PUBLIC_URL=http://127.0.0.1:$(SHOTS_HUB_FRONTEND_PORT)
 SHOTS_MUNI_ENV := DEPLOYMENT_MODE=municipality FRONTEND_HOST_PORT=$(SHOTS_MUNI_FRONTEND_PORT) \
   BACKEND_HOST_PORT=$(SHOTS_MUNI_BACKEND_PORT) DB_HOST_PORT=$(SHOTS_MUNI_DB_PORT) \
   HUB_LINK_NETWORK=$(SHOTS_LINK_NETWORK) SOLIDARITYNODE_BASEMAP=$(SHOTS_BASEMAP) \
+  MAILPIT_HOST_PORT=$(SHOTS_MUNI_MAIL_PORT) \
+  SOLIDARITYNODE_PUBLIC_URL=http://127.0.0.1:$(SHOTS_MUNI_FRONTEND_PORT) \
   SOLIDARITYNODE_HUB_URL=http://$(HUB_LINK_HOST):8080/api \
   SOLIDARITYNODE_HUB_TOKEN=$(HUB_LINK_DEV_TOKEN) SOLIDARITYNODE_HUB_SYNC_SECONDS=10
 SHOTS_PLAYWRIGHT := $(CONTAINER_ENGINE) run --rm --network host -v "$(CURDIR)/frontend:/work:Z" -w /work
@@ -286,6 +304,7 @@ uat-screenshots-01: check-engine ## Regenerate the UAT 01 (platform) screenshots
 	  if [ $$status -eq 0 ]; then \
 	    $(SHOTS_PLAYWRIGHT) -v "$(CURDIR)/$(SHOTS_DIR):/shots:Z" \
 	      -e SHOTS_BASE_URL=http://127.0.0.1:$(SHOTS_FRONTEND_PORT) -e SHOTS_OUT=/shots -e SHOTS_LANG=$$lang \
+	      -e SHOTS_MAIL_URL=http://127.0.0.1:$(SHOTS_MAIL_PORT) \
 	      $(PLAYWRIGHT_IMAGE) npx playwright test --config playwright.screenshots.config.ts --trace off \
 	      uat-01.shots.ts || status=$$?; \
 	  fi; \
@@ -330,6 +349,8 @@ uat-screenshots-02: check-engine ## Regenerate the UAT 02 (hub) screenshots on a
 	      -v "$(CURDIR)/data/synthetic/demo/hub:/hub-demo:ro,Z" \
 	      -e SHOTS_HUB_URL=http://127.0.0.1:$(SHOTS_HUB_FRONTEND_PORT) \
 	      -e SHOTS_MUNI_URL=http://127.0.0.1:$(SHOTS_MUNI_FRONTEND_PORT) -e SHOTS_HUB_DEMO=/hub-demo \
+	      -e SHOTS_HUB_MAIL_URL=http://127.0.0.1:$(SHOTS_HUB_MAIL_PORT) \
+	      -e SHOTS_MUNI_MAIL_URL=http://127.0.0.1:$(SHOTS_MUNI_MAIL_PORT) \
 	      -e SHOTS_OUT=/shots -e SHOTS_LANG=$$lang \
 	      $(PLAYWRIGHT_IMAGE) npx playwright test --config playwright.screenshots.config.ts --trace off \
 	      uat-02.shots.ts || status=$$?; \
@@ -437,12 +458,16 @@ expire-samples: check-engine ## Delete expired run samples now (DAYS=<n> for thi
 	$(COMPOSE) exec -T backend python -m solidaritynode_backend.cli expire-samples \
 	  $(if $(DAYS),--days $(DAYS)) $(if $(filter 1,$(DRY_RUN)),--dry-run)
 
-clear-login-locks: check-engine ## Clear sign-in locks: USERNAME=<name>, or all when not set
+clear-login-locks: check-engine ## Clear sign-in locks: EMAIL=<address>, or all when not set
 	$(COMPOSE) exec -T backend python -m solidaritynode_backend.cli clear-login-locks \
-	  $(if $(USERNAME),--username "$(USERNAME)",--all)
+	  $(if $(EMAIL),--email "$(EMAIL)",--all)
 
-create-admin: check-engine ## Create the first administrator interactively
+create-admin: check-engine ## Create the first administrator interactively (e-mail address and name)
 	$(COMPOSE) exec backend python -m solidaritynode_backend.cli create-admin
+
+login-link: check-engine ## Print a one-time sign-in link for an active user (EMAIL=…); sends no e-mail
+	@[ -n "$(EMAIL)" ] || { echo "Usage: make login-link EMAIL=<address>" >&2; exit 1; }
+	$(COMPOSE) exec -T backend python -m solidaritynode_backend.cli login-link "$(EMAIL)"
 
 schemas: ## Export the scenario JSON Schema, OpenAPI and message templates; regenerate frontend API types
 	cd backend && $(UV_RUN) python -m solidaritynode_backend.cli export-schemas ../docs/schemas
@@ -472,9 +497,10 @@ uat: ## Fresh state for manual testing: reset, up, then print the URLs to open
 	@echo "  Health page:    $(FRONTEND_URL)/health"
 	@echo "  Backend docs:   $(BACKEND_URL)/docs"
 	@echo "  Version:        $(BACKEND_URL)/version"
-	@echo "Demo accounts (development only):"
-	@echo "  demo-admin   / demo-admin-pass    (admin: users and data packages)"
-	@echo "  demo-analyst / demo-analyst-pass  (analyst: scenarios and runs)"
+	@echo "  E-mails (Mailpit): $(MAILPIT_URL)"
+	@echo "Demo accounts (development only; sign in with the address, then the link or code in Mailpit):"
+	@echo "  demo-admin@example.invalid    (admin: users and data packages)"
+	@echo "  demo-analyst@example.invalid  (analyst: scenarios and runs)"
 	@echo "Checklist: docs/uat/01-platform.md. Database: make db-shell. Logs: make logs."
 
 # --- Hub (DEPLOYMENT_MODE=hub; ADR 0012) ----------------------------------------------------
@@ -485,8 +511,10 @@ HUB_FRONTEND_PORT ?= 8180
 HUB_BACKEND_PORT ?= 8100
 HUB_DB_PORT ?= 5433
 HUB_COMPOSE := $(COMPOSE) -p $(HUB_PROJECT) $(HUB_LINK_HUB_FILES)
+HUB_MAIL_PORT ?= 8125
 HUB_ENV := DEPLOYMENT_MODE=hub FRONTEND_HOST_PORT=$(HUB_FRONTEND_PORT) \
-  BACKEND_HOST_PORT=$(HUB_BACKEND_PORT) DB_HOST_PORT=$(HUB_DB_PORT)
+  BACKEND_HOST_PORT=$(HUB_BACKEND_PORT) DB_HOST_PORT=$(HUB_DB_PORT) \
+  MAILPIT_HOST_PORT=$(HUB_MAIL_PORT) SOLIDARITYNODE_PUBLIC_URL=http://127.0.0.1:$(HUB_FRONTEND_PORT)
 HUB_CLI := $(HUB_ENV) $(HUB_COMPOSE) exec -T backend python -m solidaritynode_backend.cli
 HUB_CLI_DEV := $(HUB_ENV) $(HUB_COMPOSE) exec -T \
   -e SOLIDARITYNODE_DEV_INSTALLATION_TOKEN=$(HUB_LINK_DEV_TOKEN) backend \
@@ -498,8 +526,11 @@ UAT_MUNI_BACKEND_PORT ?= 8200
 UAT_MUNI_DB_PORT ?= 5434
 UAT_MUNI_COMPOSE := $(COMPOSE) -p $(UAT_MUNI_PROJECT) \
   $(HUB_LINK_MUNI_FILES)
+UAT_MUNI_MAIL_PORT ?= 8225
 UAT_MUNI_ENV := DEPLOYMENT_MODE=municipality FRONTEND_HOST_PORT=$(UAT_MUNI_FRONTEND_PORT) \
   BACKEND_HOST_PORT=$(UAT_MUNI_BACKEND_PORT) DB_HOST_PORT=$(UAT_MUNI_DB_PORT) \
+  MAILPIT_HOST_PORT=$(UAT_MUNI_MAIL_PORT) \
+  SOLIDARITYNODE_PUBLIC_URL=http://127.0.0.1:$(UAT_MUNI_FRONTEND_PORT) \
   SOLIDARITYNODE_HUB_URL=http://$(HUB_LINK_HOST):8080/api \
   SOLIDARITYNODE_HUB_TOKEN=$(HUB_LINK_DEV_TOKEN) SOLIDARITYNODE_HUB_SYNC_SECONDS=30
 UAT_INSTALLATION ?= Study area A (UAT municipal installation)
@@ -513,6 +544,14 @@ hub-up: check-engine hub-link-network ## Start a hub (own compose project; front
 
 hub-down: hub-link-network ## Stop the hub (keeps its volumes)
 	$(HUB_ENV) $(HUB_COMPOSE) down
+
+hub-login-link: check-engine ## Hub: print a one-time sign-in link for an active user (EMAIL=…); sends no e-mail
+	@[ -n "$(EMAIL)" ] || { echo "Usage: make hub-login-link EMAIL=<address>" >&2; exit 1; }
+	$(HUB_CLI) login-link "$(EMAIL)"
+
+uat-muni-login-link: check-engine ## Hub UAT: print a one-time sign-in link in its municipal installation (EMAIL=…)
+	@[ -n "$(EMAIL)" ] || { echo "Usage: make uat-muni-login-link EMAIL=<address>" >&2; exit 1; }
+	$(UAT_MUNI_ENV) $(UAT_MUNI_COMPOSE) exec -T backend python -m solidaritynode_backend.cli login-link "$(EMAIL)"
 
 hub-seed: ## Register the synthetic hub sources (and demo users in development) in a hub stack
 	$(COMPOSE) exec -T backend python -m solidaritynode_backend.cli hub-register-demo /app/data/synthetic/demo/hub/sources
@@ -556,9 +595,10 @@ uat-hub: check-engine hub-link-network ## Hub UAT: fresh hub (:8180) with demo s
 	@echo "Open:"
 	@echo "  Hub:                     http://127.0.0.1:$(HUB_FRONTEND_PORT)"
 	@echo "  Municipal installation:  http://127.0.0.1:$(UAT_MUNI_FRONTEND_PORT)  (empty: no data package yet)"
-	@echo "Demo accounts on both (development only):"
-	@echo "  demo-admin   / demo-admin-pass    (admin)"
-	@echo "  demo-analyst / demo-analyst-pass  (analyst)"
+	@echo "  E-mails (Mailpit):       hub http://127.0.0.1:$(HUB_MAIL_PORT), municipal installation http://127.0.0.1:$(UAT_MUNI_MAIL_PORT)"
+	@echo "Demo accounts on both (development only; sign in with the address, then the link or code in Mailpit):"
+	@echo "  demo-admin@example.invalid    (admin)"
+	@echo "  demo-analyst@example.invalid  (analyst)"
 	@echo "Demo facility files: data/synthetic/demo/hub/imports/"
 	@echo "Checklist: docs/uat/02-hub-onboarding.md. Stop: make hub-down."
 

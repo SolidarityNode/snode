@@ -3,6 +3,8 @@ import { join } from "node:path";
 
 import { expect, type Browser, type Locator, type Page } from "@playwright/test";
 
+import { signIn } from "./signin";
+
 import el from "../src/i18n/el.json" with { type: "json" };
 import en from "../src/i18n/en.json" with { type: "json" };
 
@@ -16,13 +18,14 @@ const catalog: Record<string, string | undefined> = LANG === "el" ? el : en;
 const english: Record<string, string> = en;
 export const greek: Record<string, string> = el;
 
-export interface User {
-  username: string;
-  password: string;
-}
+/** A demo or walk user, who signs in as `<name>@example.invalid` (ADR 0023). */
+export type User = string;
 
-export const ADMIN: User = { username: "demo-admin", password: "demo-admin-pass" };
-export const ANALYST: User = { username: "demo-analyst", password: "demo-analyst-pass" };
+export const ADMIN: User = "demo-admin";
+export const ANALYST: User = "demo-analyst";
+
+/** Mailpit of the stack of UAT 01 (`make uat-screenshots-01`). */
+export const MAIL = process.env.SHOTS_MAIL_URL ?? "http://127.0.0.1:18225";
 
 /** The UI text of a message key in the walk's language, with {placeholders} filled in. */
 export function t(key: string, vars: Record<string, string | number> = {}): string {
@@ -70,12 +73,17 @@ export function select(page: Page, text: string): Locator {
   return control(page, text, "select");
 }
 
-/** Sign in on the installation at `base` ("" for the configured baseURL). */
-export async function logIn(page: Page, user: User, base = ""): Promise<void> {
-  await page.goto(`${base}/login`);
-  await page.getByLabel(t("login.username"), { exact: true }).fill(user.username);
-  await page.getByLabel(t("login.password"), { exact: true }).fill(user.password);
-  await page.getByRole("button", { name: t("login.submit") }).click();
+/**
+ * Sign in on the installation at `base` ("" for the configured baseURL) with the code of a
+ * sign-in email read from that stack's Mailpit (`mail`).
+ */
+export async function logIn(page: Page, user: User, base = "", mail = MAIL): Promise<void> {
+  await signIn(page, base, mail, user, {
+    email: t("login.email"),
+    send: t("login.send"),
+    code: t("login.code"),
+    submit: t("login.submit"),
+  });
   await expect(page.getByRole("button", { name: t("nav.logout") })).toBeVisible();
 }
 

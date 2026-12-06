@@ -20,7 +20,7 @@ import {
 // in Greek to SHOTS_OUT/el. Run by `make uat-screenshots` (one fresh stack per language); never
 // against your own `make up` data. Selectors come from the translation files, so the same walk
 // works in both languages.
-const VIEWER: User = { username: "uat-viewer", password: "uat-viewer-pass" };
+const VIEWER: User = "uat-viewer";
 
 async function logIn(page: Page, user: User): Promise<void> {
   await signIn(page, user);
@@ -164,14 +164,16 @@ test("UAT 01 screenshots", async ({ browser }) => {
   // J. Administration: a viewer, then preview and import demo package 1.1.0.
   const admin = await newPage(browser);
   await logIn(admin, ADMIN);
-  const created = await admin.request.post("/api/users", { data: { ...VIEWER, role: "viewer" } });
+  const created = await admin.request.post("/api/users", {
+    data: { email: `${VIEWER}@example.invalid`, name: VIEWER, role: "viewer" },
+  });
   expect(created.ok(), await created.text()).toBe(true);
   await admin.goto("/admin");
   // The Users panel with the form filled in for a new analyst (onboarding guide, issue #38).
   const users = admin.locator('section[aria-labelledby="users-title"]');
   const form = users.locator("form");
-  await form.getByLabel(t("admin.username")).fill("uat-analyst");
-  await form.getByLabel(t("admin.password")).fill("uat-analyst-pass");
+  await form.getByLabel(t("admin.email")).fill("uat-analyst@example.invalid");
+  await form.getByLabel(t("admin.name")).fill("uat-analyst");
   await form.getByLabel(t("admin.role")).selectOption("analyst");
   await shot(admin, "17-admin-users", users);
   await form.getByRole("button", { name: t("admin.create_user") }).click();

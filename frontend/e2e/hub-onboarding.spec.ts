@@ -3,14 +3,17 @@ import { join } from "node:path";
 
 import { expect, request, test, type APIRequestContext, type Page } from "@playwright/test";
 
+import { HUB_MAIL, MAIL, email, signIn, signedInContext } from "./signin";
+
 // The hub stack of `make test-e2e` (DEPLOYMENT_MODE=hub) with the synthetic sources registered
 // (DP-005) and the development demo users.
 const HUB = process.env.E2E_HUB_URL ?? "http://127.0.0.1:8180";
 const DEMO =
   process.env.E2E_HUB_DEMO ?? join(process.cwd(), "..", "data", "synthetic", "demo", "hub");
-const ADMIN = { username: "demo-admin", password: "demo-admin-pass" };
-const ANALYST = { username: "demo-analyst", password: "demo-analyst-pass" };
-const VIEWER = { username: "e2e-hub-viewer", password: "e2e-hub-viewer-pass" };
+// Demo and test users sign in by email (ADR 0023): `<name>@example.invalid`.
+const ADMIN = "demo-admin";
+const ANALYST = "demo-analyst";
+const VIEWER = "e2e-hub-viewer";
 
 // Every hub endpoint with the lowest role allowed (as backend/tests/hub/test_api.py), checked
 // here through the frontend proxy (/api), where the platform UAT once found a proxy-only bug.
@@ -66,27 +69,28 @@ const MUNICIPAL_PERMISSIONS: [string, string, "viewer" | "analyst" | "admin"][] 
   ["GET", `/hub-link/downloads/${ZERO}`, "admin"],
   ["GET", `/hub-link/downloads/${ZERO}/preview`, "admin"],
 ];
-const MUNICIPAL_VIEWER = { username: "e2e-viewer", password: "e2e-viewer-pass" };
+const MUNICIPAL_VIEWER = "e2e-viewer";
 const ROLES = ["viewer", "analyst", "admin"] as const;
 
-async function signedIn(
-  user: { username: string; password: string },
-  base = HUB,
-): Promise<APIRequestContext> {
-  const context = await request.newContext({ baseURL: `${base}/api/` });
-  const response = await context.post("auth/login", { data: user });
-  expect(response.status(), `${user.username} signs in through the proxy`).toBe(200);
-  return context;
+/** The Mailpit of a stack: the hub's, or the municipal installation's. */
+function mailOf(base: string): string {
+  return base === HUB ? HUB_MAIL : MAIL;
+}
+
+async function signedIn(user: string, base = HUB): Promise<APIRequestContext> {
+  return signedInContext(base, mailOf(base), user);
 }
 
 async function checkPermissions(
   base: string,
-  viewer: { username: string; password: string },
+  viewer: string,
   table: [string, string, "viewer" | "analyst" | "admin"][],
 ) {
   const admin = await signedIn(ADMIN, base);
-  const created = await admin.post("users", { data: { ...viewer, role: "viewer" } });
-  expect([201, 200, 409, 422]).toContain(created.status());
+  const created = await admin.post("users", {
+    data: { email: email(viewer), name: viewer, role: "viewer" },
+  });
+  expect([201, 409]).toContain(created.status());
   const clients = {
     anonymous: await request.newContext({ baseURL: `${base}/api/` }),
     viewer: await signedIn(viewer, base),
@@ -144,10 +148,7 @@ test("onboard, import facilities, publish, and import the package in a municipal
 }) => {
   test.setTimeout(240_000);
   // Hub: sign in, start onboarding of M-A and follow the job.
-  await page.goto(`${HUB}/login`);
-  await page.getByLabel("Username").fill(ADMIN.username);
-  await page.getByLabel("Password").fill(ADMIN.password);
-  await page.getByRole("button", { name: "Log in" }).click();
+  await signIn(page, HUB, HUB_MAIL, ADMIN);
   await expect(page.getByRole("heading", { name: "Onboarding of municipalities" })).toBeVisible();
   await page.getByRole("button", { name: "Start onboarding of M-A" }).click();
   await page.getByRole("link", { name: "Follow its progress" }).click();
@@ -202,11 +203,8 @@ test("onboard, import facilities, publish, and import the package in a municipal
   expect(archive.subarray(0, 2).toString()).toBe("PK");
 
   const municipal = await browser.newPage();
-  await municipal.goto("/login");
-  await municipal.getByLabel("Username").fill(ADMIN.username);
-  await municipal.getByLabel("Password").fill(ADMIN.password);
-  await municipal.getByRole("button", { name: "Log in" }).click();
-  await municipal.getByRole("link", { name: "Admin" }).click();
+  await signIn(municipal, "", MAIL, ADMIN);
+  await municipal.getByRole("link", { name: "Admin", exact: true }).click();
   await municipal.getByLabel(/Or upload a package archive/).setInputFiles({
     name: "study-area-a-1.0.0.zip",
     mimeType: "application/zip",
@@ -228,11 +226,8 @@ test("onboard, import facilities, publish, and import the package in a municipal
   expect(readFileSync(join(DEMO, "sources", "sources.json"), "utf8")).toContain("DP-005");
 });
 
-async function logIn(page: Page, base: string, user: { username: string; password: string }) {
-  await page.goto(`${base}/login`);
-  await page.getByLabel("Username").fill(user.username);
-  await page.getByLabel("Password").fill(user.password);
-  await page.getByRole("button", { name: "Log in" }).click();
+async function logIn(page: Page, base: string, user: string) {
+  await signIn(page, base, mailOf(base), user);
   await expect(page.getByRole("button", { name: "Log out" })).toBeVisible();
 }
 
@@ -305,7 +300,7 @@ test("a municipal correction reaches the hub, is approved, published and importe
   // Municipal administrator: new version available, download, preview, import.
   const admin = await browser.newPage();
   await logIn(admin, MUNI, ADMIN);
-  await admin.getByRole("link", { name: "Admin" }).click();
+  await admin.getByRole("link", { name: "Admin", exact: true }).click();
   await expect(admin.getByTestId("hub-link-token")).toHaveText("yes");
   await expect(admin.getByTestId("new-version")).toContainText("New version available.");
   await admin.getByRole("button", { name: "Download" }).click();
