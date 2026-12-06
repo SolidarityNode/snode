@@ -1,4 +1,4 @@
-import { useState, type SyntheticEvent } from "react";
+import { useEffect, useState, type SyntheticEvent } from "react";
 import { useLocation, useNavigate } from "react-router";
 
 import { ApiError } from "../api/client";
@@ -20,17 +20,30 @@ export function LoginPage() {
   const [sent, setSent] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
+  // Seconds before Send again can send a new e-mail (the backend holds earlier ones back).
+  const [wait, setWait] = useState(0);
+
+  useEffect(() => {
+    if (wait <= 0) return;
+    const timer = setTimeout(() => {
+      setWait(wait - 1);
+    }, 1000);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [wait]);
 
   async function ask(e?: SyntheticEvent) {
     e?.preventDefault();
     setBusy(true);
     setError(null);
     try {
-      await requestSignIn(email.trim());
+      setWait(await requestSignIn(email.trim()));
       setSent(true);
       setCode("");
     } catch (err) {
-      setError(err);
+      const throttled = err instanceof ApiError && err.status === 429;
+      setError(throttled ? new Error(t("login.throttled")) : err);
     } finally {
       setBusy(false);
     }
@@ -98,9 +111,14 @@ export function LoginPage() {
           <button type="submit" disabled={busy}>
             {t("login.submit")}
           </button>{" "}
-          <button type="button" disabled={busy} onClick={() => void ask()}>
+          <button type="button" disabled={busy || wait > 0} onClick={() => void ask()}>
             {t("login.send_again")}
           </button>{" "}
+          {wait > 0 && (
+            <span className="muted" data-testid="send-again-wait">
+              {t("login.send_again_in", { seconds: wait })}
+            </span>
+          )}{" "}
           <button
             type="button"
 

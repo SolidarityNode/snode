@@ -74,6 +74,15 @@ class Settings(BaseSettings):
         smtp_user: User name at the mail server; empty for no authentication.
         smtp_password: Password at the mail server (secret, never logged or shown).
         mail_from: Sender of sign-in emails, for example ``SN Kintsugi <no-reply@example.gr>``.
+        sign_in_resend_seconds: After a sign-in email to an address, further requests for it
+            within this many seconds send nothing and keep the code that was sent (ADR 0023,
+            amendment). The answer stays the same.
+        sign_in_max_per_hour: At most this many sign-in emails to one address within an hour;
+            further requests send nothing and keep the code that was sent.
+        sign_in_max_requests_address: Sign-in email requests allowed from one client address
+            within ``sign_in_request_window_minutes``; beyond that the answer is a generic 429,
+            whatever the email address. Applies only when the client address is known.
+        sign_in_request_window_minutes: The window of ``sign_in_max_requests_address``.
         session_cookie_secure: Send the session cookie only over HTTPS. Required (``true``) with
             ``APP_ENV=production``: the backend refuses to start otherwise.
         login_max_failures_account: Wrong sign-in codes for one email address before it is
@@ -171,6 +180,10 @@ class Settings(BaseSettings):
     smtp_user: str = ""
     smtp_password: SecretStr = SecretStr("")
     mail_from: str = "SN Kintsugi <no-reply@example.invalid>"
+    sign_in_resend_seconds: float = Field(default=60.0, ge=0)
+    sign_in_max_per_hour: int = Field(default=5, ge=1)
+    sign_in_max_requests_address: int = Field(default=20, ge=1)
+    sign_in_request_window_minutes: float = Field(default=10.0, gt=0)
     login_max_failures_account: int = Field(default=5, ge=1)
     login_max_failures_address: int = Field(default=20, ge=1)
     login_lock_minutes: float = Field(default=15.0, gt=0)

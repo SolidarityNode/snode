@@ -67,7 +67,7 @@ export const SESSION: Session = {
   },
   activeDataVersion: null,
   loading: false,
-  requestSignIn: () => Promise.resolve(),
+  requestSignIn: () => Promise.resolve(0),
   signInWithCode: () => Promise.resolve(),
   signInWithLink: () => Promise.resolve(),
   updateProfile: () => Promise.resolve(),

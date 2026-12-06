@@ -93,6 +93,8 @@ def hub_settings(hub_engine: Engine, hub_url: str, tmp_path: Path) -> Any:
         git_commit="test-commit",
         basemap="blank",
         login_delay_base_s=0,
+        sign_in_resend_seconds=0,
+        sign_in_max_requests_address=10_000,
         diagnostic_step_delay_s=0,
     )
 

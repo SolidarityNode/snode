@@ -49,6 +49,7 @@ __all__ = [
     "ensure_not_last_admin",
     "get_identity_provider",
     "issue_sign_in",
+    "may_send_sign_in",
     "normalise_email",
     "require_role",
 ]
@@ -59,6 +60,7 @@ LANGUAGES = ("en", "el")
 COOKIE_NAME = "sn_session"
 #: How long a sign-in link and code stay valid (ADR 0023).
 SIGN_IN_MINUTES = 15
+_HOUR = timedelta(hours=1)
 
 _EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
@@ -118,7 +120,8 @@ def issue_sign_in(db: DbSession, user: User) -> tuple[str, str]:
     """
     token = secrets.token_urlsafe(32)
     code = f"{secrets.randbelow(1_000_000):06d}"
-    expires = datetime.now(UTC) + timedelta(minutes=SIGN_IN_MINUTES)
+    now = datetime.now(UTC)
+    expires = now + timedelta(minutes=SIGN_IN_MINUTES)
     row = db.get(SignInToken, user.id)
     if row is None:
         db.add(
@@ -127,15 +130,38 @@ def issue_sign_in(db: DbSession, user: User) -> tuple[str, str]:
                 link_hash=_hash(token),
                 code_hash=_code_hash(user.id, code),
                 expires_at=expires,
+                created_at=now,
+                sends=1,
+                first_sent_at=now,
             )
         )
     else:
         row.link_hash = _hash(token)
         row.code_hash = _code_hash(user.id, code)
         row.expires_at = expires
-        row.created_at = datetime.now(UTC)
+        row.created_at = now
+        if row.first_sent_at > now - _HOUR:
+            row.sends += 1
+        else:
+            row.sends, row.first_sent_at = 1, now
     db.flush()
     return token, code
+
+
+def may_send_sign_in(db: DbSession, user: User, resend_seconds: float, max_per_hour: int) -> bool:
+    """Return whether a new sign-in email may go to ``user`` (ADR 0023, amendment).
+
+    Not within ``resend_seconds`` of the last one, and at most ``max_per_hour`` within an hour.
+    When it may not, the caller sends nothing and the code already sent stays valid, so asking
+    again repeatedly can neither flood the inbox nor keep replacing the user's code.
+    """
+    row = db.get(SignInToken, user.id, with_for_update=True)
+    if row is None:
+        return True
+    now = datetime.now(UTC)
+    if now - row.created_at < timedelta(seconds=resend_seconds):
+        return False
+    return not (row.first_sent_at > now - _HOUR and row.sends >= max_per_hour)
 
 
 def end_sessions(db: DbSession, user_id: int) -> None:
@@ -209,7 +235,12 @@ class LocalIdentityProvider:
         now = datetime.now(UTC)
         db.add(Session(token_hash=_hash(token), user_id=user.id, expires_at=now + self._lifetime))
         db.execute(delete(Session).where(Session.expires_at < now))
-        db.execute(delete(SignInToken).where(SignInToken.expires_at < now))
+        # Expired sign-ins go, once their hour of send counting is over.
+        db.execute(
+            delete(SignInToken).where(
+                SignInToken.expires_at < now, SignInToken.first_sent_at < now - _HOUR
+            )
+        )
         db.flush()
         return _principal(user), token
 

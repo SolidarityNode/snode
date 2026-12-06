@@ -73,6 +73,24 @@ municipality except an outgoing mail server.
 - ADR 0015's "Before the first pilot" items on invitations, password reset and forced password
   change are covered by this ADR.
 
+## Amendment (2026-12-06): sending limits
+
+Asking for a sign-in e-mail had no limit, so anyone could flood a user's inbox and, by asking
+again and again, keep replacing the user's code before it was used. The maintainer decided
+(2026-12-06, #158):
+
+- **Per address.** No new sign-in e-mail to an address within 60 seconds of the last one, and
+  at most 5 within an hour. A request beyond that sends nothing and **keeps the code already
+  sent valid**; the answer stays the same, so it still reveals nothing about which addresses
+  exist. A successful sign-in ends the wait. "Asking again replaces them" above holds outside
+  these limits.
+- **Per client address.** At most 20 requests within 10 minutes from one client address,
+  whatever the e-mail address; then the generic "too many attempts" answer. Only when the
+  client address is visible (ADR 0015); behind rootless Podman only the per-address limits
+  apply.
+- The values are settings (`SOLIDARITYNODE_SIGN_IN_*`). A rate limit at the production reverse
+  proxy is part of the production set-up (#40).
+
 ### Open, decided when someone asks (not a blocker)
 
 - **A second factor with an authenticator app** (TOTP), for example for administrators. Nice to

@@ -71,6 +71,9 @@ class SignInSentOut(BaseModel):
 
     detail: str
     minutes: int
+    resend_seconds: int = Field(
+        description="Seconds before asking again can send a new e-mail (the UI waits as long)"
+    )
 
 
 class SignInCodeIn(_In):

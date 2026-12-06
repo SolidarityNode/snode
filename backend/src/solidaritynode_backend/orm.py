@@ -62,7 +62,11 @@ class User(Base):
 
 
 class SignInToken(Base):
-    """The pending sign-in link and code of a user (ADR 0023); only SHA-256 hashes."""
+    """The pending sign-in link and code of a user (ADR 0023); only SHA-256 hashes.
+
+    ``sends`` counts the sign-in e-mails since ``first_sent_at`` (at most one hour ago), for the
+    sending limits.
+    """
 
     __tablename__ = "sign_in_tokens"
 
@@ -71,6 +75,10 @@ class SignInToken(Base):
     code_hash: Mapped[str] = mapped_column(Text)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    sends: Mapped[int] = mapped_column(Integer, default=1)
+    first_sent_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
 
 
 class Session(Base):

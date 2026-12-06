@@ -7,7 +7,7 @@ import { renderWithSession } from "../test/utils";
 import { LoginPage } from "./LoginPage";
 
 async function askAndType(codeError: number | null) {
-  const requestSignIn = vi.fn(() => Promise.resolve());
+  const requestSignIn = vi.fn(() => Promise.resolve(0));
   const signInWithCode = vi.fn(() =>
     codeError === null
       ? Promise.resolve()
@@ -45,7 +45,7 @@ describe("LoginPage", () => {
   });
 
   it("sends again or goes back to another address", async () => {
-    const requestSignIn = vi.fn(() => Promise.resolve());
+    const requestSignIn = vi.fn(() => Promise.resolve(0));
     renderWithSession(<LoginPage />, { session: { user: null, requestSignIn } });
     await userEvent.type(screen.getByLabelText("E-mail address"), "a@example.invalid");
     await userEvent.click(screen.getByRole("button", { name: "Send link and code" }));
@@ -53,5 +53,24 @@ describe("LoginPage", () => {
     expect(requestSignIn).toHaveBeenCalledTimes(2);
     await userEvent.click(screen.getByRole("button", { name: "Use another address" }));
     expect(screen.getByLabelText("E-mail address")).toHaveValue("a@example.invalid");
+  });
+
+  it("waits before Send again while the backend holds new e-mails back", async () => {
+    const requestSignIn = vi.fn(() => Promise.resolve(60));
+    renderWithSession(<LoginPage />, { session: { user: null, requestSignIn } });
+    await userEvent.type(screen.getByLabelText("E-mail address"), "a@example.invalid");
+    await userEvent.click(screen.getByRole("button", { name: "Send link and code" }));
+    expect(await screen.findByRole("button", { name: "Send again" })).toBeDisabled();
+    expect(screen.getByTestId("send-again-wait")).toHaveTextContent("You can ask again in 60 s.");
+  });
+
+  it("says to wait when the client address asked too often", async () => {
+    const requestSignIn = vi.fn(() => Promise.reject(new ApiError(429, "x")));
+    renderWithSession(<LoginPage />, { session: { user: null, requestSignIn } });
+    await userEvent.type(screen.getByLabelText("E-mail address"), "a@example.invalid");
+    await userEvent.click(screen.getByRole("button", { name: "Send link and code" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Too many failed sign-in attempts. Wait a few minutes",
+    );
   });
 });

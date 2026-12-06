@@ -18,6 +18,7 @@ from solidaritynode_backend.auth import (
     Principal,
     get_identity_provider,
     issue_sign_in,
+    may_send_sign_in,
     normalise_email,
 )
 from solidaritynode_backend.config import Settings, get_settings
@@ -112,9 +113,19 @@ def app_config(settings: Config) -> AppConfigOut:
     )
 
 
-@router.post("/auth/request", response_model=SignInSentOut, status_code=status.HTTP_202_ACCEPTED)
+@router.post(
+    "/auth/request",
+    response_model=SignInSentOut,
+    status_code=status.HTTP_202_ACCEPTED,
+    responses={
+        status.HTTP_429_TOO_MANY_REQUESTS: {
+            "description": "Too many sign-in e-mail requests from this client address"
+        }
+    },
+)
 def request_sign_in(
     body: SignInRequestIn,
+    request: Request,
     db: Db,
     settings: Config,
     mailer: MailerDep,
@@ -123,19 +134,36 @@ def request_sign_in(
     """Send a sign-in email with a link and a code to an active user (ADR 0023).
 
     The answer is the same whether or not the address is registered or blocked, so nobody learns
-    which addresses exist. Asking again replaces the earlier link and code.
+    which addresses exist. Asking again replaces the earlier link and code, within the sending
+    limits (ADR 0023, amendment): no new email within ``sign_in_resend_seconds`` of the last
+    one, at most ``sign_in_max_per_hour`` an hour; otherwise nothing is sent and the code already
+    sent stays valid, with the same answer. A client address that asks more than
+    ``sign_in_max_requests_address`` times within ``sign_in_request_window_minutes`` gets a
+    generic 429, whatever the address asked for (only when the client address is known).
     """
+    client = _client(request, settings)
+    if client is not None:
+        wait = Throttle(settings).count_request(db, client)
+        db.commit()
+        if wait:
+            raise HTTPException(
+                status.HTTP_429_TOO_MANY_REQUESTS, TOO_MANY, headers={"Retry-After": str(wait)}
+            )
     sent = SignInSentOut(
-        detail=msg("auth.sign_in_sent", minutes=SIGN_IN_MINUTES), minutes=SIGN_IN_MINUTES
+        detail=msg("auth.sign_in_sent", minutes=SIGN_IN_MINUTES),
+        minutes=SIGN_IN_MINUTES,
+        resend_seconds=int(settings.sign_in_resend_seconds),
     )
     try:
         address = normalise_email(body.email)
     except ValueError:
         return sent
     user = db.scalar(select(User).where(User.email == address, User.active))
-    if user is not None:
+    if user is not None and may_send_sign_in(
+        db, user, settings.sign_in_resend_seconds, settings.sign_in_max_per_hour
+    ):
         send_sign_in(db, user, settings, mailer, background, welcome=False, language=body.language)
-        db.commit()
+    db.commit()
     return sent
 
 

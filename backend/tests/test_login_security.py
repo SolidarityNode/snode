@@ -94,14 +94,18 @@ def test_increasing_delay_between_failures(settings: Any, users: Any, engine: An
     assert _try(client, "analyst", "999999").status_code == 401  # pending code is another one
     with engine.connect() as conn:
         waits = conn.execute(
-            text("SELECT extract(epoch FROM next_allowed_at - last_failure_at) FROM login_throttle")
+            text(
+                "SELECT extract(epoch FROM next_allowed_at - last_failure_at) FROM login_throttle "
+                "WHERE kind <> 'request'"
+            )
         ).scalars()
         assert sorted(round(float(w)) for w in waits) == [0, 20]  # account 10 × 2; address none
     with engine.begin() as conn:
         conn.execute(text("UPDATE login_throttle SET next_allowed_at = now() - interval '1 s'"))
     assert _right(client, "analyst").status_code == 200
     with engine.connect() as conn:  # success forgets the failures
-        assert conn.execute(text("SELECT count(*) FROM login_throttle")).scalar_one() == 0
+        failures = "SELECT count(*) FROM login_throttle WHERE kind <> 'request'"
+        assert conn.execute(text(failures)).scalar_one() == 0
 
 
 def test_one_users_typo_does_not_delay_others_at_the_same_address(
@@ -250,6 +254,87 @@ def test_clear_login_locks_command(
     assert cli.main(["clear-login-locks", "--all"]) == 0
     assert _right(client, "viewer").status_code == 200
     assert _right(client, "analyst").status_code == 200
+
+
+# --- 1b. Sending limits of sign-in e-mails (ADR 0023, amendment) ------------------------------
+
+
+def _ask(client: TestClient, name: str, **headers: str) -> Any:
+    return client.post("/auth/request", json={"email": email_of(name)}, headers=headers or None)
+
+
+def test_no_new_email_within_the_resend_time_and_the_sent_code_stays_valid(
+    settings: Any, users: Any, engine: Any
+) -> None:
+    app = _app(settings, sign_in_resend_seconds=60)
+    client = TestClient(app)
+    box = outbox(app)
+    first = _ask(client, "analyst")
+    assert first.json()["resend_seconds"] == 60
+    code = code_in(box.last_to(email_of("analyst")).body)
+    again = _ask(client, "analyst")
+    assert again.json() == first.json()  # the same answer
+    assert len(box.sent) == 1  # nothing sent
+    with engine.begin() as conn:  # the minute has passed
+        conn.execute(text("UPDATE sign_in_tokens SET created_at = now() - interval '61 seconds'"))
+    _ask(client, "analyst")
+    assert len(box.sent) == 2
+    assert _try(client, "analyst", code).status_code in (401, 200)  # replaced, unless equal
+    fresh = code_in(box.last_to(email_of("analyst")).body)
+    if fresh != code:
+        assert _try(TestClient(app), "analyst", code).status_code == 401
+
+
+def test_the_kept_code_signs_in_while_requests_are_held_back(settings: Any, users: Any) -> None:
+    app = _app(settings, sign_in_resend_seconds=60)
+    client = TestClient(app)
+    box = outbox(app)
+    _ask(client, "viewer")
+    code = code_in(box.last_to(email_of("viewer")).body)
+    for _ in range(5):  # someone keeps asking
+        _ask(TestClient(app), "viewer")
+    assert len(box.sent) == 1
+    assert _try(client, "viewer", code).status_code == 200  # the user still signs in
+    _ask(client, "viewer")  # a successful sign-in ends the wait
+    assert len(box.sent) == 2
+
+
+def test_at_most_max_per_hour_emails_to_one_address(settings: Any, users: Any, engine: Any) -> None:
+    app = _app(settings, sign_in_resend_seconds=0, sign_in_max_per_hour=3)
+    client = TestClient(app)
+    box = outbox(app)
+    for _ in range(5):
+        assert _ask(client, "analyst").status_code == 202
+    assert len(box.sent) == 3
+    with engine.begin() as conn:  # the hour has passed
+        conn.execute(
+            text("UPDATE sign_in_tokens SET first_sent_at = now() - interval '61 minutes'")
+        )
+    _ask(client, "analyst")
+    assert len(box.sent) == 4
+
+
+def test_a_client_address_asking_too_often_is_refused_for_every_email(
+    settings: Any, users: Any
+) -> None:
+    app = _app(settings, sign_in_max_requests_address=3)
+    client = TestClient(app, client=("203.0.113.9", 5000))
+    for name in ("nobody-1", "analyst", "nobody-2"):
+        assert _ask(client, name).status_code == 202
+    refused = _ask(client, "viewer")
+    assert refused.status_code == 429
+    assert refused.json() == {"detail": "too many failed sign-in attempts; try again later"}
+    assert 1 <= int(refused.headers["Retry-After"]) <= 600
+    other = TestClient(app, client=("203.0.113.10", 5000))
+    assert _ask(other, "viewer").status_code == 202  # another address is not affected
+
+
+def test_unknown_client_addresses_are_not_limited_per_address(settings: Any, users: Any) -> None:
+    """Behind rootless Podman nginx reports its own address: only per-e-mail limits apply."""
+    app = _app(settings, sign_in_max_requests_address=2)
+    client = _via_proxy(app)
+    headers = {"X-Real-IP": NGINX[0], "X-Forwarded-For": NGINX[0]}
+    assert [_ask(client, f"n{i}", **headers).status_code for i in range(5)] == [202] * 5
 
 
 # --- 2. Secure cookie in production -----------------------------------------------------------

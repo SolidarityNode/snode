@@ -58,7 +58,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const requestSignIn = useCallback(
     async (email: string) => {
-      await unwrap(api.POST("/auth/request", { body: { email, language: lang } }));
+      const sent = await unwrap(api.POST("/auth/request", { body: { email, language: lang } }));
+      return sent.resend_seconds;
     },
     [lang],
   );

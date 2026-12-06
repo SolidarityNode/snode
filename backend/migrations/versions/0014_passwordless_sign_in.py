@@ -11,7 +11,9 @@ Create Date: 2026-12-06
 * ``users.language``: interface and email language of the user (``en``, ``el`` or unset).
 * ``users.password_hash`` is dropped: there are no passwords any more.
 * ``sign_in_tokens``: the pending link and code of a user (at most one pair per user; asking
-  again replaces it). Only SHA-256 hashes are stored.
+  again replaces it). Only SHA-256 hashes are stored. ``sends`` and ``first_sent_at`` count the
+  sign-in e-mails of the current hour, for the sending limits (ADR 0023, amendment).
+* ``login_throttle.kind`` also takes ``request``: sign-in e-mail requests per client address.
 
 **Existing users need an email address.** The migration takes them from
 ``SOLIDARITYNODE_UPGRADE_USER_EMAILS`` (``name=email`` pairs separated by commas). With
@@ -106,8 +108,15 @@ def upgrade() -> None:
             link_hash text NOT NULL UNIQUE,
             code_hash text NOT NULL,
             expires_at timestamptz NOT NULL,
-            created_at timestamptz NOT NULL DEFAULT now()
+            created_at timestamptz NOT NULL DEFAULT now(),
+            sends integer NOT NULL DEFAULT 1,
+            first_sent_at timestamptz NOT NULL DEFAULT now()
         )"""
+    )
+    op.execute("ALTER TABLE login_throttle DROP CONSTRAINT login_throttle_kind_check")
+    op.execute(
+        "ALTER TABLE login_throttle ADD CONSTRAINT login_throttle_kind_check "
+        "CHECK (kind IN ('account', 'address', 'request'))"
     )
 
 
@@ -120,6 +129,12 @@ def downgrade() -> None:
     pending sign-ins are dropped.
     """
     op.execute("DROP TABLE sign_in_tokens")
+    op.execute("DELETE FROM login_throttle WHERE kind = 'request'")
+    op.execute("ALTER TABLE login_throttle DROP CONSTRAINT login_throttle_kind_check")
+    op.execute(
+        "ALTER TABLE login_throttle ADD CONSTRAINT login_throttle_kind_check "
+        "CHECK (kind IN ('account', 'address'))"
+    )
     op.execute("ALTER TABLE users DROP CONSTRAINT users_email_check")
     op.execute("DROP INDEX users_email_key")
     op.execute("ALTER TABLE users DROP COLUMN email")

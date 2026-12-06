@@ -111,7 +111,12 @@ export interface paths {
      * @description Send a sign-in email with a link and a code to an active user (ADR 0023).
      *
      *     The answer is the same whether or not the address is registered or blocked, so nobody learns
-     *     which addresses exist. Asking again replaces the earlier link and code.
+     *     which addresses exist. Asking again replaces the earlier link and code, within the sending
+     *     limits (ADR 0023, amendment): no new email within ``sign_in_resend_seconds`` of the last
+     *     one, at most ``sign_in_max_per_hour`` an hour; otherwise nothing is sent and the code already
+     *     sent stays valid, with the same answer. A client address that asks more than
+     *     ``sign_in_max_requests_address`` times within ``sign_in_request_window_minutes`` gets a
+     *     generic 429, whatever the address asked for (only when the client address is known).
      */
     post: operations["request_sign_in_auth_request_post"];
     delete?: never;
@@ -3308,6 +3313,11 @@ export interface components {
       detail: string;
       /** Minutes */
       minutes: number;
+      /**
+       * Resend Seconds
+       * @description Seconds before asking again can send a new e-mail (the UI waits as long)
+       */
+      resend_seconds: number;
     };
     /**
      * SourceOut
@@ -3907,6 +3917,13 @@ export interface operations {
         content: {
           "application/json": components["schemas"]["HTTPValidationError"];
         };
+      };
+      /** @description Too many sign-in e-mail requests from this client address */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
     };
   };

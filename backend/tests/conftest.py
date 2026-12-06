@@ -132,6 +132,8 @@ def settings(engine: Engine, tmp_path: Path) -> Any:
         git_commit="test-commit",
         basemap="blank",
         login_delay_base_s=0,  # throttling tests set their own delays
+        sign_in_resend_seconds=0,  # the sending-limit tests set their own
+        sign_in_max_requests_address=10_000,  # many sign-ins from one test client
     )
 
 

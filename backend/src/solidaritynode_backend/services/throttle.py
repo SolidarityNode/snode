@@ -2,6 +2,8 @@
 
 An account is an email address; a failed attempt is a wrong sign-in code (for that address and
 the client address) or an expired or unknown sign-in link (for the client address only).
+Requests for sign-in emails are counted per client address too (kind ``request``,
+:meth:`Throttle.count_request`).
 
 After a failed sign-in, the next attempt for the same account is refused for an increasing
 delay (``login_delay_base_s × 2^(n-1)``, capped). A client address gets the same increasing
@@ -128,6 +130,8 @@ class Throttle:
         }
         self._window = timedelta(minutes=settings.login_lock_minutes)
         self._base = settings.login_delay_base_s
+        self._request_limit = settings.sign_in_max_requests_address
+        self._request_window = settings.sign_in_request_window_minutes
         self._max = settings.login_delay_max_s
         # Failure count from which each kind is delayed (addresses: half their lock limit).
         self._delay_from = {
@@ -140,7 +144,7 @@ class Throttle:
         now = datetime.now(UTC)
         db.execute(
             text(
-                "DELETE FROM login_throttle WHERE last_failure_at < :old "
+                "DELETE FROM login_throttle WHERE kind <> 'request' AND last_failure_at < :old "
                 "AND (locked_until IS NULL OR locked_until < :now)"
             ),
             {"old": now - self._window, "now": now},
@@ -201,6 +205,50 @@ class Throttle:
                     "locked": locked,
                 },
             )
+
+    def count_request(self, db: Session, address: str) -> int:
+        """Count a sign-in email request from client ``address`` (ADR 0023, amendment).
+
+        At most ``sign_in_max_requests_address`` requests within
+        ``sign_in_request_window_minutes``, whatever the email address asked for. Refused
+        requests are not counted.
+
+        Returns:
+            The seconds to wait (0: the request is allowed and counted; caller commits).
+        """
+        now = datetime.now(UTC)
+        window = timedelta(minutes=self._request_window)
+        key = _hash(address)
+        db.execute(
+            text("DELETE FROM login_throttle WHERE kind = 'request' AND last_failure_at < :old"),
+            {"old": now - window},
+        )
+        row = db.execute(
+            text(
+                "SELECT failures, last_failure_at FROM login_throttle "
+                "WHERE kind = 'request' AND key_hash = :h FOR UPDATE"
+            ),
+            {"h": key},
+        ).one_or_none()
+        start, count = now, 1
+        if row is not None:
+            if row.failures >= self._request_limit:
+                left: timedelta = row.last_failure_at + window - now
+                return max(1, math.ceil(left.total_seconds()))
+            start, count = row.last_failure_at, row.failures + 1
+        db.execute(
+            text(
+                """
+                INSERT INTO login_throttle
+                    (kind, key_hash, failures, last_failure_at, next_allowed_at)
+                VALUES ('request', :h, :f, :start, :start)
+                ON CONFLICT (kind, key_hash) DO UPDATE SET failures = :f,
+                    last_failure_at = :start, next_allowed_at = :start
+                """
+            ),
+            {"h": key, "f": count, "start": start},
+        )
+        return 0
 
     def success(self, db: Session, keys: list[tuple[str, str]]) -> None:
         """Forget the failures of every key after a successful sign-in (caller commits)."""

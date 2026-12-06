@@ -3012,11 +3012,17 @@
           "minutes": {
             "title": "Minutes",
             "type": "integer"
+          },
+          "resend_seconds": {
+            "description": "Seconds before asking again can send a new e-mail (the UI waits as long)",
+            "title": "Resend Seconds",
+            "type": "integer"
           }
         },
         "required": [
           "detail",
-          "minutes"
+          "minutes",
+          "resend_seconds"
         ],
         "title": "SignInSentOut",
         "type": "object"
@@ -4385,7 +4391,7 @@
     },
     "/auth/request": {
       "post": {
-        "description": "Send a sign-in email with a link and a code to an active user (ADR 0023).\n\nThe answer is the same whether or not the address is registered or blocked, so nobody learns\nwhich addresses exist. Asking again replaces the earlier link and code.",
+        "description": "Send a sign-in email with a link and a code to an active user (ADR 0023).\n\nThe answer is the same whether or not the address is registered or blocked, so nobody learns\nwhich addresses exist. Asking again replaces the earlier link and code, within the sending\nlimits (ADR 0023, amendment): no new email within ``sign_in_resend_seconds`` of the last\none, at most ``sign_in_max_per_hour`` an hour; otherwise nothing is sent and the code already\nsent stays valid, with the same answer. A client address that asks more than\n``sign_in_max_requests_address`` times within ``sign_in_request_window_minutes`` gets a\ngeneric 429, whatever the address asked for (only when the client address is known).",
         "operationId": "request_sign_in_auth_request_post",
         "requestBody": {
           "content": {
@@ -4417,6 +4423,9 @@
               }
             },
             "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many sign-in e-mail requests from this client address"
           }
         },
         "summary": "Request Sign In",

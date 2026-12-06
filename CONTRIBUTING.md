@@ -65,6 +65,9 @@ All configuration comes from `.env` (git-ignored), created by `make setup` from 
 | `SOLIDARITYNODE_SMTP_SECURITY` | backend | `none` | `none`, `starttls` or `tls` (implicit TLS, usually port 465) |
 | `SOLIDARITYNODE_SMTP_USER`, `SOLIDARITYNODE_SMTP_PASSWORD` | backend | empty | Mail server account; empty for no authentication. The password is a secret (`change-me` is refused outside development and test) |
 | `SOLIDARITYNODE_MAIL_FROM` | backend | `SN Kintsugi <no-reply@example.invalid>` | Sender of sign-in e-mails |
+| `SOLIDARITYNODE_SIGN_IN_RESEND_SECONDS` | backend | `60` | No new sign-in e-mail to an address within this many seconds of the last one; the code already sent stays valid (ADR 0023, amendment) |
+| `SOLIDARITYNODE_SIGN_IN_MAX_PER_HOUR` | backend | `5` | At most this many sign-in e-mails to one address within an hour |
+| `SOLIDARITYNODE_SIGN_IN_MAX_REQUESTS_ADDRESS`, `SOLIDARITYNODE_SIGN_IN_REQUEST_WINDOW_MINUTES` | backend | `20`, `10` | Sign-in e-mail requests allowed from one client address per window; then a generic "too many attempts" for any address (only when the client address is visible) |
 | `MAILPIT_HOST_PORT` | compose | `8025` | Host port of the Mailpit web view (development) |
 | `SOLIDARITYNODE_UPGRADE_USER_EMAILS` | backend | empty | Upgrade to 0.2 only: e-mail addresses of existing users as `name=email` pairs separated by commas (migration 0014); not needed in development |
 | `SOLIDARITYNODE_LOGIN_MAX_FAILURES_ACCOUNT` | backend | `5` | Wrong sign-in codes for one e-mail address before it is locked (ADR 0015, ADR 0023) |

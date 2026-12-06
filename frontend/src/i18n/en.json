@@ -505,6 +505,7 @@
   "login.other_address": "Use another address",
   "login.send": "Send link and code",
   "login.send_again": "Send again",
+  "login.send_again_in": "You can ask again in {seconds} s.",
   "login.sent": "If {email} is registered, we sent a sign-in link and a 6-digit code to it. They expire in {minutes} minutes. Open the link, or type the code here.",
   "login.submit": "Sign in",
   "login.throttled": "Too many failed sign-in attempts. Wait a few minutes and try again.",

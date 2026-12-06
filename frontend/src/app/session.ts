@@ -7,8 +7,11 @@ export interface Session {
   user: Schemas["UserOut"] | null;
   activeDataVersion: Schemas["DataVersionOut"] | null;
   loading: boolean;
-  /** Ask for a sign-in email (link and code); the same answer for every address (ADR 0023). */
-  requestSignIn: (email: string) => Promise<void>;
+  /**
+   * Ask for a sign-in email (link and code); the same answer for every address (ADR 0023).
+   * Resolves to the seconds before asking again can send a new e-mail.
+   */
+  requestSignIn: (email: string) => Promise<number>;
   signInWithCode: (email: string, code: string) => Promise<void>;
   signInWithLink: (token: string) => Promise<void>;
   /** Change one's own name or interface language. */
@@ -22,7 +25,7 @@ export const SessionContext = createContext<Session>({
   user: null,
   activeDataVersion: null,
   loading: true,
-  requestSignIn: () => Promise.resolve(),
+  requestSignIn: () => Promise.resolve(0),
   signInWithCode: () => Promise.resolve(),
   signInWithLink: () => Promise.resolve(),
   updateProfile: () => Promise.resolve(),

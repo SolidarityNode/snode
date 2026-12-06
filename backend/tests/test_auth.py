@@ -31,7 +31,10 @@ def test_sign_in_with_the_code_logout_and_me(app: Any, users: Any) -> None:
     box = outbox(app)
     assert client.get("/auth/me").status_code == 401
     asked = _ask(client, " Analyst@Example.invalid ")  # trimmed, any case
-    assert (asked.status_code, asked.json()) == (202, {"detail": SENT, "minutes": 15})
+    assert (asked.status_code, asked.json()) == (
+        202,
+        {"detail": SENT, "minutes": 15, "resend_seconds": 0},
+    )
     mail = box.last_to(email_of("analyst"))
     assert mail.subject == "Sign in to SN Kintsugi"
     assert "http://127.0.0.1:8080/sign-in#" in mail.body

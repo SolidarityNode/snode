@@ -15,6 +15,8 @@ There is no password. You sign in with a link or a code sent to your e-mail addr
 
 The link and the code work once and expire after 15 minutes. **Send again** replaces them: only the newest e-mail works. The page answers the same whether or not the address is registered.
 
+**Send again** waits a minute after each e-mail, and an address receives at most 5 sign-in e-mails an hour. Until then asking again sends nothing, and the code you already have still works.
+
 Accounts are added by an administrator ([Admin](admin.md)); there is no self-registration.
 
 ## Wrong code and locks
