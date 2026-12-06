@@ -60,11 +60,18 @@ All configuration comes from `.env` (git-ignored), created by `make setup` from 
 | `SOLIDARITYNODE_DIAGNOSTIC_STEP_DELAY_S` | runs | `0.5` | Pause after each progress step so progress and cancel can be followed; recorded in the run configuration |
 | `SOLIDARITYNODE_SESSION_HOURS` | backend | `12` | Login session lifetime |
 | `SOLIDARITYNODE_SESSION_COOKIE_SECURE` | backend | `false` | Session cookie only over HTTPS; **must be `true` with `APP_ENV=production`** (the backend and `make check-config` refuse otherwise) |
-| `SOLIDARITYNODE_LOGIN_MAX_FAILURES_ACCOUNT` | backend | `5` | Failed sign-ins for one username before it is locked (ADR 0015) |
-| `SOLIDARITYNODE_LOGIN_MAX_FAILURES_ADDRESS` | backend | `20` | Failed sign-ins from one client address before it is locked |
+| `SOLIDARITYNODE_PUBLIC_URL` | backend | `http://127.0.0.1:<FRONTEND_HOST_PORT>` | Address of the web interface; sign-in e-mails link to `<this>/sign-in` (ADR 0023). **Must be `https` with `APP_ENV=production`** |
+| `SOLIDARITYNODE_SMTP_HOST`, `SOLIDARITYNODE_SMTP_PORT` | backend | `mailpit`, `1025` | Outgoing mail server for sign-in e-mails; the default is the development catcher Mailpit, which delivers nothing |
+| `SOLIDARITYNODE_SMTP_SECURITY` | backend | `none` | `none`, `starttls` or `tls` (implicit TLS, usually port 465) |
+| `SOLIDARITYNODE_SMTP_USER`, `SOLIDARITYNODE_SMTP_PASSWORD` | backend | empty | Mail server account; empty for no authentication. The password is a secret (`change-me` is refused outside development and test) |
+| `SOLIDARITYNODE_MAIL_FROM` | backend | `SN Kintsugi <no-reply@example.invalid>` | Sender of sign-in e-mails |
+| `MAILPIT_HOST_PORT` | compose | `8025` | Host port of the Mailpit web view (development) |
+| `SOLIDARITYNODE_UPGRADE_USER_EMAILS` | backend | empty | Upgrade to 0.2 only: e-mail addresses of existing users as `name=email` pairs separated by commas (migration 0014); not needed in development |
+| `SOLIDARITYNODE_LOGIN_MAX_FAILURES_ACCOUNT` | backend | `5` | Wrong sign-in codes for one e-mail address before it is locked (ADR 0015, ADR 0023) |
+| `SOLIDARITYNODE_LOGIN_MAX_FAILURES_ADDRESS` | backend | `20` | Failed sign-ins (wrong codes or links) from one client address before it is locked |
 | `SOLIDARITYNODE_LOGIN_LOCK_MINUTES` | backend | `15` | Lock duration; failures older than this are forgotten |
-| `SOLIDARITYNODE_LOGIN_DELAY_BASE_S`, `SOLIDARITYNODE_LOGIN_DELAY_MAX_S` | backend | `1`, `30` | After failure n the next attempt for that username waits base × 2^(n-1) seconds, at most the maximum; an address is delayed the same way from half its limit on |
-| `SOLIDARITYNODE_TRUSTED_PROXIES` | backend | loopback and private networks | Reverse proxies whose `X-Real-IP` / `X-Forwarded-For` give the client address for sign-in throttling (the bundled nginx overwrites both); other peers' headers are ignored. A proxy address reported as client means the address is unknown: per-username limits only |
+| `SOLIDARITYNODE_LOGIN_DELAY_BASE_S`, `SOLIDARITYNODE_LOGIN_DELAY_MAX_S` | backend | `1`, `30` | After failure n the next attempt for that e-mail address waits base × 2^(n-1) seconds, at most the maximum; an address is delayed the same way from half its limit on |
+| `SOLIDARITYNODE_TRUSTED_PROXIES` | backend | loopback and private networks | Reverse proxies whose `X-Real-IP` / `X-Forwarded-For` give the client address for sign-in throttling (the bundled nginx overwrites both); other peers' headers are ignored. A proxy address reported as client means the address is unknown: per-account limits only |
 | `SOLIDARITYNODE_RESULTS_DIR` | backend, worker on the host | `var/results` (`/data/results` volume in compose) | Per-sample Parquet results and package uploads |
 | `SOLIDARITYNODE_PACKAGES_DIR` | backend | `data/synthetic/packages` | Data packages offered for import on the Admin screen |
 | `SOLIDARITYNODE_WORKER_NAME` | worker | `worker` | Worker name, for logs and the job row only |

@@ -21,13 +21,15 @@ A new installation has no accounts, and nobody can create one from the browser. 
 make create-admin
 ```
 
-It asks for a username, a password (at least 12 characters; common passwords are refused) and the password again, then answers `Administrator '…' created.` If the passwords differ, or the password is too short or too common, nothing is created: run it again.
+It asks for an e-mail address and a name, then answers `Administrator '…' <…> created.` If the address is not valid or already used, nothing is created: run it again.
 
 Create one administrator this way. Every other account, including a second administrator, is created in the browser (step 3).
 
 ## 2. Sign in
 
-Open the address of the installation (on a test machine <http://127.0.0.1:8080>) and [sign in](login.md) with the new account. The header says "Signed in as *name* (administrator)", and the menu has **Admin**.
+Open the address of the installation (on a test machine <http://127.0.0.1:8080>) and [sign in](login.md) with the new address: a link and a code arrive by e-mail. The header says "Signed in as *name* (administrator)", and the menu has **Admin**.
+
+The installation needs an outgoing mail server (`SOLIDARITYNODE_SMTP_*` settings). If e-mail does not work yet, `make login-link EMAIL=<address>` prints a one-time sign-in link in the terminal.
 
 ## 3. Add users and choose their roles
 
@@ -35,23 +37,21 @@ Open **Admin** → **Users**.
 
 ![The Users panel with a new analyst filled in](../uat/screenshots/01-platform/17-admin-users.png)
 
-1. Under **New user**, enter a **Username** (3 to 64 letters, digits, `.`, `_` or `-`), a **Password** and a **Role**, then press **Create user**.
+1. Under **New user**, enter an **E-mail address**, a **Name** and a **Role**, then press **Create user**. The person receives a welcome e-mail with a sign-in link and code.
 2. Give each person the smallest role they need ([Roles](roles.md)):
     - **viewer**: reads shared scenarios and their results;
     - **analyst**: writes and runs scenarios;
     - **administrator**: also manages users and data. Keep at least two, so that one can step in when the other is away.
-3. Give the username and the password to the person in a safe way. There is no email invitation and no password reset screen yet ([ADR 0015](../adr/0015-authentication-and-roles.md), "Before the first pilot").
-4. To change a role, choose it in the user's row. When someone leaves, clear their **Active** box instead of deleting them: they can no longer sign in, and their scenarios and runs are kept.
+3. To change a role, choose it in the user's row. When someone leaves, press **Block** instead of deleting them: they can no longer sign in, and their scenarios and runs are kept.
 
 What the platform refuses, and the message you see:
 
 | You try to | Message |
 | --- | --- |
-| create a username that exists | "user … already exists" |
-| use a password under 12 characters | the form does not send it: your browser asks for a longer password |
-| use a common password | "this password is on the list of commonly used passwords; choose another one" |
-| demote or disable yourself | your own row cannot be changed |
-| demote or disable the last active administrator | "the last active administrator cannot be disabled or demoted" |
+| add an address that another user has | "a user with the e-mail address … already exists" |
+| add an address that is not valid | "not a valid e-mail address" |
+| demote or block yourself | your own row offers no **Block**, and its role cannot be changed |
+| demote or block the last active administrator | "the last active administrator cannot be blocked or demoted" |
 
 ## 4. Import a data package
 
@@ -86,10 +86,11 @@ Users will sometimes call you because they cannot sign in. What they see:
 
 | Message | What it means | What to do |
 | --- | --- | --- |
-| "Wrong username or password." | Either one is wrong. The same message is given for both, so nobody can learn which usernames exist. | Check the username in **Users** and that the account is **Active**. |
-| "Too many failed sign-in attempts. Wait a few minutes and try again." | After each failure the next try for that username waits a little longer (up to 30 seconds). After 5 failures within 15 minutes the username is locked for 15 minutes. Waiting tries never extend the lock. | Wait until the stated time, or clear the lock early in a terminal: `make clear-login-locks USERNAME=<name>`. |
+| No e-mail arrives | The address is not registered, the user is blocked, or the mail server does not deliver. The page answers the same in every case. | Check the address and the status in **Users**. If the mail server is the problem, give a link with `make login-link EMAIL=<address>`. |
+| "Wrong or expired code." | The code is wrong, used or older than 15 minutes, or a newer e-mail replaced it. | Use the newest e-mail, or press **Send again**. |
+| "Too many failed sign-in attempts. Wait a few minutes and try again." | After 5 wrong codes within 15 minutes the address is locked for 15 minutes. Waiting tries never extend the lock. | Wait, or clear the lock early in a terminal: `make clear-login-locks EMAIL=<address>`. |
 
-Failures for one username never lock out another username. The limits can be changed by the person who installs the platform (`SOLIDARITYNODE_LOGIN_*` settings); the reasons are in [ADR 0015](../adr/0015-authentication-and-roles.md).
+Wrong codes for one address never lock out another address. The limits are set by the person who installs the platform (`SOLIDARITYNODE_LOGIN_*` settings); reasons in [ADR 0023](../adr/0023-passwordless-sign-in-by-email.md).
 
 ## Not covered yet
 

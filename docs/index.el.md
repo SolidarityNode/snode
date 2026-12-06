@@ -1,5 +1,5 @@
 ---
-translated_from_sha256: 6002945896090c149166a7db6051f339b1c05e52930fd62d9b26e4b5fdb8ca7a
+translated_from_sha256: 5719e69e853a754d0e817faa0acd9dc3127d7cf10c095287384d45deddb84fd0
 ---
 
 <div align="center" markdown>

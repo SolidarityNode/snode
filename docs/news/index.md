@@ -3,6 +3,7 @@
 What changed in SolidarityNode and what you can do now, in a few lines. Details are in the [changelog](../../CHANGELOG.md) and the user guide. This page is also in Greek: choose **Ελληνικά** in the language menu.
 
 <!-- BEGIN GENERATED: news-index (scripts/docs_indexes.py; do not edit by hand) -->
+- **6 Dec 2026** · [Sign in by e-mail, without a password](2026-12-06-sign-in-by-email.md): Sign in with a link or a code sent to your e-mail: there are no passwords any more.
 - **4 Dec 2026** · [Results you can read at a glance](2026-12-04-readable-results.md): Run results now say in plain words what changes with a scenario, local community by local community.
 - **3 Dec 2026** · [Run samples: kept 30 days, recomputed on request](2026-12-03-run-samples.md): Each run keeps every draw for 30 days, and anyone can bring the draws back with one click.
 - **3 Dec 2026** · [See how the project is progressing](2026-12-03-progress-page.md): A new page shows what the project is working on and how far each part has come.

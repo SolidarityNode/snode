@@ -35,8 +35,9 @@ The municipality checks and completes the details of its facilities: places, sta
 
 ## Privacy
 
-- The platform works **without personal data**: it uses counts and open data, never names or addresses.
+- The platform works **without personal data of residents**: it uses counts and open data, never names or addresses.
 - The municipality's data stays in its own installation. Anonymous totals are shared with the hub only if the municipality chooses to.
+- Staff who use the platform sign in with their work e-mail address. The address is stored only for sign-in and is shown only to administrators.
 - Recording service requests is planned for later, anonymous by design, and only after the privacy rules (minimum counts, retention) are decided.
 
 ## Get in touch

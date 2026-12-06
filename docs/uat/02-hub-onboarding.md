@@ -41,8 +41,10 @@ Type `yes` when asked. ☐
 
 *Expected:* after a few minutes it prints "Hub UAT ready", the addresses
 `http://127.0.0.1:8180` (hub) and `http://127.0.0.1:8280` (municipal installation, "empty: no
-data package yet"), and the demo accounts `demo-admin / demo-admin-pass` and
-`demo-analyst / demo-analyst-pass`.
+data package yet"), the Mailpit addresses of both (hub <http://127.0.0.1:8125>, municipal
+installation <http://127.0.0.1:8225>) and the demo accounts `demo-admin@example.invalid` and
+`demo-analyst@example.invalid`. To sign in, enter the address, then open the newest e-mail in
+that stack's Mailpit and use its link or code.
 
 **2.** Check the containers:
 
@@ -50,12 +52,14 @@ data package yet"), and the demo accounts `demo-admin / demo-admin-pass` and
 podman ps --format "{{.Names}} {{.Status}}"
 ```
 
-☐ *Expected:* four containers whose names start with `solidaritynode-hub_` (`db`, `backend`,
-`worker`, `frontend`) and four starting with `solidaritynode-uat-municipality_`, all `Up`.
+☐ *Expected:* five containers whose names start with `solidaritynode-hub_` (`db`, `mailpit`,
+`backend`, `worker`, `frontend`) and five starting with `solidaritynode-uat-municipality_`, all
+`Up`.
 
 ## B. Sources
 
-**3.** Open <http://127.0.0.1:8180> and sign in as `demo-admin` / `demo-admin-pass`. ☐
+**3.** Open <http://127.0.0.1:8180> and sign in as `demo-admin@example.invalid` (code from the
+hub's Mailpit, <http://127.0.0.1:8125>). ☐
 
 *Expected:* the page **Onboarding of municipalities** opens. A **hub** badge is next to the name
 SN Kintsugi. The menu shows **Onboarding, Sources, Facilities, Coverage, Study areas and
@@ -130,7 +134,7 @@ layers (they are A's buffer) but stay "not started"; **M-D** is all missing.
 
 ## D. Facilities of A: errors, personal data, extension
 
-Sign in as `demo-analyst` / `demo-analyst-pass` in the second window for steps 13–15.
+Sign in as `demo-analyst@example.invalid` in the second window for steps 13–15.
 
 **13.** As `demo-analyst`: **Facilities** → choose **M-A**. Under **Import facilities of M-A**
 choose `facilities-M-A-errors.csv`, type `Synthetic municipal register` in **Source of the
@@ -215,7 +219,8 @@ now "published".
 only while the study area has changes not yet published. Check it in the terminal:
 
 ```bash
-curl -s -c /tmp/sn-hub -H 'Content-Type: application/json' -d '{"username":"demo-admin","password":"demo-admin-pass"}' http://127.0.0.1:8180/api/auth/login > /dev/null
+link=$(make -s hub-login-link EMAIL=demo-admin@example.invalid | tail -1)
+curl -s -c /tmp/sn-hub -o /dev/null -H 'Content-Type: application/json' -d "{\"token\":\"${link#*#}\"}" http://127.0.0.1:8180/api/auth/link
 curl -s -b /tmp/sn-hub -X POST -H 'Content-Type: application/json' -d '{}' http://127.0.0.1:8180/api/hub/study-areas/study-area-a/publish
 ```
 
@@ -316,7 +321,8 @@ municipality". The footer shows "data study-area-a 1.1.0" and a **User guide** l
 proxy, the analyst is refused:
 
 ```bash
-curl -s -c /tmp/sn-an -H 'Content-Type: application/json' -d '{"username":"demo-analyst","password":"demo-analyst-pass"}' http://127.0.0.1:8180/api/auth/login > /dev/null
+link=$(make -s hub-login-link EMAIL=demo-analyst@example.invalid | tail -1)
+curl -s -c /tmp/sn-an -o /dev/null -H 'Content-Type: application/json' -d "{\"token\":\"${link#*#}\"}" http://127.0.0.1:8180/api/auth/link
 curl -s -o /dev/null -w '%{http_code}\n' -b /tmp/sn-an -X POST -H 'Content-Type: application/json' -d '{}' http://127.0.0.1:8180/api/hub/study-areas/study-area-a/publish
 ```
 
@@ -559,14 +565,16 @@ active 1.1.0, facilities changed **HF-000002 (operating_hours, operating_hours_p
 *Expected:* the opening-hours submission is **imported** (package version 1.2.0).
 
 **54.** Analysts cannot download or import, and viewers see no submissions. As `demo-admin` in
-the municipal installation: **Admin** → **New user** `uat-viewer`, password
-`uat-viewer-pass-2026`, role viewer. Then in the terminal:
+the municipal installation: **Admin** → **New user** `uat-viewer@example.invalid`, name
+`uat-viewer`, role viewer. Then in the terminal (from the repository folder):
 
 ```bash
-curl -s -c /tmp/sn-man -H 'Content-Type: application/json' -d '{"username":"demo-analyst","password":"demo-analyst-pass"}' http://127.0.0.1:8280/api/auth/login > /dev/null
+link=$(make -s uat-muni-login-link EMAIL=demo-analyst@example.invalid | tail -1)
+curl -s -c /tmp/sn-man -o /dev/null -H 'Content-Type: application/json' -d "{\"token\":\"${link#*#}\"}" http://127.0.0.1:8280/api/auth/link
 curl -s -o /dev/null -w '%{http_code}\n' -b /tmp/sn-man http://127.0.0.1:8280/api/hub-link
 curl -s -o /dev/null -w '%{http_code}\n' -b /tmp/sn-man -X POST -H 'Content-Type: application/json' -d '{"version":"1.2.0"}' http://127.0.0.1:8280/api/hub-link/downloads
-curl -s -c /tmp/sn-mvi -H 'Content-Type: application/json' -d '{"username":"uat-viewer","password":"uat-viewer-pass-2026"}' http://127.0.0.1:8280/api/auth/login > /dev/null
+link=$(make -s uat-muni-login-link EMAIL=uat-viewer@example.invalid | tail -1)
+curl -s -c /tmp/sn-mvi -o /dev/null -H 'Content-Type: application/json' -d "{\"token\":\"${link#*#}\"}" http://127.0.0.1:8280/api/auth/link
 curl -s -o /dev/null -w '%{http_code}\n' -b /tmp/sn-mvi http://127.0.0.1:8280/api/submissions
 ```
 

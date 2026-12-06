@@ -23,9 +23,10 @@ What this means for everyone else: [Data packages and updates](data-updates.md).
 
 ## Users
 
-- **New user**: username, password (at least 12 characters; common passwords are refused) and role (viewer, analyst, administrator).
-- Change a user's **role** or make them inactive. You cannot demote or disable yourself, and the last active administrator can never be demoted or disabled.
-- The first administrator of a new installation is created in a terminal with `make create-admin`.
+- **New user**: e-mail address, name and role (viewer, analyst, administrator). The user receives a welcome e-mail with a sign-in link and code; there are no passwords ([Signing in](login.md)).
+- In a user's row: change the **role**, **Block** or **Unblock** them, or **Edit** the name and e-mail address. Blocking, and a new address, end the user's open sessions.
+- You cannot demote or block yourself, and the last active administrator can never be demoted or blocked.
+- The first administrator of a new installation is created in a terminal with `make create-admin`. If e-mail does not work, `make login-link EMAIL=…` prints a one-time sign-in link.
 
 Roles are explained in [Roles](roles.md).
 

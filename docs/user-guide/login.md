@@ -1,24 +1,31 @@
 # Signing in
 
-> Describes platform version **0.1.0**.
+> Describes platform version **0.2**.
 
-![The Log in page](../uat/screenshots/01-platform/01-login.png)
+![The Sign in page](../uat/screenshots/01-platform/01-login.png)
 
-1. Enter your **username** and **password** and press **Log in**.
-2. The **Study area** page opens. The header says "Signed in as *name* (*role*)", for example "Signed in as demo-analyst (analyst)".
-3. To leave, press **Log out**. A session ends by itself after some hours (12 by default).
+There is no password. You sign in with a link or a code sent to your e-mail address.
 
-Accounts are created by an administrator ([Admin](admin.md)); there is no self-registration. Passwords have at least 12 characters, and common passwords are refused.
+1. Enter your **E-mail address** and press **Send link and code**.
+2. You receive one e-mail with a sign-in link and a 6-digit code. Either one signs you in:
+    - open the link and press **Sign in**, or
+    - type the code under **Code from the e-mail** and press **Sign in**.
+3. The header says "Signed in as *name* (*role*)". Click it to open your **Profile**, where you change your name and language.
+4. To leave, press **Log out**. A session ends by itself after some hours (12 by default).
 
-## Wrong password and locks
+The link and the code work once and expire after 15 minutes. **Send again** replaces them: only the newest e-mail works. The page answers the same whether or not the address is registered.
 
-- A wrong username or password always gives the same message, "Wrong username or password.", so nobody can learn which usernames exist.
-- After several failures for one username, the next tries are delayed, and then the username is locked for about 15 minutes: "Too many failed sign-in attempts. Wait a few minutes and try again."
-- Failures for one username never lock out another username.
-- An administrator can clear a lock early (`make clear-login-locks USERNAME=…`, see the [UAT guide](../uat/README.md#sign-in-locks)).
+Accounts are added by an administrator ([Admin](admin.md)); there is no self-registration.
 
-Details and the reasons: [ADR 0015](../adr/0015-authentication-and-roles.md).
+## Wrong code and locks
+
+- A wrong or expired code gives "Wrong or expired code.", the same for every address.
+- After several wrong codes for one address, the next tries are delayed, then the address is locked for about 15 minutes: "Too many failed sign-in attempts. Wait a few minutes and try again."
+- Wrong codes for one address never lock out another address.
+- An administrator can clear a lock early (`make clear-login-locks EMAIL=…`, see the [UAT guide](../uat/README.md#sign-in-locks)).
+
+Reasons: [ADR 0023](../adr/0023-passwordless-sign-in-by-email.md).
 
 ## Demo accounts (test machines only)
 
-`make uat` creates `demo-admin` and `demo-analyst`, only when `APP_ENV=development`. Their passwords are public; they never exist on a real installation.
+`make uat` creates `demo-admin@example.invalid` and `demo-analyst@example.invalid`, only when `APP_ENV=development`. Their e-mails go to Mailpit on the test machine (<http://127.0.0.1:8025>); nothing is delivered.
