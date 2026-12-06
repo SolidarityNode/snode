@@ -839,10 +839,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#wrong-password-and-locks" class="md-nav__link">
+  <a href="#wrong-code-and-locks" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Wrong password and locks
+        Wrong code and locks
       
     </span>
   </a>
@@ -2760,10 +2760,10 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#wrong-password-and-locks" class="md-nav__link">
+  <a href="#wrong-code-and-locks" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Wrong password and locks
+        Wrong code and locks
       
     </span>
   </a>
@@ -2811,25 +2811,34 @@
 
 <h1 id="signing-in">Signing in<a class="headerlink" href="#signing-in" title="Permanent link">&para;</a></h1>
 <blockquote>
-<p>Describes platform version <strong>0.1.0</strong>.</p>
+<p>Describes platform version <strong>0.2</strong>.</p>
 </blockquote>
-<p><img alt="The Log in page" src="../../uat/screenshots/01-platform/01-login.png" /></p>
+<p><img alt="The Sign in page" src="../../uat/screenshots/01-platform/01-login.png" /></p>
+<p>There is no password. You sign in with a link or a code sent to your e-mail address.</p>
 <ol>
-<li>Enter your <strong>username</strong> and <strong>password</strong> and press <strong>Log in</strong>.</li>
-<li>The <strong>Study area</strong> page opens. The header says "Signed in as <em>name</em> (<em>role</em>)", for example "Signed in as demo-analyst (analyst)".</li>
+<li>Enter your <strong>E-mail address</strong> and press <strong>Send link and code</strong>.</li>
+<li>You receive one e-mail with a sign-in link and a 6-digit code. Either one signs you in:<ul>
+<li>open the link and press <strong>Sign in</strong>, or</li>
+<li>type the code under <strong>Code from the e-mail</strong> and press <strong>Sign in</strong>.</li>
+</ul>
+</li>
+<li>The header says "Signed in as <em>name</em> (<em>role</em>)". Click it to open your <strong>Profile</strong>, where you change your name and language.</li>
 <li>To leave, press <strong>Log out</strong>. A session ends by itself after some hours (12 by default).</li>
 </ol>
-<p>Accounts are created by an administrator (<a href="../admin/">Admin</a>); there is no self-registration. Passwords have at least 12 characters, and common passwords are refused.</p>
-<h2 id="wrong-password-and-locks">Wrong password and locks<a class="headerlink" href="#wrong-password-and-locks" title="Permanent link">&para;</a></h2>
+<p>The link and the code work once and expire after 15 minutes. <strong>Send again</strong> replaces them: only the newest e-mail works. The page answers the same whether or not the address is registered.</p>
+<p><strong>Send again</strong> waits a minute after each e-mail, and an address receives at most 5 sign-in e-mails an hour. Until then asking again sends nothing, and the code you already have still works.</p>
+<p>Accounts are added by an administrator (<a href="../admin/">Admin</a>); there is no self-registration.</p>
+<h2 id="wrong-code-and-locks">Wrong code and locks<a class="headerlink" href="#wrong-code-and-locks" title="Permanent link">&para;</a></h2>
 <ul>
-<li>A wrong username or password always gives the same message, "Wrong username or password.", so nobody can learn which usernames exist.</li>
-<li>After several failures for one username, the next tries are delayed, and then the username is locked for about 15 minutes: "Too many failed sign-in attempts. Wait a few minutes and try again."</li>
-<li>Failures for one username never lock out another username.</li>
-<li>An administrator can clear a lock early (<code>make clear-login-locks USERNAME=…</code>, see the <a href="../../uat/#sign-in-locks">UAT guide</a>).</li>
+<li>A wrong or expired code gives "Wrong or expired code.", the same for every address.</li>
+<li>After several wrong codes for one address, the next tries are delayed, then the address is locked for about 15 minutes: "Too many failed sign-in attempts. Try again in <em>N</em> min."</li>
+<li>Wrong codes for one address never lock out another address.</li>
+<li>Too many requests for sign-in e-mails from one network address (20 in 10 minutes) give "Too many requests for sign-in e-mails from this network address. Try again in <em>N</em> min."</li>
+<li>An administrator can clear a lock early (<code>make clear-login-locks EMAIL=…</code>, see the <a href="../../uat/#sign-in-locks">UAT guide</a>).</li>
 </ul>
-<p>Details and the reasons: <a href="../../adr/0015-authentication-and-roles/">ADR 0015</a>.</p>
+<p>Reasons: <a href="../../adr/0023-passwordless-sign-in-by-email/">ADR 0023</a>.</p>
 <h2 id="demo-accounts-test-machines-only">Demo accounts (test machines only)<a class="headerlink" href="#demo-accounts-test-machines-only" title="Permanent link">&para;</a></h2>
-<p><code>make uat</code> creates <code>demo-admin</code> and <code>demo-analyst</code>, only when <code>APP_ENV=development</code>. Their passwords are public; they never exist on a real installation.</p>
+<p><code>make uat</code> creates <code>demo-admin@example.invalid</code> and <code>demo-analyst@example.invalid</code>, only when <code>APP_ENV=development</code>. Their e-mails go to Mailpit on the test machine (<a href="http://127.0.0.1:8025">http://127.0.0.1:8025</a>); nothing is delivered.</p>
 
 
 

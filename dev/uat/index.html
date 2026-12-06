@@ -2898,35 +2898,40 @@ prints the addresses to open:</p>
 <td>Backend version</td>
 <td>http://127.0.0.1:8000/version</td>
 </tr>
+<tr>
+<td>E-mails (Mailpit)</td>
+<td>http://127.0.0.1:8025</td>
+</tr>
 </tbody>
 </table>
 <h3 id="demo-accounts-development-only">Demo accounts (development only)<a class="headerlink" href="#demo-accounts-development-only" title="Permanent link">&para;</a></h3>
 <p><code>make uat</code> and <code>make seed</code> create two accounts, <strong>only when <code>APP_ENV=development</code></strong> (the default
-of <code>.env</code>). Their passwords are public on purpose; never use them outside your own machine.</p>
+of <code>.env</code>). There are no passwords (ADR 0023): sign in with the address, then open the sign-in
+e-mail in <strong>Mailpit</strong> (http://127.0.0.1:8025), which keeps every e-mail of the test machine and
+delivers nothing. Use its link, or type its 6-digit code.</p>
 <table>
 <thead>
 <tr>
-<th>Username</th>
-<th>Password</th>
+<th>E-mail address</th>
 <th>Role</th>
 <th>Can</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>demo-admin</code></td>
-<td><code>demo-admin-pass</code></td>
+<td><code>demo-admin@example.invalid</code></td>
 <td>admin</td>
 <td>everything, plus users and data package import</td>
 </tr>
 <tr>
-<td><code>demo-analyst</code></td>
-<td><code>demo-analyst-pass</code></td>
+<td><code>demo-analyst@example.invalid</code></td>
 <td>analyst</td>
 <td>create, edit, run and share own scenarios</td>
 </tr>
 </tbody>
 </table>
+<p>Without the browser: <code>make login-link EMAIL=demo-analyst@example.invalid</code> prints a one-time
+sign-in link.</p>
 <p>A viewer (sees shared scenarios and results only) is created by the admin during the checklist.
 For a real installation create the first administrator with <code>make create-admin</code> instead.</p>
 <p><strong>Which build am I testing?</strong> The footer of every page shows the backend version, the git
@@ -3008,9 +3013,9 @@ CI job of the PR is green before starting UAT.</p>
 </tbody>
 </table>
 <h3 id="sign-in-locks">Sign-in locks<a class="headerlink" href="#sign-in-locks" title="Permanent link">&para;</a></h3>
-<p>After repeated failed sign-ins a username is delayed, then locked for 15 minutes (ADR 0015).
-Behind rootless Podman the platform cannot see browser addresses, so only usernames are
-counted: one person's wrong username or password never locks out another username. To clear
+<p>After repeated wrong sign-in codes an e-mail address is delayed, then locked for 15 minutes
+(ADR 0015, ADR 0023). Behind rootless Podman the platform cannot see browser addresses, so
+only e-mail addresses are counted: wrong codes for one address never lock out another. To clear
 locks before they expire:</p>
 <table>
 <thead>
@@ -3021,12 +3026,12 @@ locks before they expire:</p>
 </thead>
 <tbody>
 <tr>
-<td><code>make clear-login-locks USERNAME=demo-analyst</code></td>
-<td>clear the delay or lock of one username</td>
+<td><code>make clear-login-locks EMAIL=demo-analyst@example.invalid</code></td>
+<td>clear the delay or lock of one address</td>
 </tr>
 <tr>
 <td><code>make clear-login-locks</code></td>
-<td>clear every username and address</td>
+<td>clear every address and client address</td>
 </tr>
 </tbody>
 </table>

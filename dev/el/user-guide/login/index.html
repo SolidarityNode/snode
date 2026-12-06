@@ -839,7 +839,7 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#wrong-password-and-locks" class="md-nav__link">
+  <a href="#wrong-code-and-locks" class="md-nav__link">
     <span class="md-ellipsis">
       
         Λάθος κωδικός και κλείδωμα
@@ -2760,7 +2760,7 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#wrong-password-and-locks" class="md-nav__link">
+  <a href="#wrong-code-and-locks" class="md-nav__link">
     <span class="md-ellipsis">
       
         Λάθος κωδικός και κλείδωμα
@@ -2811,25 +2811,34 @@
 
 <h1 id="signing-in">Σύνδεση<a class="headerlink" href="#signing-in" title="Permanent link">&para;</a></h1>
 <blockquote>
-<p>Περιγράφει την έκδοση <strong>0.1.0</strong> της πλατφόρμας.</p>
+<p>Περιγράφει την έκδοση <strong>0.2</strong> της πλατφόρμας.</p>
 </blockquote>
 <p><img alt="Η σελίδα σύνδεσης" src="../../../uat/screenshots/01-platform/el/01-login.png" /></p>
+<p>Δεν υπάρχει κωδικός πρόσβασης. Συνδέεστε με σύνδεσμο ή κωδικό που στέλνεται στο e-mail σας.</p>
 <ol>
-<li>Γράψτε το <strong>Όνομα χρήστη</strong> (Username) και τον <strong>Κωδικό</strong> (Password) σας και πατήστε <strong>Σύνδεση</strong> (Log in).</li>
-<li>Ανοίγει η σελίδα <strong>Περιοχή μελέτης</strong> (Study area). Στο πάνω μέρος γράφει «Συνδεδεμένος/η ως <em>όνομα</em> (<em>ρόλος</em>)», για παράδειγμα «Συνδεδεμένος/η ως demo-analyst (αναλυτής)».</li>
-<li>Για να βγείτε, πατήστε <strong>Αποσύνδεση</strong> (Log out). Η σύνδεση λήγει μόνη της μετά από μερικές ώρες (12 ώρες, αν δεν έχει οριστεί άλλος χρόνος).</li>
-</ol>
-<p>Τους λογαριασμούς τους δημιουργεί ένας διαχειριστής (<a href="../admin/">Διαχείριση</a>). Δεν μπορείτε να φτιάξετε μόνοι σας λογαριασμό. Οι κωδικοί έχουν τουλάχιστον 12 χαρακτήρες, και οι πολύ συνηθισμένοι κωδικοί δεν γίνονται δεκτοί.</p>
-<h2 id="wrong-password-and-locks">Λάθος κωδικός και κλείδωμα<a class="headerlink" href="#wrong-password-and-locks" title="Permanent link">&para;</a></h2>
-<ul>
-<li>Αν το όνομα χρήστη ή ο κωδικός είναι λάθος, εμφανίζεται πάντα το ίδιο μήνυμα, «Λάθος όνομα χρήστη ή κωδικός.». Έτσι κανείς δεν μπορεί να μάθει ποια ονόματα χρηστών υπάρχουν.</li>
-<li>Μετά από αρκετές αποτυχίες για ένα όνομα χρήστη, οι επόμενες προσπάθειες καθυστερούν και μετά το όνομα κλειδώνει για περίπου 15 λεπτά: «Πάρα πολλές αποτυχημένες προσπάθειες σύνδεσης. Περιμένετε λίγα λεπτά και δοκιμάστε ξανά.»</li>
-<li>Οι αποτυχίες για ένα όνομα χρήστη δεν κλειδώνουν ποτέ άλλο όνομα χρήστη.</li>
-<li>Ένας διαχειριστής μπορεί να ξεκλειδώσει νωρίτερα (<code>make clear-login-locks USERNAME=…</code>, δείτε τον <a href="../../uat/#sign-in-locks">οδηγό UAT</a>, στα αγγλικά).</li>
+<li>Γράψτε το <strong>E-mail</strong> σας και πατήστε <strong>Αποστολή συνδέσμου και κωδικού</strong> (Send link and code).</li>
+<li>Λαμβάνετε ένα e-mail με σύνδεσμο σύνδεσης και εξαψήφιο κωδικό σύνδεσης. Οποιοδήποτε από τα δύο σάς συνδέει:<ul>
+<li>ανοίξτε τον σύνδεσμο και πατήστε <strong>Σύνδεση</strong> (Sign in), ή</li>
+<li>γράψτε τον κωδικό στο <strong>Κωδικός από το e-mail</strong> και πατήστε <strong>Σύνδεση</strong>.</li>
 </ul>
-<p>Λεπτομέρειες και αιτιολόγηση: <a href="../../adr/0015-authentication-and-roles/">ADR 0015</a> (στα αγγλικά).</p>
+</li>
+<li>Στο πάνω μέρος γράφει «Συνδεδεμένος/η ως <em>όνομα</em> (<em>ρόλος</em>)». Πατήστε το για να ανοίξει το <strong>Προφίλ</strong> σας, όπου αλλάζετε το όνομα και τη γλώσσα σας.</li>
+<li>Για να βγείτε, πατήστε <strong>Αποσύνδεση</strong> (Log out). Η σύνδεση λήγει μόνη της μετά από μερικές ώρες (12, αν δεν έχει οριστεί άλλος χρόνος).</li>
+</ol>
+<p>Ο σύνδεσμος και ο κωδικός ισχύουν μία φορά και λήγουν σε 15 λεπτά. Η <strong>Νέα αποστολή</strong> (Send again) τους αντικαθιστά: ισχύει μόνο το νεότερο e-mail. Η σελίδα απαντά το ίδιο, είτε το e-mail είναι καταχωρισμένο είτε όχι.</p>
+<p>Η <strong>Νέα αποστολή</strong> περιμένει ένα λεπτό μετά από κάθε e-mail, και ένα e-mail λαμβάνει το πολύ 5 e-mail σύνδεσης την ώρα. Ως τότε μια νέα αίτηση δεν στέλνει τίποτα, και ο κωδικός που έχετε ήδη ισχύει.</p>
+<p>Τους λογαριασμούς τους προσθέτει ένας διαχειριστής (<a href="../admin/">Διαχείριση</a>). Δεν μπορείτε να φτιάξετε μόνοι σας λογαριασμό.</p>
+<h2 id="wrong-code-and-locks">Λάθος κωδικός και κλείδωμα<a class="headerlink" href="#wrong-code-and-locks" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Λάθος ή ληγμένος κωδικός δίνει «Λάθος ή ληγμένος κωδικός.», το ίδιο για κάθε e-mail.</li>
+<li>Μετά από αρκετούς λάθος κωδικούς για ένα e-mail, οι επόμενες προσπάθειες καθυστερούν και μετά το e-mail κλειδώνει για περίπου 15 λεπτά: «Πάρα πολλές αποτυχημένες προσπάθειες σύνδεσης. Δοκιμάστε ξανά σε <em>N</em> λεπτά.»</li>
+<li>Λάθος κωδικοί για ένα e-mail δεν κλειδώνουν ποτέ άλλο e-mail.</li>
+<li>Πάρα πολλά αιτήματα για e-mail σύνδεσης από μία διεύθυνση δικτύου (20 σε 10 λεπτά) δίνουν «Πάρα πολλά αιτήματα για e-mail σύνδεσης από αυτή τη διεύθυνση δικτύου. Δοκιμάστε ξανά σε <em>N</em> λεπτά.»</li>
+<li>Ένας διαχειριστής μπορεί να ξεκλειδώσει νωρίτερα (<code>make clear-login-locks EMAIL=…</code>, δείτε τον <a href="../../uat/#sign-in-locks">οδηγό UAT</a>, στα αγγλικά).</li>
+</ul>
+<p>Αιτιολόγηση: <a href="../../adr/0023-passwordless-sign-in-by-email/">ADR 0023</a> (στα αγγλικά).</p>
 <h2 id="demo-accounts-test-machines-only">Λογαριασμοί επίδειξης (μόνο σε υπολογιστές δοκιμών)<a class="headerlink" href="#demo-accounts-test-machines-only" title="Permanent link">&para;</a></h2>
-<p>Η εντολή <code>make uat</code> δημιουργεί τους λογαριασμούς <code>demo-admin</code> και <code>demo-analyst</code>, μόνο όταν <code>APP_ENV=development</code>. Οι κωδικοί τους είναι δημόσιοι. Δεν υπάρχουν ποτέ σε πραγματική εγκατάσταση δήμου.</p>
+<p>Η εντολή <code>make uat</code> δημιουργεί τους λογαριασμούς <code>demo-admin@example.invalid</code> και <code>demo-analyst@example.invalid</code>, μόνο όταν <code>APP_ENV=development</code>. Τα e-mail τους πηγαίνουν στο Mailpit του υπολογιστή δοκιμών (<a href="http://127.0.0.1:8025">http://127.0.0.1:8025</a>)· δεν παραδίδεται τίποτα.</p>
 
 
 

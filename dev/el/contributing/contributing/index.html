@@ -3429,16 +3429,76 @@ make<span class="w"> </span>down
 <td>Session cookie only over HTTPS; <strong>must be <code>true</code> with <code>APP_ENV=production</code></strong> (the backend and <code>make check-config</code> refuse otherwise)</td>
 </tr>
 <tr>
+<td><code>SOLIDARITYNODE_PUBLIC_URL</code></td>
+<td>backend</td>
+<td><code>http://127.0.0.1:&lt;FRONTEND_HOST_PORT&gt;</code></td>
+<td>Address of the web interface; sign-in e-mails link to <code>&lt;this&gt;/sign-in</code> (ADR 0023). <strong>Must be <code>https</code> with <code>APP_ENV=production</code></strong></td>
+</tr>
+<tr>
+<td><code>SOLIDARITYNODE_SMTP_HOST</code>, <code>SOLIDARITYNODE_SMTP_PORT</code></td>
+<td>backend</td>
+<td><code>mailpit</code>, <code>1025</code></td>
+<td>Outgoing mail server for sign-in e-mails; the default is the development catcher Mailpit, which delivers nothing</td>
+</tr>
+<tr>
+<td><code>SOLIDARITYNODE_SMTP_SECURITY</code></td>
+<td>backend</td>
+<td><code>none</code></td>
+<td><code>none</code>, <code>starttls</code> or <code>tls</code> (implicit TLS, usually port 465)</td>
+</tr>
+<tr>
+<td><code>SOLIDARITYNODE_SMTP_USER</code>, <code>SOLIDARITYNODE_SMTP_PASSWORD</code></td>
+<td>backend</td>
+<td>empty</td>
+<td>Mail server account; empty for no authentication. The password is a secret (<code>change-me</code> is refused outside development and test)</td>
+</tr>
+<tr>
+<td><code>SOLIDARITYNODE_MAIL_FROM</code></td>
+<td>backend</td>
+<td><code>SN Kintsugi &lt;no-reply@example.invalid&gt;</code></td>
+<td>Sender of sign-in e-mails</td>
+</tr>
+<tr>
+<td><code>SOLIDARITYNODE_SIGN_IN_RESEND_SECONDS</code></td>
+<td>backend</td>
+<td><code>60</code></td>
+<td>No new sign-in e-mail to an address within this many seconds of the last one; the code already sent stays valid (ADR 0023, amendment)</td>
+</tr>
+<tr>
+<td><code>SOLIDARITYNODE_SIGN_IN_MAX_PER_HOUR</code></td>
+<td>backend</td>
+<td><code>5</code></td>
+<td>At most this many sign-in e-mails to one address within an hour</td>
+</tr>
+<tr>
+<td><code>SOLIDARITYNODE_SIGN_IN_MAX_REQUESTS_ADDRESS</code>, <code>SOLIDARITYNODE_SIGN_IN_REQUEST_WINDOW_MINUTES</code></td>
+<td>backend</td>
+<td><code>20</code>, <code>10</code></td>
+<td>Sign-in e-mail requests allowed from one client address per window; then a generic "too many attempts" for any address (only when the client address is visible)</td>
+</tr>
+<tr>
+<td><code>MAILPIT_HOST_PORT</code></td>
+<td>compose</td>
+<td><code>8025</code></td>
+<td>Host port of the Mailpit web view (development)</td>
+</tr>
+<tr>
+<td><code>SOLIDARITYNODE_UPGRADE_USER_EMAILS</code></td>
+<td>backend</td>
+<td>empty</td>
+<td>Upgrade to 0.2 only: e-mail addresses of existing users as <code>name=email</code> pairs separated by commas (migration 0014); not needed in development</td>
+</tr>
+<tr>
 <td><code>SOLIDARITYNODE_LOGIN_MAX_FAILURES_ACCOUNT</code></td>
 <td>backend</td>
 <td><code>5</code></td>
-<td>Failed sign-ins for one username before it is locked (ADR 0015)</td>
+<td>Wrong sign-in codes for one e-mail address before it is locked (ADR 0015, ADR 0023)</td>
 </tr>
 <tr>
 <td><code>SOLIDARITYNODE_LOGIN_MAX_FAILURES_ADDRESS</code></td>
 <td>backend</td>
 <td><code>20</code></td>
-<td>Failed sign-ins from one client address before it is locked</td>
+<td>Failed sign-ins (wrong codes or links) from one client address before it is locked</td>
 </tr>
 <tr>
 <td><code>SOLIDARITYNODE_LOGIN_LOCK_MINUTES</code></td>
@@ -3450,13 +3510,13 @@ make<span class="w"> </span>down
 <td><code>SOLIDARITYNODE_LOGIN_DELAY_BASE_S</code>, <code>SOLIDARITYNODE_LOGIN_DELAY_MAX_S</code></td>
 <td>backend</td>
 <td><code>1</code>, <code>30</code></td>
-<td>After failure n the next attempt for that username waits base × 2^(n-1) seconds, at most the maximum; an address is delayed the same way from half its limit on</td>
+<td>After failure n the next attempt for that e-mail address waits base × 2^(n-1) seconds, at most the maximum; an address is delayed the same way from half its limit on</td>
 </tr>
 <tr>
 <td><code>SOLIDARITYNODE_TRUSTED_PROXIES</code></td>
 <td>backend</td>
 <td>loopback and private networks</td>
-<td>Reverse proxies whose <code>X-Real-IP</code> / <code>X-Forwarded-For</code> give the client address for sign-in throttling (the bundled nginx overwrites both); other peers' headers are ignored. A proxy address reported as client means the address is unknown: per-username limits only</td>
+<td>Reverse proxies whose <code>X-Real-IP</code> / <code>X-Forwarded-For</code> give the client address for sign-in throttling (the bundled nginx overwrites both); other peers' headers are ignored. A proxy address reported as client means the address is unknown: per-account limits only</td>
 </tr>
 <tr>
 <td><code>SOLIDARITYNODE_RESULTS_DIR</code></td>

@@ -2851,9 +2851,10 @@
 <p>What this means for everyone else: <a href="../data-updates/">Data packages and updates</a>. From a terminal, the same actions are <code>make import-package PKG=…</code> and <code>make activate-version VERSION=…</code>.</p>
 <h2 id="users">Users<a class="headerlink" href="#users" title="Permanent link">&para;</a></h2>
 <ul>
-<li><strong>New user</strong>: username, password (at least 12 characters; common passwords are refused) and role (viewer, analyst, administrator).</li>
-<li>Change a user's <strong>role</strong> or make them inactive. You cannot demote or disable yourself, and the last active administrator can never be demoted or disabled.</li>
-<li>The first administrator of a new installation is created in a terminal with <code>make create-admin</code>.</li>
+<li><strong>New user</strong>: e-mail address, name and role (viewer, analyst, administrator). The user receives a welcome e-mail with a sign-in link and code; there are no passwords (<a href="../login/">Signing in</a>).</li>
+<li>In a user's row: change the <strong>role</strong>, <strong>Block</strong> or <strong>Unblock</strong> them, or <strong>Edit</strong> the name and e-mail address. Blocking, and a new address, end the user's open sessions.</li>
+<li>You cannot demote or block yourself, and the last active administrator can never be demoted or blocked.</li>
+<li>The first administrator of a new installation is created in a terminal with <code>make create-admin</code>. If e-mail does not work, <code>make login-link EMAIL=…</code> prints a one-time sign-in link.</li>
 </ul>
 <p>Roles are explained in <a href="../roles/">Roles</a>.</p>
 <h2 id="results-storage">Results storage<a class="headerlink" href="#results-storage" title="Permanent link">&para;</a></h2>

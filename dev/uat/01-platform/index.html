@@ -1405,10 +1405,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#b-log-in" class="md-nav__link">
+  <a href="#b-sign-in" class="md-nav__link">
     <span class="md-ellipsis">
       
-        B. Log in
+        B. Sign in
       
     </span>
   </a>
@@ -2892,10 +2892,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#b-log-in" class="md-nav__link">
+  <a href="#b-sign-in" class="md-nav__link">
     <span class="md-ellipsis">
       
-        B. Log in
+        B. Sign in
       
     </span>
   </a>
@@ -3080,7 +3080,7 @@ administrator or viewer, so both stay logged in.</p>
 <tr>
 <td>1</td>
 <td>In the terminal: <code>make setup</code>, then <code>make uat</code> and type <code>yes</code></td>
-<td>After a few minutes it prints "UAT environment ready", the address <code>http://127.0.0.1:8080</code> and two demo accounts: <code>demo-admin / demo-admin-pass</code> and <code>demo-analyst / demo-analyst-pass</code>.</td>
+<td>After a few minutes it prints "UAT environment ready", the address <code>http://127.0.0.1:8080</code> the Mailpit address <code>http://127.0.0.1:8025</code> and two demo accounts: <code>demo-admin@example.invalid</code> and <code>demo-analyst@example.invalid</code>.</td>
 <td>☐</td>
 </tr>
 <tr>
@@ -3092,12 +3092,12 @@ administrator or viewer, so both stay logged in.</p>
 <tr>
 <td>2a</td>
 <td><code>make check-config APP_ENV=production</code></td>
-<td>No Python traceback. The first line is "configuration INVALID (APP_ENV=production): N problem(s)", then one line per problem, at least: the session cookie (<code>SOLIDARITYNODE_SESSION_COOKIE_SECURE=true</code>) and the placeholder secret ("database_url (password)"), plus the code version if your checkout has local changes. No password or other secret value is printed. The last line is make's "make: *** [Makefile:…: check-config] Error 1" (the check exited with code 1; make itself then exits with 2). <code>make check-config</code> without <code>APP_ENV</code> says "configuration OK (APP_ENV=development)".</td>
+<td>No Python traceback. The first line is "configuration INVALID (APP_ENV=production): N problem(s)", then one line per problem, at least: the session cookie (<code>SOLIDARITYNODE_SESSION_COOKIE_SECURE=true</code>), the https address of sign-in links (<code>SOLIDARITYNODE_PUBLIC_URL</code>) and the placeholder secret ("database_url (password)"), plus the code version if your checkout has local changes. No password or other secret value is printed. The last line is make's "make: *** [Makefile:…: check-config] Error 1" (the check exited with code 1; make itself then exits with 2). <code>make check-config</code> without <code>APP_ENV</code> says "configuration OK (APP_ENV=development)".</td>
 <td>☐</td>
 </tr>
 </tbody>
 </table>
-<h2 id="b-log-in">B. Log in<a class="headerlink" href="#b-log-in" title="Permanent link">&para;</a></h2>
+<h2 id="b-sign-in">B. Sign in<a class="headerlink" href="#b-sign-in" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
 <tr>
@@ -3111,37 +3111,49 @@ administrator or viewer, so both stay logged in.</p>
 <tr>
 <td>3</td>
 <td>Open http://127.0.0.1:8080</td>
-<td>The <strong>Log in</strong> page opens. The footer shows <code>no data imported</code> or the data version, then <code>backend 0.1.0 (&lt;commit&gt;, development) · frontend &lt;commit&gt;</code>. The commit matches <code>git rev-parse --short=12 HEAD</code>.</td>
+<td>The <strong>Sign in</strong> page opens and asks only for an <strong>E-mail address</strong> (no password). The footer shows <code>no data imported</code> or the data version, then <code>backend 0.2.0 (&lt;commit&gt;, development) · frontend &lt;commit&gt;</code>. The commit matches <code>git rev-parse --short=12 HEAD</code>.</td>
 <td>☐</td>
 </tr>
 <tr>
 <td>4</td>
-<td>Log in as <code>demo-analyst</code> with the password <code>wrong-password</code></td>
-<td>Red message "Wrong username or password."</td>
+<td>Enter <code>demo-analyst@example.invalid</code>, press <strong>Send link and code</strong>, then type the code <code>000000</code> and press <strong>Sign in</strong></td>
+<td>The page says "If demo-analyst@example.invalid is registered, we sent a sign-in link and a 6-digit code …". After the wrong code: red message "Wrong or expired code. Check the newest e-mail, or send again."</td>
 <td>☐</td>
 </tr>
 <tr>
 <td>4a</td>
-<td>Log in as <code>uat-nobody</code> (a user that does not exist) with any password, six times in a row, waiting a few seconds between tries</td>
-<td>The first tries say "Wrong username or password." (the same message as for a real user). If you try again at once, or from the sixth try on, the message is "Too many failed sign-in attempts. Wait a few minutes and try again." Nothing says whether the user exists. Logging in as <code>demo-analyst</code> right after still works: failed tries for one username never block another. (Behind rootless Podman the platform cannot see browser addresses, so only usernames are counted; <code>make logs</code> shows the warning "client addresses are not visible … only per-username limits apply" once.)</td>
+<td>Press <strong>Use another address</strong>, enter <code>uat-nobody@example.invalid</code> (an address that does not exist), press <strong>Send link and code</strong>, then type <code>000000</code> six times, waiting a few seconds between tries</td>
+<td>The page answers exactly as for a registered address. The first tries say "Wrong or expired code. …". If you try again at once, or from the sixth try on: "Too many failed sign-in attempts. Try again in 1 min." (later tries say more minutes, up to 15). Nothing says whether the address exists. (Behind rootless Podman the platform cannot see browser addresses, so only e-mail addresses are counted; <code>make logs</code> shows the warning "client addresses are not visible … only per-account limits apply" once.)</td>
 <td>☐</td>
 </tr>
 <tr>
 <td>4b</td>
-<td>In the terminal: <code>curl -s -o /dev/null -w '%{http_code}\n' -H 'Content-Type: application/json' -d '{"username":"demo-analyst","password":"demo-analyst-pass"}' http://127.0.0.1:8080/api/auth/login</code></td>
-<td><code>200</code>: the same sign-in through the frontend proxy works.</td>
+<td>In the terminal (from the repository folder): <code>link=$(make -s login-link EMAIL=demo-analyst@example.invalid \| tail -1); curl -s -c /tmp/sn-cookie -o /dev/null -w '%{http_code}\n' -H 'Content-Type: application/json' -d "{\"token\":\"${link#*#}\"}" http://127.0.0.1:8080/api/auth/link</code></td>
+<td><code>200</code>: a one-time link from <code>make login-link</code> signs in through the frontend proxy; nothing is e-mailed.</td>
 <td>☐</td>
 </tr>
 <tr>
 <td>4c</td>
-<td>Try <code>uat-nobody</code> again: it is refused with "Too many failed sign-in attempts …". In the terminal: <code>make clear-login-locks USERNAME=uat-nobody</code></td>
-<td>It prints "Cleared 1 sign-in delay/lock record(s) for username 'uat-nobody'." The next try as <code>uat-nobody</code> says "Wrong username or password." again (without it the lock ends by itself 15 minutes after the fifth failure; refused tries do not extend it).</td>
+<td>In the terminal: <code>make clear-login-locks EMAIL=uat-nobody@example.invalid</code></td>
+<td>It prints "Cleared 1 sign-in delay/lock record(s) for the address 'uat-nobody@example.invalid'." The next wrong code for <code>uat-nobody@example.invalid</code> says "Wrong or expired code. …" again (without it the lock ends by itself 15 minutes after the fifth failure; refused tries do not extend it).</td>
+<td>☐</td>
+</tr>
+<tr>
+<td>4d</td>
+<td>Open Mailpit at http://127.0.0.1:8025</td>
+<td>One e-mail "Sign in to SN Kintsugi" to demo-analyst@example.invalid (from step 4) with a link and a 6-digit code, valid 15 minutes. No e-mail to uat-nobody@example.invalid.</td>
 <td>☐</td>
 </tr>
 <tr>
 <td>5</td>
-<td>Log in as <code>demo-analyst</code> / <code>demo-analyst-pass</code></td>
-<td>The <strong>Study area</strong> page opens. The header says "Signed in as demo-analyst (analyst)". There is no <strong>Admin</strong> link. The footer shows <code>data demo-study-area-a 1.0.0</code>.</td>
+<td>On the sign-in page enter <code>demo-analyst@example.invalid</code> and press <strong>Send link and code</strong>. In Mailpit open the newest e-mail and open its link</td>
+<td>The link opens a page "Press Sign in to continue. The link works once." and does nothing by itself. Press <strong>Sign in</strong>: the <strong>Study area</strong> page opens. The header says "Signed in as demo-analyst (analyst)". There is no <strong>Admin</strong> link. The footer shows <code>data demo-study-area-a 1.0.0</code>. Opening the same link again and pressing <strong>Sign in</strong> says "This sign-in link has expired or was already used."</td>
+<td>☐</td>
+</tr>
+<tr>
+<td>5a</td>
+<td>Click "Signed in as demo-analyst (analyst)" in the header</td>
+<td>The <strong>Profile</strong> page shows the e-mail address and the role (not editable) and a <strong>Name</strong> and <strong>Language</strong>. Choose <strong>Ελληνικά</strong> and press <strong>Save</strong>: "Saved." and the interface is in Greek. Switch back to English with the <strong>Language</strong> menu in the header.</td>
 <td>☐</td>
 </tr>
 </tbody>
@@ -3396,7 +3408,7 @@ administrator or viewer, so both stay logged in.</p>
 </tr>
 <tr>
 <td>33a</td>
-<td>In the terminal (from the repository folder): <code>curl -s -c /tmp/sn-cookie -H 'Content-Type: application/json' -d '{"username":"demo-analyst","password":"demo-analyst-pass"}' http://127.0.0.1:8080/api/auth/login &gt; /dev/null &amp;&amp; curl -s -b /tmp/sn-cookie -H 'Content-Type: application/json' -d @docs/uat/scenarios/placeholders.json http://127.0.0.1:8080/api/scenarios \| grep -o '"latest_version":[0-9]*'</code></td>
+<td>In the terminal (from the repository folder): <code>link=$(make -s login-link EMAIL=demo-analyst@example.invalid \| tail -1); curl -s -c /tmp/sn-cookie -o /dev/null -H 'Content-Type: application/json' -d "{\"token\":\"${link#*#}\"}" http://127.0.0.1:8080/api/auth/link &amp;&amp; curl -s -b /tmp/sn-cookie -H 'Content-Type: application/json' -d @docs/uat/scenarios/placeholders.json http://127.0.0.1:8080/api/scenarios \| grep -o '"latest_version":[0-9]*'</code></td>
 <td><code>"latest_version":1</code>: the scenario <strong>UAT placeholders</strong> is saved. It has a travel-time change on E01, a new edge E-NEW, a population change in A1, and it closes E-NEW (the editor has no fields for these changes yet, so they are saved through the API).</td>
 <td>☐</td>
 </tr>
@@ -3520,26 +3532,32 @@ administrator or viewer, so both stay logged in.</p>
 <tbody>
 <tr>
 <td>39</td>
-<td>In a private window log in as <code>demo-admin</code> / <code>demo-admin-pass</code>, click <strong>Admin</strong></td>
-<td><strong>Data packages</strong> shows "Active data: demo-study-area-a 1.0.0" and one imported version (active). <strong>Users</strong> lists demo-admin and demo-analyst.</td>
+<td>In a private window sign in as <code>demo-admin@example.invalid</code> with the <strong>code</strong> of the newest e-mail in Mailpit, click <strong>Admin</strong></td>
+<td><strong>Data packages</strong> shows "Active data: demo-study-area-a 1.0.0" and one imported version (active). <strong>Users</strong> lists demo-admin and demo-analyst with their e-mail addresses, role and status <strong>active</strong>.</td>
 <td>☐</td>
 </tr>
 <tr>
 <td>39a</td>
-<td>Under <strong>New user</strong> try <code>uat-viewer</code> with the password <code>qwerty123456</code>, role <strong>viewer</strong></td>
-<td>Refused: "this password is on the list of commonly used passwords; choose another one". The password field says "at least 12 characters; common passwords are refused".</td>
+<td>Under <strong>New user</strong> enter the address <code>demo-analyst@example.invalid</code>, the name <code>Someone</code>, role <strong>viewer</strong>, and press <strong>Create user</strong></td>
+<td>Refused: "a user with the e-mail address demo-analyst@example.invalid already exists". There is no password field.</td>
 <td>☐</td>
 </tr>
 <tr>
 <td>40</td>
-<td>Under <strong>New user</strong> create <code>uat-viewer</code>, password <code>uat-viewer-pass</code>, role <strong>viewer</strong></td>
-<td>The user appears in the table.</td>
+<td>Under <strong>New user</strong> create <code>uat-viewer@example.invalid</code>, name <code>uat-viewer</code>, role <strong>viewer</strong></td>
+<td>"User added. A welcome e-mail was sent to uat-viewer@example.invalid." The user appears in the table. Mailpit has an e-mail "Welcome to SN Kintsugi" to that address with a link and a code.</td>
 <td>☐</td>
 </tr>
 <tr>
 <td>40a</td>
-<td>In the <strong>Role of demo-admin</strong> and <strong>demo-admin is active</strong> controls of your own row</td>
-<td>They are greyed out: an admin cannot demote or disable themselves, and the last active admin can never be.</td>
+<td>Look at your own row (demo-admin)</td>
+<td>Its <strong>Role</strong> is greyed out and it has no <strong>Block</strong> button: an admin cannot demote or block themselves, and the last active admin can never be.</td>
+<td>☐</td>
+</tr>
+<tr>
+<td>40b</td>
+<td>Press <strong>Block uat-viewer</strong>, then <strong>Unblock uat-viewer</strong></td>
+<td>The status changes to <strong>blocked</strong>, then back to <strong>active</strong>. While blocked, asking for a sign-in e-mail for uat-viewer@example.invalid sends nothing (Mailpit).</td>
 <td>☐</td>
 </tr>
 <tr>
@@ -3666,7 +3684,7 @@ administrator or viewer, so both stay logged in.</p>
 <tbody>
 <tr>
 <td>53</td>
-<td>In the private window log out, log in as <code>uat-viewer</code> / <code>uat-viewer-pass</code></td>
+<td>In the private window log out, sign in as <code>uat-viewer@example.invalid</code> (code from the newest e-mail in Mailpit)</td>
 <td>No <strong>Admin</strong> link, no <strong>New scenario</strong> button. <strong>Shared scenarios</strong> lists Baseline and <strong>UAT close E02</strong> (its visibility column says <strong>shared</strong>), but <strong>not</strong> UAT F3 staff or UAT placeholders (private). If <strong>UAT close E02</strong> is missing here, it was saved as private in step 16: check its <strong>Visibility</strong> in the analyst window. A shared scenario that was never run says "Not run yet. Ask an analyst to run it." and has no link.</td>
 <td>☐</td>
 </tr>

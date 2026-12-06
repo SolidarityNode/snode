@@ -2741,6 +2741,28 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#removed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Removed
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#upgrade-notes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Upgrade notes
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -2803,7 +2825,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#upgrade-notes" class="md-nav__link">
+  <a href="#upgrade-notes_1" class="md-nav__link">
     <span class="md-ellipsis">
       
         Upgrade notes
@@ -2897,6 +2919,28 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#removed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Removed
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#upgrade-notes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Upgrade notes
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -2959,7 +3003,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#upgrade-notes" class="md-nav__link">
+  <a href="#upgrade-notes_1" class="md-nav__link">
     <span class="md-ellipsis">
       
         Upgrade notes
@@ -3008,6 +3052,7 @@
 <h2 id="unreleased"><a href="https://github.com/SolidarityNode/snode/compare/v0.1.0...HEAD">Unreleased</a><a class="headerlink" href="#unreleased" title="Permanent link">&para;</a></h2>
 <h3 id="added-for-users">Added: for users<a class="headerlink" href="#added-for-users" title="Permanent link">&para;</a></h3>
 <ul>
+<li><strong>Sign-in by e-mail, no passwords</strong> (#158, ADR 0023): a user enters their e-mail address and receives one e-mail with a sign-in link and a 6-digit code; either works once and expires after 15 minutes, and asking again replaces them. The link opens a page with a <strong>Sign in</strong> button, so mail scanners cannot use it up. The answer is the same for unknown and blocked addresses, and wrong codes are throttled as passwords were. Administrators add users with an e-mail address, a name and a role (the user receives a welcome e-mail), <strong>Block</strong> or <strong>Unblock</strong> them (blocking ends their sessions) and edit their name and address. Each user has a <strong>Profile</strong> (name and language; the language is also used for their e-mails). <code>make create-admin</code> asks for an e-mail address and a name; <code>make login-link EMAIL=…</code> prints a one-time sign-in link when e-mail does not work. Sending limits (ADR 0023, amendment): no new sign-in e-mail to an address within a minute of the last one and at most 5 an hour (the code already sent stays valid, the answer stays the same), and at most 20 requests per client address in 10 minutes (<code>SOLIDARITYNODE_SIGN_IN_*</code>); <strong>Send again</strong> shows how long to wait. Development, the end-to-end tests and the UAT send every e-mail to the local catcher Mailpit (<a href="http://127.0.0.1:8025">http://127.0.0.1:8025</a>, MIT), which delivers nothing; the demo users are <code>demo-admin@example.invalid</code> and <code>demo-analyst@example.invalid</code>.</li>
 <li><strong>Readable run results</strong> (#162): every difference also says in words what it means ("on foot, people need 36 min more to reach the nearest facility offering Home care"), following the new <a href="../i18n/phrasebook/">phrasebook</a> of the platform's wording; a backend test fails when an indicator lacks its label or its three phrases. The run page says in one sentence what changes with the scenario ("… changes in 1 of the 6 ΤΚ: Unit A3, from 30 min to 66 min (+36 min (worse))"). The table names each local community (ΤΚ) with its code and shows <strong>With the scenario / Without the scenario / Difference / Notes</strong>; uncertain values read "18 min (most likely 15–22)" with an explanation on hover, values without uncertainty are shown alone with one note above the table, differences say "better" or "worse" when the indicator has a direction, and notes are words with explanations instead of codes. The list of changes names facilities and services. Data packages may say what their spatial units are (<code>spatial_unit_type</code>, schema 2.1, ADR 0013); the demo and hub packages say ΤΚ. The compare page uses the same value format.</li>
 <li><strong>Run samples are kept 30 days</strong> (#41, ADR 0017): the run page says until when a run's samples (every Monte Carlo draw) are kept, with a tooltip, and offers <strong>Download samples (Parquet)</strong> (the CSV export plus <code>samples.parquet</code>). After 30 days the worker deletes the samples file; results, maps, intervals and exports stay, and the samples download is locked with a notice that offers <strong>Recompute samples</strong> to every role, viewers included: the same run is drawn again with its seed, checked against its SHA-256 and kept another 30 days. Administrators can keep a run's samples with no expiry in Admin → Results storage, which now lists every run with its size and expiry. <code>make expire-samples</code> deletes expired samples at once (<code>DRY_RUN=1</code>, <code>DAYS=…</code>). New settings <code>SOLIDARITYNODE_SAMPLES_RETENTION_DAYS</code> (30) and <code>SOLIDARITYNODE_SAMPLES_RETENTION_CHECK_SECONDS</code> (3600); migration 0013. Upgrade note: existing runs start their 30 days from when they finished, so samples older than 30 days are deleted at the first check after the upgrade unless kept.</li>
 <li><strong>Capacity fields per OQ-42</strong> (#62): per facility and service, the demo and its packages give staff hours per week, opening hours, an optional declared maximum per week, and the source level of each input (declared by the municipality, facility data, regulatory data, expert estimate); one facility (F2, social services desk) delivers more than the bottleneck rule allows, for the later warning. The Study area page shows them with their sources. Packages may carry these optional columns in <code>tables/facility_services.csv</code> (schema 2.1, ADR 0013); the import checks the opening hours and the levels. <code>throughput</code> keeps its name but is now labelled <strong>services delivered per week</strong> (Greek <strong>αριθμός εξυπηρετήσεων (την εβδομάδα)</strong>, replacing «δυναμικότητα εξυπηρέτησης»): a check, not capacity. The glossary, the screens, the hub template instructions and the Greek user guide use the new term.</li>
@@ -3083,6 +3128,16 @@
 <li>New settings: <code>SOLIDARITYNODE_HUB_URL</code>, <code>SOLIDARITYNODE_HUB_TOKEN</code>, <code>SOLIDARITYNODE_HUB_SYNC</code>, <code>SOLIDARITYNODE_HUB_SYNC_SECONDS</code> (municipal installation), <code>SOLIDARITYNODE_DEV_INSTALLATION_TOKEN</code> (development only).</li>
 <li>Documentation tooling: <code>mkdocs-static-i18n</code> 1.3.1 (MIT) in <code>tools/docs/</code>. <code>scripts/docs_i18n.py</code>, run by <code>make lint</code> and the docs workflow, warns about Greek pages whose English source changed (front matter <code>translated_from_sha256</code>) and fails if a user-guide page has no Greek version; <code>make docs-stamp PAGE=…</code> records an updated translation. New glossary terms are marked <em>proposed</em>.</li>
 </ul>
+<h3 id="removed">Removed<a class="headerlink" href="#removed" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Passwords</strong> (#158, ADR 0023): from the API, the screens, the database, <code>make create-admin</code> and the backend dependencies (<code>argon2-cffi</code> and the list of common passwords). <code>POST /auth/login</code> is replaced by <code>POST /auth/request</code>, <code>/auth/code</code> and <code>/auth/link</code>; <code>make clear-login-locks</code> takes <code>EMAIL=</code> instead of <code>USERNAME=</code>.</li>
+</ul>
+<h3 id="upgrade-notes">Upgrade notes<a class="headerlink" href="#upgrade-notes" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Back up the database before upgrading</strong>: migration 0014 removes passwords. A downgrade restores the columns but not the passwords; restore the backup instead.</li>
+<li><strong>Existing users need an e-mail address.</strong> Give them in <code>SOLIDARITYNODE_UPGRADE_USER_EMAILS</code> (<code>name=email</code> pairs separated by commas) for the upgrade. Migration 0014 refuses to run, names the users and changes nothing while an active user has no address; alternatively block those users before upgrading and give them an address afterwards. In development every user gets <code>&lt;name&gt;@example.invalid</code>. Usernames become the users' names.</li>
+<li><strong>Outgoing mail</strong>: set <code>SOLIDARITYNODE_SMTP_HOST</code>, <code>SOLIDARITYNODE_SMTP_PORT</code>, <code>SOLIDARITYNODE_SMTP_SECURITY</code>, <code>SOLIDARITYNODE_SMTP_USER</code>, <code>SOLIDARITYNODE_SMTP_PASSWORD</code> and <code>SOLIDARITYNODE_MAIL_FROM</code> to your mail server, and <code>SOLIDARITYNODE_PUBLIC_URL</code> to the address users open (<code>https</code> in production; <code>make check-config</code> refuses otherwise). The default sends to the Mailpit service of <code>compose.yaml</code>, which delivers nothing.</li>
+</ul>
 <h2 id="010-unreleased"><a href="https://github.com/SolidarityNode/snode/commits/v0.1.0">0.1.0</a> - unreleased<a class="headerlink" href="#010-unreleased" title="Permanent link">&para;</a></h2>
 <!-- The maintainer replaces "unreleased" with the date of the v0.1.0 tag (docs/releasing.md). -->
 
@@ -3126,7 +3181,7 @@
 <li>No request tickets are stored until the privacy rules are decided (OQ-21, ADR 0010).</li>
 <li>Synthetic data only.</li>
 </ul>
-<h3 id="upgrade-notes">Upgrade notes<a class="headerlink" href="#upgrade-notes" title="Permanent link">&para;</a></h3>
+<h3 id="upgrade-notes_1">Upgrade notes<a class="headerlink" href="#upgrade-notes_1" title="Permanent link">&para;</a></h3>
 <ul>
 <li>First release: install from scratch (<code>make setup</code>, then <code>make up</code> and <code>make create-admin</code>, or <code>make uat</code> for a test machine). Runs queued before an upgrade fail with "Start the run again".</li>
 </ul>

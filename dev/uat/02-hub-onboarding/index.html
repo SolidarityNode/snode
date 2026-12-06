@@ -3017,15 +3017,19 @@ make<span class="w"> </span>uat-hub
 <p>Type <code>yes</code> when asked. ☐</p>
 <p><em>Expected:</em> after a few minutes it prints "Hub UAT ready", the addresses
 <code>http://127.0.0.1:8180</code> (hub) and <code>http://127.0.0.1:8280</code> (municipal installation, "empty: no
-data package yet"), and the demo accounts <code>demo-admin / demo-admin-pass</code> and
-<code>demo-analyst / demo-analyst-pass</code>.</p>
+data package yet"), the Mailpit addresses of both (hub <a href="http://127.0.0.1:8125">http://127.0.0.1:8125</a>, municipal
+installation <a href="http://127.0.0.1:8225">http://127.0.0.1:8225</a>) and the demo accounts <code>demo-admin@example.invalid</code> and
+<code>demo-analyst@example.invalid</code>. To sign in, enter the address, then open the newest e-mail in
+that stack's Mailpit and use its link or code.</p>
 <p><strong>2.</strong> Check the containers:</p>
 <div class="highlight"><pre><span></span><code>podman<span class="w"> </span>ps<span class="w"> </span>--format<span class="w"> </span><span class="s2">"{{.Names}} {{.Status}}"</span>
 </code></pre></div>
-<p>☐ <em>Expected:</em> four containers whose names start with <code>solidaritynode-hub_</code> (<code>db</code>, <code>backend</code>,
-<code>worker</code>, <code>frontend</code>) and four starting with <code>solidaritynode-uat-municipality_</code>, all <code>Up</code>.</p>
+<p>☐ <em>Expected:</em> five containers whose names start with <code>solidaritynode-hub_</code> (<code>db</code>, <code>mailpit</code>,
+<code>backend</code>, <code>worker</code>, <code>frontend</code>) and five starting with <code>solidaritynode-uat-municipality_</code>, all
+<code>Up</code>.</p>
 <h2 id="b-sources">B. Sources<a class="headerlink" href="#b-sources" title="Permanent link">&para;</a></h2>
-<p><strong>3.</strong> Open <a href="http://127.0.0.1:8180">http://127.0.0.1:8180</a> and sign in as <code>demo-admin</code> / <code>demo-admin-pass</code>. ☐</p>
+<p><strong>3.</strong> Open <a href="http://127.0.0.1:8180">http://127.0.0.1:8180</a> and sign in as <code>demo-admin@example.invalid</code> (code from the
+hub's Mailpit, <a href="http://127.0.0.1:8125">http://127.0.0.1:8125</a>). ☐</p>
 <p><em>Expected:</em> the page <strong>Onboarding of municipalities</strong> opens. A <strong>hub</strong> badge is next to the name
 SN Kintsugi. The menu shows <strong>Onboarding, Sources, Facilities, Coverage, Study areas and
 packages, Installations, Admin, Health</strong>. The table lists <strong>M-A, M-B, M-C, M-D</strong>, each "not started", each with
@@ -3110,7 +3114,7 @@ processing record 1".</p>
 indicators <strong>missing</strong>. With <strong>Show</strong> "all municipalities", <strong>M-B</strong> and <strong>M-C</strong> also have base
 layers (they are A's buffer) but stay "not started"; <strong>M-D</strong> is all missing.</p>
 <h2 id="d-facilities-of-a-errors-personal-data-extension">D. Facilities of A: errors, personal data, extension<a class="headerlink" href="#d-facilities-of-a-errors-personal-data-extension" title="Permanent link">&para;</a></h2>
-<p>Sign in as <code>demo-analyst</code> / <code>demo-analyst-pass</code> in the second window for steps 13–15.</p>
+<p>Sign in as <code>demo-analyst@example.invalid</code> in the second window for steps 13–15.</p>
 <p><strong>13.</strong> As <code>demo-analyst</code>: <strong>Facilities</strong> → choose <strong>M-A</strong>. Under <strong>Import facilities of M-A</strong>
 choose <code>facilities-M-A-errors.csv</code>, type <code>Synthetic municipal register</code> in <strong>Source of the
 data</strong>, click <strong>Check the file</strong>. ☐</p>
@@ -3171,7 +3175,8 @@ version)". <strong>Update available</strong> says "No study area has changes sin
 now "published".</p>
 <p><strong>23.</strong> Click <strong>Publish</strong> again? There is no publish button any more: <strong>Publish 1.x.x</strong> appears
 only while the study area has changes not yet published. Check it in the terminal:</p>
-<div class="highlight"><pre><span></span><code>curl<span class="w"> </span>-s<span class="w"> </span>-c<span class="w"> </span>/tmp/sn-hub<span class="w"> </span>-H<span class="w"> </span><span class="s1">'Content-Type: application/json'</span><span class="w"> </span>-d<span class="w"> </span><span class="s1">'{"username":"demo-admin","password":"demo-admin-pass"}'</span><span class="w"> </span>http://127.0.0.1:8180/api/auth/login<span class="w"> </span>&gt;<span class="w"> </span>/dev/null
+<div class="highlight"><pre><span></span><code><span class="nv">link</span><span class="o">=</span><span class="k">$(</span>make<span class="w"> </span>-s<span class="w"> </span>hub-login-link<span class="w"> </span><span class="nv">EMAIL</span><span class="o">=</span>demo-admin@example.invalid<span class="w"> </span><span class="p">|</span><span class="w"> </span>tail<span class="w"> </span>-1<span class="k">)</span>
+curl<span class="w"> </span>-s<span class="w"> </span>-c<span class="w"> </span>/tmp/sn-hub<span class="w"> </span>-o<span class="w"> </span>/dev/null<span class="w"> </span>-H<span class="w"> </span><span class="s1">'Content-Type: application/json'</span><span class="w"> </span>-d<span class="w"> </span><span class="s2">"{\"token\":\"</span><span class="si">${</span><span class="nv">link</span><span class="p">#*#</span><span class="si">}</span><span class="s2">\"}"</span><span class="w"> </span>http://127.0.0.1:8180/api/auth/link
 curl<span class="w"> </span>-s<span class="w"> </span>-b<span class="w"> </span>/tmp/sn-hub<span class="w"> </span>-X<span class="w"> </span>POST<span class="w"> </span>-H<span class="w"> </span><span class="s1">'Content-Type: application/json'</span><span class="w"> </span>-d<span class="w"> </span><span class="s1">'{}'</span><span class="w"> </span>http://127.0.0.1:8180/api/hub/study-areas/study-area-a/publish
 </code></pre></div>
 <p>☐ <em>Expected:</em> <code>{"detail":"nothing changed for study-area-a since version 1.0.0; there is nothing to publish"}</code>.</p>
@@ -3237,7 +3242,8 @@ municipality". The footer shows "data study-area-a 1.1.0" and a <strong>User gui
 <p><strong>35.</strong> As <code>demo-analyst</code> on the hub: <strong>Study areas and packages</strong> and <strong>Sources</strong>. ☐</p>
 <p><em>Expected:</em> no <strong>Publish</strong>, <strong>Create study area</strong> or <strong>Register a source</strong> controls. Through the
 proxy, the analyst is refused:</p>
-<div class="highlight"><pre><span></span><code>curl<span class="w"> </span>-s<span class="w"> </span>-c<span class="w"> </span>/tmp/sn-an<span class="w"> </span>-H<span class="w"> </span><span class="s1">'Content-Type: application/json'</span><span class="w"> </span>-d<span class="w"> </span><span class="s1">'{"username":"demo-analyst","password":"demo-analyst-pass"}'</span><span class="w"> </span>http://127.0.0.1:8180/api/auth/login<span class="w"> </span>&gt;<span class="w"> </span>/dev/null
+<div class="highlight"><pre><span></span><code><span class="nv">link</span><span class="o">=</span><span class="k">$(</span>make<span class="w"> </span>-s<span class="w"> </span>hub-login-link<span class="w"> </span><span class="nv">EMAIL</span><span class="o">=</span>demo-analyst@example.invalid<span class="w"> </span><span class="p">|</span><span class="w"> </span>tail<span class="w"> </span>-1<span class="k">)</span>
+curl<span class="w"> </span>-s<span class="w"> </span>-c<span class="w"> </span>/tmp/sn-an<span class="w"> </span>-o<span class="w"> </span>/dev/null<span class="w"> </span>-H<span class="w"> </span><span class="s1">'Content-Type: application/json'</span><span class="w"> </span>-d<span class="w"> </span><span class="s2">"{\"token\":\"</span><span class="si">${</span><span class="nv">link</span><span class="p">#*#</span><span class="si">}</span><span class="s2">\"}"</span><span class="w"> </span>http://127.0.0.1:8180/api/auth/link
 curl<span class="w"> </span>-s<span class="w"> </span>-o<span class="w"> </span>/dev/null<span class="w"> </span>-w<span class="w"> </span><span class="s1">'%{http_code}\n'</span><span class="w"> </span>-b<span class="w"> </span>/tmp/sn-an<span class="w"> </span>-X<span class="w"> </span>POST<span class="w"> </span>-H<span class="w"> </span><span class="s1">'Content-Type: application/json'</span><span class="w"> </span>-d<span class="w"> </span><span class="s1">'{}'</span><span class="w"> </span>http://127.0.0.1:8180/api/hub/study-areas/study-area-a/publish
 </code></pre></div>
 <p>☐ <em>Expected:</em> <code>403</code>.</p>
@@ -3412,12 +3418,14 @@ active 1.1.0, facilities changed <strong>HF-000002 (operating_hours, operating_h
 <p><strong>53.</strong> As <code>demo-analyst</code>: <strong>Submissions</strong>. ☐</p>
 <p><em>Expected:</em> the opening-hours submission is <strong>imported</strong> (package version 1.2.0).</p>
 <p><strong>54.</strong> Analysts cannot download or import, and viewers see no submissions. As <code>demo-admin</code> in
-the municipal installation: <strong>Admin</strong> → <strong>New user</strong> <code>uat-viewer</code>, password
-<code>uat-viewer-pass-2026</code>, role viewer. Then in the terminal:</p>
-<div class="highlight"><pre><span></span><code>curl<span class="w"> </span>-s<span class="w"> </span>-c<span class="w"> </span>/tmp/sn-man<span class="w"> </span>-H<span class="w"> </span><span class="s1">'Content-Type: application/json'</span><span class="w"> </span>-d<span class="w"> </span><span class="s1">'{"username":"demo-analyst","password":"demo-analyst-pass"}'</span><span class="w"> </span>http://127.0.0.1:8280/api/auth/login<span class="w"> </span>&gt;<span class="w"> </span>/dev/null
+the municipal installation: <strong>Admin</strong> → <strong>New user</strong> <code>uat-viewer@example.invalid</code>, name
+<code>uat-viewer</code>, role viewer. Then in the terminal (from the repository folder):</p>
+<div class="highlight"><pre><span></span><code><span class="nv">link</span><span class="o">=</span><span class="k">$(</span>make<span class="w"> </span>-s<span class="w"> </span>uat-muni-login-link<span class="w"> </span><span class="nv">EMAIL</span><span class="o">=</span>demo-analyst@example.invalid<span class="w"> </span><span class="p">|</span><span class="w"> </span>tail<span class="w"> </span>-1<span class="k">)</span>
+curl<span class="w"> </span>-s<span class="w"> </span>-c<span class="w"> </span>/tmp/sn-man<span class="w"> </span>-o<span class="w"> </span>/dev/null<span class="w"> </span>-H<span class="w"> </span><span class="s1">'Content-Type: application/json'</span><span class="w"> </span>-d<span class="w"> </span><span class="s2">"{\"token\":\"</span><span class="si">${</span><span class="nv">link</span><span class="p">#*#</span><span class="si">}</span><span class="s2">\"}"</span><span class="w"> </span>http://127.0.0.1:8280/api/auth/link
 curl<span class="w"> </span>-s<span class="w"> </span>-o<span class="w"> </span>/dev/null<span class="w"> </span>-w<span class="w"> </span><span class="s1">'%{http_code}\n'</span><span class="w"> </span>-b<span class="w"> </span>/tmp/sn-man<span class="w"> </span>http://127.0.0.1:8280/api/hub-link
 curl<span class="w"> </span>-s<span class="w"> </span>-o<span class="w"> </span>/dev/null<span class="w"> </span>-w<span class="w"> </span><span class="s1">'%{http_code}\n'</span><span class="w"> </span>-b<span class="w"> </span>/tmp/sn-man<span class="w"> </span>-X<span class="w"> </span>POST<span class="w"> </span>-H<span class="w"> </span><span class="s1">'Content-Type: application/json'</span><span class="w"> </span>-d<span class="w"> </span><span class="s1">'{"version":"1.2.0"}'</span><span class="w"> </span>http://127.0.0.1:8280/api/hub-link/downloads
-curl<span class="w"> </span>-s<span class="w"> </span>-c<span class="w"> </span>/tmp/sn-mvi<span class="w"> </span>-H<span class="w"> </span><span class="s1">'Content-Type: application/json'</span><span class="w"> </span>-d<span class="w"> </span><span class="s1">'{"username":"uat-viewer","password":"uat-viewer-pass-2026"}'</span><span class="w"> </span>http://127.0.0.1:8280/api/auth/login<span class="w"> </span>&gt;<span class="w"> </span>/dev/null
+<span class="nv">link</span><span class="o">=</span><span class="k">$(</span>make<span class="w"> </span>-s<span class="w"> </span>uat-muni-login-link<span class="w"> </span><span class="nv">EMAIL</span><span class="o">=</span>uat-viewer@example.invalid<span class="w"> </span><span class="p">|</span><span class="w"> </span>tail<span class="w"> </span>-1<span class="k">)</span>
+curl<span class="w"> </span>-s<span class="w"> </span>-c<span class="w"> </span>/tmp/sn-mvi<span class="w"> </span>-o<span class="w"> </span>/dev/null<span class="w"> </span>-H<span class="w"> </span><span class="s1">'Content-Type: application/json'</span><span class="w"> </span>-d<span class="w"> </span><span class="s2">"{\"token\":\"</span><span class="si">${</span><span class="nv">link</span><span class="p">#*#</span><span class="si">}</span><span class="s2">\"}"</span><span class="w"> </span>http://127.0.0.1:8280/api/auth/link
 curl<span class="w"> </span>-s<span class="w"> </span>-o<span class="w"> </span>/dev/null<span class="w"> </span>-w<span class="w"> </span><span class="s1">'%{http_code}\n'</span><span class="w"> </span>-b<span class="w"> </span>/tmp/sn-mvi<span class="w"> </span>http://127.0.0.1:8280/api/submissions
 </code></pre></div>
 <p>☐ <em>Expected:</em> <code>403</code>, <code>403</code>, <code>403</code>. Signed in as <code>uat-viewer</code> in the municipal installation, the

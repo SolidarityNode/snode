@@ -2721,7 +2721,18 @@
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="Consequences">
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#amendment-2026-12-06-sending-limits" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Amendment (2026-12-06): sending limits
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Amendment (2026-12-06): sending limits">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
@@ -2838,6 +2849,23 @@ municipality except an outgoing mail server.</p>
   <code>make create-admin</code> go away; throttling stays, now for codes.</li>
 <li>ADR 0015's "Before the first pilot" items on invitations, password reset and forced password
   change are covered by this ADR.</li>
+</ul>
+<h2 id="amendment-2026-12-06-sending-limits">Amendment (2026-12-06): sending limits<a class="headerlink" href="#amendment-2026-12-06-sending-limits" title="Permanent link">&para;</a></h2>
+<p>Asking for a sign-in e-mail had no limit, so anyone could flood a user's inbox and, by asking
+again and again, keep replacing the user's code before it was used. The maintainer decided
+(2026-12-06, #158):</p>
+<ul>
+<li><strong>Per address.</strong> No new sign-in e-mail to an address within 60 seconds of the last one, and
+  at most 5 within an hour. A request beyond that sends nothing and <strong>keeps the code already
+  sent valid</strong>; the answer stays the same, so it still reveals nothing about which addresses
+  exist. A successful sign-in ends the wait. "Asking again replaces them" above holds outside
+  these limits.</li>
+<li><strong>Per client address.</strong> At most 20 requests within 10 minutes from one client address,
+  whatever the e-mail address; then the generic "too many attempts" answer. Only when the
+  client address is visible (ADR 0015); behind rootless Podman only the per-address limits
+  apply.</li>
+<li>The values are settings (<code>SOLIDARITYNODE_SIGN_IN_*</code>). A rate limit at the production reverse
+  proxy is part of the production set-up (#40).</li>
 </ul>
 <h3 id="open-decided-when-someone-asks-not-a-blocker">Open, decided when someone asks (not a blocker)<a class="headerlink" href="#open-decided-when-someone-asks-not-a-blocker" title="Permanent link">&para;</a></h3>
 <ul>
