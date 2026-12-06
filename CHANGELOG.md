@@ -46,6 +46,7 @@ Every pull request that changes behaviour adds a line under **Unreleased** (AGEN
 
 ### Fixed
 
+- A quick click on the menu right after signing in (for example on **Admin**) could be undone: the sign-in page then moved back to the start page (#176). The menu now appears only when the sign-in page moves on.
 - The link check (`make docs-links`, docs workflow) skips `doi.org` links, which publishers answer with 403 for bots; DOIs are checked against Crossref by `make refs-doi`.
 - `make sync-status` and the `kintsugi-status` workflow print GitHub's error message (for example a missing token permission) instead of only a Python traceback.
 - English left on Greek screens (found by the screenshot walk of #12): every file upload (Admin, submissions, hub) wrote the browser's own "Choose File / No file chosen" whatever the UI language, and now shows a translated button and file name (still reachable with Tab and by its label); the package preview names changed fields in the UI language ("F2 (Υπηρεσίες και στοιχεία δυναμικότητας)" instead of "F2 (services)"); quantities in server texts use the decimal comma in Greek ("4 → 4,8", "DS = 0,5"; ids and versions unchanged); the comparison table names the group and service instead of their codes, as the run page does. New Greek terms (proposed) in `docs/i18n/glossary.md`.
@@ -58,6 +59,7 @@ Every pull request that changes behaviour adds a line under **Unreleased** (AGEN
 
 ### Added: technical
 
+- **Directed network in core** (#166, ADR 0024): network edges carry a travel time per direction (`reverse_travel_time_min`; none means the same both ways, `None` for a mode means one-way); `directed_graph`, `travel_times` (unit → facility or facility → unit) and `nearest_times` (all facilities in one search, on the reversed graph) in `solidaritynode_core.accessibility`; closures in one direction or both (INSPIRE values). The diagnostic model `diagnostic-v0` 0.3.0 uses the directed graph; on the demo packages, which have no one-way edges yet, its times are unchanged.
 - **Release checklist**: every release ships an updated user guide (screenshots regenerated), an updated walk-through video in English and Greek (from v0.2 on, #143; v0.3 video #150) and a News post (`docs/releasing.md`).
 - **Daily Kintsugi checks** (#138): `make sync-status` and the daily `kintsugi-status` workflow also report issues whose labels and Kintsugi fields disagree (track, Paper, missing Size, paper issue outside its paper's milestones, not on the board), and close issues whose closing pull request was merged but stayed open, with a comment. `make next-issue` warns about the same mismatches (`scripts/kintsugi_checks.py`).
 - **`make progress`** (#137): for each open milestone, the issues and points done and left with the share done, open issues by Kintsugi status, the critical path, and the research questions holding up work, with how much (`scripts/progress.py`, same points as `make next-issue`); `SUMMARY=1` prints one line with the share done per milestone, which `/next-issue` shows.

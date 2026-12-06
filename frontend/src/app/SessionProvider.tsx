@@ -19,14 +19,18 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  /** A signed-in user's own language wins over the one chosen before signing in. */
+  /**
+   * A signed-in user's own language wins over the one chosen before signing in. The user is set
+   * last, after the data version: the signed-in menu appears only when the sign-in page is about
+   * to move on, so a quick click on it is not undone by that page's redirect.
+   */
   const signedIn = useCallback(
     async (me: Schemas["UserOut"]) => {
-      setUser(me);
       if (me.language) {
         setLang(me.language);
       }
       await refreshDataVersion();
+      setUser(me);
     },
     [refreshDataVersion, setLang],
   );

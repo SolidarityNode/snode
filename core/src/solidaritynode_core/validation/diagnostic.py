@@ -11,7 +11,8 @@ as accessibility, need, vulnerability or resilience. It does three things:
    not applied.
 2. **Shortest-path travel times** on the package network, before and after the scenario, from
    every unit centroid to every open facility, per mode, checked against the package's
-   hand-check table (DP-002). This is a plain shortest path on the given edge times: no access
+   hand-check table (DP-002). This is a plain shortest path on the directed graph of the edge
+   times (ADR 0024: one-way edges and a time per direction): no access
    weight (OQ-3), no car-access classes (OQ-5), no group travel times (OQ-36); it is not the
    Paper 1 §5 accessibility model.
 3. **Seeded noise** ``diagnostic_noise`` per ``unit × group × service``, so uncertainty display,
@@ -24,6 +25,8 @@ as accessibility, need, vulnerability or resilience. It does three things:
 Version 0.2.0: joint draws (0.1.0 drew every cell independently). Version 0.2.1: the hand-check
 result also says, per mode, how many pairs were checked, and which modes could not be checked
 because the package has no expected times for that mode's set of closed edges (values unchanged).
+Version 0.3.0: travel times on the directed network (ADR 0024); on a network without one-way edges
+or times per direction the values are the same as 0.2.1.
 """
 
 from __future__ import annotations
@@ -31,9 +34,13 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
-import networkx as nx
 import numpy as np
 
+from solidaritynode_core.accessibility.network import (
+    ClosureDirection,
+    directed_graph,
+    travel_times,
+)
 from solidaritynode_core.model.entities import Scenario, ScenarioKind, TransportMode
 from solidaritynode_core.model.ids import FacilityId, GroupId, ScenarioId, ServiceId, UnitId
 from solidaritynode_core.model.messages import message
@@ -60,7 +67,7 @@ __all__ = [
 ]
 
 DIAGNOSTIC_MODEL_ID = "diagnostic-v0"
-DIAGNOSTIC_MODEL_VERSION = "0.2.1"
+DIAGNOSTIC_MODEL_VERSION = "0.3.0"
 DIAGNOSTIC_LABEL = "Diagnostic model: not a research result"
 MODES: tuple[TransportMode, ...] = (TransportMode.WALK, TransportMode.CAR)
 _TOLERANCE = 1e-6
@@ -98,41 +105,36 @@ INDICATORS: tuple[IndicatorSpec, ...] = (
 
 
 def shortest_travel_times(
-    area: StudyArea, mode: TransportMode, closed_edges: frozenset[str] = frozenset()
+    area: StudyArea,
+    mode: TransportMode,
+    closed_edges: frozenset[str] = frozenset(),
+    closed_directions: Mapping[str, ClosureDirection] | None = None,
 ) -> dict[tuple[UnitId, FacilityId], float]:
     """Return shortest network times from every unit centroid to every facility (diagnostic).
 
-    Plain Dijkstra on the edge times of ``mode``, with ``closed_edges`` removed. Not the
-    Paper 1 §5 travel time model (Spec 01).
+    Dijkstra on the directed graph of ``mode`` (ADR 0024), from each unit's node towards each
+    facility (the client travels), with ``closed_edges`` removed. Not the Paper 1 §5 travel time
+    model (Spec 01).
 
     Args:
         area: Study area (core and buffer units, open facilities, network).
         mode: Transport mode whose edge times are used.
-        closed_edges: Edge ids to leave out.
+        closed_edges: Edge ids to leave out, in both directions unless
+            ``closed_directions`` says otherwise.
+        closed_directions: Edge id → ``inDirection`` or ``inOppositeDirection`` for edges of
+            ``closed_edges`` closed one way only (INSPIRE values, ADR 0024).
 
     Returns:
         Minutes per ``(unit, facility)``; unreachable pairs are absent.
     """
-    graph: nx.Graph[str] = nx.Graph()
-    graph.add_nodes_from(area.node_units)
-    for edge in area.edges:
-        minutes = edge.travel_time_min.get(mode)
-        if edge.id in closed_edges or minutes is None:
-            continue
-        if graph.has_edge(edge.from_node, edge.to_node):
-            minutes = min(minutes, graph.edges[edge.from_node, edge.to_node]["weight"])
-        graph.add_edge(edge.from_node, edge.to_node, weight=minutes)
-    times: dict[tuple[UnitId, FacilityId], float] = {}
-    for unit in area.units:
-        source = area.unit_nodes[unit.id]
-        if source not in graph:
-            continue
-        reached = nx.single_source_dijkstra_path_length(graph, source, weight="weight")
-        for facility in area.facilities:
-            node = area.facility_nodes[facility.id]
-            if node in reached:
-                times[(unit.id, facility.id)] = float(reached[node])
-    return times
+    directions = closed_directions or {}
+    closed: dict[str, ClosureDirection] = {
+        eid: directions.get(eid, "bothDirections") for eid in closed_edges
+    }
+    graph = directed_graph(area.edges, mode, closed)
+    origins = {unit.id: area.unit_nodes[unit.id] for unit in area.units}
+    facilities = {f.id: area.facility_nodes[f.id] for f in area.facilities}
+    return travel_times(graph, origins, facilities, "to_facility")
 
 
 def _check(

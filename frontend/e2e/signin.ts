@@ -90,6 +90,8 @@ export async function signIn(
   const code = codeOf(await mailText(mail, address));
   await page.getByLabel(labels.code, { exact: true }).fill(code);
   await page.getByRole("button", { name: labels.submit, exact: true }).click();
+  // Signed in when the sign-in page has moved on (it redirects after the session is set).
+  await expect(page).not.toHaveURL(/\/login$/);
 }
 
 /** An API context for `base`, signed in as `user` through the frontend proxy. */

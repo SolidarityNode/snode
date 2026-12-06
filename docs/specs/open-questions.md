@@ -283,6 +283,7 @@ Future-work notes (`N-…`): N-2a 3SFCA, N-2b constrained allocation for sensiti
 - **To decide.** Which option the baseline uses; whether the weight `w(T)` is applied per origin and then averaged, or to the mean time (these differ because `w` is not linear); how the choice is stored in the package (layer of origins with population share, stable ids, method and version, `DP-NNN` note; ADR 0013 format change); and that the same origins serve every group (group travel times act through `T₀`, OQ-36).
 - **Data needed for options 2–3** (issue #164): land-use or settlement layer and a way to assign population to its parts, both with a processing note and a licence.
 - **Recommendation:** none until the open data of a first study area has been looked at (v0.4); keep option 1 for the demo and the synthetic baseline, behind a single point of definition (the package's unit-to-node table) so that options 2 and 3 only change what fills it.
+- **Already in place (#166, ADR 0024).** The core travel-time functions (`travel_times`, `nearest_times`) take any mapping of origin id to network node, so several origins per unit pass as ordinary origins; what this question decides is only which origins, with what population shares, and how their times combine into the unit's value.
 - **Spec impact.** Spec 01 §4.3 (travel time), R13; Paper 1 §5; DP-003 step 6; ADR 0013.
 
 ## Paper 2 (hidden need)
