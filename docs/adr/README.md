@@ -32,4 +32,5 @@ The table below is generated from the header lines (`Status`, `Date`, `Related`)
 | [0021](0021-paper-1-parameter-sets.md) | Parameter sets for Paper 1 (uncertain inputs and service configuration) | Accepted (principle, 2026-12-02; schema, 2026-12-02, #50) | 2026-12-02 | OQ-3, OQ-4, OQ-5, OQ-6, OQ-24, OQ-25, OQ-42, OQ-45 |
 | [0022](0022-news-pages.md) | News pages on the documentation site | Accepted (2026-12-03, with #133) | 2026-12-03 |  |
 | [0023](0023-passwordless-sign-in-by-email.md) | Passwordless sign-in by email | Accepted (2026-12-03) | 2026-12-03 | OQ-21 |
+| [0024](0024-directed-network.md) | Directed network: direction and travel time per direction | Accepted (2026-12-06) | 2026-12-06 | OQ-5, OQ-36 |
 <!-- END GENERATED: adr-index -->

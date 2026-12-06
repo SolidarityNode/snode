@@ -20,6 +20,22 @@ Status: **proposed** · DOI checked 2026-12-02 · Key: `dai2010`
 
 - **OQ-3**: a Gaussian distance decay with a catchment cut-off in the two-step floating catchment area method (Gaussian 2SFCA). Where: *not yet located: find it when reading*
 
+### Esri (n.d.) { #esrinetwork }
+
+Esri,  (n.d.). Create a network dataset (ArcGIS Pro help). Esri. <https://pro.arcgis.com/en/pro-app/latest/help/analysis/networks/how-to-create-a-usable-network-dataset.htm>
+
+Status: **proposed** · Key: `esrinetwork`
+
+- **ADR 0024**: one cost field per direction of an edge (FT and TF minutes) and a one-way field. Where: *not yet located: find it when reading*
+
+### European Commission (2011) { #eu2011 }
+
+European Commission,  (2011). Commission Regulation (EU) No 102/2011 of 4 February 2011 amending Regulation (EU) No 1089/2010 implementing Directive 2007/2/EC of the European Parliament and of the Council as regards interoperability of spatial data sets and services. Official Journal of the European Union, L 31. <https://eur-lex.europa.eu/eli/reg/2011/102/oj/eng>
+
+Status: **proposed** · Key: `eu2011`
+
+- **ADR 0024**: the code list LinkDirectionValue with bothDirections, inDirection and inOppositeDirection, relative to the link direction. Where: *not yet located: find it when reading*
+
 ### Fenton et al. (2007) { #fenton2007 }
 
 Fenton, N.E., Neil, M., Caballero, J.G. (2007). Using Ranked Nodes to Model Qualitative Judgments in Bayesian Networks. *IEEE Transactions on Knowledge and Data Engineering*, 19(10), 1420–1432. <https://doi.org/10.1109/TKDE.2007.1073>
@@ -77,6 +93,22 @@ O'Hagan, A., Buck, C.E., Daneshkhah, A., Eiser, J.R., Garthwaite, P.H., Jenkinso
 Status: **proposed** · DOI checked 2026-12-02 · Key: `ohagan2006`
 
 - **OQ-45**: structured elicitation of probability distributions from experts. Where: *not yet located: find it when reading*
+
+### OpenStreetMap Wiki contributors (n.d.) { #osmoneway }
+
+OpenStreetMap Wiki contributors,  (n.d.). Key:oneway. OpenStreetMap Wiki. <https://wiki.openstreetmap.org/wiki/Key:oneway>
+
+Status: **proposed** · Key: `osmoneway`
+
+- **ADR 0024**: one-way ways tagged oneway=yes, -1 or no, also per mode. Where: *not yet located: find it when reading*
+
+### pgRouting contributors (n.d.) { #pgrouting }
+
+pgRouting contributors,  (n.d.). pgRouting Concepts. pgRouting Project. <https://docs.pgrouting.org/latest/en/pgRouting-concepts.html>
+
+Status: **proposed** · Key: `pgrouting`
+
+- **ADR 0024**: cost and reverse_cost per edge; a negative value leaves that direction out of the graph. Where: *not yet located: find it when reading*
 
 ### Tobler (1993) { #tobler1993 }
 

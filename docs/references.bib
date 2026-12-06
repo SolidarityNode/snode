@@ -162,3 +162,40 @@
   claims     = {OQ-3: a review of floating catchment area methods and of distance-decay choices @ ?},
   doichecked = {2026-12-02}
 }
+
+@misc{esrinetwork,
+  author     = {{Esri}},
+  title      = {Create a network dataset (ArcGIS Pro help)},
+  publisher  = {Esri},
+  url        = {https://pro.arcgis.com/en/pro-app/latest/help/analysis/networks/how-to-create-a-usable-network-dataset.htm},
+  status     = {proposed},
+  claims     = {ADR 0024: one cost field per direction of an edge (FT and TF minutes) and a one-way field @ ?}
+}
+
+@misc{pgrouting,
+  author     = {{pgRouting contributors}},
+  title      = {pgRouting Concepts},
+  publisher  = {pgRouting Project},
+  url        = {https://docs.pgrouting.org/latest/en/pgRouting-concepts.html},
+  status     = {proposed},
+  claims     = {ADR 0024: cost and reverse_cost per edge; a negative value leaves that direction out of the graph @ ?}
+}
+
+@misc{eu2011,
+  author     = {{European Commission}},
+  title      = {Commission Regulation (EU) No 102/2011 of 4 February 2011 amending Regulation (EU) No 1089/2010 implementing Directive 2007/2/EC of the European Parliament and of the Council as regards interoperability of spatial data sets and services},
+  year       = {2011},
+  publisher  = {Official Journal of the European Union, L 31},
+  url        = {https://eur-lex.europa.eu/eli/reg/2011/102/oj/eng},
+  status     = {proposed},
+  claims     = {ADR 0024: the code list LinkDirectionValue with bothDirections, inDirection and inOppositeDirection, relative to the link direction @ ?}
+}
+
+@misc{osmoneway,
+  author     = {{OpenStreetMap Wiki contributors}},
+  title      = {Key:oneway},
+  publisher  = {OpenStreetMap Wiki},
+  url        = {https://wiki.openstreetmap.org/wiki/Key:oneway},
+  status     = {proposed},
+  claims     = {ADR 0024: one-way ways tagged oneway=yes, -1 or no, also per mode @ ?}
+}
