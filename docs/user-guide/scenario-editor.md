@@ -10,7 +10,7 @@
 2. Type a **Name** (required) and, if useful, a **Description**.
 3. Choose the **Visibility**: **private** (you and administrators) or **shared** (every user, including viewers).
 4. Describe the changes, by clicking on the map or using **Facilities and edges (text list)**:
-    - **Close an edge**: click a road segment; it turns orange and dashed. Tick the transport modes it is closed for (walking, car). Segments that cannot be closed say so.
+    - **Close an edge**: click a road segment; it turns orange and dashed. Tick the transport modes it is closed for (walking, car). Segments that cannot be closed say so. In **Facilities and edges (text list)**, a closed segment has **Closed**: *in both directions* (the default) or *only from* one node *to* the other, for example a lane closed one way. The run page says which way ("network edge E02 is closed from N-A2 to N-A3"). If newer data no longer allows that way for a mode, the scenario needs attention.
     - **Disruption severity DS** of a facility: select it and type a value from 0 (none) to 1 (complete), for example 0.5 (moderate).
     - **Capacity change**: choose a service, an input (places, staff, throughput), **percent of baseline** or **absolute amount**, and the amount; **Add change**.
 5. A scenario with a disruption must state its **Rationing case (OQ-24)** (for example *uniform*).

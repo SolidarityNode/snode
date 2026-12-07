@@ -27,7 +27,9 @@ never silently dropped.
 from __future__ import annotations
 
 import dataclasses
-from dataclasses import dataclass
+from collections.abc import Mapping
+from dataclasses import dataclass, field
+from typing import Literal
 
 from solidaritynode_core.model.entities import (
     CapacityChange,
@@ -37,6 +39,7 @@ from solidaritynode_core.model.entities import (
     EdgeChange,
     EdgeQuantity,
     Facility,
+    NetworkDisruption,
     NewEdge,
     NewFacility,
     PopulationChange,
@@ -93,6 +96,8 @@ class OverlayResult:
         changes: Every facility change, in scenario order.
         closed_edges: Edges closed by the scenario.
         closed_modes: Modes for which those edges are closed.
+        closed_directions: Edges of ``closed_edges`` closed one way only (``inDirection`` or
+            ``inOppositeDirection``, ADR 0024); the others are closed both ways.
         recorded: Interventions recorded but not applied (edge changes, new edges, population
             changes), as human-readable lines in application order, followed by a line for each
             new edge the scenario also closes (added, then closed: no net effect, OQ-30).
@@ -103,6 +108,9 @@ class OverlayResult:
     closed_edges: frozenset[str]
     closed_modes: frozenset[TransportMode]
     recorded: tuple[str, ...] = ()
+    closed_directions: Mapping[str, Literal["inDirection", "inOppositeDirection"]] = field(
+        default_factory=dict
+    )
 
 
 def check_references(area: StudyArea, scenario: Scenario) -> list[str]:
@@ -174,6 +182,36 @@ def check_references(area: StudyArea, scenario: Scenario) -> list[str]:
                 )
             elif not closable:
                 problems.append(message("scenario.edge_not_closable", edge=eid))
+        problems.extend(_one_way_problems(edges, scenario.network_disruption, area.package_version))
+    return problems
+
+
+def _one_way_problems(
+    edges: dict[str, NetworkEdge], disruption: NetworkDisruption, version: str
+) -> list[str]:
+    """A one-way closure of a direction the data does not allow for a mode (ADR 0024).
+
+    Also how a scenario learns that a new data version made the edge one-way the other way.
+    """
+    problems = []
+    for eid, direction in sorted(disruption.directions.items()):
+        edge = edges.get(eid)
+        if edge is None:
+            continue  # a new edge of the scenario, or reported as missing above
+        forward = direction == "inDirection"
+        start, end = (edge.from_node, edge.to_node) if forward else (edge.to_node, edge.from_node)
+        for mode in sorted(disruption.modes, key=lambda m: m.value):
+            if edge.minutes(mode, forward=forward) is None:
+                problems.append(
+                    message(
+                        "scenario.edge_direction_not_passable",
+                        edge=eid,
+                        mode=mode.value,
+                        start=start,
+                        end=end,
+                        version=version,
+                    )
+                )
     return problems
 
 
@@ -387,4 +425,5 @@ def apply_overlay(area: StudyArea, scenario: Scenario) -> OverlayResult:
         closed_edges=frozenset(disruption.affected_link_ids) if disruption else frozenset(),
         closed_modes=frozenset(disruption.modes) if disruption else frozenset(),
         recorded=tuple(recorded),
+        closed_directions=dict(disruption.directions) if disruption else {},
     )

@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 from datetime import timedelta
 from enum import StrEnum
 from types import MappingProxyType
-from typing import Any, Protocol, runtime_checkable
+from typing import Any, Literal, Protocol, runtime_checkable
 
 from solidaritynode_core.model.ids import FacilityId, GroupId, ScenarioId, ServiceId, UnitId
 from solidaritynode_core.model.opening_hours import WeeklyHours
@@ -320,11 +320,23 @@ class NetworkDisruption:
         modes: Transport modes whose network is disrupted.
         affected_link_ids: Identifiers of affected network links.
         description: Free-text description.
+        directions: Link id → ``inDirection`` or ``inOppositeDirection`` for links closed one
+            way only, relative to the link's drawing order (INSPIRE values, ADR 0024); a link
+            not listed is closed in both directions.
     """
 
     modes: frozenset[TransportMode]
     affected_link_ids: frozenset[str] = frozenset()
     description: str = ""
+    directions: Mapping[str, Literal["inDirection", "inOppositeDirection"]] = field(
+        default_factory=lambda: MappingProxyType({})
+    )
+
+    def __post_init__(self) -> None:
+        """Check that one-way closures name closed links, and freeze the mapping."""
+        if stray := sorted(set(self.directions) - set(self.affected_link_ids)):
+            raise ValueError(f"direction given for links that are not closed: {', '.join(stray)}")
+        object.__setattr__(self, "directions", MappingProxyType(dict(self.directions)))
 
 
 class CapacityChangeMode(StrEnum):

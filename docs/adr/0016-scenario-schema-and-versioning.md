@@ -31,7 +31,8 @@ The demo scenario `data/synthetic/demo/scenarios/C-DEMO-REF.json` uses a draft l
 - `ScenarioBody` (`schema_version: "1.0"`): `capacity_changes` (facility, service, input
   `places | staff | throughput`, `absolute | relative` percent, amount), `new_facilities` (id,
   name, type, an existing network `node_id`, services with capacity inputs), `severities`
-  (`DS ∈ [0, 1]` per facility), `closed_edges` (`edge_ids` and `modes`), `rationing`
+  (`DS ∈ [0, 1]` per facility), `closed_edges` (`edge_ids`, `modes` and, since ADR 0024, an
+  optional `directions` map for edges closed one way only), `rationing`
   (`uniform | concentrated`, required for disruption scenarios, OQ-24) and `reference_level`
   (the reference-scenario flag; construction of reference scenarios stays open, OQ-16). Unknown
   fields are refused. It maps to `core.model.Scenario` (`NewFacility` gains `node_id`).
