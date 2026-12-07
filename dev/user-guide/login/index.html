@@ -2866,7 +2866,6 @@
 <li>Too many requests for sign-in e-mails from one network address (20 in 10 minutes) give "Too many requests for sign-in e-mails from this network address. Try again in <em>N</em> min."</li>
 <li>An administrator can clear a lock early (<code>make clear-login-locks EMAIL=…</code>, see the <a href="../../uat/#sign-in-locks">UAT guide</a>).</li>
 </ul>
-<p>Reasons: <a href="../../adr/0023-passwordless-sign-in-by-email/">ADR 0023</a>.</p>
 <h2 id="demo-accounts-test-machines-only">Demo accounts (test machines only)<a class="headerlink" href="#demo-accounts-test-machines-only" title="Permanent link">&para;</a></h2>
 <p><code>make uat</code> creates <code>demo-admin@example.invalid</code> and <code>demo-analyst@example.invalid</code>, only when <code>APP_ENV=development</code>. Their e-mails go to Mailpit on the test machine (<a href="http://127.0.0.1:8025">http://127.0.0.1:8025</a>); nothing is delivered.</p>
 

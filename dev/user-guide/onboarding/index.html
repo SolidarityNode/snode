@@ -1101,10 +1101,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#not-covered-yet" class="md-nav__link">
+  <a href="#what-the-platform-does-not-do" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Not covered yet
+        What the platform does not do
       
     </span>
   </a>
@@ -2922,10 +2922,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#not-covered-yet" class="md-nav__link">
+  <a href="#what-the-platform-does-not-do" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Not covered yet
+        What the platform does not do
       
     </span>
   </a>
@@ -2975,7 +2975,7 @@
 <blockquote>
 <p>Describes platform version <strong>0.2</strong>. For the person who looks after a new installation in a municipality. The screens are described in more detail in <a href="../admin/">Admin</a>; this page puts the first steps in order.</p>
 </blockquote>
-<p>You receive an installation that runs (for example after <code>make up</code> on the server). The steps below take you from an empty installation to working users and data. Steps 1 and 6 use a terminal on the server, in the folder of the installation; the others use the browser.</p>
+<p>You receive a running installation. The steps below take you from an empty installation to working users and data. Step 1 uses a terminal on the server, in the folder of the installation; the others use the browser.</p>
 <pre class="mermaid"><code>flowchart LR
     A["1. First administrator&lt;br/&gt;make create-admin"] --&gt; B["2. Sign in"]
     B --&gt; C["3. Users and roles"]
@@ -3053,7 +3053,7 @@
 <li>Press <strong>Yes, make it active</strong>. The message "Data version … is active again." confirms it.</li>
 </ol>
 <p><img alt="The rollback question" src="../../uat/screenshots/01-platform/18-admin-rollback.png" /></p>
-<p>Nothing is lost: the version you left stays under <strong>Imported versions</strong> and can be made active again later. Report the problem to the hub, so that it is corrected in the next package version. From a terminal: <code>make activate-version VERSION=&lt;x.y.z&gt;</code>.</p>
+<p>The version you left stays under <strong>Imported versions</strong>. Report the problem to the hub. From a terminal: <code>make activate-version VERSION=&lt;x.y.z&gt;</code>.</p>
 <h2 id="6-sign-in-delays-and-locks">6. Sign-in delays and locks<a class="headerlink" href="#6-sign-in-delays-and-locks" title="Permanent link">&para;</a></h2>
 <p>Users will sometimes call you because they cannot sign in. What they see:</p>
 <table>
@@ -3087,11 +3087,11 @@
 </tr>
 </tbody>
 </table>
-<p>Wrong codes for one address never lock out another address. The limits are set by the person who installs the platform (<code>SOLIDARITYNODE_LOGIN_*</code> settings); reasons in <a href="../../adr/0023-passwordless-sign-in-by-email/">ADR 0023</a>.</p>
-<h2 id="not-covered-yet">Not covered yet<a class="headerlink" href="#not-covered-yet" title="Permanent link">&para;</a></h2>
+<p>Wrong codes for one address never lock out another address. The limits are set by the person who installs the platform (<code>SOLIDARITYNODE_LOGIN_*</code> settings).</p>
+<h2 id="what-the-platform-does-not-do">What the platform does not do<a class="headerlink" href="#what-the-platform-does-not-do" title="Permanent link">&para;</a></h2>
 <ul>
-<li><strong>Backup and restore</strong> are described in a later version. Until then, back up the database and the results volume together (<a href="../admin/#results-storage">Admin</a>).</li>
-<li>Single sign-on, two-factor sign-in and an audit log are planned (<a href="../../adr/0015-authentication-and-roles/">ADR 0015</a>).</li>
+<li>It has no backup tool: back up the database and the results volume together (<a href="../admin/#results-storage">Admin</a>).</li>
+<li>It has no single sign-on, two-factor sign-in or audit log. Plans are on the <a href="../../roadmap/">roadmap</a>.</li>
 </ul>
 <h2 id="trying-it-on-a-test-machine">Trying it on a test machine<a class="headerlink" href="#trying-it-on-a-test-machine" title="Permanent link">&para;</a></h2>
 <p><code>make reset FORCE=1</code> gives a fresh test installation with demo package 1.0.0 already imported. Follow steps 1 to 5 from there: create your administrator, add one analyst, import <code>demo-1.1.0</code>, then make 1.0.0 active again.</p>

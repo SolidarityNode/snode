@@ -2866,7 +2866,6 @@
 <li>Πάρα πολλά αιτήματα για e-mail σύνδεσης από μία διεύθυνση δικτύου (20 σε 10 λεπτά) δίνουν «Πάρα πολλά αιτήματα για e-mail σύνδεσης από αυτή τη διεύθυνση δικτύου. Δοκιμάστε ξανά σε <em>N</em> λεπτά.»</li>
 <li>Ένας διαχειριστής μπορεί να ξεκλειδώσει νωρίτερα (<code>make clear-login-locks EMAIL=…</code>, δείτε τον <a href="../../uat/#sign-in-locks">οδηγό UAT</a>, στα αγγλικά).</li>
 </ul>
-<p>Αιτιολόγηση: <a href="../../adr/0023-passwordless-sign-in-by-email/">ADR 0023</a> (στα αγγλικά).</p>
 <h2 id="demo-accounts-test-machines-only">Λογαριασμοί επίδειξης (μόνο σε υπολογιστές δοκιμών)<a class="headerlink" href="#demo-accounts-test-machines-only" title="Permanent link">&para;</a></h2>
 <p>Η εντολή <code>make uat</code> δημιουργεί τους λογαριασμούς <code>demo-admin@example.invalid</code> και <code>demo-analyst@example.invalid</code>, μόνο όταν <code>APP_ENV=development</code>. Τα e-mail τους πηγαίνουν στο Mailpit του υπολογιστή δοκιμών (<a href="http://127.0.0.1:8025">http://127.0.0.1:8025</a>)· δεν παραδίδεται τίποτα.</p>
 

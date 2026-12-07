@@ -2890,7 +2890,7 @@
 <h2 id="results-storage">Results storage<a class="headerlink" href="#results-storage" title="Permanent link">&para;</a></h2>
 <p>"N samples file(s) for N run(s): … MB; free on the results volume: … MB."</p>
 <p>The table <strong>Runs with samples</strong> lists each run with its data version, the size of its samples file and until when its samples are kept. Samples are deleted <strong>30 days</strong> after they are written (<code>SOLIDARITYNODE_SAMPLES_RETENTION_DAYS</code>); results and summaries stay, and anyone who can see the run can recompute them (<a href="../run/#samples-are-kept-30-days">The run page</a>). Tick <strong>Keep</strong> to keep a run's samples with no expiry date; only administrators can. To delete expired samples at once, rather than wait for the worker's hourly check, run <code>make expire-samples</code> (<code>DRY_RUN=1</code> only lists them; <code>DAYS=0</code> treats every unkept run as expired, for tests).</p>
-<p>Back up the database and the results volume together (a backup guide is not written yet; see the <a href="../../changelog/">changelog</a>).</p>
+<p>Back up the database and the results volume together.</p>
 
 
 

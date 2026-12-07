@@ -2943,51 +2943,50 @@
 <blockquote>
 <p>Describes platform version <strong>0.2</strong>. For the municipality: what you send to the hub, what you receive, and how an update arrives. The hub's own screens are in <a href="../hub/">Hub</a>.</p>
 </blockquote>
-<p>Your installation gets its official data from the <strong>hub</strong> (κεντρική εγκατάσταση). The hub never connects to your installation: your installation contacts the hub (or you exchange files), and an administrator imports every new package after a preview.</p>
-<p>A <strong>package</strong> is what holds (the official data you run on); a <strong>scenario</strong> is what if (a change you test); a <strong>submission</strong> is a proposed correction to the hub. A submission never changes your data: if the hub approves it, it comes back to you inside the next package.</p>
+<p>Your installation gets its official data from the <strong>hub</strong> (κεντρική εγκατάσταση). The hub never connects to your installation: your installation contacts the hub, or you exchange files. An administrator imports every new package after a preview.</p>
+<p>A <strong>package</strong> is what holds; a <strong>scenario</strong> is a change you test; a <strong>submission</strong> is a correction you propose to the hub. A submission never changes your data: if the hub approves it, it comes back inside the next package.</p>
 <h2 id="what-you-send">What you send<a class="headerlink" href="#what-you-send" title="Permanent link">&para;</a></h2>
 <ul>
-<li><strong>Your facilities</strong>, in the hub's import template (XLSX with instructions in Greek and English, or CSV, or GeoPackage): name, location (coordinates; addresses are not geocoded), type, services with their capacity (places, staff, throughput in the unit of each service), opening hours (in the template's format, for example <code>Mo-Fr 08:00-16:00; Sa 09:00-13:00</code>, so that they can be used hour by hour; other text is kept and reported), status, data quality, and the source. See <a href="../../data-processing/facility-import/#opening-hours">Facility import</a>.</li>
-<li><strong>Corrections and new facilities</strong> later: ask the hub for the current list of your facilities in the template, edit it and send it back. Rows keep their permanent id (<code>HF-…</code>), so the hub sees exactly which fields changed.</li>
-<li><strong>Never personal data.</strong> Facilities are organisations, not people: no names of staff or responsible persons, no personal phones or e-mails. The hub drops such columns and lists them in its report. A switchboard number and a generic e-mail (<code>info@…</code>) are fine.</li>
+<li><strong>Your facilities</strong>, in the hub's import template (XLSX with instructions in Greek and English, CSV or GeoPackage): name, coordinates, type, services with their capacity, opening hours, status, data quality and source. Addresses are not geocoded. Opening hours in the template's format (for example <code>Mo-Fr 08:00-16:00; Sa 09:00-13:00</code>) are used hour by hour; see <a href="../../data-processing/facility-import/#opening-hours">Facility import</a>.</li>
+<li><strong>Corrections and new facilities</strong>: ask the hub for your current facilities in the template, edit the file and send it back. Rows keep their permanent id (<code>HF-…</code>), so the hub sees which fields changed.</li>
+<li><strong>Never personal data.</strong> Facilities are organisations: no staff names, personal phones or personal e-mails. Such columns are dropped and listed in the report. A switchboard number and a generic e-mail (<code>info@…</code>) are fine.</li>
 </ul>
-<p><strong>What may leave your installation</strong> is reference data about organisations (facilities). Data about people or about individual requests (for example the request log of the Paper 4 pilot) never leaves it, and neither do scenario results (<a href="../../adr/0014-upward-data-flow/">ADR 0014</a>).</p>
+<p>Only reference data about facilities leaves your installation. Data about people or individual requests, and scenario results, never leave it (<a href="../../adr/0014-upward-data-flow/">ADR 0014</a>).</p>
 <h2 id="submissions">Submissions<a class="headerlink" href="#submissions" title="Permanent link">&para;</a></h2>
 <p>Analysts and administrators have <strong>Submissions</strong> in the menu; viewers do not.</p>
 <p><img alt="Submission checked locally" src="../../uat/screenshots/02-hub-onboarding/41-submission-local-report.png" /></p>
 <ol>
-<li><strong>New submission from a file</strong>: choose one of your core municipalities and the template file (the current facilities come from the hub as before), tick <strong>corrections</strong> or <strong>complete list</strong> as on the hub, and click <strong>Check locally</strong>. Or <strong>New submission with the form</strong>: choose a facility of your active data and fill only what changes.</li>
-<li>Your installation checks it <strong>with the hub's own checks</strong>, on your active package, and shows the <strong>validation report</strong> and the <strong>preview of changes</strong>. Personal-data columns are dropped here, before anything is sent. Fix errors in the file and check it again. A file that would change nothing cannot be sent or exported; the page says so.</li>
-<li><strong>Send to the hub.</strong> The worker sends it (it never waits in your browser). If the hub cannot be reached, the submission stays <strong>sent</strong> and is tried again later (first after a minute, then less often); <strong>Check now</strong> tries at once. The page then says "The hub could not be reached. Try again later."; the technical reason (for example a name that does not resolve) is under <strong>Technical details</strong>.</li>
-<li>Follow its <strong>status</strong> in the list: draft → sent → received → pending review → approved (or rejected, with the hub's comment) → published in a version → imported. The hub checks it again; if its own checks fail, it is <strong>rejected by validation</strong>. You can <strong>withdraw</strong> it until a hub administrator presses <strong>Start review</strong> (reading it does not count); after that the hub refuses and the history says so. A withdrawn submission shows no conflict any more: nothing is left to decide.</li>
-<li>If the hub changed a facility after your package, the hub decides for each conflicting change whether to <strong>apply your change</strong> or <strong>keep its value</strong>; your submission page shows which.</li>
+<li><strong>New submission from a file</strong>: choose one of your core municipalities and the template file, tick <strong>corrections</strong> or <strong>complete list</strong>, and click <strong>Check locally</strong>. Or <strong>New submission with the form</strong>: choose a facility and fill only what changes.</li>
+<li>Your installation runs <strong>the hub's own checks</strong> on your active package and shows the <strong>validation report</strong> and the <strong>preview of changes</strong>. Personal-data columns are dropped before anything is sent. A file that changes nothing cannot be sent.</li>
+<li><strong>Send to the hub.</strong> The worker sends it. If the hub cannot be reached, the submission stays <strong>sent</strong> and is tried again later; <strong>Check now</strong> tries at once. The reason is under <strong>Technical details</strong>.</li>
+<li>Follow its <strong>status</strong>: draft → sent → received → pending review → approved (or rejected, with the hub's comment) → published in a version → imported. If the hub's checks fail, it is <strong>rejected by validation</strong>. You can <strong>withdraw</strong> it until a hub administrator presses <strong>Start review</strong>.</li>
+<li>If the hub changed a facility after your package, it decides for each conflicting change whether to <strong>apply your change</strong> or <strong>keep its value</strong>; your submission page shows which.</li>
 </ol>
 <p><img alt="Status of submissions" src="../../uat/screenshots/02-hub-onboarding/50-submission-statuses.png" /></p>
-<p>The hub sees your user only as a <strong>pseudonymous id</strong> (<code>u-…</code>) and the role; only administrators of your installation see who it is (<strong>Admin</strong> → <strong>Connection to the hub</strong>).</p>
-<p>Installations without a network path to the hub use <strong>Export submission file</strong> and give the signed file to the hub team, who upload it on their side. For a <strong>complete list</strong>, type the number of facilities that will be closed first, as for <strong>Send to the hub</strong>. The installation token is enough to sign the file: the installation never needs to have reached the hub. <strong>Withdraw</strong> on an exported file that the hub has not acknowledged withdraws it here at once; if the file still reaches the hub, the hub team decides on it like any other.</p>
-<p>When automatic contact is switched off (<code>SOLIDARITYNODE_HUB_SYNC=false</code>), <strong>Send to the hub</strong> is not offered: the submission page says so and offers <strong>Export submission file</strong>.</p>
+<p>The hub sees your user only as a <strong>pseudonymous id</strong> (<code>u-…</code>) and the role.</p>
+<p>Without a network path to the hub, use <strong>Export submission file</strong> and give the signed file to the hub team. The installation token is enough to sign it. When automatic contact is off (<code>SOLIDARITYNODE_HUB_SYNC=false</code>), <strong>Send to the hub</strong> is not offered, only <strong>Export submission file</strong>.</p>
 <h2 id="connection-to-the-hub-administrators">Connection to the hub (administrators)<a class="headerlink" href="#connection-to-the-hub-administrators" title="Permanent link">&para;</a></h2>
 <p><img alt="New version available" src="../../uat/screenshots/02-hub-onboarding/51-new-version-available.png" /></p>
-<p><strong>Admin</strong> → <strong>Connection to the hub</strong> shows whether a hub is configured, whether an installation token is present (never the token itself), the last contact and the last check, and the last problem. <strong>New version available</strong> lists package versions the hub published for your study area; <strong>Download</strong> fetches one (and checks its SHA-256) and opens the usual <strong>import preview</strong>; <strong>Confirm import</strong> imports it. Submissions included in it become <strong>imported</strong>.</p>
+<p><strong>Admin</strong> → <strong>Connection to the hub</strong> shows whether a hub and a token are configured (never the token itself), the last contact and the last problem. <strong>New version available</strong> lists packages the hub published for your study area. <strong>Download</strong> fetches one, checks it and opens the <strong>import preview</strong>; <strong>Confirm import</strong> imports it, and the submissions it contains become <strong>imported</strong>.</p>
 <h3 id="when-the-hub-issues-a-new-token">When the hub issues a new token<a class="headerlink" href="#when-the-hub-issues-a-new-token" title="Permanent link">&para;</a></h3>
-<p>The hub team registers your installation once and gives your administrator an <strong>installation token</strong> over a safe channel (it is shown to them only once). A new token replaces the old one at once. A token has the form <code>sn_inst_&lt;installation id&gt;_&lt;secret&gt;</code>: the id lets your installation sign offline files without ever having reached the hub. A token without the id (issued by an earlier development build) is refused by <code>make check-config</code>: ask the hub team for a new one.</p>
+<p>The hub team gives your administrator an <strong>installation token</strong> (<code>sn_inst_&lt;installation id&gt;_&lt;secret&gt;</code>) over a safe channel. A new token replaces the old one at once. <code>make check-config</code> refuses a token without the installation id: ask the hub team for a new one.</p>
 <ol>
-<li>Put it in <code>.env</code> on the server of your installation, next to the hub's address:</li>
+<li>Put it in <code>.env</code> on your server, next to the hub's address:</li>
 </ol>
 <div class="highlight"><pre><span></span><code><span class="nv">SOLIDARITYNODE_HUB_URL</span><span class="o">=</span>https://hub.example.org/api
 <span class="nv">SOLIDARITYNODE_HUB_TOKEN</span><span class="o">=</span>sn_inst_…
 </code></pre></div>
 <ol>
-<li>Restart the worker and the backend so they read it:</li>
+<li>Restart the services:</li>
 </ol>
 <div class="highlight"><pre><span></span><code>make<span class="w"> </span>up
 </code></pre></div>
 <ol>
-<li>Check the connection: <strong>Admin</strong> → <strong>Connection to the hub</strong> → <strong>Check now</strong>. After a few seconds <strong>Last contact</strong> shows the time and <strong>Registered as</strong> shows your installation and study area. "Missing, unknown or revoked installation token" means the token was mistyped or replaced again.</li>
+<li><strong>Admin</strong> → <strong>Connection to the hub</strong> → <strong>Check now</strong>. <strong>Last contact</strong> shows the time and <strong>Registered as</strong> your installation. "Missing, unknown or revoked installation token" means the token was mistyped or replaced.</li>
 </ol>
-<p><code>SOLIDARITYNODE_HUB_SYNC=false</code> switches automatic contact off (offline installations); <code>SOLIDARITYNODE_HUB_SYNC_SECONDS</code> (default 300) sets how often the worker checks. The settings are listed in <a href="https://github.com/SolidarityNode/snode/blob/main/CONTRIBUTING.md#configuration">CONTRIBUTING</a>.</p>
+<p><code>SOLIDARITYNODE_HUB_SYNC_SECONDS</code> (default 300) sets how often the worker checks the hub; see <a href="https://github.com/SolidarityNode/snode/blob/main/CONTRIBUTING.md#configuration">configuration</a>.</p>
 <h2 id="what-you-receive">What you receive<a class="headerlink" href="#what-you-receive" title="Permanent link">&para;</a></h2>
-<p>A <strong>data package</strong>, a <code>.zip</code> file named after your study area and version (for example <code>study-area-a-1.1.0.zip</code>). It contains your municipality (core) and its neighbours (buffer), their spatial units, population by group, network and facilities, the data quality and coverage of every layer, licences, processing notes and a changelog. Every feature keeps the same id in every version.</p>
+<p>A <strong>data package</strong>, a <code>.zip</code> named after your study area and version (for example <code>study-area-a-1.1.0.zip</code>). It holds your municipality (core) and its neighbours (buffer): spatial units, population by group, network, facilities, the data quality and coverage of each layer, licences, processing notes and a changelog. Every feature keeps its id across versions.</p>
 <h2 id="how-an-update-arrives">How an update arrives<a class="headerlink" href="#how-an-update-arrives" title="Permanent link">&para;</a></h2>
 <pre class="mermaid"><code>sequenceDiagram
     actor M as Municipality
@@ -3002,12 +3001,8 @@
     I-&gt;&gt;H: next check: new version available
     A-&gt;&gt;I: Admin → Download, preview, confirm import
     I-&gt;&gt;I: new active data version, baseline run, scenarios checked again; submission imported</code></pre>
-<ol>
-<li>The hub publishes a new version when your data changes, and also when a <strong>neighbouring municipality</strong> in your buffer is onboarded or corrected: its facilities then appear in your package as buffer facilities.</li>
-<li>Your administrator imports it as in <a href="../data-updates/">Data packages and updates</a>: <strong>Admin</strong> → <strong>Download</strong> under <strong>New version available</strong> (or upload the <code>.zip</code>, or <code>make import-package PKG=&lt;file&gt;</code>), read the preview (added, changed and closed features, coverage changes), confirm.</li>
-<li>When a neighbour's facilities arrive, the <strong>edge-effect warning</strong> (OQ-28) disappears for your units next to it: the platform no longer assumes facilities are missing there.</li>
-</ol>
-<p>The version number tells you what kind of update it is: <code>1.1.0</code> adds or changes data, <code>1.0.1</code> only corrects errors. Earlier versions stay in your installation, and runs keep the version they used.</p>
+<p>The hub publishes a new version when your data changes, and when a <strong>neighbouring municipality</strong> in your buffer is onboarded or corrected. Your administrator imports it as in <a href="../data-updates/">Data packages and updates</a>. When a neighbour's facilities arrive, the <strong>edge-effect warning</strong> disappears for your units next to it.</p>
+<p><code>1.1.0</code> adds or changes data; <code>1.0.1</code> only corrects errors. Earlier versions stay in your installation, and runs keep the version they used.</p>
 
 
 

@@ -2929,9 +2929,9 @@
 
 <h1 id="hub">Hub<a class="headerlink" href="#hub" title="Permanent link">&para;</a></h1>
 <blockquote>
-<p>Describes platform version <strong>0.2</strong> (hub onboarding). For the hub team, which prepares data for all municipalities. Screenshots come from the <a href="../../uat/02-hub-onboarding/">UAT 02</a> walk-through on synthetic data.</p>
+<p>Describes platform version <strong>0.2</strong>. For the hub team, which prepares data for all municipalities. Screenshots: <a href="../../uat/02-hub-onboarding/">UAT 02</a>, synthetic data.</p>
 </blockquote>
-<p>The <strong>hub</strong> (κεντρική εγκατάσταση) is the same software as a municipal installation, run with <code>DEPLOYMENT_MODE=hub</code>. It keeps national <strong>raw sources</strong>, <strong>onboards</strong> municipalities one by one, curates their <strong>facilities</strong>, and <strong>publishes data packages</strong> that municipal installations import (<a href="../../concepts/">Concepts</a>, <a href="../hub-updates/">Working with the hub</a> for the municipality's side). The menu has <strong>Onboarding</strong>, <strong>Sources</strong>, <strong>Facilities</strong>, <strong>Coverage</strong>, <strong>Study areas and packages</strong>, <strong>Installations</strong> (administrators), <strong>Admin</strong> (users) and <strong>Health</strong>; a "hub" badge next to the name says which role you are using.</p>
+<p>The <strong>hub</strong> (κεντρική εγκατάσταση) keeps national <strong>raw sources</strong>, <strong>onboards</strong> municipalities, curates their <strong>facilities</strong> and <strong>publishes data packages</strong> that municipal installations import (<a href="../hub-updates/">Working with the hub</a> is the municipality's side). A "hub" badge next to the name shows the role.</p>
 <pre class="mermaid"><code>flowchart LR
     S["Sources&lt;br/&gt;register files"] --&gt; O["Onboarding&lt;br/&gt;base step per municipality"]
     O --&gt; F["Facilities&lt;br/&gt;import, check, approve"]
@@ -2949,26 +2949,26 @@
 <tbody>
 <tr>
 <td><strong>Viewer</strong></td>
-<td>see everything: sources, onboarding, coverage, facilities and their history, study areas, packages</td>
+<td>see everything</td>
 </tr>
 <tr>
 <td><strong>Analyst</strong></td>
-<td>also upload facility files and propose manual edits (they wait for approval)</td>
+<td>also upload facility files and propose edits (they wait for approval)</td>
 </tr>
 <tr>
 <td><strong>Administrator</strong></td>
-<td>also register sources, run the base step, change the onboarding status, approve or reject changesets (including submissions from municipal installations), create study areas, publish packages, register installations and their tokens, manage users</td>
+<td>also register sources, run the base step, change the onboarding status, approve or reject changesets and submissions, create study areas, publish packages, register installations, manage users</td>
 </tr>
 </tbody>
 </table>
 <h2 id="sources">Sources<a class="headerlink" href="#sources" title="Permanent link">&para;</a></h2>
 <p><img alt="Sources" src="../../uat/screenshots/02-hub-onboarding/03-sources.png" /></p>
-<p>A <strong>raw source</strong> is a versioned file: boundaries, spatial units, network, population, groups, services (and DEM, public transport or other files, which are stored but not processed yet). Registering one only <strong>stores</strong> it with its SHA-256 checksum and checks its structure (tables and columns, or the CSV header); nothing is processed. Fill in name, layer type, version or download date, coverage, licence, attribution and the processing note (<code>DP-NNN</code>). Registering the same file again with the same name and version changes nothing; different content under the same version is refused: register it as a new version. A network may give <strong>one-way edges</strong>, as times per direction or as a direction field with OSM, ArcGIS, INSPIRE or QGIS values (<a href="../../data-processing/network-qgis/">Networks in QGIS</a>); without one, every edge has the same time both ways and the report says so. Large files can also be registered from the terminal:</p>
+<p>A <strong>raw source</strong> is a versioned file: boundaries, spatial units, network, population, groups or services (DEM, public transport and other files are stored but not processed). Registering it <strong>stores</strong> it and checks its structure; nothing is processed. Give name, layer type, version, coverage, licence, attribution and the processing note (<code>DP-NNN</code>). The same name and version with other content is refused: register a new version.</p>
+<p>A network may mark <strong>one-way edges</strong>, as times per direction or as a direction field (<a href="../../data-processing/network-qgis/">Networks in QGIS</a>); without them, every edge has the same time both ways. Large files can be registered from the terminal:</p>
 <div class="highlight"><pre><span></span><code>make<span class="w"> </span>hub-register-source<span class="w"> </span><span class="nv">FILE</span><span class="o">=</span>/path/boundaries.gpkg<span class="w"> </span><span class="nv">NAME</span><span class="o">=</span><span class="s2">"National boundaries"</span><span class="w"> </span><span class="nv">LAYER</span><span class="o">=</span>boundaries<span class="w"> </span><span class="nv">SOURCE_VERSION</span><span class="o">=</span><span class="m">2026</span>-11<span class="w"> </span><span class="nv">LICENCE</span><span class="o">=</span>CC-BY-4.0<span class="w"> </span><span class="nv">ATTRIBUTION</span><span class="o">=</span><span class="s2">"Source agency"</span><span class="w"> </span><span class="nv">NOTE</span><span class="o">=</span>DP-003
 </code></pre></div>
 <h2 id="onboarding">Onboarding<a class="headerlink" href="#onboarding" title="Permanent link">&para;</a></h2>
 <p><img alt="Onboarding list" src="../../uat/screenshots/02-hub-onboarding/01-onboarding-list.png" /></p>
-<p>The <strong>Onboarding</strong> list shows every municipality of the latest boundaries source with its status:</p>
 <table>
 <thead>
 <tr>
@@ -2979,7 +2979,7 @@
 <tbody>
 <tr>
 <td>not started</td>
-<td>nothing done yet (a municipality may already have base data as the buffer of a neighbour)</td>
+<td>nothing done yet (base data may exist as a neighbour's buffer)</td>
 </tr>
 <tr>
 <td>base data ready</td>
@@ -2999,47 +2999,47 @@
 </tr>
 </tbody>
 </table>
-<p><strong>Start onboarding</strong> queues the <strong>base step</strong>: for the municipality plus its buffer it clips boundaries, spatial units, population and network from the latest sources, gives every feature its permanent id (the official code where one exists), and runs the checks. It runs in the background; the municipality page shows its progress and a <strong>Cancel</strong> button (a cancelled or failed step stores nothing). Running it again with the same sources changes nothing. Onboarding a neighbour later reuses everything already there: only new features are added.</p>
+<p><strong>Start onboarding</strong> runs the <strong>base step</strong> in the background: for the municipality and its buffer it clips boundaries, spatial units, population and network from the latest sources, gives every feature its permanent id and runs the checks. <strong>Cancel</strong> stores nothing. A rerun with the same sources changes nothing; onboarding a neighbour adds only new features.</p>
 <p><img alt="Municipality page with the base-step report" src="../../uat/screenshots/02-hub-onboarding/02-municipality-base-report.png" /></p>
-<p>The municipality page shows the <strong>validation report</strong> of the base step (errors, warnings, information: reprojection, invalid geometries, one-way edges per mode, network parts per mode, units that can reach the network but not come back or the reverse (check the one-way edges), population totals, the nearest-node rule for units), the sources it used with versions and checksums, the status history (who and when), and buttons to mark it <strong>ready for review</strong> or send it back. The buffer rule is configurable and its definition is an open question (OQ-28).</p>
+<p>The municipality page shows the <strong>validation report</strong> (errors, warnings, information), the sources used, the status history and the buttons <strong>ready for review</strong> and back. The report lists, among others, one-way edges and network parts per mode, and units that reach the network but cannot come back, or the reverse: check the one-way edges there. The buffer rule is configurable; its definition is open (OQ-28).</p>
 <h2 id="facilities">Facilities<a class="headerlink" href="#facilities" title="Permanent link">&para;</a></h2>
-<p>On <strong>Facilities</strong>, choose an onboarded municipality. Download the <strong>import template</strong> (XLSX with instructions in Greek and English, CSV, or GeoPackage) or the <strong>current facilities</strong> in the template, to extend or correct them. The columns and checks are described in <a href="../../data-processing/facility-import/">Facility import</a>. <strong>Facilities are organisations, not people</strong>: never enter names, personal phone numbers or personal e-mails.</p>
+<p>Choose an onboarded municipality. Download the <strong>import template</strong> (XLSX with instructions in Greek and English, CSV or GeoPackage) or the <strong>current facilities</strong>, to extend or correct them (<a href="../../data-processing/facility-import/">Facility import</a>). <strong>Facilities are organisations, not people</strong>: never enter names, personal phones or personal e-mails.</p>
 <ol>
-<li>Choose the file, state its source (and licence, attribution, a comment), tick <strong>corrections</strong> if the file only fixes errors, and <strong>complete list</strong> only if facilities missing from the file must be closed. Click <strong>Check the file</strong>.</li>
-<li>Read the <strong>validation report</strong>. Errors (missing name, unknown service, wrong unit, point outside the municipality …) block the approval: fix the file and upload it again. Personal-data columns are dropped and listed as warnings.</li>
+<li>Choose the file, give its source, tick <strong>corrections</strong> if it only fixes errors and <strong>complete list</strong> if missing facilities must close. Click <strong>Check the file</strong>.</li>
+<li>Read the <strong>validation report</strong>. Errors block approval; personal-data columns are dropped and listed.</li>
 </ol>
 <p><img alt="Validation report with errors" src="../../uat/screenshots/02-hub-onboarding/05-validation-report-errors.png" /></p>
 <ol>
-<li>Read the <strong>preview of changes</strong>: facilities added (they get an id such as <code>HF-000001</code> when approved), updated (each changed field with its old and new value) and closed.</li>
+<li>Read the <strong>preview of changes</strong>: added, updated (old and new value per field) and closed facilities.</li>
 </ol>
 <p><img alt="Changeset preview" src="../../uat/screenshots/02-hub-onboarding/07-changeset-preview.png" /></p>
 <ol>
-<li>An administrator <strong>approves</strong> or <strong>rejects</strong> it. For a complete list, the approval asks you to type how many facilities will be closed. Nothing is deleted: a closed facility keeps an end date.</li>
+<li>An administrator <strong>approves</strong> or <strong>rejects</strong> it. Nothing is deleted: a closed facility keeps an end date.</li>
 </ol>
-<p>Each facility has a page with its <strong>history</strong> (every approved change with author, approver, date, source and the fields changed) and a form to <strong>edit</strong> or <strong>close</strong> it; the form creates a changeset like an import. <strong>Add a facility by hand</strong> does the same for a new one.</p>
+<p>Each facility has a page with its <strong>history</strong> and a form to <strong>edit</strong> or <strong>close</strong> it; <strong>Add a facility by hand</strong> creates a new one. Both make a changeset like an import.</p>
 <p><img alt="Facility history" src="../../uat/screenshots/02-hub-onboarding/08-facility-history.png" /></p>
 <h2 id="coverage">Coverage<a class="headerlink" href="#coverage" title="Permanent link">&para;</a></h2>
 <p><img alt="Coverage matrix" src="../../uat/screenshots/02-hub-onboarding/04-coverage-matrix.png" /></p>
-<p>The <strong>coverage matrix</strong> shows, per municipality and layer, <strong>missing</strong>, <strong>estimated</strong>, <strong>open data</strong> or <strong>verified by the municipality</strong> (the worst quality among the layer's features), with the source version or last changeset and the last update. Filter onboarded or not onboarded municipalities. Public transport and susceptibility indicators stay missing in this version. The same matrix goes into every package.</p>
+<p>The <strong>coverage matrix</strong> shows, per municipality and layer, <strong>missing</strong>, <strong>estimated</strong>, <strong>open data</strong> or <strong>verified by the municipality</strong>, with the version and last update. Public transport and susceptibility indicators are missing. The matrix goes into every package.</p>
 <h2 id="study-areas-and-packages">Study areas and packages<a class="headerlink" href="#study-areas-and-packages" title="Permanent link">&para;</a></h2>
 <p><img alt="Study areas, publishing and updates" src="../../uat/screenshots/02-hub-onboarding/09-study-areas-publish-propagation.png" /></p>
-<p>A <strong>study area</strong> is registered for each municipal installation: an id (it becomes the package id, for example <code>study-area-a</code>), a name, the core municipalities and the buffer rule. Its buffer municipalities are shown.</p>
-<p><strong>Publish</strong> assembles the next version in the background: <code>1.0.0</code> first, then a <strong>minor</strong> version (1.1.0) for additions, closures or updates, or a <strong>patch</strong> version (1.0.1) when the changes are only corrections. The package holds core and buffer features, coverage, sources with licences, processing notes, the processing records behind it and a changelog (written in English, as package data); it is checked with the installation's own import checks before it counts as published. Published packages never change. <strong>Download</strong> gives the <code>.zip</code> to send to the municipality, or from the terminal:</p>
+<p>A <strong>study area</strong> is registered for each municipal installation: an id (the package id, for example <code>study-area-a</code>), a name, the core municipalities and the buffer rule.</p>
+<p><strong>Publish</strong> assembles the next version in the background: <code>1.0.0</code> first, then a <strong>minor</strong> version (1.1.0) for additions, closures or updates, or a <strong>patch</strong> version (1.0.1) for corrections only. A package is checked with the installation's own import checks and never changes after publication. <strong>Download</strong> gives the <code>.zip</code> for the municipality, or from the terminal:</p>
 <div class="highlight"><pre><span></span><code>make<span class="w"> </span>hub-export-package<span class="w"> </span><span class="nv">STUDY_AREA</span><span class="o">=</span>study-area-a<span class="w"> </span><span class="nv">VERSION</span><span class="o">=</span><span class="m">1</span>.1.0<span class="w"> </span><span class="nv">OUT</span><span class="o">=</span>exports
 </code></pre></div>
-<p><strong>Update available</strong> lists the study areas whose next package would differ from their last one, for example when a neighbour in their buffer was onboarded or a facility changed, with a draft changelog. Publishing their new version is always your decision.</p>
+<p><strong>Update available</strong> lists study areas whose next package would differ, for example after a neighbour was onboarded, with a draft changelog. Publishing is always your decision.</p>
 <h2 id="installations-and-submissions">Installations and submissions<a class="headerlink" href="#installations-and-submissions" title="Permanent link">&para;</a></h2>
 <p><img alt="Installations" src="../../uat/screenshots/02-hub-onboarding/46-hub-installations.png" /></p>
-<p><strong>Installations</strong> (administrators only) is the registry of municipal installations. <strong>Register an installation</strong> with a name and the one study area it serves; its <strong>installation token</strong> is shown <strong>once</strong>: give it to the installation's administrator over a safe channel (<a href="../hub-updates/#when-the-hub-issues-a-new-token">what they do with it</a>). The hub keeps only a hash of it. <strong>Issue new token</strong> replaces it at once (the old one stops working); <strong>Revoke</strong> stops it. <strong>Last contact</strong> shows when the installation last called the hub, and from which address.</p>
-<p>An installation can submit facility changes only for the <strong>core</strong> municipalities of its study area, and download only that study area's packages. Its submissions arrive under <strong>Submissions received</strong> (and in the municipality's changesets on <strong>Facilities</strong>), already checked again by the hub with the same checks as a file import:</p>
+<p><strong>Installations</strong> (administrators) registers municipal installations. <strong>Register an installation</strong> with a name and its study area; its <strong>installation token</strong> is shown <strong>once</strong>: give it to the installation's administrator over a safe channel (<a href="../hub-updates/#when-the-hub-issues-a-new-token">what they do with it</a>). <strong>Issue new token</strong> replaces it at once; <strong>Revoke</strong> stops it. <strong>Last contact</strong> shows when and from where the installation last called.</p>
+<p>An installation submits facility changes only for the <strong>core</strong> municipalities of its study area. Its submissions appear under <strong>Submissions received</strong>, checked again by the hub:</p>
 <p><img alt="Review of a submission with a conflict" src="../../uat/screenshots/02-hub-onboarding/48-hub-review-conflict.png" /></p>
 <ul>
-<li><strong>Source</strong> says which municipality, installation, pseudonymous user (<code>u-…</code>) and role sent it, the package version it was based on, and whether it came as an <strong>offline file</strong>.</li>
-<li>Reading a submission changes nothing: the municipality can still withdraw it. <strong>Start review</strong> (administrators) records who started it and when; only then do <strong>Approve</strong> and <strong>Reject</strong> appear, and from then on the municipality can no longer withdraw it.</li>
-<li>A <strong>conflict</strong> is a change to a facility that the hub also changed after the municipality's package: the box shows the value in the municipality's package, the value in the hub now and the proposal. Choose <strong>apply the municipality's change</strong> or <strong>keep the hub's value</strong> for each before <strong>Approve</strong>. The municipality sees what you chose and your <strong>comment</strong>.</li>
-<li>A submission whose own checks fail in the hub is <strong>rejected by validation</strong> at once; a reject needs no conflict decisions.</li>
+<li><strong>Source</strong> names the municipality, installation, pseudonymous user (<code>u-…</code>), the package version it was based on, and whether it came as an <strong>offline file</strong>.</li>
+<li><strong>Start review</strong> (administrators) records who started it; only then do <strong>Approve</strong> and <strong>Reject</strong> appear, and the municipality can no longer withdraw it.</li>
+<li>A <strong>conflict</strong> is a facility the hub also changed after the municipality's package: choose <strong>apply the municipality's change</strong> or <strong>keep the hub's value</strong> for each, then <strong>Approve</strong>. The municipality sees your choices and <strong>comment</strong>.</li>
+<li>A submission that fails the hub's checks is <strong>rejected by validation</strong> at once.</li>
 </ul>
-<p><strong>Offline submission file</strong>: for installations without a network path to the hub, upload the signed <code>.zip</code> they exported. It is checked with the installation's key and then treated like a submission sent over the network, marked offline.</p>
+<p><strong>Offline submission file</strong>: upload the signed <code>.zip</code> an installation without a network path exported; it is then handled like any submission, marked offline.</p>
 
 
 
