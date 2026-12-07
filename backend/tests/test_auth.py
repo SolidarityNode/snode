@@ -160,6 +160,13 @@ def test_every_data_endpoint_requires_login(app: Any, users: Any) -> None:
     assert client.get("/config").status_code == 200
 
 
+def test_config_names_the_model_of_new_runs(app: Any) -> None:
+    config = TestClient(app).get("/config").json()
+    assert config["model_id"] == "diagnostic-v0"
+    assert config["model_version"] == "0.3.2"
+    assert config["model_diagnostic"] is True
+
+
 def test_role_permissions(app, users, as_admin, as_analyst, as_viewer) -> None:  # type: ignore[no-untyped-def]
     import_version(as_admin, "1.0.0")
     # Users and packages: admin only.

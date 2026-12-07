@@ -1,0 +1,92 @@
+# Method overview: specified and implemented
+
+> **Status: living document, platform version 0.2.** The single overview of which steps of the method are specified and which are implemented. Other pages link here and do not repeat it. The method itself is in the [domain model](00-domain-model.md) and the per-paper specs; plans are on the [roadmap](../roadmap.md).
+
+Each step has one of four states:
+
+| State | Meaning |
+| --- | --- |
+| **implemented** | the platform computes it, with tests; it may still be unused by results |
+| **partly implemented** | some of it is computed; the table says which part |
+| **specified** | a spec states it; no code computes it yet |
+| **not specified** | no per-paper spec exists yet |
+
+A step may also depend on an **open question** (`OQ-n`, [open questions](open-questions.md)); the code does not resolve it.
+
+## The four papers
+
+```mermaid
+flowchart LR
+    P1["Paper 1<br/>accessibility, capacity,<br/>demand, service gap<br/><i>specified (Spec 01),<br/>partly implemented</i>"] --> P2["Paper 2<br/>hidden need<br/><i>not specified</i>"]
+    P1 --> P3
+    P2 --> P3["Paper 3<br/>vulnerability<br/><i>not specified</i>"]
+    P3 --> P4["Paper 4<br/>operations, resilience<br/><i>not specified</i>"]
+    class P1 partly
+    class P2,P3,P4 notspec
+    classDef partly fill:#fff4cc,stroke:#8a6d00
+    classDef notspec fill:#f2f2f2,stroke:#999,stroke-dasharray: 4 3
+```
+
+Papers 2 to 4 are summarised in the [domain model](00-domain-model.md) (§1, §4.2 to §4.4); their own specs are not written. Their order of work is on the [roadmap](../roadmap.md).
+
+## Paper 1, step by step
+
+The chain of [Spec 01 §2](01-accessibility-capacity.md#2-summary-as-amended-by-the-decisions), with the state of each step. Green: implemented; yellow: partly implemented; white: specified; a dashed border: depends on an open question.
+
+```mermaid
+flowchart LR
+    subgraph IN["Inputs: data package and parameter set"]
+        POP["Population<br/>all residents; per group<br/><i>implemented</i>"]
+        NET["Directed network per mode<br/><i>implemented</i>"]
+        FAC["Facilities and capacity inputs<br/><i>implemented</i>"]
+        PAR["Uncertain parameters<br/><i>implemented (placeholders);<br/>distributions OQ-45</i>"]
+    end
+    NET --> TT["Travel times per mode<br/><i>partly implemented</i>"]
+    TT --> W["Access weight w(T)<br/><i>implemented</i>"]
+    W --> CLS["Car-access classes<br/><i>specified</i>"]
+    POP --> D["Estimated demand<br/><i>specified</i>"]
+    PAR --> D
+    FAC --> CAP["Physical and functional capacity<br/><i>specified</i>"]
+    PAR --> CAP
+    CAP --> A2["2SFCA allocation<br/><i>specified</i>"]
+    CLS --> A2
+    D --> A2
+    A2 --> S["Supply<br/><i>specified</i>"]
+    S --> SG["Service gap<br/><i>specified</i>"]
+    D --> SG
+    SG --> MC["Monte Carlo<br/><i>partly implemented</i>"]
+    MC --> BBN["BBN<br/><i>specified; OQ-7, OQ-50</i>"]
+    MC --> SEN["Sensitivity<br/><i>OQ-43</i>"]
+    MC --> RES["Results with intervals<br/><i>implemented</i>"]
+    class POP,NET,FAC,W,RES done
+    class TT,MC,PAR partly
+    class BBN,SEN open
+    classDef done fill:#d9f2d9,stroke:#2e7d32
+    classDef partly fill:#fff4cc,stroke:#8a6d00
+    classDef open fill:#ffffff,stroke:#555,stroke-dasharray: 4 3
+```
+
+| Step | State | What exists | Spec | Open questions |
+| --- | --- | --- | --- | --- |
+| Study area and buffer | implemented | data packages with core and buffer units; results for core units only; edge-effect warning | §2.1 | OQ-28 (buffer size) |
+| Population | implemented | all residents and per group, per unit, from the package | §4.1 | OQ-6 (groups) |
+| Network | implemented | a directed network per mode (walking, car), a time per direction, one-way edges; connectivity checks at import ([ADR 0024](../adr/0024-directed-network.md)) | §4.1 | — |
+| Facilities and capacity inputs | implemented | places, staff hours, opening hours, declared maximum and source level per facility and service | §4.1, R15 | — |
+| Uncertain parameters | implemented | the parameter set of the package is checked and stored ([ADR 0021](../adr/0021-paper-1-parameter-sets.md)); all values are placeholders | §4.2 | OQ-45 (distributions) |
+| Travel times | partly implemented | shortest times on the directed network per mode, from a unit's node to facilities, after a scenario's closures. Not yet: per group, slope and steps | §4.3, R13 | OQ-51 (origin points) |
+| Access weight `w(T)` | implemented | Gaussian decay with cut-off `T₀` and the plain cut-off (`accessibility.weight`); not yet used by results | §4.3, R9, R10 | — |
+| `T₀` levels, car-access classes, staff-travel services | specified | — | R11, R12 | — |
+| Accessibility indicator | specified | — | R14 | OQ-46 |
+| Estimated demand | specified | — | R5–R7 | — |
+| Physical and functional capacity | specified | — | R15–R18 | — |
+| 2SFCA allocation and supply | specified | — | R19, R20 | — |
+| Service gap and ratio | specified | — | R21, R22 | — |
+| Monte Carlo | partly implemented | every run keeps its draws; median and 90 % interval per cell; totals draw by draw. Not yet: joint sampling of the parameter set | R23, R24 | OQ-45 |
+| Low / Medium / High states, BBN | specified | — | R25, R26 | OQ-7, OQ-50 |
+| Sensitivity | specified | — | R27 | OQ-43 |
+| What-if scenarios | partly implemented | closures of edges (both ways or one way), capacity changes and new facilities are applied; other changes are recorded only | R28, R29 | OQ-30 (order), OQ-44 |
+| Reproducible runs | implemented | every run records scenario, data, code, model, seed and settings ([ADR 0017](../adr/0017-run-reproducibility-and-result-storage.md)) | R32 | — |
+
+## What results show today
+
+Every run uses the diagnostic model `diagnostic-v0`. It applies the scenario, computes the shortest walking and car times to the nearest facility of each service, and adds random noise so that intervals can be shown. It checks the platform; **its numbers are not accessibility, demand, supply, a service gap, need, vulnerability or resilience**, and every result page says so. The first model that computes the Paper 1 chain is `paper1-service-gap` ([Spec 01 §8.2](01-accessibility-capacity.md#82-model-registry)).

@@ -55,6 +55,9 @@ export const SESSION: Session = {
     version: "0.0.1",
     git_commit: "abc",
     diagnostic_label: "Diagnostic model: not a research result",
+    model_id: "diagnostic-v0",
+    model_version: "0.3.2",
+    model_diagnostic: true,
     docs_url: "https://solidaritynode.github.io/snode/dev/",
   },
   user: {

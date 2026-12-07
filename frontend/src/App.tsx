@@ -9,6 +9,7 @@ import { AdminPage } from "./pages/AdminPage";
 import { ComparePage } from "./pages/ComparePage";
 import { HealthPage } from "./pages/HealthPage";
 import { LoginPage } from "./pages/LoginPage";
+import { MethodPage } from "./pages/MethodPage";
 import { ProfilePage } from "./pages/ProfilePage";
 import { RunPage } from "./pages/RunPage";
 import { ScenarioEditorPage } from "./pages/ScenarioEditorPage";
@@ -54,6 +55,7 @@ export function App() {
         <Route path="sign-in" element={<SignInLinkPage />} />
         <Route path="profile" element={auth(<ProfilePage />)} />
         <Route path="health" element={<HealthPage />} />
+        <Route path="method" element={auth(<MethodPage />)} />
         {hub && hubRoutes()}
         {!hub && (
           <>

@@ -55,7 +55,7 @@ flowchart LR
     OPS[("Anonymous request<br/>tickets")] --> P4
 ```
 
-Five ideas hold throughout ([Concepts](concepts.md)):
+Which steps the platform computes today: [method overview](specs/method-status.md). Five ideas hold throughout ([Concepts](concepts.md#the-method-behind-the-results)):
 
 - The **unit of analysis** is spatial unit × social group × service × time.
 - **Vulnerability is not resilience**, and neither is risk.

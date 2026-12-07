@@ -134,7 +134,7 @@ export interface paths {
     };
     /**
      * App Config
-     * @description Public configuration: deployment mode, basemap, build identity and user-guide address.
+     * @description Public configuration: deployment mode, basemap, build identity, model and user-guide address.
      */
     get: operations["app_config_config_get"];
     put?: never;
@@ -1526,6 +1526,21 @@ export interface components {
       docs_url: string;
       /** Git Commit */
       git_commit: string;
+      /**
+       * Model Diagnostic
+       * @description True when that model only checks the platform: its results are not research results
+       */
+      model_diagnostic: boolean;
+      /**
+       * Model Id
+       * @description Model that new runs use (for example diagnostic-v0)
+       */
+      model_id: string;
+      /**
+       * Model Version
+       * @description Version of that model
+       */
+      model_version: string;
       /** Version */
       version: string;
     };

@@ -222,6 +222,10 @@ test("UAT 01 screenshots", async ({ browser }) => {
   await waitForRun(viewer, run1, "succeeded");
   await show(viewer, "travel_time_walk_min");
   await shot(viewer, "16-viewer-run");
+  // The method page, from the link in the diagnostic banner (#171).
+  await viewer.getByRole("link", { name: t("diagnostic.method_link") }).click();
+  await expect(viewer.getByRole("heading", { name: t("method.next_title") })).toBeVisible();
+  await shot(viewer, "19-method");
 
   // M. Rollback: make data 1.0.0 active again (onboarding guide, issue #38).
   await admin.goto("/admin");
