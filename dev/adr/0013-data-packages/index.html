@@ -2906,6 +2906,12 @@ of each unit, whom every group competes with for capacity (OQ-6). Each unit appe
 once, and a package where a group of a unit is larger than its total is refused (Spec 01 R5).
 Additive like the parameter set layer: a package without the table imports as before, with no
 total population.</p>
+<p><strong>Schema 2.1 (2026-12-06, ADR 0024, #168): direction.</strong> <code>network_edges</code> may carry
+<code>travel_time_walk_tf_min</code> and <code>travel_time_car_tf_min</code>, the time from <code>to_node_id</code> back to
+<code>from_node_id</code>; <code>travel_time_&lt;mode&gt;_min</code> is from → to. An empty value means that way cannot be
+travelled by that mode; a missing column means the same time both ways, so every earlier
+package keeps its meaning. Edge times must be numbers of minutes ≥ 0 or empty. The hand-check
+table may have a <code>direction</code> column (<code>to_facility</code>, the default, or <code>from_facility</code>).</p>
 <p><strong>Schema 2.1 (2026-12-04, #162): spatial unit type.</strong> The optional manifest key
 <code>spatial_unit_type</code> says what the spatial units are, for screens: <code>local_community</code> (a Greek
 Τοπική Κοινότητα, ΤΚ) or <code>spatial_unit</code> (the default, also when the key is absent). Any other

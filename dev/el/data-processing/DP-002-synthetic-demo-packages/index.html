@@ -3037,7 +3037,8 @@ obsolete <code>crs</code> member, which RFC 7946 does not allow; schema 2.0 repl
    municipalities, layer version <code>1.1.0</code>.</li>
 <li><strong>Hand-check table</strong>: copy <code>data/synthetic/demo/hand_check_travel_times.csv</code>, keep only rows
    whose facility is open in the version, and replace <code>scenario_id</code> by the set of closed edges
-   (<code>""</code> for the baseline, <code>E02</code> for <code>C-DEMO-REF</code>). The times are not recomputed.</li>
+   (<code>""</code> for the baseline, <code>E02</code> for <code>C-DEMO-REF</code>); keep <code>direction</code> (<code>to_facility</code>,
+   <code>from_facility</code>; ADR 0024). The times are not recomputed.</li>
 <li><strong>Write</strong> <code>layers.gpkg</code> with the shared standard-library GeoPackage writer
    (<code>backend/src/solidaritynode_backend/gpkg.py</code>; one table per layer, typed columns, BOOLEAN
    as 0/1, the SQLite version field of the header fixed so the bytes do not depend on the SQLite
@@ -3086,7 +3087,7 @@ obsolete <code>crs</code> member, which RFC 7946 does not allow; schema 2.0 repl
 </tr>
 <tr>
 <td><code>layers.gpkg</code> table <code>network_edges</code></td>
-<td>network edges</td>
+<td>network edges; times from → to (<code>travel_time_&lt;mode&gt;_min</code>) and to → from (<code>travel_time_&lt;mode&gt;_tf_min</code>, empty = not passable; ADR 0024, schema 2.1)</td>
 <td>13 / 13</td>
 <td><code>edge_id</code>, <code>from_node_id</code>, <code>to_node_id</code>, <code>closable</code></td>
 </tr>
@@ -3116,9 +3117,9 @@ obsolete <code>crs</code> member, which RFC 7946 does not allow; schema 2.0 repl
 </tr>
 <tr>
 <td><code>checks/hand_check_travel_times.csv</code></td>
-<td>expected times</td>
-<td>96 / 96</td>
-<td><code>closed_edges</code>, <code>mode</code>, <code>unit_id</code>, <code>facility_id</code></td>
+<td>expected times, both directions</td>
+<td>192 / 192</td>
+<td><code>closed_edges</code>, <code>mode</code>, <code>direction</code>, <code>unit_id</code>, <code>facility_id</code></td>
 </tr>
 </tbody>
 </table>

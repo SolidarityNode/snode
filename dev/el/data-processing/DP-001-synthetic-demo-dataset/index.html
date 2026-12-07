@@ -3084,15 +3084,15 @@ same tooling is exercised. The grid origin (130000, 3880000) lies in open sea (a
 </tr>
 <tr>
 <td><code>network_nodes.csv</code>, <code>network_edges.csv</code></td>
-<td>network</td>
+<td>network, with a time per direction (<code>travel_time_min</code> from → to, <code>travel_time_tf_min</code> to → from, empty = not passable; ADR 0024): E11 one-way for cars (B2 → B1 only), walking E04 9 min F4 → B1 and 6 min back</td>
 <td>12 nodes, 13 edges × 2 modes</td>
 <td><code>node_id</code>, <code>edge_id</code>, <code>mode</code></td>
 </tr>
 <tr>
 <td><code>hand_check_travel_times.csv</code></td>
-<td>expected travel times</td>
-<td>128 rows (2 scenarios × 2 modes × 8 units × 4 facilities)</td>
-<td><code>scenario_id</code>, <code>mode</code>, <code>unit_id</code>, <code>facility_id</code></td>
+<td>expected travel times, unit → facility and facility → unit</td>
+<td>256 rows (2 directions × 2 scenarios × 2 modes × 8 units × 4 facilities)</td>
+<td><code>scenario_id</code>, <code>mode</code>, <code>direction</code>, <code>unit_id</code>, <code>facility_id</code></td>
 </tr>
 <tr>
 <td><code>scenarios/C-DEMO-REF.json</code></td>
