@@ -2,7 +2,7 @@
 
 > Describes platform version **0.2**. For the person who looks after a new installation in a municipality. The screens are described in more detail in [Admin](admin.md); this page puts the first steps in order.
 
-You receive an installation that runs (for example after `make up` on the server). The steps below take you from an empty installation to working users and data. Steps 1 and 6 use a terminal on the server, in the folder of the installation; the others use the browser.
+You receive a running installation. The steps below take you from an empty installation to working users and data. Step 1 uses a terminal on the server, in the folder of the installation; the others use the browser.
 
 ```mermaid
 flowchart LR
@@ -78,7 +78,7 @@ If the new data turns out to be wrong, go back to the version you had:
 
 ![The rollback question](../uat/screenshots/01-platform/18-admin-rollback.png)
 
-Nothing is lost: the version you left stays under **Imported versions** and can be made active again later. Report the problem to the hub, so that it is corrected in the next package version. From a terminal: `make activate-version VERSION=<x.y.z>`.
+The version you left stays under **Imported versions**. Report the problem to the hub. From a terminal: `make activate-version VERSION=<x.y.z>`.
 
 ## 6. Sign-in delays and locks
 
@@ -91,12 +91,12 @@ Users will sometimes call you because they cannot sign in. What they see:
 | "Too many failed sign-in attempts. Try again in *N* min." | After 5 wrong codes within 15 minutes the address is locked for 15 minutes. Waiting tries never extend the lock. | Wait, or clear the lock early in a terminal: `make clear-login-locks EMAIL=<address>`. |
 | "Too many requests for sign-in e-mails from this network address. Try again in *N* min." | More than 20 requests for sign-in e-mails from one network address within 10 minutes, for any addresses. | Wait the stated minutes. If a whole office shares one address and often hits it, the person who installs the platform raises `SOLIDARITYNODE_SIGN_IN_MAX_REQUESTS_ADDRESS`. |
 
-Wrong codes for one address never lock out another address. The limits are set by the person who installs the platform (`SOLIDARITYNODE_LOGIN_*` settings); reasons in [ADR 0023](../adr/0023-passwordless-sign-in-by-email.md).
+Wrong codes for one address never lock out another address. The limits are set by the person who installs the platform (`SOLIDARITYNODE_LOGIN_*` settings).
 
-## Not covered yet
+## What the platform does not do
 
-- **Backup and restore** are described in a later version. Until then, back up the database and the results volume together ([Admin](admin.md#results-storage)).
-- Single sign-on, two-factor sign-in and an audit log are planned ([ADR 0015](../adr/0015-authentication-and-roles.md)).
+- It has no backup tool: back up the database and the results volume together ([Admin](admin.md#results-storage)).
+- It has no single sign-on, two-factor sign-in or audit log. Plans are on the [roadmap](../roadmap.md).
 
 ## Trying it on a test machine
 

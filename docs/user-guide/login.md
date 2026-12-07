@@ -27,8 +27,6 @@ Accounts are added by an administrator ([Admin](admin.md)); there is no self-reg
 - Too many requests for sign-in e-mails from one network address (20 in 10 minutes) give "Too many requests for sign-in e-mails from this network address. Try again in *N* min."
 - An administrator can clear a lock early (`make clear-login-locks EMAIL=…`, see the [UAT guide](../uat/README.md#sign-in-locks)).
 
-Reasons: [ADR 0023](../adr/0023-passwordless-sign-in-by-email.md).
-
 ## Demo accounts (test machines only)
 
 `make uat` creates `demo-admin@example.invalid` and `demo-analyst@example.invalid`, only when `APP_ENV=development`. Their e-mails go to Mailpit on the test machine (<http://127.0.0.1:8025>); nothing is delivered.

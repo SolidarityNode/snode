@@ -13,4 +13,4 @@ A **package** is what holds, a **scenario** is what if, and a **submission** is 
 
 **Private** scenarios are visible to their owner and to administrators; **shared** scenarios to every user. A run inherits the visibility of its scenario: a run of a private scenario is "not found" for other users.
 
-The same table, with the reasons, is in [Concepts](../concepts.md#who-does-what); the decision is [ADR 0015](../adr/0015-authentication-and-roles.md).
+The same table is in [Concepts](../concepts.md#who-does-what).

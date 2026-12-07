@@ -1,5 +1,5 @@
 ---
-translated_from_sha256: 39410d33485559706bbf306a787361efbe3f9676ff8cbb23ffa0e573a3ba4a28
+translated_from_sha256: 1212316db9711a8271deb068ff3dd842ec848ef437ef1affe0830b29bc889b14
 ---
 
 # Σύνδεση { #signing-in }
@@ -30,8 +30,6 @@ translated_from_sha256: 39410d33485559706bbf306a787361efbe3f9676ff8cbb23ffa0e573
 - Λάθος κωδικοί για ένα e-mail δεν κλειδώνουν ποτέ άλλο e-mail.
 - Πάρα πολλά αιτήματα για e-mail σύνδεσης από μία διεύθυνση δικτύου (20 σε 10 λεπτά) δίνουν «Πάρα πολλά αιτήματα για e-mail σύνδεσης από αυτή τη διεύθυνση δικτύου. Δοκιμάστε ξανά σε *N* λεπτά.»
 - Ένας διαχειριστής μπορεί να ξεκλειδώσει νωρίτερα (`make clear-login-locks EMAIL=…`, δείτε τον [οδηγό UAT](../uat/README.md#sign-in-locks), στα αγγλικά).
-
-Αιτιολόγηση: [ADR 0023](../adr/0023-passwordless-sign-in-by-email.md) (στα αγγλικά).
 
 ## Λογαριασμοί επίδειξης (μόνο σε υπολογιστές δοκιμών) { #demo-accounts-test-machines-only }
 

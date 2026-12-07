@@ -21,12 +21,12 @@
 
 ## What has an effect today
 
-The diagnostic model applies closed edges and capacity changes. Other changes are **recorded only** (καταγράφεται μόνο): saved, listed and shown on the run page, with no effect on results yet:
+The diagnostic model applies closed edges and capacity changes. Other changes are **recorded only** (καταγράφεται μόνο): saved, listed and shown on the run page, with no effect on results:
 
-- the disruption severity of a facility (no method turns it into lost capacity yet);
-- changes of travel time or speed, new edges, population changes (they have no fields in the editor yet; scenarios that contain them keep them when you save).
+- the disruption severity of a facility (no method turns it into lost capacity);
+- changes of travel time or speed, new edges, population changes (they have no fields in the editor; scenarios that contain them keep them when you save).
 
-When a scenario combines interventions and disruptions, the platform applies the interventions first and the disruptions after. This is a proposed default, not yet confirmed by the method ([OQ-30](../specs/open-questions.md); order in [Lifecycles](../architecture/lifecycles.md#scenario-application-order-oq-30-proposed)).
+When a scenario combines interventions and disruptions, the platform applies the interventions first and the disruptions after.
 
 ## Data version
 

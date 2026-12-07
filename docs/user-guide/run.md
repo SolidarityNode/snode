@@ -20,8 +20,7 @@ The **Status** goes **queued** → **running** (with a progress bar and "… % d
 ![A run while it is running](../uat/screenshots/01-platform/05-run-running.png)
 
 - **Cancel run** stops it at its next step: "Cancelled by a user while running." No results are kept.
-- If the worker stops during the run, it ends as **failed** with a message saying so; **start the run again** (a failed run is never reused).
-- If the worker loses its connection to the database during the run (for example while the database restarts), the run is marked **failed** with the same message about two minutes later. The worker reconnects on its own and goes on with the next queued runs.
+- If the worker stops or loses the database during the run, the run ends as **failed** with a message saying so. **Start the run again**: a failed run is never reused.
 
 ![A cancelled run](../uat/screenshots/01-platform/09-run-cancelled.png)
 
@@ -52,7 +51,7 @@ Below the table:
 
 ## Reproducibility
 
-The **Reproducibility** section lists everything needed to repeat the run: scenario and version, data package and version, code version (git commit), model and version, random seed, configuration, input hash, the checksum of the samples file, and the environment that executed it (platform, Python and NumPy versions). An orange note appears when the code had local changes (`-dirty`): such a run can be repeated only on the machine that made it. Details: [ADR 0017](../adr/0017-run-reproducibility-and-result-storage.md).
+The **Reproducibility** section lists what is needed to repeat the run: scenario and data versions, code version, model and version, random seed, configuration, checksums and the software versions that executed it. An orange note marks code with local changes (`-dirty`): such a run can be repeated only on the machine that made it.
 
 ## Export
 
@@ -62,9 +61,9 @@ The **Reproducibility** section lists everything needed to repeat the run: scena
 
 ### Samples are kept 30 days
 
-The samples are every draw of the run. To save space they are kept **30 days** after they are written; the line next to **Download samples** says until when ("Samples kept until 02/01/2027"), and its tooltip explains it. An administrator can keep a run's samples with no expiry date. When the samples are deleted, the results, maps, intervals and exports above **stay**; only what needs the draws is locked, shown with a 🔒.
+The samples (every draw of the run) are kept **30 days**; the line next to **Download samples** says until when. An administrator can keep them with no expiry date. After they are deleted, the results, maps, intervals and exports **stay**; only what needs the draws is locked (🔒).
 
-Pressing a locked button explains why and offers **Recompute samples**. Everyone can press it, viewers included. The platform draws the same run again with the same seed, checks that the samples are identical to the original ones, and puts them back into the same run; they are then kept another 30 days. If the platform changed since the run and the samples come out different, nothing is replaced and the page says so: start a new run of the scenario instead. Details: [ADR 0017](../adr/0017-run-reproducibility-and-result-storage.md#retention-of-samples-decided-2026-12-03-41).
+A locked button offers **Recompute samples**, to everyone, viewers included. The platform draws the run again with the same seed and puts the samples back if they are identical; they are then kept another 30 days. If they come out different, nothing is replaced and the page says so: start a new run instead.
 
 ## After a data update
 
