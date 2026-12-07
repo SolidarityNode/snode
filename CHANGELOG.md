@@ -87,6 +87,10 @@ Every pull request that changes behaviour adds a line under **Unreleased** (AGEN
 - New settings: `SOLIDARITYNODE_HUB_URL`, `SOLIDARITYNODE_HUB_TOKEN`, `SOLIDARITYNODE_HUB_SYNC`, `SOLIDARITYNODE_HUB_SYNC_SECONDS` (municipal installation), `SOLIDARITYNODE_DEV_INSTALLATION_TOKEN` (development only).
 - Documentation tooling: `mkdocs-static-i18n` 1.3.1 (MIT) in `tools/docs/`. `scripts/docs_i18n.py`, run by `make lint` and the docs workflow, warns about Greek pages whose English source changed (front matter `translated_from_sha256`) and fails if a user-guide page has no Greek version; `make docs-stamp PAGE=…` records an updated translation. New glossary terms are marked *proposed*.
 
+### Documentation
+
+- **Shorter site pages** (#173): the home page, Concepts, For municipalities and the user guide say what the platform does now and does not do, with plans only on the [roadmap](docs/roadmap.md) and no decision history; about a fifth fewer words (English and Greek).
+
 ### Removed
 
 - **Passwords** (#158, ADR 0023): from the API, the screens, the database, `make create-admin` and the backend dependencies (`argon2-cffi` and the list of common passwords). `POST /auth/login` is replaced by `POST /auth/request`, `/auth/code` and `/auth/link`; `make clear-login-locks` takes `EMAIL=` instead of `USERNAME=`.

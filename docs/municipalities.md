@@ -9,11 +9,13 @@ SolidarityNode helps the social services of a municipality see **who can reach w
 - **Results per local community, population group and service**, each with its uncertainty, as maps and tables you can export.
 - **Your data stays with you.** The platform runs in the municipality's own installation.
 
-## What it does not do yet
+## What it does not do
 
-- **There are no research results yet.** Today the platform runs a test model that only checks that everything works. The first method (accessibility and capacity) is being added, first on test data and then in a first municipality ([roadmap](roadmap.md)).
-- **It is not ready for everyday production use.** It is meant for testing and pilots for now.
+- **No research results.** The platform runs a test model that only checks that everything works.
+- **Not for everyday production use**: it is for testing and pilots.
 - **It does not replace professional judgement.** It gives estimates with their uncertainty, to support decisions.
+
+What comes next: [roadmap](roadmap.md).
 
 ## What data is needed, and who prepares it
 
@@ -38,8 +40,8 @@ The municipality checks and completes the details of its facilities: places, sta
 - The platform works **without personal data of residents**: it uses counts and open data, never names or addresses.
 - The municipality's data stays in its own installation. Anonymous totals are shared with the hub only if the municipality chooses to.
 - Staff who use the platform sign in with their work e-mail address. The address is stored only for sign-in and is shown only to administrators.
-- Recording service requests is planned for later, anonymous by design, and only after the privacy rules (minimum counts, retention) are decided.
+- Service requests are not recorded.
 
 ## Get in touch
 
-Requests from municipalities will be accepted **once the platform has its first analysis method**, for the accessibility and capacity of services. The [News](news/index.md) page will say when.
+Requests from municipalities are **not accepted yet**: the platform has no analysis method. The [News](news/index.md) page announces changes; plans are on the [roadmap](roadmap.md).

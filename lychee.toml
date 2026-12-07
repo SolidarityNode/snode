@@ -21,6 +21,9 @@ exclude = [
   # DOI links of docs/specs/references.md: publishers answer bots with 403; the DOIs are checked
   # against Crossref by `make refs-doi` instead.
   '^https://doi\.org/',
+  # The OSM Foundation's operations site does not answer GitHub's runners (times out); it opens
+  # from a browser.
+  '^https://operations\.osmfoundation\.org/',
 ]
 
 exclude_path = ["docs/schemas", "node_modules", "site"]
