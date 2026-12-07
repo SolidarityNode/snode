@@ -24,7 +24,7 @@ flowchart LR
 
 ![Sources](../uat/screenshots/02-hub-onboarding/03-sources.png)
 
-A **raw source** is a versioned file: boundaries, spatial units, network, population, groups, services (and DEM, public transport or other files, which are stored but not processed yet). Registering one only **stores** it with its SHA-256 checksum and checks its structure (tables and columns, or the CSV header); nothing is processed. Fill in name, layer type, version or download date, coverage, licence, attribution and the processing note (`DP-NNN`). Registering the same file again with the same name and version changes nothing; different content under the same version is refused: register it as a new version. Large files can also be registered from the terminal:
+A **raw source** is a versioned file: boundaries, spatial units, network, population, groups, services (and DEM, public transport or other files, which are stored but not processed yet). Registering one only **stores** it with its SHA-256 checksum and checks its structure (tables and columns, or the CSV header); nothing is processed. Fill in name, layer type, version or download date, coverage, licence, attribution and the processing note (`DP-NNN`). Registering the same file again with the same name and version changes nothing; different content under the same version is refused: register it as a new version. A network may give **one-way edges**, as times per direction or as a direction field with OSM, ArcGIS, INSPIRE or QGIS values ([Networks in QGIS](../data-processing/network-qgis.md)); without one, every edge has the same time both ways and the report says so. Large files can also be registered from the terminal:
 
 ```bash
 make hub-register-source FILE=/path/boundaries.gpkg NAME="National boundaries" LAYER=boundaries SOURCE_VERSION=2026-11 LICENCE=CC-BY-4.0 ATTRIBUTION="Source agency" NOTE=DP-003
@@ -48,7 +48,7 @@ The **Onboarding** list shows every municipality of the latest boundaries source
 
 ![Municipality page with the base-step report](../uat/screenshots/02-hub-onboarding/02-municipality-base-report.png)
 
-The municipality page shows the **validation report** of the base step (errors, warnings, information: reprojection, invalid geometries, network parts, population totals, the nearest-node rule for units), the sources it used with versions and checksums, the status history (who and when), and buttons to mark it **ready for review** or send it back. The buffer rule is configurable and its definition is an open question (OQ-28).
+The municipality page shows the **validation report** of the base step (errors, warnings, information: reprojection, invalid geometries, one-way edges per mode, network parts per mode, units that can reach the network but not come back or the reverse (check the one-way edges), population totals, the nearest-node rule for units), the sources it used with versions and checksums, the status history (who and when), and buttons to mark it **ready for review** or send it back. The buffer rule is configurable and its definition is an open question (OQ-28).
 
 ## Facilities
 

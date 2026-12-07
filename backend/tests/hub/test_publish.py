@@ -83,6 +83,10 @@ def test_first_package_is_valid_and_immutable(
     assert sorted(content.features["facilities"]) == ["HF-000001", "HF-000002", "HF-000003"]
     assert content.features["spatial_units"]["B1"][0]["role"] == "buffer"
     assert content.features["spatial_units"]["A1"][0]["role"] == "core"
+    e11 = content.features["network_edges"]["E11"][0]  # one-way for cars (ADR 0024)
+    assert (e11["travel_time_car_min"], e11["travel_time_car_tf_min"]) == (None, 4.0)
+    e04 = content.features["network_edges"]["E04"][0]
+    assert (e04["travel_time_walk_min"], e04["travel_time_walk_tf_min"]) == (9.0, 6.0)
     status = hub_db.execute(
         text("SELECT status FROM hub_onboarding WHERE municipality_id = 'M-A'")
     ).scalar_one()

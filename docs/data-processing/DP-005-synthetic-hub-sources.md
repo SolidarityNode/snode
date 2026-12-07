@@ -28,6 +28,9 @@ EPSG:2100, as DP-001 (fictional grid in open sea).
    services, facilities and network are those of DP-001. **C** (0–3 × 4–6 km, units C1, C2)
    touches A4 and A5 only; **D** (8–10 × 0–4 km, units D1, D2) touches B only.
 2. Five edges are added: E14 (A4–C1), E15 (C1–C2), E16 (B1–D1), E17 (D1–D2), E18 (B2–D2).
+   Direction (ADR 0024) as in DP-001, in the two forms a source may use (DP-003 step 5a):
+   walking as times per direction (`travel_time_walk_tf_min`; E04 9 min F4 → B1, 6 back) and
+   cars as an OSM-style field `oneway_car` (`-1` on E11: only B2 → B1; `no` elsewhere).
    Facility access nodes N-F1 … N-F4 stay in the network.
 3. Population of C1, C2, D1, D2 is invented.
 4. `sources/sources.json` holds the registration metadata (version `2026-11`, `DP-005`,

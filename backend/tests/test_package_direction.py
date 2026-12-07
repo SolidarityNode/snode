@@ -103,3 +103,18 @@ def test_a_bad_hand_check_direction_is_refused(tmp_path: Path) -> None:
     _rechecksum(pkg)
     with pytest.raises(PackageError, match="direction: 'to_unit' is not to_facility or"):
         read_package(pkg)
+
+
+def test_the_demo_packages_have_no_reach_warnings() -> None:
+    for version in ("1.0.0", "1.1.0"):
+        assert read_package(PACKAGES / f"demo-{version}").warnings == []
+
+
+def test_package_checks_warn_about_a_unit_that_cannot_come_back(tmp_path: Path) -> None:
+    """E13 is A4's only road (drawn A4 → A5): one-way for cars, A4 can leave but not return."""
+    pkg = _copy(tmp_path)
+    _sql(pkg, "UPDATE network_edges SET travel_time_car_tf_min = NULL WHERE edge_id = 'E13'")
+    content = read_package(pkg)
+    assert content.warnings == [
+        "network, car: spatial unit A4 reaches the main network but cannot come back from it"
+    ]

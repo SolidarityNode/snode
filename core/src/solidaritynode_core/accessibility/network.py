@@ -23,9 +23,12 @@ from solidaritynode_core.model.study_area import NetworkEdge, NodeId
 
 __all__ = [
     "ClosureDirection",
+    "ReachProblem",
     "TravelDirection",
     "directed_graph",
     "nearest_times",
+    "reach_problems",
+    "strong_components",
     "travel_times",
 ]
 
@@ -34,6 +37,11 @@ type ClosureDirection = Literal["bothDirections", "inDirection", "inOppositeDire
 
 type TravelDirection = Literal["to_facility", "from_facility"]
 """Direction of a travel time: unit → facility (client travels) or facility → unit (staff)."""
+
+type ReachProblem = Literal["no_return", "no_exit", "disconnected"]
+"""How a node stands to the main network of a mode (ADR 0024, connectivity check):
+``no_return`` it reaches the main network but cannot be reached from it, ``no_exit`` the
+reverse, ``disconnected`` neither."""
 
 _FORWARD_CLOSED = ("bothDirections", "inDirection")
 _BACKWARD_CLOSED = ("bothDirections", "inOppositeDirection")
@@ -150,3 +158,47 @@ def nearest_times[O: Hashable](
         return {}
     reached = nx.multi_source_dijkstra_path_length(search, sources, weight="weight")
     return {origin: float(reached[node]) for origin, node in origins.items() if node in reached}
+
+
+def reach_problems[N: Hashable](
+    graph: nx.DiGraph[NodeId], nodes: Mapping[N, NodeId]
+) -> dict[N, ReachProblem]:
+    """Return the named nodes that are not in the main network of ``graph``, and how (ADR 0024).
+
+    The main network is the largest strongly connected component: from each of its nodes every
+    other can be reached, respecting one-way edges (ties go to the component with the smallest
+    node id). A node outside it may still reach it (``no_return``: it can leave but not come
+    back), be reached from it (``no_exit``), or neither (``disconnected``; also a node not in
+    the graph). The hub base step and the package checks report these as warnings, since real
+    data near the edge of a study area has such cases.
+
+    Args:
+        graph: Directed graph of one mode (:func:`directed_graph`).
+        nodes: Name (for example a spatial unit or facility id) → its network node.
+
+    Returns:
+        Name → problem, for the named nodes outside the main network only.
+    """
+    components = list(nx.strongly_connected_components(graph))
+    if not components:
+        return dict.fromkeys(nodes, "disconnected")
+    main = min(components, key=lambda c: (-len(c), min(c)))
+    anchor = min(main)
+    reaches_main = nx.ancestors(graph, anchor) | main
+    reached_from_main = nx.descendants(graph, anchor) | main
+    problems: dict[N, ReachProblem] = {}
+    for name, node in nodes.items():
+        if node in main:
+            continue
+        if node in reaches_main:
+            problems[name] = "no_return"
+        elif node in reached_from_main:
+            problems[name] = "no_exit"
+        else:
+            problems[name] = "disconnected"
+    return problems
+
+
+def strong_components(graph: nx.DiGraph[NodeId]) -> int:
+    """Return the number of strongly connected components of ``graph`` (ADR 0024 check)."""
+    return sum(1 for _ in nx.strongly_connected_components(graph))

@@ -9,6 +9,8 @@ from solidaritynode_core.accessibility import (
     TravelDirection,
     directed_graph,
     nearest_times,
+    reach_problems,
+    strong_components,
     travel_times,
 )
 from solidaritynode_core.model import TransportMode
@@ -122,3 +124,32 @@ def test_diagnostic_times_on_the_demo_packages_are_unchanged(version: str) -> No
             area, check.mode, check.closed_edges, direction=check.direction
         )
         assert computed[(check.unit, check.facility)] == pytest.approx(check.travel_time_min)
+
+
+def test_reach_problems_name_nodes_that_cannot_return_or_leave() -> None:
+    """ADR 0024 connectivity check: a main network a-b-c, and four nodes around it."""
+    edges = (
+        NetworkEdge("ab", "a", "b", {CAR: 1}),
+        NetworkEdge("bc", "b", "c", {CAR: 1}),
+        NetworkEdge("in", "x", "a", {CAR: 1}, reverse_travel_time_min={CAR: None}),  # x → a only
+        NetworkEdge("out", "c", "y", {CAR: 1}, reverse_travel_time_min={CAR: None}),  # c → y only
+        NetworkEdge("island", "p", "q", {CAR: 1}),  # a separate pair
+    )
+    car = directed_graph(edges, CAR)
+    named = {"U1": "a", "U2": "x", "U3": "y", "U4": "p", "U5": "nowhere"}
+    assert reach_problems(car, named) == {
+        "U2": "no_return",
+        "U3": "no_exit",
+        "U4": "disconnected",
+        "U5": "disconnected",
+    }
+    assert reach_problems(directed_graph((), CAR), {"U1": "a"}) == {"U1": "disconnected"}
+    assert strong_components(car) == 4  # {a, b, c}, {x}, {y}, {p, q}
+
+
+def test_on_the_demo_the_one_way_edge_keeps_every_node_in_the_main_network() -> None:
+    """E11 is one-way for cars, but B1 and B2 still reach and are reached by other roads."""
+    area = packages.load("1.0.0")
+    named = {u.id: area.unit_nodes[u.id] for u in area.units}
+    for mode in (WALK, CAR):
+        assert reach_problems(directed_graph(area.edges, mode), named) == {}

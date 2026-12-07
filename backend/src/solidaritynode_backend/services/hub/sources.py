@@ -13,7 +13,8 @@ Expected structure per layer type (docs/data-processing/DP-003):
   data, see ADR 0013);
 * ``network``: GeoPackage with a point table with ``node_code`` and a line table with
   ``edge_code``, ``from_node``, ``to_node``, ``length_m``, ``travel_time_walk_min``,
-  ``travel_time_car_min`` (and optionally ``closable``);
+  ``travel_time_car_min`` (and optionally ``closable``, and direction: times per direction or a
+  direction field, see :mod:`.direction`);
 * ``population``: CSV ``unit_code``, ``group_id``, ``population``;
 * ``groups``: CSV ``group_id``, ``name``, ``definition_rule``;
 * ``services``: CSV ``service_id``, ``name``, ``service_unit``, ``max_acceptable_wait``;
