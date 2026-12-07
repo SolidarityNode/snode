@@ -22,6 +22,7 @@ import csv
 import hashlib
 import io
 import json
+import math
 import re
 import tarfile
 import tempfile
@@ -135,6 +136,35 @@ _SEMVER = re.compile(r"^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$")
 _SCHEMA = re.compile(r"^(\d+)\.(\d+)$")
 _CRS = re.compile(r"^EPSG:(\d{4,6})$")
 _GEOM_HASH = "_geometry_sha256"
+
+
+EDGE_TIME_COLUMNS = (
+    "travel_time_walk_min",
+    "travel_time_car_min",
+    # To → from (ADR 0024, schema 2.1, optional): empty = not passable that way.
+    "travel_time_walk_tf_min",
+    "travel_time_car_tf_min",
+)
+HAND_CHECK_DIRECTIONS = ("", "to_facility", "from_facility")
+"""Hand-check ``direction`` (schema 2.1, optional; empty or absent means ``to_facility``)."""
+
+
+def _check_edge_times(eid: str, props: dict[str, Any]) -> None:
+    """Refuse an edge time that is not a non-negative finite number (empty is allowed)."""
+    for column in EDGE_TIME_COLUMNS:
+        value = props.get(column)
+        if value is None:
+            continue
+        if (
+            isinstance(value, bool)
+            or not isinstance(value, int | float)
+            or not math.isfinite(value)
+            or value < 0
+        ):
+            raise PackageError(
+                f"network_edges/{eid}: {column} must be a number of minutes >= 0 or empty, "
+                f"got {value!r}"
+            )
 
 
 class PackageError(ValueError):
@@ -484,6 +514,13 @@ def read_package(directory: Path) -> PackageContent:
         for end in ("from_node_id", "to_node_id"):
             if props.get(end) not in nodes:
                 raise PackageError(f"network_edges/{eid}: {end} not in the network")
+        _check_edge_times(eid, props)
+    for n, row in enumerate(tables.get("hand_checks", []), start=2):
+        if row.get("direction", "") not in HAND_CHECK_DIRECTIONS:
+            raise PackageError(
+                f"{TABLE_FILES['hand_checks']} line {n}, direction: {row['direction']!r} is not "
+                "to_facility or from_facility (empty means to_facility)"
+            )
 
     parameter_set = _parameter_set(manifest, listed, tables, features, municipalities)
 

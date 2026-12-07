@@ -26,7 +26,9 @@ Version 0.2.0: joint draws (0.1.0 drew every cell independently). Version 0.2.1:
 result also says, per mode, how many pairs were checked, and which modes could not be checked
 because the package has no expected times for that mode's set of closed edges (values unchanged).
 Version 0.3.0: travel times on the directed network (ADR 0024); on a network without one-way edges
-or times per direction the values are the same as 0.2.1.
+or times per direction the values are the same as 0.2.1. Version 0.3.1: the hand-check also
+compares the times from the facilities to the units where the package gives them (``direction``
+column; ``by_direction`` counts); the results are unchanged.
 """
 
 from __future__ import annotations
@@ -38,6 +40,7 @@ import numpy as np
 
 from solidaritynode_core.accessibility.network import (
     ClosureDirection,
+    TravelDirection,
     directed_graph,
     travel_times,
 )
@@ -67,7 +70,7 @@ __all__ = [
 ]
 
 DIAGNOSTIC_MODEL_ID = "diagnostic-v0"
-DIAGNOSTIC_MODEL_VERSION = "0.3.0"
+DIAGNOSTIC_MODEL_VERSION = "0.3.1"
 DIAGNOSTIC_LABEL = "Diagnostic model: not a research result"
 MODES: tuple[TransportMode, ...] = (TransportMode.WALK, TransportMode.CAR)
 _TOLERANCE = 1e-6
@@ -109,11 +112,12 @@ def shortest_travel_times(
     mode: TransportMode,
     closed_edges: frozenset[str] = frozenset(),
     closed_directions: Mapping[str, ClosureDirection] | None = None,
+    direction: TravelDirection = "to_facility",
 ) -> dict[tuple[UnitId, FacilityId], float]:
     """Return shortest network times from every unit centroid to every facility (diagnostic).
 
-    Dijkstra on the directed graph of ``mode`` (ADR 0024), from each unit's node towards each
-    facility (the client travels), with ``closed_edges`` removed. Not the Paper 1 §5 travel time
+    Dijkstra on the directed graph of ``mode`` (ADR 0024), between each unit's node and each
+    facility in ``direction``, with ``closed_edges`` removed. Not the Paper 1 §5 travel time
     model (Spec 01).
 
     Args:
@@ -123,6 +127,8 @@ def shortest_travel_times(
             ``closed_directions`` says otherwise.
         closed_directions: Edge id → ``inDirection`` or ``inOppositeDirection`` for edges of
             ``closed_edges`` closed one way only (INSPIRE values, ADR 0024).
+        direction: ``to_facility`` (unit → facility, the client travels; the default) or
+            ``from_facility`` (facility → unit, the staff travels; OQ-5).
 
     Returns:
         Minutes per ``(unit, facility)``; unreachable pairs are absent.
@@ -134,25 +140,42 @@ def shortest_travel_times(
     graph = directed_graph(area.edges, mode, closed)
     origins = {unit.id: area.unit_nodes[unit.id] for unit in area.units}
     facilities = {f.id: area.facility_nodes[f.id] for f in area.facilities}
-    return travel_times(graph, origins, facilities, "to_facility")
+    return travel_times(graph, origins, facilities, direction)
+
+
+_DIRECTIONS: tuple[TravelDirection, ...] = ("to_facility", "from_facility")
 
 
 def _check(
-    expected: Mapping[tuple[str, str, str], float],
-    computed: Mapping[TransportMode, Mapping[tuple[UnitId, FacilityId], float]],
+    expected: Mapping[tuple[str, str, str, str], float],
+    computed: Mapping[
+        tuple[TransportMode, TravelDirection], Mapping[tuple[UnitId, FacilityId], float]
+    ],
 ) -> dict[str, Any]:
     """Compare ``expected`` hand-check times with ``computed`` ones.
 
-    Returns ``available``, ``checked``, ``passed``, ``mismatches`` and ``by_mode``: pairs checked
-    per mode, with 0 for a mode the package has no expected times for (so the run page can say
-    which modes were not checked).
+    Keys of ``expected`` are ``(mode, direction, unit, facility)``. Returns ``available``,
+    ``checked``, ``passed``, ``mismatches``, ``by_mode`` (pairs checked per mode, with 0 for a
+    mode the package has no expected times for, so the run page can say which modes were not
+    checked) and ``by_direction`` (pairs checked per direction, ADR 0024).
     """
     mismatches = []
-    for (mode, unit, facility), minutes in sorted(expected.items()):
-        got = computed[TransportMode(mode)].get((UnitId(unit), FacilityId(facility)))
+    for (mode, direction, unit, facility), minutes in sorted(expected.items()):
+        towards: TravelDirection = (
+            "from_facility" if direction == "from_facility" else "to_facility"
+        )
+        times = computed[(TransportMode(mode), towards)]
+        got = times.get((UnitId(unit), FacilityId(facility)))
         if got is None or abs(got - minutes) > _TOLERANCE:
             mismatches.append(
-                {"mode": mode, "unit": unit, "facility": facility, "expected": minutes, "got": got}
+                {
+                    "mode": mode,
+                    "direction": direction,
+                    "unit": unit,
+                    "facility": facility,
+                    "expected": minutes,
+                    "got": got,
+                }
             )
     return {
         "available": bool(expected),
@@ -160,8 +183,9 @@ def _check(
         "passed": len(expected) - len(mismatches),
         "mismatches": mismatches,
         "by_mode": {
-            mode.value: sum(1 for (m, _, _) in expected if m == mode.value) for mode in MODES
+            mode.value: sum(1 for (m, *_) in expected if m == mode.value) for mode in MODES
         },
+        "by_direction": {d: sum(1 for (_, dd, *_) in expected if dd == d) for d in _DIRECTIONS},
     }
 
 
@@ -205,20 +229,29 @@ def run_diagnostic(
     after_area = overlay.area
     progress(0.1)
 
-    before: dict[TransportMode, dict[tuple[UnitId, FacilityId], float]] = {}
-    after: dict[TransportMode, dict[tuple[UnitId, FacilityId], float]] = {}
+    # Towards the facilities (the client travels): the results. From the facilities: only to
+    # compare with the hand-check table (ADR 0024).
+    times_before: dict[
+        tuple[TransportMode, TravelDirection], dict[tuple[UnitId, FacilityId], float]
+    ]
+    times_before, times_after = {}, {}
     closed_by_mode: dict[TransportMode, frozenset[str]] = {}
     for k, mode in enumerate(MODES):
         closed = overlay.closed_edges if mode in overlay.closed_modes else frozenset()
         closed_by_mode[mode] = closed
-        before[mode] = shortest_travel_times(area, mode)
-        after[mode] = shortest_travel_times(after_area, mode, closed)
+        for direction in _DIRECTIONS:
+            times_before[(mode, direction)] = shortest_travel_times(area, mode, direction=direction)
+            times_after[(mode, direction)] = shortest_travel_times(
+                after_area, mode, closed, direction=direction
+            )
         progress(0.1 + 0.4 * (k + 1) / len(MODES))
+    before = {mode: times_before[(mode, "to_facility")] for mode in MODES}
+    after = {mode: times_after[(mode, "to_facility")] for mode in MODES}
 
-    expected_before: dict[tuple[str, str, str], float] = {}
-    expected_after: dict[tuple[str, str, str], float] = {}
+    expected_before: dict[tuple[str, str, str, str], float] = {}
+    expected_after: dict[tuple[str, str, str, str], float] = {}
     for check in area.hand_checks:
-        key = (check.mode.value, check.unit, check.facility)
+        key = (check.mode.value, check.direction, check.unit, check.facility)
         if not check.closed_edges:
             expected_before[key] = check.travel_time_min
         if check.closed_edges == closed_by_mode[check.mode]:
@@ -226,8 +259,8 @@ def run_diagnostic(
     diagnostics: dict[str, Any] = {
         "label": DIAGNOSTIC_LABEL,
         "hand_check": {
-            "baseline": _check(expected_before, before),
-            "scenario": _check(expected_after, after),
+            "baseline": _check(expected_before, times_before),
+            "scenario": _check(expected_after, times_after),
         },
         "closed_edges": sorted(overlay.closed_edges),
         "closed_modes": sorted(m.value for m in overlay.closed_modes),
@@ -243,7 +276,7 @@ def run_diagnostic(
         for unit in area.units:
             for facility in after_area.facilities:
                 pair = (unit.id, facility.id)
-                check_key = (mode.value, unit.id, facility.id)
+                check_key = (mode.value, "to_facility", str(unit.id), str(facility.id))
                 travel_rows.append(
                     {
                         "unit_id": unit.id,

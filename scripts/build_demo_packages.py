@@ -95,6 +95,9 @@ LAYER_SPECS: dict[str, tuple[str, tuple[tuple[str, str], ...]]] = {
             ("length_m", "REAL"),
             ("travel_time_walk_min", "REAL"),
             ("travel_time_car_min", "REAL"),
+            # To → from (ADR 0024, schema 2.1): empty where that way cannot be travelled.
+            ("travel_time_walk_tf_min", "REAL"),
+            ("travel_time_car_tf_min", "REAL"),
             ("closable", "BOOLEAN"),
             *_META_COLUMNS,
         ),
@@ -262,13 +265,17 @@ def build_layers(v: Version) -> dict[str, Any]:
     edges = []
     for eid, a, b, length, closable in demo.EDGES:
         mun, role = _municipality_of_unit(table[a][3])
+        walk, walk_tf = demo.edge_times(eid, "walk", length)
+        car, car_tf = demo.edge_times(eid, "car", length)
         props = {
             "edge_id": eid,
             "from_node_id": a,
             "to_node_id": b,
             "length_m": length,
-            "travel_time_walk_min": length / demo.KM * demo.MIN_PER_KM["walk"],
-            "travel_time_car_min": length / demo.KM * demo.MIN_PER_KM["car"],
+            "travel_time_walk_min": walk,
+            "travel_time_car_min": car,
+            "travel_time_walk_tf_min": walk_tf,
+            "travel_time_car_tf_min": car_tf,
             "closable": closable,
             **_meta(mun, role, "open_data"),
         }
@@ -294,7 +301,14 @@ def build_layers(v: Version) -> dict[str, Any]:
                 continue
             closed = "" if row["scenario_id"] == "baseline" else "E02"
             checks.append(
-                (closed, row["mode"], row["unit_id"], row["facility_id"], row["travel_time_min"])
+                (
+                    closed,
+                    row["mode"],
+                    row["direction"],
+                    row["unit_id"],
+                    row["facility_id"],
+                    row["travel_time_min"],
+                )
             )
     return {
         "layers.gpkg": {
@@ -318,7 +332,7 @@ def build_layers(v: Version) -> dict[str, Any]:
         "parameters/values.csv": (list(demo.PARAMETER_COLUMNS), demo.PARAMETER_VALUES),
         "parameters/services.csv": (list(demo.SERVICE_CONFIG_COLUMNS), demo.SERVICE_CONFIG),
         "checks/hand_check_travel_times.csv": (
-            ["closed_edges", "mode", "unit_id", "facility_id", "travel_time_min"],
+            ["closed_edges", "mode", "direction", "unit_id", "facility_id", "travel_time_min"],
             checks,
         ),
     }

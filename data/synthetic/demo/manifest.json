@@ -60,13 +60,13 @@
     },
     {
       "path": "hand_check_travel_times.csv",
-      "sha256": "57be259f09c28f63539ba3753657cb73f8c5e497515594c7aaab0fea357c5574",
-      "bytes": 6357
+      "sha256": "9803e309a27525095b68b472910e0182e14fe9d84d4ff7748d02bec8263d5add",
+      "bytes": 16052
     },
     {
       "path": "network_edges.csv",
-      "sha256": "f15630cc582d53a183ec26a90cb9ddd1770dd8da31a1da4b2259aec54d84abaf",
-      "bytes": 890
+      "sha256": "072bb79a91709b4cd452ee41f9a1343c9176de902d4e55e8c700701ae8eebd1e",
+      "bytes": 970
     },
     {
       "path": "network_nodes.csv",

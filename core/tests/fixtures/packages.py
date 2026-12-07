@@ -103,10 +103,16 @@ def load(version: str) -> StudyArea:
                 e["from_node_id"],
                 e["to_node_id"],
                 {
-                    TransportMode.WALK: e["travel_time_walk_min"],
-                    TransportMode.CAR: e["travel_time_car_min"],
+                    mode: e[f"travel_time_{mode.value}_min"]
+                    for mode in (TransportMode.WALK, TransportMode.CAR)
+                    if e[f"travel_time_{mode.value}_min"] is not None
                 },
                 bool(e["closable"]),  # BOOLEAN is stored as 0/1 in a GeoPackage
+                {  # ADR 0024: empty to → from = not passable that way
+                    mode: e[f"travel_time_{mode.value}_tf_min"]
+                    for mode in (TransportMode.WALK, TransportMode.CAR)
+                    if f"travel_time_{mode.value}_tf_min" in e
+                },
             )
             for e in _features(pkg, "network_edges")
         ),
@@ -117,6 +123,7 @@ def load(version: str) -> StudyArea:
                 UnitId(r["unit_id"]),
                 FacilityId(r["facility_id"]),
                 float(r["travel_time_min"]),
+                r.get("direction") or "to_facility",  # type: ignore[arg-type]
             )
             for r in _rows(pkg, "checks/hand_check_travel_times.csv")
         ),

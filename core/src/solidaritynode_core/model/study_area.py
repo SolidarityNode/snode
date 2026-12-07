@@ -105,9 +105,11 @@ class HandCheck:
     Attributes:
         closed_edges: Edges closed when the time was derived (empty for the baseline).
         mode: Transport mode.
-        unit: Origin unit (its centroid node).
-        facility: Destination facility.
+        unit: The unit (its centroid node).
+        facility: The facility.
         travel_time_min: Expected minutes.
+        direction: ``to_facility`` (unit → facility, the default and every package without the
+            column) or ``from_facility`` (facility → unit), ADR 0024.
     """
 
     closed_edges: frozenset[str]
@@ -115,6 +117,7 @@ class HandCheck:
     unit: UnitId
     facility: FacilityId
     travel_time_min: float
+    direction: Literal["to_facility", "from_facility"] = "to_facility"
 
 
 @dataclass(frozen=True, slots=True)

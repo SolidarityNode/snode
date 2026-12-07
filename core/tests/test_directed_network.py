@@ -114,9 +114,11 @@ def test_unknown_direction_is_refused() -> None:
 
 @pytest.mark.parametrize("version", ["1.0.0", "1.1.0"])
 def test_diagnostic_times_on_the_demo_packages_are_unchanged(version: str) -> None:
-    """Known answer on the demo data (DP-002): every hand-check time still holds."""
+    """Known answer on the demo data (DP-002): every hand-check time holds, both directions."""
     area = packages.load(version)
     assert area.hand_checks
     for check in area.hand_checks:
-        computed = shortest_travel_times(area, check.mode, check.closed_edges)
+        computed = shortest_travel_times(
+            area, check.mode, check.closed_edges, direction=check.direction
+        )
         assert computed[(check.unit, check.facility)] == pytest.approx(check.travel_time_min)
