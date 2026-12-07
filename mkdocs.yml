@@ -191,6 +191,7 @@ nav:
           - DP-005 synthetic hub sources: data-processing/DP-005-synthetic-hub-sources.md
           - DP-006 hub package assembly: data-processing/DP-006-hub-package-assembly.md
           - Facility import: data-processing/facility-import.md
+          - Networks in QGIS: data-processing/network-qgis.md
       - Data sources: data-sources.md
   - Architecture:
       - Overview: architecture.md

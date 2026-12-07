@@ -24,7 +24,7 @@ The **latest registered source** of each type at the time the step is queued (se
 | --- | --- | --- |
 | `boundaries` | GeoPackage, polygon table | `municipality_code`, `name` |
 | `spatial_units` | GeoPackage, polygon table | `unit_code`, `name`, `municipality_code` (optional `centroid_node_code`) |
-| `network` | GeoPackage, point table and line table | nodes: `node_code` (optional `kind`); edges: `edge_code`, `from_node`, `to_node`, `length_m`, `travel_time_walk_min`, `travel_time_car_min` (optional `closable`) |
+| `network` | GeoPackage, point table and line table | nodes: `node_code` (optional `kind`); edges: `edge_code`, `from_node`, `to_node`, `length_m`, `travel_time_walk_min`, `travel_time_car_min` (optional `closable`; optional direction, step 5a) |
 | `population` | CSV (UTF-8, comma) | `unit_code`, `group_id`, `population` |
 | `groups`, `services` | CSV | as the package tables of ADR 0013 |
 
@@ -50,6 +50,28 @@ reprojected with PostGIS `ST_Transform` while it is read; the report lists it
 4. **Population** rows of those units (CSV streamed).
 5. **Network**: nodes inside the selected units; edges whose two ends are kept (edges leaving
    the area are counted and left out).
+5a. **Direction** (ADR 0024). An edge is drawn from `from_node` to `to_node`; the package gets
+   the time per mode from → to (`travel_time_<mode>_min`) and to → from
+   (`travel_time_<mode>_tf_min`, empty = not passable that way). Per mode, the first of these
+   that the source has:
+   1. a column `travel_time_<mode>_tf_min` (times per direction, the package's own form);
+   2. a direction field for that mode, `oneway_<mode>` (for example `oneway_car`, `oneway_walk`;
+      OSM `oneway:foot`, or a QGIS direction field per mode);
+   3. for cars only, a general direction field: `oneway` (OSM), `dir_travel` (ArcGIS) or
+      `direction` (INSPIRE). Pedestrians are not bound by it, as in OSM.
+
+   | Meaning | Values (any case) |
+   | --- | --- |
+   | one-way, as drawn (from → to) | `yes`, `true`, `1`, `FT`, `F`, `inDirection`, `forward` |
+   | one-way, against the drawing (to → from) | `-1`, `reverse`, `TF`, `T`, `inOppositeDirection`, `backward` |
+   | both directions | `no`, `false`, `0`, `B`, `bothDirections`, `both`, empty |
+
+   For a one-way edge the source time is the time of the direction that can be travelled. Any
+   other value is reported (`hub.base.direction_unknown`, warning) and taken as both directions.
+   A source without any of these columns gives the same time both ways, reported as
+   `hub.base.no_direction` (info); one-way edges per mode are counted (`hub.base.one_way`).
+   The rules for preparing such a field in QGIS, and for checking a package's network there,
+   are in [Networks in QGIS](network-qgis.md).
 6. **Unit nodes**: `centroid_node_code` of the source if present; otherwise the network node
    nearest to `ST_PointOnSurface(unit)`. *Assumption*, reported as `hub.base.centroid_rule`.
 7. **Ids**: official codes of the source (`municipality_code`, `unit_code`, `node_code`,
@@ -71,10 +93,16 @@ reprojected with PostGIS `ST_Transform` while it is read; the report lists it
 - [x] CRS of every source table is an EPSG code (error otherwise); reprojection reported
 - [x] Geometry validity of municipalities and units (`ST_IsValid`; error)
 - [x] Duplicate unit codes (error); nodes without code (error); edges with missing or negative
-      length or travel times (error)
+      length or travel times, or a mode with no time in either direction (error)
+- [x] Direction values not recognised (warning, taken as both directions); no direction
+      information in the source (info); one-way edges per mode (info)
 - [x] The core municipality has at least one unit (error)
-- [x] Network connectivity: number of connected parts (info); units whose node is outside the
-      largest part (warning)
+- [x] Network connectivity per mode, respecting one-way edges (ADR 0024): number of strongly
+      connected parts (info); units whose node is outside the largest part, with whether it
+      reaches the main network but cannot come back (`hub.base.unit_no_return`), can be reached
+      but has no way out (`hub.base.unit_no_exit`) or neither (`hub.base.unit_disconnected`)
+      (warnings, not errors: data near the edge of an area has such cases). The package import
+      preview repeats the check for units and facilities.
 - [x] Population: unknown group, non-integer value, duplicate unit and group (errors); units
       missing a group (warning); total per municipality (info) and the stored total equals the
       source rows read for the same units (error if not)

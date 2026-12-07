@@ -18,10 +18,14 @@ transaction**:
   census blocks, grid cells); nothing assumes a kind of unit (the choice for large
   municipalities is open for the Paper 1 spec, ADR 0013). Network nodes inside the selected
   units are kept, and edges whose two ends are kept.
+* **direction** (ADR 0024, :mod:`.direction`): times per direction, or a direction field per
+  mode or for cars (OSM, ArcGIS, INSPIRE or QGIS values); without one, the same time both ways
+  (reported).
 * **checks**: CRS (other CRSs are reprojected and reported), geometry validity, duplicate or
-  missing codes, network connectivity (units whose node is outside the largest connected
-  part), population (every unit and group, no negative values, totals per municipality equal
-  to the source rows). Errors stop the step: nothing is stored and the report says why.
+  missing codes, network connectivity per mode (strongly connected components: units whose node
+  cannot come back from the main network, cannot reach it, or neither; warnings), population
+  (every unit and group, no negative values, totals per municipality equal to the source
+  rows). Errors stop the step: nothing is stored and the report says why.
 * **unit nodes**: a source column ``centroid_node_code`` is used if present; otherwise the
   network node nearest to a point inside the unit (an assumption recorded in the report and in
   DP-003, not a method choice).
@@ -45,6 +49,9 @@ from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any
 
+from solidaritynode_core.accessibility import directed_graph, reach_problems, strong_components
+from solidaritynode_core.model import TransportMode
+from solidaritynode_core.model.study_area import NetworkEdge
 from sqlalchemy import Engine, text
 from sqlalchemy.orm import Session
 
@@ -63,6 +70,7 @@ from solidaritynode_backend.services.hub.common import (
     jsonb,
     set_status,
 )
+from solidaritynode_backend.services.hub.direction import MODES, direction_columns, edge_direction
 from solidaritynode_backend.services.hub.sources import (
     PROCESSED_TYPES,
     latest_sources,
@@ -349,8 +357,8 @@ def _base(
         "geom geometry) ON COMMIT DROP",
         "CREATE TEMP TABLE hb_node (code text, kind text, geom geometry) ON COMMIT DROP",
         "CREATE TEMP TABLE hb_edge (code text, key text, a text, b text, len double precision, "
-        "walk double precision, car double precision, closable boolean, geom geometry) "
-        "ON COMMIT DROP",
+        "walk double precision, car double precision, walk_tf double precision, "
+        "car_tf double precision, closable boolean, geom geometry) ON COMMIT DROP",
     ):
         db.execute(text(ddl))
 
@@ -512,12 +520,34 @@ def _base(
     box = _bbox(db, "(SELECT ST_Collect(geom) FROM hb_unit)", e_srid, {})
     rows = []
     seen_edges: set[str] = set()
-    for attrs, wkb in _stream_gpkg(n_path, e_table, box):
+    has_direction = False
+    one_way = dict.fromkeys(MODES, 0)
+    for raw_attrs, wkb in _stream_gpkg(n_path, e_table, box):
         if wkb is None:
             continue
+        attrs = {str(k).lower(): v for k, v in raw_attrs.items()}
+        has_direction = has_direction or bool(direction_columns(attrs))
         code = str(attrs.get("edge_code") or "").strip()
         key = "geom:" + hashlib.sha256(wkb).hexdigest()
         seen_edges.add(code or key)
+        try:
+            direction = edge_direction(attrs)
+        except (TypeError, ValueError):  # a time that is not a number
+            out.checks.append(check("hub.base.edge_values", "error", id=code or key))
+            continue
+        for column, value in direction.unknown:
+            out.checks.append(
+                check(
+                    "hub.base.direction_unknown",
+                    "warning",
+                    id=code or key,
+                    column=column,
+                    value=value,
+                )
+            )
+        for mode, (there, back) in direction.times.items():
+            if (there is None) != (back is None):
+                one_way[mode] += 1
         rows.append(
             {
                 "c": code or None,
@@ -525,17 +555,25 @@ def _base(
                 "a": str(attrs.get("from_node") or ""),
                 "b": str(attrs.get("to_node") or ""),
                 "l": attrs.get("length_m"),
-                "w": attrs.get("travel_time_walk_min"),
-                "car": attrs.get("travel_time_car_min"),
+                "w": direction.times["walk"][0],
+                "car": direction.times["car"][0],
+                "wtf": direction.times["walk"][1],
+                "ctf": direction.times["car"][1],
                 "cl": bool(attrs.get("closable") or False),
                 "g": wkb,
             }
         )
     _insert(
         db,
-        f"INSERT INTO hb_edge VALUES (:c, :k, :a, :b, :l, :w, :car, :cl, {_geom_sql(e_srid, hub)})",
+        "INSERT INTO hb_edge VALUES (:c, :k, :a, :b, :l, :w, :car, :wtf, :ctf, :cl, "
+        f"{_geom_sql(e_srid, hub)})",
         rows,
     )
+    if not has_direction:
+        out.checks.append(check("hub.base.no_direction", "info"))
+    for mode, count in one_way.items():
+        if count:
+            out.checks.append(check("hub.base.one_way", "info", mode=mode, count=count))
     db.execute(
         text(
             "DELETE FROM hb_node n WHERE NOT EXISTS "
@@ -552,8 +590,9 @@ def _base(
         out.checks.append(check("hub.base.edges_outside", "info", count=len(dropped)))
     for (code,) in db.execute(
         text(
-            "SELECT coalesce(code, key) FROM hb_edge WHERE len IS NULL OR walk IS NULL "
-            "OR car IS NULL OR len < 0 OR walk < 0 OR car < 0 ORDER BY 1"
+            "SELECT coalesce(code, key) FROM hb_edge WHERE len IS NULL OR len < 0 "
+            "OR (walk IS NULL AND walk_tf IS NULL) OR (car IS NULL AND car_tf IS NULL) "
+            "OR walk < 0 OR car < 0 OR walk_tf < 0 OR car_tf < 0 ORDER BY 1"
         )
     ):
         out.checks.append(check("hub.base.edge_values", "error", id=code))
@@ -588,16 +627,7 @@ def _base(
         )
     ):
         out.checks.append(check("hub.base.unit_without_node", "error", id=code))
-    edges = [(str(a), str(b)) for a, b in db.execute(text("SELECT a, b FROM hb_edge"))]
-    nodes = [str(r[0]) for r in db.execute(text("SELECT code FROM hb_node"))]
-    components = _components(nodes, edges)
-    largest = max(components, key=len) if components else set()
-    out.checks.append(check("hub.base.components", "info", count=len(components)))
-    for code, node in db.execute(
-        text("SELECT coalesce(code, key), centroid FROM hb_unit ORDER BY 1")
-    ):
-        if node and node not in largest:
-            out.checks.append(check("hub.base.unit_disconnected", "warning", id=code, node=node))
+    out.checks.extend(_connectivity(db))
     ctx.progress(0.7)
 
     if out.errors:
@@ -667,10 +697,10 @@ def _base(
         mun, unit = node_mun[str(code)]
         props = {"node_id": code, "kind": kind, "unit_id": unit_ids.get(unit or "", unit)}
         upsert.feature("network_nodes", code, mun, props, bytes(geom), quality["network"])
-    for code, key, a, b, length, walk, car, closable, geom in db.execute(
+    for code, key, a, b, length, walk, car, walk_tf, car_tf, closable, geom in db.execute(
         text(
-            "SELECT code, key, a, b, len, walk, car, closable, ST_AsEWKB(geom) FROM hb_edge "
-            "ORDER BY coalesce(code, key)"
+            "SELECT code, key, a, b, len, walk, car, walk_tf, car_tf, closable, "
+            "ST_AsEWKB(geom) FROM hb_edge ORDER BY coalesce(code, key)"
         )
     ):
         fid = code or upsert.assigned("network_edges", key, "HE")
@@ -679,8 +709,11 @@ def _base(
             "from_node_id": a,
             "to_node_id": b,
             "length_m": float(length),
-            "travel_time_walk_min": float(walk),
-            "travel_time_car_min": float(car),
+            # From → to and to → from per mode; None: not passable that way (ADR 0024).
+            "travel_time_walk_min": _float(walk),
+            "travel_time_car_min": _float(car),
+            "travel_time_walk_tf_min": _float(walk_tf),
+            "travel_time_car_tf_min": _float(car_tf),
             "closable": bool(closable),
             "_source_key": key,
         }
@@ -842,22 +875,56 @@ def _public(props: Mapping[str, Any]) -> dict[str, Any]:
     return {k: v for k, v in props.items() if not k.startswith("_")}
 
 
-def _components(nodes: list[str], edges: list[tuple[str, str]]) -> list[set[str]]:
-    parent = {n: n for n in nodes}
+def _float(value: object) -> float | None:
+    return None if value is None else float(str(value))
 
-    def find(x: str) -> str:
-        while parent[x] != x:
-            parent[x] = parent[parent[x]]
-            x = parent[x]
-        return x
 
-    for a, b in edges:
-        if a in parent and b in parent:
-            parent[find(a)] = find(b)
-    groups: dict[str, set[str]] = defaultdict(set)
-    for n in nodes:
-        groups[find(n)].add(n)
-    return list(groups.values())
+def _connectivity(db: Session) -> list[Check]:
+    """Check strongly connected components per mode (ADR 0024).
+
+    Warn about unit nodes off the main network, naming whether they cannot come back, cannot
+    leave, or neither.
+    """
+    found: list[Check] = []
+    edges = [
+        NetworkEdge(
+            str(code or key),
+            str(a),
+            str(b),
+            {
+                m: float(t)
+                for m, t in ((TransportMode.WALK, walk), (TransportMode.CAR, car))
+                if t is not None
+            },
+            reverse_travel_time_min={
+                TransportMode.WALK: _float(walk_tf),
+                TransportMode.CAR: _float(car_tf),
+            },
+        )
+        for code, key, a, b, walk, car, walk_tf, car_tf in db.execute(
+            text("SELECT code, key, a, b, walk, car, walk_tf, car_tf FROM hb_edge")
+        )
+    ]
+    units = {
+        str(code): str(node)
+        for code, node in db.execute(
+            text("SELECT coalesce(code, key), centroid FROM hb_unit WHERE centroid IS NOT NULL")
+        )
+    }
+    codes = {
+        "no_return": "hub.base.unit_no_return",
+        "no_exit": "hub.base.unit_no_exit",
+        "disconnected": "hub.base.unit_disconnected",
+    }
+    for mode in (TransportMode.WALK, TransportMode.CAR):
+        graph = directed_graph(edges, mode)
+        parts = strong_components(graph)
+        found.append(check("hub.base.components", "info", mode=mode.value, count=parts))
+        for unit, problem in sorted(reach_problems(graph, units).items()):
+            found.append(
+                check(codes[problem], "warning", id=unit, node=units[unit], mode=mode.value)
+            )
+    return found
 
 
 def _csv_rows(

@@ -124,6 +124,9 @@ LAYER_COLUMNS: dict[str, tuple[tuple[str, str], ...]] = {
         ("length_m", "REAL"),
         ("travel_time_walk_min", "REAL"),
         ("travel_time_car_min", "REAL"),
+        # To → from (ADR 0024, schema 2.1): empty = not passable that way.
+        ("travel_time_walk_tf_min", "REAL"),
+        ("travel_time_car_tf_min", "REAL"),
         ("closable", "BOOLEAN"),
     ),
 }
@@ -619,6 +622,10 @@ def _features(
         "AND f.properties->>'to_node_id' = ANY(:nodes)",
         {"nodes": node_ids},
     )
+    for edge in out["network_edges"]:
+        props = edge["properties"]
+        for mode in ("walk", "car"):  # onboarded before ADR 0024: the same time both ways
+            props.setdefault(f"travel_time_{mode}_tf_min", props.get(f"travel_time_{mode}_min"))
     return out
 
 

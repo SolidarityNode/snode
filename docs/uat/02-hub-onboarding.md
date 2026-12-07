@@ -114,10 +114,12 @@ needed) "Onboarding status: **base data ready** · 0 open and 0 closed facilitie
 **10.** Look at **Validation report of the base step**. ☐
 
 *Expected:* "Record 1: succeeded (DP-003, …)", "M-A: 42 feature(s) added, 0 changed, 0
-closed.", **no errors or warnings**, and six lines under **Information (6)**: "Population of
+closed.", **no errors or warnings**, and eight lines under **Information (8)**: "Population of
 M-A: 4180 (all groups summed)", the same for M-B (765) and M-C (500); "2 edge(s) with an end
-outside the area were left out."; "10 spatial unit(s) were linked to the network node nearest to
-a point inside them (DP-003)"; "The network of the area has 1 connected part(s)". **Inputs** lists the six sources
+outside the area were left out."; "car: 1 one-way edge(s)." (E11, ADR 0024); "10 spatial unit(s)
+were linked to the network node nearest to a point inside them (DP-003)"; and, per mode,
+"walking: the network of the area has 1 strongly connected part(s)" and the same for car.
+**Inputs** lists the six sources
 with versions and SHA-256.
 
 **11.** Look at **Status history**. ☐

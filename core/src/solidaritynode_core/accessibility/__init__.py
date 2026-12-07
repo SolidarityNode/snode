@@ -3,10 +3,11 @@
 Implements Paper 1 §5 and (later) the disrupted network of Paper 3 §7–10 (Spec 01 §4.3).
 Implemented: the access weight ``w(T)``, Gaussian with cut-off ``T₀`` and the plain cut-off for
 sensitivity analysis (:func:`gaussian_weight`, :func:`cutoff_weight`; OQ-3, Spec 01 R9, R10),
-and the directed network with travel times in a stated direction (:func:`directed_graph`,
-:func:`travel_times`, :func:`nearest_times`; ADR 0024, Spec 01 R13). Interfaces only for the
-rest. Decided: car-access classes and "who travels" (OQ-5), group travel time (OQ-36). Open: the
-accessibility indicator mapped (OQ-46), network data sources (ADR 0009).
+and the directed network with travel times in a stated direction and its connectivity check
+(:func:`directed_graph`, :func:`travel_times`, :func:`nearest_times`, :func:`reach_problems`;
+ADR 0024, Spec 01 R13). Interfaces only for the rest. Decided: car-access classes and "who
+travels" (OQ-5), group travel time (OQ-36). Open: the accessibility indicator mapped (OQ-46),
+network data sources (ADR 0009).
 """
 
 from __future__ import annotations
@@ -16,9 +17,12 @@ from typing import Protocol
 
 from solidaritynode_core.accessibility.network import (
     ClosureDirection,
+    ReachProblem,
     TravelDirection,
     directed_graph,
     nearest_times,
+    reach_problems,
+    strong_components,
     travel_times,
 )
 from solidaritynode_core.accessibility.weight import cutoff_weight, gaussian_weight
@@ -35,12 +39,15 @@ __all__ = [
     "AccessWeight",
     "AccessibilityModel",
     "ClosureDirection",
+    "ReachProblem",
     "TravelDirection",
     "TravelTimeModel",
     "cutoff_weight",
     "directed_graph",
     "gaussian_weight",
     "nearest_times",
+    "reach_problems",
+    "strong_components",
     "travel_times",
 ]
 

@@ -35,9 +35,16 @@ from datetime import UTC, date, datetime
 from pathlib import Path, PurePosixPath
 from typing import Any
 
-from solidaritynode_core.model import OpeningHoursError, WeeklyHours, parse_opening_hours
+from solidaritynode_core.accessibility import directed_graph, reach_problems
+from solidaritynode_core.model import (
+    OpeningHoursError,
+    TransportMode,
+    WeeklyHours,
+    parse_opening_hours,
+)
 from solidaritynode_core.model.messages import message
 from solidaritynode_core.model.opening_hours import WEEKDAYS
+from solidaritynode_core.model.study_area import NetworkEdge
 from sqlalchemy import select, text, update
 from sqlalchemy.orm import Session
 
@@ -523,13 +530,14 @@ def read_package(directory: Path) -> PackageContent:
             )
 
     parameter_set = _parameter_set(manifest, listed, tables, features, municipalities)
+    reach_warnings = _reach_warnings(features)
 
     coverage = [
         (mun, layer, str(entry["status"]), str(entry.get("version", manifest["version"])))
         for mun, layers in sorted(manifest["coverage"].items())
         for layer, entry in sorted(layers.items())
     ]
-    return PackageContent(
+    content = PackageContent(
         manifest=manifest,
         manifest_sha256=hashlib.sha256(raw).hexdigest(),
         srid=srid,
@@ -537,7 +545,64 @@ def read_package(directory: Path) -> PackageContent:
         records=tables,
         coverage=coverage,
         parameter_set=parameter_set,
+        warnings=reach_warnings,
     )
+    return content
+
+
+_REACH_TEXT = {
+    "no_return": "reaches the main network but cannot come back from it",
+    "no_exit": "can be reached from the main network but has no way out",
+    "disconnected": "is not connected to the main network",
+}
+
+
+def _reach_warnings(features: dict[str, dict[str, Any]]) -> list[str]:
+    """Warn about units and facilities off the main network of a mode (ADR 0024).
+
+    Warnings only, as in the hub base step: real data near the edge of a study area has such
+    cases. Closed features are left out.
+    """
+
+    def is_open(props: dict[str, Any]) -> bool:
+        return props.get("valid_to") is None
+
+    edges = []
+    for eid, (props, _) in sorted(features["network_edges"].items()):
+        if not is_open(props):
+            continue
+        there = {
+            m: float(props[f"travel_time_{m.value}_min"])
+            for m in (TransportMode.WALK, TransportMode.CAR)
+            if props.get(f"travel_time_{m.value}_min") is not None
+        }
+        back: dict[TransportMode, float | None] = {
+            m: None if props[c] is None else float(props[c])
+            for m in (TransportMode.WALK, TransportMode.CAR)
+            if (c := f"travel_time_{m.value}_tf_min") in props
+        }
+        edges.append(
+            NetworkEdge(
+                eid,
+                str(props["from_node_id"]),
+                str(props["to_node_id"]),
+                there,
+                reverse_travel_time_min=back or None,
+            )
+        )
+    named: dict[str, str] = {}
+    for uid, (props, _) in sorted(features["spatial_units"].items()):
+        if is_open(props) and props.get("centroid_node_id"):
+            named[f"spatial unit {uid}"] = str(props["centroid_node_id"])
+    for fid, (props, _) in sorted(features["facilities"].items()):
+        if is_open(props) and props.get("node_id"):
+            named[f"facility {fid}"] = str(props["node_id"])
+    warnings = []
+    for mode in (TransportMode.WALK, TransportMode.CAR):
+        problems = reach_problems(directed_graph(edges, mode), named)
+        for name, problem in sorted(problems.items()):
+            warnings.append(f"network, {mode.value}: {name} {_REACH_TEXT[problem]}")
+    return warnings
 
 
 SOURCE_LEVELS = ("declared", "facility_data", "regulatory", "expert")

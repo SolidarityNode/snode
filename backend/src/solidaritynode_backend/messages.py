@@ -70,9 +70,28 @@ HUB_MESSAGES: Final[Mapping[str, str]] = MappingProxyType(
             "them (DP-003)"
         ),
         "hub.base.unit_without_node": "spatial unit {id} has no network node",
-        "hub.base.components": "the network of the area has {count} connected part(s)",
+        "hub.base.components": (
+            "{mode}: the network of the area has {count} strongly connected part(s)"
+        ),
         "hub.base.unit_disconnected": (
-            "spatial unit {id}: its node {node} is not connected to the main network"
+            "spatial unit {id}, {mode}: its node {node} is not connected to the main network"
+        ),
+        "hub.base.unit_no_return": (
+            "spatial unit {id}, {mode}: from its node {node} the main network can be reached, "
+            "but the way back is missing (check one-way edges)"
+        ),
+        "hub.base.unit_no_exit": (
+            "spatial unit {id}, {mode}: its node {node} can be reached from the main network, "
+            "but there is no way out (check one-way edges)"
+        ),
+        "hub.base.no_direction": (
+            "the network source has no direction information: every edge has the same time "
+            "both ways"
+        ),
+        "hub.base.one_way": "{mode}: {count} one-way edge(s)",
+        "hub.base.direction_unknown": (
+            "edge {id}: direction value {value} in {column} is not recognised; taken as both "
+            "directions"
         ),
         "hub.base.population_unknown_group": "population line {line}: unknown group {group}",
         "hub.base.population_not_count": ("population line {line}: {value} is not a whole number"),

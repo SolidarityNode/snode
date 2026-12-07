@@ -180,6 +180,11 @@ def write_sources(out: Path) -> None:
     edge_rows = []
     for eid, a, b, length, closable in EDGES:
         line = [list(_xy(*nodes[a])), list(_xy(*nodes[b]))]
+        # Direction (ADR 0024) in the two forms a source may use (DP-003): walking as a time per
+        # direction, cars as an OSM-style one-way field ("-1": only against the drawing order).
+        walk, walk_back = demo.edge_times(eid, "walk", length)
+        car, car_back = demo.edge_times(eid, "car", length)
+        oneway_car = "-1" if car is None else ("yes" if car_back is None else "no")
         edge_rows.append(
             (
                 {"type": "LineString", "coordinates": line},
@@ -188,8 +193,10 @@ def write_sources(out: Path) -> None:
                     a,
                     b,
                     float(length),
-                    length / demo.KM * demo.MIN_PER_KM["walk"],
-                    length / demo.KM * demo.MIN_PER_KM["car"],
+                    walk,
+                    car if car is not None else car_back,
+                    walk_back,
+                    oneway_car,
                     1 if closable else 0,
                 ],
             )
@@ -218,6 +225,8 @@ def write_sources(out: Path) -> None:
                     ("length_m", "REAL"),
                     ("travel_time_walk_min", "REAL"),
                     ("travel_time_car_min", "REAL"),
+                    ("travel_time_walk_tf_min", "REAL"),
+                    ("oneway_car", "TEXT"),
                     ("closable", "BOOLEAN"),
                 ),
                 edge_rows,
