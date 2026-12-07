@@ -59,6 +59,7 @@
 | OQ-49 | group gap from the two car-access classes, §8 | decided (2026-12-02) |
 | OQ-50 | structure of the Paper 1 BBN, §2, §9 | open |
 | OQ-51 | origin points of a spatial unit for travel times, §5 | open |
+| OQ-52 | public transport access: timetables, outward and return, §5 | open |
 
 Future-work notes (`N-…`): N-2a 3SFCA, N-2b constrained allocation for sensitivity, N-2c constrained allocation in Paper 4, N-8a intensity of hidden need, N-8b small area estimation, N-8c direct validation of hidden need, N-24a severity weighting, N-24b breadth as BN parent.
 
@@ -286,6 +287,14 @@ Future-work notes (`N-…`): N-2a 3SFCA, N-2b constrained allocation for sensiti
 - **Recommendation:** none yet for the options. Keep option 1 as the behaviour of a package without extra origins, behind a single point of definition (the package's unit-to-node table) so that options 2 and 3 only change what fills it.
 - **Already in place (#166, ADR 0024).** The core travel-time functions (`travel_times`, `nearest_times`) take any mapping of origin id to network node, so several origins per unit pass as ordinary origins; what this question decides is only which origins, with what population shares, and how their times combine into the unit's value.
 - **Spec impact.** Spec 01 §4.3 (travel time), R13; Paper 1 §5; DP-003 step 6; ADR 0013.
+
+**OQ-52 (public transport access: timetables, outward and return, §5; raised 2026-12-07).** OQ-5 gives people without a car the better of walking and public transport, without saying how a public transport travel time is obtained. Outward and return journeys differ, and with few services a day the return may not exist within the facility's opening hours. Status: open (#202).
+
+- **Options.**
+  1. **Timetables, both directions**: for chosen departure times within the opening hours, the outward trip with its waiting and the first return trip; no pair of trips means not reachable by public transport. One method for towns and villages; needs timetables (for example GTFS).
+  2. **Fixed time per direction plus waiting from the frequency** (half the interval between services): simple; does not show a return that is hours later or missing.
+- **To decide.** The option; day and hours examined; assumed length of a visit; how the examined hours are summarised into the travel time.
+- **Spec impact.** Spec 01 §4.3, R11; Paper 1 §5; the format of #64 and the import of #195.
 
 ## Paper 2 (hidden need)
 

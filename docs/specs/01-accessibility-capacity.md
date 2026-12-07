@@ -273,6 +273,7 @@ All demo values stay synthetic and labelled as placeholders (DP-001). Each real 
 | OQ-7 | BN engine, discretisation thresholds, elicitation protocol (ADR 0004, ADR 0005) | gap states, `P(SG)`, CPT learning (R25, R26) |
 | OQ-50 | structure of the BBN | CPT learning and explanation queries (R26) |
 | OQ-51 | origin points of a unit for travel times | several origins (#194); which origins a study area uses |
+| OQ-52 | public transport access: timetables, outward and return | public transport demo and travel times (#64, #94, #195) |
 | OQ-22, OQ-23 | terminology; "digital twin" wording in §17 | wording only |
 | OQ-26 (values) | maximum acceptable waiting time per service; see OQ-47 for its role in Paper 1 | — |
 | OQ-28 (open parts) | edge-effect test; what to do when a neighbour has no facility data (warning only today) | edge-effect test tool and missing neighbour (#198) |
