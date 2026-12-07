@@ -105,6 +105,7 @@ plugins:
             Scenario editor: Επεξεργασία σεναρίου
             Run: Εκτέλεση
             Compare: Σύγκριση
+            The method page: Η σελίδα Μέθοδος
             Admin: Διαχείριση
             First steps for administrators: Πρώτα βήματα για διαχειριστές
             Data packages and updates: Πακέτα δεδομένων και ενημερώσεις
@@ -159,6 +160,7 @@ nav:
       - Scenario editor: user-guide/scenario-editor.md
       - Run: user-guide/run.md
       - Compare: user-guide/compare.md
+      - The method page: user-guide/method.md
       - Admin: user-guide/admin.md
       - First steps for administrators: user-guide/onboarding.md
       - Data packages and updates: user-guide/data-updates.md
@@ -175,6 +177,7 @@ nav:
       - "UAT 01: platform": uat/01-platform.md
       - "UAT 02: hub onboarding": uat/02-hub-onboarding.md
   - Method:
+      - "Method overview: specified and implemented": specs/method-status.md
       - Domain model: specs/00-domain-model.md
       - "Spec 01: accessibility and capacity": specs/01-accessibility-capacity.md
       - Specifications index: specs/README.md

@@ -1,6 +1,6 @@
 # Components
 
-> Describes platform version **0.1.0**. Overview and trust boundaries: [Architecture](../architecture.md). Settings are described once, in the configuration table of [CONTRIBUTING](../../CONTRIBUTING.md#configuration); this page only names which settings each component reads.
+> Describes platform version **0.2**. Overview and trust boundaries: [Architecture](../architecture.md). Settings are described once, in the configuration table of [CONTRIBUTING](../../CONTRIBUTING.md#configuration); this page only names which settings each component reads.
 
 ```mermaid
 flowchart TB
@@ -12,7 +12,7 @@ flowchart TB
     BE --> RES[("results volume")]
     W --> RES
     PKG[("data packages")] --> BE
-    HUB["hub (future)"] -.-> PKG
+    HUB["hub<br/>(DEPLOYMENT_MODE=hub)"] -.-> PKG
 ```
 
 ## core
@@ -21,7 +21,7 @@ flowchart TB
 
 **Main entry points and folders** (`core/src/solidaritynode_core/`):
 
-| Module | Papers | State in 0.1.0 |
+| Module | Papers | State in 0.2 |
 | --- | --- | --- |
 | `model` | all | **implemented**: entities, identifiers, `IndexedValues`, uncertain values, ordinal states, service-unit quantities, variable catalogue, tickets, trajectories, study area, message catalogue, model registry (`get_registry`) |
 | `scenarios` | 1 §13, 3 §7–10 | **implemented** (platform part): scenario overlay `apply_overlay`, placeholders, order of application (OQ-30, proposed) |
@@ -35,7 +35,7 @@ flowchart TB
 | `operations`, `dynamics`, `resilience` | 4 | typed interfaces only, no method |
 | `sensitivity` | 1 §12, 2 §16, 3 §23 | empty interface |
 
-The module map and what each module will compute: [domain model §6](../specs/00-domain-model.md#6-module-map-for-core).
+Which steps of the method are specified and which are implemented, step by step: [method overview](../specs/method-status.md). The module map: [domain model §6](../specs/00-domain-model.md#6-module-map-for-core).
 
 **Configuration.** None: `core` reads no environment variables. Randomness only through an explicit seed or `numpy.random.Generator`.
 

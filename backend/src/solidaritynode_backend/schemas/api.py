@@ -135,6 +135,12 @@ class AppConfigOut(BaseModel):
     version: str
     git_commit: str
     diagnostic_label: str
+    model_id: str = Field(description="Model that new runs use (for example diagnostic-v0)")
+    model_version: str = Field(description="Version of that model")
+    model_diagnostic: bool = Field(
+        description="True when that model only checks the platform: its results are not research "
+        "results"
+    )
     docs_url: str = Field(
         description="User guide matching the running version (SOLIDARITYNODE_DOCS_BASE_URL + "
         "major.minor, or dev in development)"

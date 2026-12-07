@@ -40,6 +40,7 @@ flowchart LR
 | [Scenario editor](scenario-editor.md) | write a "what if", validate and save versions | analysts, administrators |
 | [Run](run.md) | follow a run, read results with uncertainty, export | everyone (viewers: shared scenarios) |
 | [Compare](compare.md) | compare a run with the baseline or another data version | everyone |
+| [The method page](method.md) | what the platform computes today and the next steps of the method | everyone |
 | [First steps for the municipal administrator](onboarding.md) | first administrator, users and roles, import and roll back data, sign-in locks | administrators |
 | [Admin](admin.md) | users, data packages, results storage | administrators |
 | [Data packages and updates](data-updates.md) | what happens when new data arrives | everyone |

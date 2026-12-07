@@ -9,6 +9,7 @@ The specification is the **source of truth for the science** (AGENTS.md). If cod
 | --- | --- | --- |
 | [`00-domain-model.md`](00-domain-model.md) | Domain model (v0 draft) | DRAFT for human review |
 | [`01-accessibility-capacity.md`](01-accessibility-capacity.md) | Spec 01: Accessibility and service capacity (Paper 1) | DRAFT for review |
+| [`method-status.md`](method-status.md) | Method overview: specified and implemented | living document, platform version 0.2 |
 | [`open-questions.md`](open-questions.md) | Open questions | 51 questions: **21 decided**, 4 partly decided, 1 proposed, **25 open**. |
 | [`paper-revisions.md`](paper-revisions.md) | Paper revision notes | living document |
 | [`references.md`](references.md) | References | living document |
@@ -27,6 +28,7 @@ Per-paper specs: [`01-accessibility-capacity.md`](01-accessibility-capacity.md) 
 | File | Role |
 | --- | --- |
 | [`00-domain-model.md`](00-domain-model.md) | **The current model.** A digest of Papers 1–4: pipeline, notation (OQ-1), entities, the variable catalogue with each variable's kind (input, parameter, computed, evidence, BN node, output) and dimensions, and the module map for `core/`. Where it and a paper disagree, the paper wins and this file is corrected. |
+| [`method-status.md`](method-status.md) | **Which steps are specified and which are implemented**: the single overview, with diagrams of the four papers and of the Paper 1 chain. |
 | [`open-questions.md`](open-questions.md) | **Decisions and open questions, with full reasoning.** Every point the papers leave open is an `OQ-n` with status `open`, `partly decided` or `decided`. Decided entries keep the rationale, the rejected options and the spec impact. Code never resolves an open question. |
 | [`paper-revisions.md`](paper-revisions.md) | **What changes in the method of each paper**, one line per change: section, what changes, why in one line, `OQ-n`. **Add a line whenever a decision changes the method**, so the papers and the implementation stay consistent. The full reasoning is in the OQ or ADR; draft wording for the papers stays outside the repository. |
 | `NN-name.md` | Per-paper specs, written from the originals: `01-accessibility-capacity.md` (Paper 1), `02-hidden-need.md` (Paper 2), `03-vulnerability.md` (Paper 3), `04-resilience.md` (Paper 4). Paper 1 is drafted; Papers 2–4 are not yet written. |

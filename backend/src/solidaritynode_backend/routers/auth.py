@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Annotated, Any
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, Response, status
+from solidaritynode_core.model import get_registry
 from solidaritynode_core.validation import DIAGNOSTIC_LABEL
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -35,6 +36,7 @@ from solidaritynode_backend.schemas.api import (
     UserOut,
 )
 from solidaritynode_backend.services.mail import Mailer, get_mailer, sign_in_mail
+from solidaritynode_backend.services.runs import DEFAULT_MODEL_ID
 from solidaritynode_backend.services.throttle import Throttle, client_address, throttle_keys
 
 TOO_MANY = msg("error.too_many_attempts")
@@ -101,8 +103,12 @@ def send_sign_in(
 
 @router.get("/config", response_model=AppConfigOut)
 def app_config(settings: Config) -> AppConfigOut:
-    """Public configuration: deployment mode, basemap, build identity and user-guide address."""
+    """Public configuration: deployment mode, basemap, build, model of new runs and user guide."""
+    model = get_registry().get(DEFAULT_MODEL_ID)
     return AppConfigOut(
+        model_id=model.id,
+        model_version=model.version,
+        model_diagnostic=model.diagnostic,
         docs_url=settings.docs_url(solidaritynode_backend.__version__),
         deployment_mode=settings.deployment_mode,
         basemap=settings.basemap,

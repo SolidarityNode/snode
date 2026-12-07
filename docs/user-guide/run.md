@@ -28,7 +28,7 @@ The **Status** goes **queued** → **running** (with a progress bar and "… % d
 
 ![Results of a run: banner, map, legend and table](../uat/screenshots/01-platform/06-run-results.png)
 
-1. The yellow banner: **Diagnostic model: not a research result.**
+1. The yellow banner: **Diagnostic model: not a research result.** Its link **What the platform computes** opens [the method page](method.md).
 2. Under **Show**, choose the **Group**, **Service** and **Indicator**.
 3. The **map** colours the core units; buffer units are grey ("Not reported"). Orange outlines mark the [edge effect](faq.md#what-is-the-edge-effect).
 4. A **sentence** above the table says what changes with the scenario, for example: "With the scenario, “Shortest walking time …” changes in 1 of the 6 local communities (ΤΚ): Unit A3, from 30 min to 66 min (+36 min (worse)). It does not change in the other 5."

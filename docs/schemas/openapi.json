@@ -37,6 +37,21 @@
             "title": "Git Commit",
             "type": "string"
           },
+          "model_diagnostic": {
+            "description": "True when that model only checks the platform: its results are not research results",
+            "title": "Model Diagnostic",
+            "type": "boolean"
+          },
+          "model_id": {
+            "description": "Model that new runs use (for example diagnostic-v0)",
+            "title": "Model Id",
+            "type": "string"
+          },
+          "model_version": {
+            "description": "Version of that model",
+            "title": "Model Version",
+            "type": "string"
+          },
           "version": {
             "title": "Version",
             "type": "string"
@@ -49,6 +64,9 @@
           "version",
           "git_commit",
           "diagnostic_label",
+          "model_id",
+          "model_version",
+          "model_diagnostic",
           "docs_url"
         ],
         "title": "AppConfigOut",
@@ -4448,7 +4466,7 @@
     },
     "/config": {
       "get": {
-        "description": "Public configuration: deployment mode, basemap, build identity and user-guide address.",
+        "description": "Public configuration: deployment mode, basemap, build identity, model and user-guide address.",
         "operationId": "app_config_config_get",
         "responses": {
           "200": {

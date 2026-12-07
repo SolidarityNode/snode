@@ -45,6 +45,7 @@ export function Layout() {
                 {t("nav.study_area")}
               </NavLink>
               <NavLink to="/scenarios">{t("nav.scenarios")}</NavLink>
+              <NavLink to="/method">{t("nav.method")}</NavLink>
               {user.role !== "viewer" && (
                 <NavLink to="/submissions">{t("nav.submissions")}</NavLink>
               )}

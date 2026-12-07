@@ -47,6 +47,39 @@ A run is one execution of one scenario version on one data version.
 - Results come from a **diagnostic model** that only checks that the platform works. They are
   not research results, and every page says so.
 
+## The method behind the results
+
+The platform is built for a method in four parts, one per research paper: accessibility and
+capacity, hidden need, vulnerability, and resilience. Which steps it computes today is in the
+[method overview](specs/method-status.md); the method itself is in the
+[specifications](specs/README.md).
+
+**The unit of analysis.** Every quantity belongs to one spatial unit, one social group, one
+service and one period of time: for example, older people in local community A3, home care, in a
+typical week. Groups overlap (an older person may also have limited mobility), so their numbers
+are never added together.
+
+**Four kinds of variable.** The method keeps them apart:
+
+- **Inputs**: data from the package, such as population or the places of a facility.
+- **Uncertain parameters**: values known only within a range, such as the share of a group that
+  uses a service. A run draws them many times; this gives the interval of each result.
+- **Computed values**: what the model calculates from inputs and parameters, such as travel
+  times.
+- **Nodes of the Bayesian network**: the few variables the network uses to explain a result, for
+  example why a service gap is high.
+
+The changes in a scenario, such as a closed road, are settings of the scenario, not variables of
+the network.
+
+**Vulnerability, resilience and risk are different things.**
+
+- **Vulnerability**: what a group loses when a disruption hits, given how susceptible the group
+  is and what alternatives it has.
+- **Resilience**: how the service a group receives falls and recovers over time after a
+  disruption.
+- **Risk**: vulnerability weighted by how likely each disruption is.
+
 ## When the data is updated
 
 A **baseline run** is queued on the new data, every scenario is **checked again** (one that names
