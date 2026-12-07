@@ -60,6 +60,7 @@
 | OQ-50 | structure of the Paper 1 BBN, §2, §9 | open |
 | OQ-51 | origin points of a spatial unit for travel times, §5 | open |
 | OQ-52 | public transport access: timetables, outward and return, §5 | open |
+| OQ-53 | traffic and parking in car travel times, §5 | open |
 
 Future-work notes (`N-…`): N-2a 3SFCA, N-2b constrained allocation for sensitivity, N-2c constrained allocation in Paper 4, N-8a intensity of hidden need, N-8b small area estimation, N-8c direct validation of hidden need, N-24a severity weighting, N-24b breadth as BN parent.
 
@@ -295,6 +296,15 @@ Future-work notes (`N-…`): N-2a 3SFCA, N-2b constrained allocation for sensiti
   2. **Fixed time per direction plus waiting from the frequency** (half the interval between services): simple; does not show a return that is hours later or missing.
 - **To decide.** The option; day and hours examined; assumed length of a visit; how the examined hours are summarised into the travel time.
 - **Spec impact.** Spec 01 §4.3, R11; Paper 1 §5; the format of #64 and the import of #195.
+
+**OQ-53 (traffic and parking in car travel times, §5; raised 2026-12-07).** Car travel times come from the network alone. Traffic at busy hours and the time to park can move a facility across the cut-off `T₀`, mostly in town centres. Status: open (#203).
+
+- **Options.**
+  1. **Two uncertain parameters**: a factor on car times (traffic) and extra minutes per car trip (parking), sampled in Monte Carlo and part of the sensitivity analysis.
+  2. **Network times only**, stated as a limitation.
+- **To decide.** The option; the keys of the parameters (area, resident or staff trips); distributions and the value used where nothing is known.
+- **Limitation in either case.** Whether a person can go during opening hours is not modelled.
+- **Spec impact.** Spec 01 §4.2, R9, R11; Paper 1 §5; ADR 0021 parameter list.
 
 ## Paper 2 (hidden need)
 
