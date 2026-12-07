@@ -418,7 +418,7 @@
     
     
       <li class="md-tabs__item">
-        <a href="../specs/00-domain-model/" class="md-tabs__link">
+        <a href="../specs/method-status/" class="md-tabs__link">
           
   
   
@@ -711,6 +711,8 @@
       
         
       
+        
+      
     
     
     
@@ -920,6 +922,34 @@
     
   
     Σύγκριση
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../user-guide/method/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Η σελίδα Μέθοδος
   
 
     
@@ -1397,6 +1427,8 @@
         
       
         
+      
+        
           
         
       
@@ -1463,6 +1495,34 @@
 
           </label>
           <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../specs/method-status/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Method overview: specified and implemented
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
             
               
                 
@@ -1676,7 +1736,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8_8" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8_9" >
         
           
           <div class="md-nav__link md-nav__container">
@@ -1698,14 +1758,14 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_8_8" id="__nav_8_8_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_8_9" id="__nav_8_9_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_8_8_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_8_8">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_8_9_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_8_9">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -3104,6 +3164,7 @@
 <h2 id="unreleased"><a href="https://github.com/SolidarityNode/snode/compare/v0.1.0...HEAD">Unreleased</a><a class="headerlink" href="#unreleased" title="Permanent link">&para;</a></h2>
 <h3 id="added-for-users">Added: for users<a class="headerlink" href="#added-for-users" title="Permanent link">&para;</a></h3>
 <ul>
+<li><strong>The method page</strong> (#171): <strong>Method</strong> in the menu, and a link in the diagnostic banner of every result, open a page that names the model of new runs and its version, lists what the platform computes today, and names the next steps of the method, each linking to the roadmap (<a href="../user-guide/method/">user guide</a>). <code>/config</code> gives <code>model_id</code>, <code>model_version</code> and <code>model_diagnostic</code>. The docs have a single <a href="../specs/method-status/">method overview</a> of which steps are specified and which are implemented, with diagrams; Concepts explains the unit of analysis, the four kinds of variable and the difference between vulnerability, resilience and risk.</li>
 <li><strong>Close a road one way only</strong> (#169, ADR 0024): in the scenario editor a closed segment is closed <em>in both directions</em> (default) or <em>only from</em> one node <em>to</em> the other. The scenario format gains an optional <code>closed_edges.directions</code> (<code>inDirection</code>, <code>inOppositeDirection</code>, INSPIRE values); existing scenarios and their runs keep their meaning. The run page says which way an edge is closed; a scenario that closes a way the active data no longer allows needs attention. <code>diagnostic-v0</code> 0.3.2 (hand-check times are compared only for closures in both directions).</li>
 <li><strong>Direction in the hub's base step</strong> (#167, ADR 0024): a network source may give one-way edges as times per direction (<code>travel_time_&lt;mode&gt;_tf_min</code>) or as a direction field (<code>oneway_&lt;mode&gt;</code>, or for cars <code>oneway</code>, <code>dir_travel</code>, <code>direction</code>) with OSM, ArcGIS, INSPIRE or QGIS values; without one, every edge has the same time both ways and the report says so. The report counts one-way edges per mode and checks connectivity per mode, respecting one-way edges: a unit whose node can reach the main network but not come back (or the reverse) is a warning. The package import preview repeats the check for units and facilities. Hub packages carry the times per direction. New page <a href="../data-processing/network-qgis/">Networks in QGIS</a>: from a QGIS direction field to the hub, and a Processing script and field-calculator expressions to check a package's network with QGIS's Shortest path (QGIS keeps one-way edges, not a different time per direction).</li>
 <li><strong>Direction in data packages</strong> (#168, ADR 0024): network edges may carry the time in the opposite direction (<code>travel_time_walk_tf_min</code>, <code>travel_time_car_tf_min</code>, schema 2.1, optional; empty = one-way), and the hand-check table a <code>direction</code> (<code>to_facility</code>, <code>from_facility</code>). Packages without them import as before (the same time both ways). The demo has a one-way edge for cars (E11, B2 → B1 only) and a walking time per direction (E04); every time from a unit to a facility is unchanged, so the results of the UAT stay the same. <code>diagnostic-v0</code> 0.3.1 checks the hand-check times in both directions ("96 of 96 match").</li>

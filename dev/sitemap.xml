@@ -526,6 +526,13 @@
         <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/devel/specs/01-accessibility-capacity/"/>
     </url>
     <url>
+        <loc>https://solidaritynode.github.io/snode/dev/specs/method-status/</loc>
+        <lastmod>2026-12-07</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/dev/specs/method-status/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/devel/specs/method-status/"/>
+    </url>
+    <url>
         <loc>https://solidaritynode.github.io/snode/dev/specs/open-questions/</loc>
         <lastmod>2026-12-07</lastmod>
         <changefreq>daily</changefreq>
@@ -636,6 +643,13 @@
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/dev/user-guide/login/"/>
         <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/devel/user-guide/login/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/dev/user-guide/method/</loc>
+        <lastmod>2026-12-07</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/dev/user-guide/method/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/devel/user-guide/method/"/>
     </url>
     <url>
         <loc>https://solidaritynode.github.io/snode/dev/user-guide/onboarding/</loc>
@@ -1205,6 +1219,13 @@
         <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/devspecs/01-accessibility-capacity/"/>
     </url>
     <url>
+        <loc>https://solidaritynode.github.io/snode/dev/el/specs/method-status/</loc>
+        <lastmod>2026-12-07</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/dev/el/specs/method-status/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/devspecs/method-status/"/>
+    </url>
+    <url>
         <loc>https://solidaritynode.github.io/snode/dev/el/specs/open-questions/</loc>
         <lastmod>2026-12-07</lastmod>
         <changefreq>daily</changefreq>
@@ -1315,6 +1336,13 @@
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/dev/el/user-guide/login/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/devuser-guide/login/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/dev/el/user-guide/method/</loc>
+        <lastmod>2026-12-07</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/dev/el/user-guide/method/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/devuser-guide/method/"/>
     </url>
     <url>
         <loc>https://solidaritynode.github.io/snode/dev/el/user-guide/onboarding/</loc>

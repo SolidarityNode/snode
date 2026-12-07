@@ -420,7 +420,7 @@
     
     
       <li class="md-tabs__item">
-        <a href="../../specs/00-domain-model/" class="md-tabs__link">
+        <a href="../../specs/method-status/" class="md-tabs__link">
           
   
   
@@ -713,6 +713,8 @@
       
         
       
+        
+      
     
     
     
@@ -922,6 +924,34 @@
     
   
     Compare
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/method/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The method page
   
 
     
@@ -1399,6 +1429,8 @@
         
       
         
+      
+        
           
         
       
@@ -1465,6 +1497,34 @@
 
           </label>
           <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../specs/method-status/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Method overview: specified and implemented
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
             
               
                 
@@ -1678,7 +1738,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8_8" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8_9" >
         
           
           <div class="md-nav__link md-nav__container">
@@ -1700,14 +1760,14 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_8_8" id="__nav_8_8_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_8_9" id="__nav_8_9_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_8_8_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_8_8">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_8_9_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_8_9">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -2973,7 +3033,7 @@
 
 <h1 id="components">Components<a class="headerlink" href="#components" title="Permanent link">&para;</a></h1>
 <blockquote>
-<p>Describes platform version <strong>0.1.0</strong>. Overview and trust boundaries: <a href="../">Architecture</a>. Settings are described once, in the configuration table of <a href="../../contributing/contributing/#configuration">CONTRIBUTING</a>; this page only names which settings each component reads.</p>
+<p>Describes platform version <strong>0.2</strong>. Overview and trust boundaries: <a href="../">Architecture</a>. Settings are described once, in the configuration table of <a href="../../contributing/contributing/#configuration">CONTRIBUTING</a>; this page only names which settings each component reads.</p>
 </blockquote>
 <pre class="mermaid"><code>flowchart TB
     FE["frontend&lt;br/&gt;frontend/"] --&gt;|HTTP /api| BE["backend&lt;br/&gt;backend/src/solidaritynode_backend"]
@@ -2984,7 +3044,7 @@
     BE --&gt; RES[("results volume")]
     W --&gt; RES
     PKG[("data packages")] --&gt; BE
-    HUB["hub (future)"] -.-&gt; PKG</code></pre>
+    HUB["hub&lt;br/&gt;(DEPLOYMENT_MODE=hub)"] -.-&gt; PKG</code></pre>
 <h2 id="core">core<a class="headerlink" href="#core" title="Permanent link">&para;</a></h2>
 <p><strong>Responsibility.</strong> The domain model and the modelling methods, as a pure Python library: entities indexed by <code>spatial unit × social group × service × time</code>, uncertain values, the variable catalogue, scenario overlays, the model registry and, later, the methods of the four papers. No web framework, no database driver, no file-system side effects in model code (AGENTS.md, <a href="../../conventions/core/">core rules</a>).</p>
 <p><strong>Main entry points and folders</strong> (<code>core/src/solidaritynode_core/</code>):</p>
@@ -2993,7 +3053,7 @@
 <tr>
 <th>Module</th>
 <th>Papers</th>
-<th>State in 0.1.0</th>
+<th>State in 0.2</th>
 </tr>
 </thead>
 <tbody>
@@ -3054,7 +3114,7 @@
 </tr>
 </tbody>
 </table>
-<p>The module map and what each module will compute: <a href="../../specs/00-domain-model/#6-module-map-for-core">domain model §6</a>.</p>
+<p>Which steps of the method are specified and which are implemented, step by step: <a href="../../specs/method-status/">method overview</a>. The module map: <a href="../../specs/00-domain-model/#6-module-map-for-core">domain model §6</a>.</p>
 <p><strong>Configuration.</strong> None: <code>core</code> reads no environment variables. Randomness only through an explicit seed or <code>numpy.random.Generator</code>.</p>
 <p><strong>Tests.</strong> <code>core/tests/</code> with pytest (<code>make test-core</code>); <code>make lint-core</code> runs ruff and mypy in strict mode. <code>test_package.py</code> enforces the dependency direction (no web or database imports); <code>test_demo_dataset.py</code> and <code>test_diagnostic.py</code> check known answers on the synthetic demo data.</p>
 <p><strong>Related.</strong> ADR <a href="../../adr/0003-core-data-model/">0003</a>, <a href="../../adr/0004-bn-dbn-library/">0004</a>, <a href="../../adr/0005-inference-and-discretisation/">0005</a>, <a href="../../adr/0016-scenario-schema-and-versioning/">0016</a>; Spec 00 §2–6.</p>

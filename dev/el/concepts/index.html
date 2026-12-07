@@ -422,7 +422,7 @@
     
     
       <li class="md-tabs__item">
-        <a href="../specs/00-domain-model/" class="md-tabs__link">
+        <a href="../specs/method-status/" class="md-tabs__link">
           
   
   
@@ -713,6 +713,8 @@
       
         
       
+        
+      
     
     
     
@@ -922,6 +924,34 @@
     
   
     Σύγκριση
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../user-guide/method/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Η σελίδα Μέθοδος
   
 
     
@@ -1305,6 +1335,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#the-method-behind-the-results" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Η μέθοδος πίσω από τα αποτελέσματα
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#when-the-data-is-updated" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1512,6 +1553,8 @@
         
       
         
+      
+        
           
         
       
@@ -1578,6 +1621,34 @@
 
           </label>
           <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../specs/method-status/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Method overview: specified and implemented
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
             
               
                 
@@ -1791,7 +1862,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8_8" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8_9" >
         
           
           <div class="md-nav__link md-nav__container">
@@ -1813,14 +1884,14 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_8_8" id="__nav_8_8_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_8_9" id="__nav_8_9_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_8_8_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_8_8">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_8_9_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_8_9">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -2873,6 +2944,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#the-method-behind-the-results" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Η μέθοδος πίσω από τα αποτελέσματα
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#when-the-data-is-updated" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2970,6 +3052,36 @@
 <li>Τα αποτελέσματα έχουν την αβεβαιότητά τους: μια κεντρική τιμή (τη διάμεσο) και ένα διάστημα.</li>
 <li>Τα αποτελέσματα προέρχονται από ένα <strong>διαγνωστικό μοντέλο</strong>, που ελέγχει μόνο ότι η πλατφόρμα
   λειτουργεί. Δεν είναι ερευνητικά αποτελέσματα, και κάθε σελίδα το γράφει.</li>
+</ul>
+<h2 id="the-method-behind-the-results">Η μέθοδος πίσω από τα αποτελέσματα<a class="headerlink" href="#the-method-behind-the-results" title="Permanent link">&para;</a></h2>
+<p>Η πλατφόρμα φτιάχνεται για μια μέθοδο σε τέσσερα μέρη, ένα για κάθε ερευνητικό άρθρο:
+προσβασιμότητα και δυναμικότητα, κρυφή ανάγκη, τρωτότητα και ανθεκτικότητα. Ποια βήματα
+υπολογίζει σήμερα φαίνεται στην <a href="../specs/method-status/">επισκόπηση της μεθόδου</a> (στα αγγλικά).
+Η ίδια η μέθοδος περιγράφεται στις <a href="../specs/">προδιαγραφές</a> (στα αγγλικά).</p>
+<p><strong>Η μονάδα ανάλυσης.</strong> Κάθε μέγεθος αφορά μία χωρική μονάδα, μία ομάδα πληθυσμού, μία υπηρεσία
+και μία χρονική περίοδο. Για παράδειγμα: οι ηλικιωμένοι της ΤΚ A3, για βοήθεια στο σπίτι, σε μια
+τυπική εβδομάδα. Οι ομάδες επικαλύπτονται: ένας ηλικιωμένος μπορεί να έχει και περιορισμένη
+κινητικότητα. Γι' αυτό οι αριθμοί τους δεν προστίθενται ποτέ.</p>
+<p><strong>Τέσσερα είδη μεταβλητών.</strong> Η μέθοδος τα κρατά χωριστά:</p>
+<ul>
+<li><strong>Δεδομένα εισόδου</strong>: ό,τι έρχεται από το πακέτο, όπως ο πληθυσμός ή οι θέσεις μιας δομής.</li>
+<li><strong>Αβέβαιες παράμετροι</strong>: τιμές που ξέρουμε μόνο μέσα σε ένα εύρος, όπως το ποσοστό μιας ομάδας
+  που χρησιμοποιεί μια υπηρεσία. Μια εκτέλεση τις κληρώνει πολλές φορές· έτσι προκύπτει το
+  διάστημα κάθε αποτελέσματος.</li>
+<li><strong>Υπολογιζόμενες τιμές</strong>: ό,τι υπολογίζει το μοντέλο από τα δεδομένα και τις παραμέτρους, όπως
+  οι χρόνοι διαδρομής.</li>
+<li><strong>Κόμβοι του μπεϋζιανού δικτύου</strong>: οι λίγες μεταβλητές με τις οποίες το δίκτυο εξηγεί ένα
+  αποτέλεσμα, για παράδειγμα γιατί ένα κενό εξυπηρέτησης είναι μεγάλο.</li>
+</ul>
+<p>Οι αλλαγές ενός σεναρίου, όπως ένας κλειστός δρόμος, είναι ρυθμίσεις του σεναρίου, όχι μεταβλητές
+του δικτύου.</p>
+<p><strong>Τρωτότητα, ανθεκτικότητα και κίνδυνος είναι διαφορετικά πράγματα.</strong></p>
+<ul>
+<li><strong>Τρωτότητα</strong>: τι χάνει μια ομάδα όταν συμβεί μια διαταραχή, ανάλογα με την κοινωνική ευπάθειά
+  της και τις εναλλακτικές που έχει.</li>
+<li><strong>Ανθεκτικότητα</strong>: πώς πέφτει και πώς ανακάμπτει στον χρόνο η εξυπηρέτηση μιας ομάδας μετά από
+  μια διαταραχή.</li>
+<li><strong>Κίνδυνος</strong>: η τρωτότητα σταθμισμένη με το πόσο πιθανή είναι κάθε διαταραχή.</li>
 </ul>
 <h2 id="when-the-data-is-updated">Όταν ενημερώνονται τα δεδομένα<a class="headerlink" href="#when-the-data-is-updated" title="Permanent link">&para;</a></h2>
 <p>Μια <strong>εκτέλεση βάσης</strong> μπαίνει στην ουρά με τα νέα δεδομένα, κάθε σενάριο <strong>ελέγχεται ξανά</strong>
