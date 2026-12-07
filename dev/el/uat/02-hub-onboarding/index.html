@@ -1825,6 +1825,8 @@
       
         
       
+        
+      
     
     
     
@@ -2062,6 +2064,34 @@
     
   
     Facility import
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../data-processing/network-qgis/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Networks in QGIS
   
 
     
@@ -3100,10 +3130,12 @@ going from <strong>queued</strong> through <strong>running</strong> to <strong>s
 needed) "Onboarding status: <strong>base data ready</strong> · 0 open and 0 closed facilities".</p>
 <p><strong>10.</strong> Look at <strong>Validation report of the base step</strong>. ☐</p>
 <p><em>Expected:</em> "Record 1: succeeded (DP-003, …)", "M-A: 42 feature(s) added, 0 changed, 0
-closed.", <strong>no errors or warnings</strong>, and six lines under <strong>Information (6)</strong>: "Population of
+closed.", <strong>no errors or warnings</strong>, and eight lines under <strong>Information (8)</strong>: "Population of
 M-A: 4180 (all groups summed)", the same for M-B (765) and M-C (500); "2 edge(s) with an end
-outside the area were left out."; "10 spatial unit(s) were linked to the network node nearest to
-a point inside them (DP-003)"; "The network of the area has 1 connected part(s)". <strong>Inputs</strong> lists the six sources
+outside the area were left out."; "car: 1 one-way edge(s)." (E11, ADR 0024); "10 spatial unit(s)
+were linked to the network node nearest to a point inside them (DP-003)"; and, per mode,
+"walking: the network of the area has 1 strongly connected part(s)" and the same for car.
+<strong>Inputs</strong> lists the six sources
 with versions and SHA-256.</p>
 <p><strong>11.</strong> Look at <strong>Status history</strong>. ☐</p>
 <p><em>Expected:</em> one row: from "not started" to "base data ready", by <code>demo-admin</code>, note "base step,

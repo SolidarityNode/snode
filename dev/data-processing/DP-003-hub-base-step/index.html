@@ -1670,6 +1670,8 @@
       
         
       
+        
+      
     
     
     
@@ -2045,6 +2047,34 @@
     
   
     Facility import
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../network-qgis/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Networks in QGIS
   
 
     
@@ -3015,7 +3045,7 @@ SHA-256, parameters, outputs, checks) that cites this note.</p>
 <tr>
 <td><code>network</code></td>
 <td>GeoPackage, point table and line table</td>
-<td>nodes: <code>node_code</code> (optional <code>kind</code>); edges: <code>edge_code</code>, <code>from_node</code>, <code>to_node</code>, <code>length_m</code>, <code>travel_time_walk_min</code>, <code>travel_time_car_min</code> (optional <code>closable</code>)</td>
+<td>nodes: <code>node_code</code> (optional <code>kind</code>); edges: <code>edge_code</code>, <code>from_node</code>, <code>to_node</code>, <code>length_m</code>, <code>travel_time_walk_min</code>, <code>travel_time_car_min</code> (optional <code>closable</code>; optional direction, step 5a)</td>
 </tr>
 <tr>
 <td><code>population</code></td>
@@ -3049,18 +3079,55 @@ reprojected with PostGIS <code>ST_Transform</code> while it is read; the report 
 <li><strong>Spatial units</strong> of the selected municipalities (or within the distance).</li>
 <li><strong>Population</strong> rows of those units (CSV streamed).</li>
 <li><strong>Network</strong>: nodes inside the selected units; edges whose two ends are kept (edges leaving
-   the area are counted and left out).</li>
-<li><strong>Unit nodes</strong>: <code>centroid_node_code</code> of the source if present; otherwise the network node
-   nearest to <code>ST_PointOnSurface(unit)</code>. <em>Assumption</em>, reported as <code>hub.base.centroid_rule</code>.</li>
-<li><strong>Ids</strong>: official codes of the source (<code>municipality_code</code>, <code>unit_code</code>, <code>node_code</code>,
+   the area are counted and left out).
+5a. <strong>Direction</strong> (ADR 0024). An edge is drawn from <code>from_node</code> to <code>to_node</code>; the package gets
+   the time per mode from → to (<code>travel_time_&lt;mode&gt;_min</code>) and to → from
+   (<code>travel_time_&lt;mode&gt;_tf_min</code>, empty = not passable that way). Per mode, the first of these
+   that the source has:</li>
+<li>a column <code>travel_time_&lt;mode&gt;_tf_min</code> (times per direction, the package's own form);</li>
+<li>a direction field for that mode, <code>oneway_&lt;mode&gt;</code> (for example <code>oneway_car</code>, <code>oneway_walk</code>;
+      OSM <code>oneway:foot</code>, or a QGIS direction field per mode);</li>
+<li>for cars only, a general direction field: <code>oneway</code> (OSM), <code>dir_travel</code> (ArcGIS) or
+      <code>direction</code> (INSPIRE). Pedestrians are not bound by it, as in OSM.</li>
+</ol>
+<table>
+<thead>
+<tr>
+<th>Meaning</th>
+<th>Values (any case)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>one-way, as drawn (from → to)</td>
+<td><code>yes</code>, <code>true</code>, <code>1</code>, <code>FT</code>, <code>F</code>, <code>inDirection</code>, <code>forward</code></td>
+</tr>
+<tr>
+<td>one-way, against the drawing (to → from)</td>
+<td><code>-1</code>, <code>reverse</code>, <code>TF</code>, <code>T</code>, <code>inOppositeDirection</code>, <code>backward</code></td>
+</tr>
+<tr>
+<td>both directions</td>
+<td><code>no</code>, <code>false</code>, <code>0</code>, <code>B</code>, <code>bothDirections</code>, <code>both</code>, empty</td>
+</tr>
+</tbody>
+</table>
+<p>For a one-way edge the source time is the time of the direction that can be travelled. Any
+   other value is reported (<code>hub.base.direction_unknown</code>, warning) and taken as both directions.
+   A source without any of these columns gives the same time both ways, reported as
+   <code>hub.base.no_direction</code> (info); one-way edges per mode are counted (<code>hub.base.one_way</code>).
+   The rules for preparing such a field in QGIS, and for checking a package's network there,
+   are in <a href="../network-qgis/">Networks in QGIS</a>.
+6. <strong>Unit nodes</strong>: <code>centroid_node_code</code> of the source if present; otherwise the network node
+   nearest to <code>ST_PointOnSurface(unit)</code>. <em>Assumption</em>, reported as <code>hub.base.centroid_rule</code>.
+7. <strong>Ids</strong>: official codes of the source (<code>municipality_code</code>, <code>unit_code</code>, <code>node_code</code>,
    <code>edge_code</code>). A unit or edge without a code gets a hub id (<code>HU-…</code>, <code>HE-…</code>) found again by the
    SHA-256 of its source geometry. A feature already present (earlier onboarding of a
    neighbour) is <strong>reused</strong>; changed data updates it; a feature that disappeared from the
-   source within the selected municipalities is <strong>closed</strong> (<code>valid_to</code>), never deleted.</li>
-<li><strong>Checks</strong> (below). Any error stops the step and nothing is stored (one transaction).</li>
-<li><strong>Status</strong>: the municipality goes from <code>not_started</code> to <code>base_ready</code>; buffer municipalities
-   get an onboarding row (status <code>not_started</code>).</li>
-</ol>
+   source within the selected municipalities is <strong>closed</strong> (<code>valid_to</code>), never deleted.
+8. <strong>Checks</strong> (below). Any error stops the step and nothing is stored (one transaction).
+9. <strong>Status</strong>: the municipality goes from <code>not_started</code> to <code>base_ready</code>; buffer municipalities
+   get an onboarding row (status <code>not_started</code>).</p>
 <h2 id="output">Output<a class="headerlink" href="#output" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -3085,10 +3152,16 @@ reprojected with PostGIS <code>ST_Transform</code> while it is read; the report 
 <li>[x] CRS of every source table is an EPSG code (error otherwise); reprojection reported</li>
 <li>[x] Geometry validity of municipalities and units (<code>ST_IsValid</code>; error)</li>
 <li>[x] Duplicate unit codes (error); nodes without code (error); edges with missing or negative
-      length or travel times (error)</li>
+      length or travel times, or a mode with no time in either direction (error)</li>
+<li>[x] Direction values not recognised (warning, taken as both directions); no direction
+      information in the source (info); one-way edges per mode (info)</li>
 <li>[x] The core municipality has at least one unit (error)</li>
-<li>[x] Network connectivity: number of connected parts (info); units whose node is outside the
-      largest part (warning)</li>
+<li>[x] Network connectivity per mode, respecting one-way edges (ADR 0024): number of strongly
+      connected parts (info); units whose node is outside the largest part, with whether it
+      reaches the main network but cannot come back (<code>hub.base.unit_no_return</code>), can be reached
+      but has no way out (<code>hub.base.unit_no_exit</code>) or neither (<code>hub.base.unit_disconnected</code>)
+      (warnings, not errors: data near the edge of an area has such cases). The package import
+      preview repeats the check for units and facilities.</li>
 <li>[x] Population: unknown group, non-integer value, duplicate unit and group (errors); units
       missing a group (warning); total per municipality (info) and the stored total equals the
       source rows read for the same units (error if not)</li>

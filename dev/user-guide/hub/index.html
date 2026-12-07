@@ -1781,6 +1781,8 @@
       
         
       
+        
+      
     
     
     
@@ -2018,6 +2020,34 @@
     
   
     Facility import
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../data-processing/network-qgis/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Networks in QGIS
   
 
     
@@ -2933,7 +2963,7 @@
 </table>
 <h2 id="sources">Sources<a class="headerlink" href="#sources" title="Permanent link">&para;</a></h2>
 <p><img alt="Sources" src="../../uat/screenshots/02-hub-onboarding/03-sources.png" /></p>
-<p>A <strong>raw source</strong> is a versioned file: boundaries, spatial units, network, population, groups, services (and DEM, public transport or other files, which are stored but not processed yet). Registering one only <strong>stores</strong> it with its SHA-256 checksum and checks its structure (tables and columns, or the CSV header); nothing is processed. Fill in name, layer type, version or download date, coverage, licence, attribution and the processing note (<code>DP-NNN</code>). Registering the same file again with the same name and version changes nothing; different content under the same version is refused: register it as a new version. Large files can also be registered from the terminal:</p>
+<p>A <strong>raw source</strong> is a versioned file: boundaries, spatial units, network, population, groups, services (and DEM, public transport or other files, which are stored but not processed yet). Registering one only <strong>stores</strong> it with its SHA-256 checksum and checks its structure (tables and columns, or the CSV header); nothing is processed. Fill in name, layer type, version or download date, coverage, licence, attribution and the processing note (<code>DP-NNN</code>). Registering the same file again with the same name and version changes nothing; different content under the same version is refused: register it as a new version. A network may give <strong>one-way edges</strong>, as times per direction or as a direction field with OSM, ArcGIS, INSPIRE or QGIS values (<a href="../../data-processing/network-qgis/">Networks in QGIS</a>); without one, every edge has the same time both ways and the report says so. Large files can also be registered from the terminal:</p>
 <div class="highlight"><pre><span></span><code>make<span class="w"> </span>hub-register-source<span class="w"> </span><span class="nv">FILE</span><span class="o">=</span>/path/boundaries.gpkg<span class="w"> </span><span class="nv">NAME</span><span class="o">=</span><span class="s2">"National boundaries"</span><span class="w"> </span><span class="nv">LAYER</span><span class="o">=</span>boundaries<span class="w"> </span><span class="nv">SOURCE_VERSION</span><span class="o">=</span><span class="m">2026</span>-11<span class="w"> </span><span class="nv">LICENCE</span><span class="o">=</span>CC-BY-4.0<span class="w"> </span><span class="nv">ATTRIBUTION</span><span class="o">=</span><span class="s2">"Source agency"</span><span class="w"> </span><span class="nv">NOTE</span><span class="o">=</span>DP-003
 </code></pre></div>
 <h2 id="onboarding">Onboarding<a class="headerlink" href="#onboarding" title="Permanent link">&para;</a></h2>
@@ -2971,7 +3001,7 @@
 </table>
 <p><strong>Start onboarding</strong> queues the <strong>base step</strong>: for the municipality plus its buffer it clips boundaries, spatial units, population and network from the latest sources, gives every feature its permanent id (the official code where one exists), and runs the checks. It runs in the background; the municipality page shows its progress and a <strong>Cancel</strong> button (a cancelled or failed step stores nothing). Running it again with the same sources changes nothing. Onboarding a neighbour later reuses everything already there: only new features are added.</p>
 <p><img alt="Municipality page with the base-step report" src="../../uat/screenshots/02-hub-onboarding/02-municipality-base-report.png" /></p>
-<p>The municipality page shows the <strong>validation report</strong> of the base step (errors, warnings, information: reprojection, invalid geometries, network parts, population totals, the nearest-node rule for units), the sources it used with versions and checksums, the status history (who and when), and buttons to mark it <strong>ready for review</strong> or send it back. The buffer rule is configurable and its definition is an open question (OQ-28).</p>
+<p>The municipality page shows the <strong>validation report</strong> of the base step (errors, warnings, information: reprojection, invalid geometries, one-way edges per mode, network parts per mode, units that can reach the network but not come back or the reverse (check the one-way edges), population totals, the nearest-node rule for units), the sources it used with versions and checksums, the status history (who and when), and buttons to mark it <strong>ready for review</strong> or send it back. The buffer rule is configurable and its definition is an open question (OQ-28).</p>
 <h2 id="facilities">Facilities<a class="headerlink" href="#facilities" title="Permanent link">&para;</a></h2>
 <p>On <strong>Facilities</strong>, choose an onboarded municipality. Download the <strong>import template</strong> (XLSX with instructions in Greek and English, CSV, or GeoPackage) or the <strong>current facilities</strong> in the template, to extend or correct them. The columns and checks are described in <a href="../../data-processing/facility-import/">Facility import</a>. <strong>Facilities are organisations, not people</strong>: never enter names, personal phone numbers or personal e-mails.</p>
 <ol>

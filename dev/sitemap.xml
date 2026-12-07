@@ -379,6 +379,13 @@
         <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/devel/data-processing/facility-import/"/>
     </url>
     <url>
+        <loc>https://solidaritynode.github.io/snode/dev/data-processing/network-qgis/</loc>
+        <lastmod>2026-12-07</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/dev/data-processing/network-qgis/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/devel/data-processing/network-qgis/"/>
+    </url>
+    <url>
         <loc>https://solidaritynode.github.io/snode/dev/i18n/glossary/</loc>
         <lastmod>2026-12-07</lastmod>
         <changefreq>daily</changefreq>
@@ -1049,6 +1056,13 @@
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/dev/el/data-processing/facility-import/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/devdata-processing/facility-import/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/dev/el/data-processing/network-qgis/</loc>
+        <lastmod>2026-12-07</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/dev/el/data-processing/network-qgis/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/devdata-processing/network-qgis/"/>
     </url>
     <url>
         <loc>https://solidaritynode.github.io/snode/dev/el/i18n/glossary/</loc>

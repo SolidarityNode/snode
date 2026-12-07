@@ -1670,6 +1670,8 @@
       
         
       
+        
+      
     
     
     
@@ -2034,6 +2036,34 @@
     
   
     Facility import
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../network-qgis/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Networks in QGIS
   
 
     
@@ -2994,6 +3024,9 @@ tested; plus facility files for the import screen.</p>
    services, facilities and network are those of DP-001. <strong>C</strong> (0–3 × 4–6 km, units C1, C2)
    touches A4 and A5 only; <strong>D</strong> (8–10 × 0–4 km, units D1, D2) touches B only.</li>
 <li>Five edges are added: E14 (A4–C1), E15 (C1–C2), E16 (B1–D1), E17 (D1–D2), E18 (B2–D2).
+   Direction (ADR 0024) as in DP-001, in the two forms a source may use (DP-003 step 5a):
+   walking as times per direction (<code>travel_time_walk_tf_min</code>; E04 9 min F4 → B1, 6 back) and
+   cars as an OSM-style field <code>oneway_car</code> (<code>-1</code> on E11: only B2 → B1; <code>no</code> elsewhere).
    Facility access nodes N-F1 … N-F4 stay in the network.</li>
 <li>Population of C1, C2, D1, D2 is invented.</li>
 <li><code>sources/sources.json</code> holds the registration metadata (version <code>2026-11</code>, <code>DP-005</code>,
