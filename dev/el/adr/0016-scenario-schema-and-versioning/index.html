@@ -2821,7 +2821,8 @@
 <li><code>ScenarioBody</code> (<code>schema_version: "1.0"</code>): <code>capacity_changes</code> (facility, service, input
   <code>places | staff | throughput</code>, <code>absolute | relative</code> percent, amount), <code>new_facilities</code> (id,
   name, type, an existing network <code>node_id</code>, services with capacity inputs), <code>severities</code>
-  (<code>DS ∈ [0, 1]</code> per facility), <code>closed_edges</code> (<code>edge_ids</code> and <code>modes</code>), <code>rationing</code>
+  (<code>DS ∈ [0, 1]</code> per facility), <code>closed_edges</code> (<code>edge_ids</code>, <code>modes</code> and, since ADR 0024, an
+  optional <code>directions</code> map for edges closed one way only), <code>rationing</code>
   (<code>uniform | concentrated</code>, required for disruption scenarios, OQ-24) and <code>reference_level</code>
   (the reference-scenario flag; construction of reference scenarios stays open, OQ-16). Unknown
   fields are refused. It maps to <code>core.model.Scenario</code> (<code>NewFacility</code> gains <code>node_id</code>).</li>
