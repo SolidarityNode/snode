@@ -156,10 +156,18 @@ class SeverityIn(_Strict):
 
 
 class NetworkClosureIn(_Strict):
-    """Network edges closed for the given modes (Paper 3 §9)."""
+    """Network edges closed for the given modes (Paper 3 §9; ADR 0024)."""
 
     edge_ids: list[str] = Field(min_length=1)
     modes: list[Literal["walk", "car", "public_transport"]] = Field(min_length=1)
+    directions: dict[str, Literal["inDirection", "inOppositeDirection"]] = Field(
+        default_factory=dict,
+        description=(
+            "Edges closed one way only: edge id -> inDirection (from its from node to its to "
+            "node) or inOppositeDirection (the other way), INSPIRE LinkDirectionValue. An edge "
+            "not listed is closed in both directions (bothDirections)."
+        ),
+    )
 
 
 class ScenarioBody(_Strict):
@@ -194,6 +202,10 @@ class ScenarioBody(_Strict):
             raise ValueError(f"new facility id used twice: {', '.join(d)}")
         if self.closed_edges and (d := dupes(self.closed_edges.edge_ids)):
             raise ValueError(f"edge closed twice: {', '.join(d)}")
+        if self.closed_edges and (
+            stray := sorted(set(self.closed_edges.directions) - set(self.closed_edges.edge_ids))
+        ):
+            raise ValueError(f"direction given for edges that are not closed: {', '.join(stray)}")
         net = self.network_changes
         if d := dupes([(c.edge_id, c.mode, c.quantity) for c in net.edge_changes]):
             raise ValueError(f"the same edge, mode and quantity changed twice: {', '.join(d)}")
@@ -268,6 +280,7 @@ class ScenarioBody(_Strict):
             closure = NetworkDisruption(
                 frozenset(TransportMode(m) for m in self.closed_edges.modes),
                 frozenset(self.closed_edges.edge_ids),
+                directions=dict(self.closed_edges.directions),
             )
         try:
             return Scenario(

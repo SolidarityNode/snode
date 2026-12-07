@@ -36,6 +36,10 @@ CORE_MESSAGES: Final[Mapping[str, str]] = MappingProxyType(
         "scenario.input_negative": "facility {facility}: {capacity_input} would become negative",
         "scenario.edge_missing_in": "edge {edge}: closed or missing in data {version}",
         "scenario.edge_not_closable": "edge {edge}: cannot be closed (closable = false)",
+        "scenario.edge_direction_not_passable": (
+            "edge {edge}: in data {version} it cannot be travelled from {start} to {end} by "
+            "{mode}, so there is nothing to close that way"
+        ),
         "scenario.edge_mode_missing": "edge {edge}: has no {mode} travel time to change",
         "scenario.edge_time_not_positive": (
             "edge {edge}: {mode} travel time would not stay positive; "
@@ -69,6 +73,7 @@ CORE_MESSAGES: Final[Mapping[str, str]] = MappingProxyType(
         "change.severity": "DS = {severity:g} (recorded only)",
         "change.facility": "{facility}: {detail}",
         "change.edge_closed": "edge {edge} closed",
+        "change.edge_closed_one_way": "edge {edge} closed from {start} to {end}",
         # Names of scenarios the platform creates (stored; the UI translates them by template)
         "scenario.baseline_name": "Baseline (no changes)",
     }

@@ -29,7 +29,12 @@ const EDGES = {
   type: "FeatureCollection",
   features: [
     { type: "Feature", id: "E01", properties: { closable: false }, geometry: null },
-    { type: "Feature", id: "E02", properties: { closable: true }, geometry: null },
+    {
+      type: "Feature",
+      id: "E02",
+      properties: { closable: true, from_node_id: "N-A2", to_node_id: "N-A3" },
+      geometry: null,
+    },
   ],
 };
 
@@ -93,8 +98,23 @@ describe("ScenarioEditorPage", () => {
     expect(await screen.findByTestId("validation-ok")).toBeInTheDocument();
     expect(save).toBeEnabled();
     const last = calls.filter((c) => c.path === "/scenarios/validate").at(-1)?.body as Draft;
-    expect(last.body.closed_edges).toEqual({ edge_ids: ["E02"], modes: ["walk", "car"] });
+    expect(last.body.closed_edges).toEqual({
+      edge_ids: ["E02"],
+      modes: ["walk", "car"],
+      directions: {},
+    });
     expect(screen.getByRole("button", { name: "Close edge E01" })).toBeDisabled();
+
+    // One way only (ADR 0024): from N-A2 to N-A3, the edge's drawing order.
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: /^Closed/ }), "inDirection");
+    expect(screen.getByTestId("one-way-closures")).toHaveTextContent("One way only: E02");
+    await waitFor(() => {
+      const sent = calls.filter((c) => c.path === "/scenarios/validate").at(-1)?.body as {
+        body: { closed_edges: { directions?: Record<string, string> } | null };
+      };
+      expect(sent.body.closed_edges?.directions).toEqual({ E02: "inDirection" });
+    });
+    expect(screen.getByRole("option", { name: "only from N-A3 to N-A2" })).toBeInTheDocument();
   });
 
   it("shows reference problems returned by the backend", async () => {

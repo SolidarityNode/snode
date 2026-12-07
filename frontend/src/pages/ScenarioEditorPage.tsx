@@ -17,6 +17,7 @@ type Severity = Schemas["SeverityIn"];
 type CapacityChange = Schemas["CapacityChangeIn"];
 type NewFacility = Schemas["NewFacilityIn"];
 type Mode = "walk" | "car" | "public_transport";
+type ClosedDirection = "inDirection" | "inOppositeDirection";
 
 interface Draft {
   name: string;
@@ -152,7 +153,25 @@ export function ScenarioEditorPage() {
       if (ids.has(edgeId)) ids.delete(edgeId);
       else ids.add(edgeId);
       const modes: Mode[] = b.closed_edges?.modes ?? ["walk", "car"];
-      return { ...b, closed_edges: ids.size ? { edge_ids: [...ids].sort(), modes } : null };
+      const directions = Object.fromEntries(
+        Object.entries(b.closed_edges?.directions ?? {}).filter(([id]) => ids.has(id)),
+      );
+      return {
+        ...b,
+        closed_edges: ids.size ? { edge_ids: [...ids].sort(), modes, directions } : null,
+      };
+    });
+  }
+
+  /** Close an edge in both directions (""), or one way only (ADR 0024, INSPIRE values). */
+  function setDirection(edgeId: string, direction: "" | ClosedDirection) {
+    updateBody((b) => {
+      if (!b.closed_edges) return b;
+      const directions = Object.fromEntries(
+        Object.entries(b.closed_edges.directions ?? {}).filter(([id]) => id !== edgeId),
+      );
+      if (direction) directions[edgeId] = direction;
+      return { ...b, closed_edges: { ...b.closed_edges, directions } };
     });
   }
 
@@ -435,7 +454,14 @@ export function ScenarioEditorPage() {
         <h4>{t("layer.network_edges")}</h4>
         <ul className="feature-list">
           {edges?.features.map((f) => {
-            const closable = (f.properties as { closable?: boolean } | null)?.closable === true;
+            const props = f.properties as {
+              closable?: boolean;
+              from_node_id?: string;
+              to_node_id?: string;
+            } | null;
+            const closable = props?.closable === true;
+            const from = props?.from_node_id ?? "";
+            const to = props?.to_node_id ?? "";
             return (
               <li key={fid(f)}>
                 <button
@@ -450,6 +476,26 @@ export function ScenarioEditorPage() {
                     : t("editor.close_edge", { id: fid(f) })}
                 </button>
                 {!closable && <span className="muted"> {t("editor.not_closable")}</span>}
+                {closed.has(fid(f)) && (
+                  <label>
+                    {t("editor.closed_direction")}{" "}
+                    <select
+                      disabled={!editable}
+                      value={draft.body.closed_edges?.directions?.[fid(f)] ?? ""}
+                      onChange={(e) => {
+                        setDirection(fid(f), e.target.value as "" | ClosedDirection);
+                      }}
+                    >
+                      <option value="">{t("editor.direction_both")}</option>
+                      <option value="inDirection">
+                        {t("editor.direction_one_way", { start: from, end: to })}
+                      </option>
+                      <option value="inOppositeDirection">
+                        {t("editor.direction_one_way", { start: to, end: from })}
+                      </option>
+                    </select>
+                  </label>
+                )}
               </li>
             );
           })}
@@ -804,6 +850,15 @@ function ChangeList({
       {b.closed_edges && (
         <li>
           {t("editor.change_edges", { ids: b.closed_edges.edge_ids.join(", ") })}{" "}
+          {Object.keys(b.closed_edges.directions ?? {}).length > 0 && (
+            <span data-testid="one-way-closures">
+              {t("editor.change_one_way", {
+                ids: Object.keys(b.closed_edges.directions ?? {})
+                  .sort()
+                  .join(", "),
+              })}{" "}
+            </span>
+          )}
           <fieldset className="inline" disabled={!editable}>
             <legend>{t("editor.closed_for")}</legend>
             {(["walk", "car"] as const).map((m) => (

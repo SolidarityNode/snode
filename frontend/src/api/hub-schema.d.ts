@@ -2385,9 +2385,16 @@ export interface components {
     };
     /**
      * NetworkClosureIn
-     * @description Network edges closed for the given modes (Paper 3 §9).
+     * @description Network edges closed for the given modes (Paper 3 §9; ADR 0024).
      */
     NetworkClosureIn: {
+      /**
+       * Directions
+       * @description Edges closed one way only: edge id -> inDirection (from its from node to its to node) or inOppositeDirection (the other way), INSPIRE LinkDirectionValue. An edge not listed is closed in both directions (bothDirections).
+       */
+      directions?: {
+        [key: string]: "inDirection" | "inOppositeDirection";
+      };
       /** Edge Ids */
       edge_ids: string[];
       /** Modes */

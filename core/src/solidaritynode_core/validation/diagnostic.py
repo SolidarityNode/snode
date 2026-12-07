@@ -28,7 +28,9 @@ because the package has no expected times for that mode's set of closed edges (v
 Version 0.3.0: travel times on the directed network (ADR 0024); on a network without one-way edges
 or times per direction the values are the same as 0.2.1. Version 0.3.1: the hand-check also
 compares the times from the facilities to the units where the package gives them (``direction``
-column; ``by_direction`` counts); the results are unchanged.
+column; ``by_direction`` counts); the results are unchanged. Version 0.3.2: a scenario may close
+an edge one way only (ADR 0024); hand-check times are compared only for closures in both
+directions; ``closed_directions`` in the diagnostics.
 """
 
 from __future__ import annotations
@@ -56,7 +58,7 @@ from solidaritynode_core.model.registry import (
     ProgressFn,
     ResultCell,
 )
-from solidaritynode_core.model.study_area import StudyArea
+from solidaritynode_core.model.study_area import NetworkEdge, StudyArea
 from solidaritynode_core.scenarios.overlay import apply_overlay
 
 __all__ = [
@@ -70,7 +72,7 @@ __all__ = [
 ]
 
 DIAGNOSTIC_MODEL_ID = "diagnostic-v0"
-DIAGNOSTIC_MODEL_VERSION = "0.3.1"
+DIAGNOSTIC_MODEL_VERSION = "0.3.2"
 DIAGNOSTIC_LABEL = "Diagnostic model: not a research result"
 MODES: tuple[TransportMode, ...] = (TransportMode.WALK, TransportMode.CAR)
 _TOLERANCE = 1e-6
@@ -189,6 +191,16 @@ def _check(
     }
 
 
+def _closed_text(edge: NetworkEdge, direction: str | None) -> str:
+    """Say in words which way an edge is closed (both, or from one node to the other)."""
+    if direction is None:
+        return message("change.edge_closed", edge=edge.id)
+    start, end = (edge.from_node, edge.to_node)
+    if direction == "inOppositeDirection":
+        start, end = end, start
+    return message("change.edge_closed_one_way", edge=edge.id, start=start, end=end)
+
+
 def _nearest(
     times: Mapping[tuple[UnitId, FacilityId], float],
     unit: UnitId,
@@ -242,7 +254,7 @@ def run_diagnostic(
         for direction in _DIRECTIONS:
             times_before[(mode, direction)] = shortest_travel_times(area, mode, direction=direction)
             times_after[(mode, direction)] = shortest_travel_times(
-                after_area, mode, closed, direction=direction
+                after_area, mode, closed, overlay.closed_directions, direction=direction
             )
         progress(0.1 + 0.4 * (k + 1) / len(MODES))
     before = {mode: times_before[(mode, "to_facility")] for mode in MODES}
@@ -254,7 +266,9 @@ def run_diagnostic(
         key = (check.mode.value, check.direction, check.unit, check.facility)
         if not check.closed_edges:
             expected_before[key] = check.travel_time_min
-        if check.closed_edges == closed_by_mode[check.mode]:
+        # The hand-check table has closures in both directions only (DP-002).
+        one_way = bool(closed_by_mode[check.mode] & set(overlay.closed_directions))
+        if check.closed_edges == closed_by_mode[check.mode] and not one_way:
             expected_after[key] = check.travel_time_min
     diagnostics: dict[str, Any] = {
         "label": DIAGNOSTIC_LABEL,
@@ -263,6 +277,7 @@ def run_diagnostic(
             "scenario": _check(expected_after, times_after),
         },
         "closed_edges": sorted(overlay.closed_edges),
+        "closed_directions": dict(sorted(overlay.closed_directions.items())),
         "closed_modes": sorted(m.value for m in overlay.closed_modes),
     }
     if overlay.recorded:
@@ -311,7 +326,10 @@ def run_diagnostic(
                     message("change.facility", facility=c.facility, detail=c.detail)
                     for c in changes
                 ]
-                + [message("change.edge_closed", edge=e) for e in closed_touching.get(unit.id, [])],
+                + [
+                    _closed_text(edges[e], overlay.closed_directions.get(e))
+                    for e in closed_touching.get(unit.id, [])
+                ],
             }
         )
     progress(0.7)
