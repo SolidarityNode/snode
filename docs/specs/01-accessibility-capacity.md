@@ -91,7 +91,7 @@ Only terms defined by the paper or by a decision. Greek terms in parentheses whe
 | Supply `S` | Sum of the shares a unit and group receive from all facilities | §7; OQ-2 |
 | Service Gap `SG` | `max(0, D − S)`: unmet expressed need in service units per week | §8; OQ-8 |
 | Gap ratio | `SG / D` | §8 |
-| Gap state | Low / Medium / High from the gap ratio; thresholds open | §8; OQ-7 |
+| Gap state | Low (< 10 %), Medium (10–30 %), High (> 30 %) of the gap ratio; provisional, versioned | §8; OQ-7 |
 | `P(SG)` | Frequency of each gap state over Monte Carlo draws of the 2SFCA model | §11; OQ-4 |
 | Edge-effect warning | Marker on core units next to a buffer municipality without facility data | OQ-28; ADR 0013 |
 
@@ -142,10 +142,12 @@ Kinds as in Spec 00 §4. Dimensions: `i` unit, `f` facility, `g` group (includin
 | Supply `S_{i,g,s}` | COMPUTED | `i × g × s` (and `× κ`) | service units per week | sum of shares over `f` (OQ-2) | Supply |
 | Service Gap `SG_{i,g,s}` | COMPUTED | `i × g × s` (and `× κ`) | service units per week | per class `max(0, D^κ − S^κ)`; group gap = sum over classes (OQ-49) | Service Gap |
 | Gap ratio | COMPUTED | `i × g × s` | [0, 1] | `SG / D`; not computable when `D = 0` | Service Gap |
-| Gap state | COMPUTED (discretised) | `i × g × s × n` | Low / Medium / High | thresholds OQ-7 | Service Gap |
+| Gap state | COMPUTED (discretised) | `i × g × s × n` | Low / Medium / High | 10 % and 30 %, provisional (OQ-7) | Service Gap |
 | Capacity check | COMPUTED | `f × s` | flag | warning when actual throughput > `C^{phys}` (OQ-42) | Physical capacity |
 
-### 4.4 BN nodes (OQ-4; engine and discretisation OQ-7)
+### 4.4 BN nodes (OQ-4; discretisation OQ-7, decided; engine ADR 0004)
+
+The gap has fixed states (OQ-7); every other node has three states, the terciles of its draws over all core units of the run.
 
 | Node | Kind | Parents | States | Notes |
 | --- | --- | --- | --- | --- |
@@ -224,8 +226,8 @@ Each requirement cites its source. "First slice" marks what the first vertical s
 
 - **R23** (OQ-4; ADR 0008). Monte Carlo with joint draws: draw `n` uses the same value of every shared parameter across all units, groups and services; randomness only from the run's seed. Every output keeps its draws (Parquet) and a summary (mean, median, interval). *First slice: continuous gap with its interval.*
 - **R24** (OQ-4, OQ-45; ADR 0021). Input distributions are read from a versioned parameter set (family, parameters, source and source-ladder level per input), never hard-coded; the run records the parameter-set version. The demo parameter set is synthetic.
-- **R25** (OQ-4, OQ-7). Once thresholds are decided, each draw's gap ratio is classified and `P(SG = state)` is the frequency over draws.
-- **R26** (OQ-4, OQ-50). The run stores, per draw, the state of each uncertain input and the gap state, so that BBN CPTs can be learned from them; CPT learning, expert checking and explanation queries follow OQ-7 and ADR 0004 / 0005.
+- **R25** (OQ-4, OQ-7). Each draw's gap ratio is classified with the thresholds 10 % and 30 % (provisional, versioned, recorded in the run) and `P(SG = state)` is the frequency over draws; zero demand gives no state. The sensitivity analysis also moves the thresholds by ±5 points. A state is shown with the gap in service units per week.
+- **R26** (OQ-4, OQ-50). The run stores, per draw, the state of each uncertain input and the gap state, so that BBN CPTs can be learned from them; CPT learning, expert checking and explanation queries follow OQ-7 and ADR 0004 / 0005. Input nodes are discretised in terciles of their draws over all core units (per service, and per group when the network is per group); each draw enters as hard evidence (OQ-7).
 - **R27** (§12, OQ-43). Sensitivity ranks factors by influence on the gap using the method decided in OQ-43; it includes the plain cut-off alternative (R10).
 
 **Scenarios**
@@ -272,7 +274,7 @@ All demo values stay synthetic and labelled as placeholders (DP-001). Each real 
 | OQ | What stays open | Blocks |
 | --- | --- | --- |
 | OQ-6 (open part) | group definitions and thresholds; demand rates per group and their sources | real-data runs; not the demo |
-| OQ-7 | BN engine, discretisation thresholds, elicitation protocol (ADR 0004, ADR 0005) | gap states, `P(SG)`, CPT learning (R25, R26) |
+| OQ-7 (engine) | BN engine (ADR 0004, #51) | CPT learning and explanation queries (R26) |
 | OQ-50 | structure of the BBN | CPT learning and explanation queries (R26) |
 | OQ-51 (data) | which origins a real study area uses | real origins (#164, v0.4) |
 | OQ-54 | zone type layer: source and class mapping | real zone layer; the demo uses a synthetic one |

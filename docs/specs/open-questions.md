@@ -14,7 +14,7 @@
 | OQ-4 | service gap vs BBN, §8–9 | decided (2026-12-01) |
 | OQ-5 | modes, §3.4–5 | decided (2026-12-01) |
 | OQ-6 | groups, §4 | partly decided (2026-12-01) |
-| OQ-7 | BN engine and discretisation, §9–10 | open |
+| OQ-7 | BN engine and discretisation, §9–10 | partly decided (2026-12-09) |
 | OQ-8 | from probability to quantity, §12 | decided (2026-11-23) |
 | OQ-9 | susceptibility index, §6–7 vs Paper 3 §12 | decided (2026-11-23) |
 | OQ-10 | total need and hidden need, §4, §10 and Paper 3 | decided (2026-11-23) |
@@ -173,7 +173,21 @@ Future-work notes (`N-…`): N-2a 3SFCA, N-2b constrained allocation for sensiti
 - **Tickets (Paper 4).** Only the principle follows from this decision: a ticket may belong to **several** groups (flags, not one value) and counts once in the total. Details and the re-identification risk of several flags (OQ-21) are decided with Paper 4.
 - **Spec impact.** Paper 1 §4, §6 (two levels of demand: all residents and per group), §7 (competition with total demand), §15.4 (overall result). Population per unit for all residents is a new input; the synthetic demo needs it (DP-001, DP-002).
 
-**OQ-7 (BN engine and discretisation, §9–10).** Discretisation of continuous inputs, CPT size for nodes with many parents, the elicitation protocol and the choice of inference engine are open. Decide through ADRs. Status: open.
+**OQ-7 (BN engine and discretisation, §9–10).** Discretisation of continuous inputs, CPT size for nodes with many parents, the elicitation protocol and the choice of inference engine are open. Decide through ADRs. **Status: partly decided (2026-12-09): discretisation for Paper 1 (ADR 0005); BN engine open (ADR 0004, #51).** (#52)
+
+- **Decision (Paper 1).**
+  1. **Gap states from fixed thresholds of the gap ratio** `SG / D`: Low below 10 %, Medium from 10 % to 30 %, High above 30 %; the same for every service, group and study area. The values are **provisional**: set by the maintainer, to be reviewed with experts; recorded with a version in each run (ADR 0017), so a change never mixes results.
+  2. **Sensitivity of the thresholds:** the sensitivity analysis also moves both thresholds by ±5 points (5 % / 25 % and 15 % / 35 %) and reports whether the map of `P(SG = High)` changes.
+  3. **`P(SG = state)`** is the share of Monte Carlo draws whose gap ratio falls in that state (R25). Example (invented): 980 of 2,000 draws above 30 % give `P(SG = High)` = 0.49.
+  4. **Other BN nodes in terciles of their draws:** for each node, the draws of all core units in the run (per service, and per group when the network is built per group, OQ-50) are sorted and cut into three equal parts, Low, Medium and High. "High accessibility" therefore means high compared with the other units of the study area.
+  5. **Hard evidence:** each draw has exact values, so it enters CPT learning with one state per node; the uncertainty is in the spread of the draws.
+  6. **Zero demand:** the ratio is not defined; the unit has no state, is shown as "no demand" and does not enter CPT learning.
+  7. **Shown together:** next to a state, the gap in service units per week, so that a High ratio on a demand of 2 appointments is read as such.
+- **Rationale.** Fixed thresholds mean the same everywhere, so areas, scenarios and years compare ("the scenario cuts the units with a high gap from 5 to 2"); thresholds by rank would always call a third of the units High. Terciles of the draws need no judgement for each input, keep every state populated for learning and answer the spatial question "why here and not there"; terciles within one unit would call a poorly connected unit's accessibility High in a third of its draws. Hard evidence: soft evidence would count the same uncertainty twice. Three states keep CPTs small.
+- **Rejected.** Thresholds by rank of the units (always a third High; no comparison across areas); thresholds per service from the maximum waiting time, kept for later once OQ-47 is decided; fixed thresholds from experts for every input (much judgement, empty states); terciles within each unit; soft evidence.
+- **Limitation.** The thresholds 10 % and 30 % are a judgement without a source, hence provisional and tested by sensitivity. A value near a threshold changes state abruptly (29.9 % Medium, 30.1 % High); over many draws this evens out, and the sensitivity run shows whether it matters. Within a state, differences are lost.
+- **Still open.** BN engine (ADR 0004, #51); CPT size and elicitation protocol for Papers 2–3 (OQ-11, OQ-15); input distributions and their elicitation (OQ-45).
+- **Spec impact.** Spec 01 §4.4, R25, R26, R31; Spec 00 §4.1; ADR 0005 (accepted for Paper 1); Paper 1 §8–10.
 
 **OQ-36 (group-specific travel time, §5; raised 2026-11-26 from the maintainer's notes).** The notation already writes travel time per group, `T_if^{g,m}`, but Paper 1 does not say how a group's travel time differs from the general one. The maintainer's notes list four ways, which **can be combined**:
 

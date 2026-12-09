@@ -13,7 +13,7 @@ The table below is generated from the header lines (`Status`, `Date`, `Related`)
 | [0002](0002-license-agpl.md) | AGPL-3.0 licence | Accepted | 2026-11-24 |  |
 | [0003](0003-core-data-model.md) | Core data model and the indexed-values container | Accepted | 2026-11-24 | OQ-1, OQ-6, OQ-24, OQ-25 |
 | [0004](0004-bn-dbn-library.md) | BN/DBN library | Proposed (stub, needs a human decision) | 2026-11-24 | OQ-7, OQ-17, OQ-27 |
-| [0005](0005-inference-and-discretisation.md) | Inference approach, CPT size and discretisation | Proposed (stub, needs a human decision) | 2026-11-24 | OQ-4, OQ-7, OQ-11, OQ-15 |
+| [0005](0005-inference-and-discretisation.md) | Inference approach, CPT size and discretisation | Accepted (2026-12-09) for Paper 1; the Papers 2–3 variables stay open (OQ-11, OQ-15) | 2026-11-24 | OQ-4, OQ-7, OQ-11, OQ-15 |
 | [0006](0006-job-queue.md) | Background job queue | Accepted for v0.1, to be revisited | 2026-11-24 |  |
 | [0007](0007-map-library.md) | Frontend map library | Accepted for v0.1, to be revisited | 2026-11-24 |  |
 | [0008](0008-large-array-storage.md) | Storage of large arrays (Parquet) | Accepted for v0.1, to be revisited | 2026-11-24 |  |
