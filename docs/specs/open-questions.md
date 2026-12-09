@@ -59,7 +59,7 @@
 | OQ-49 | group gap from the two car-access classes, §8 | decided (2026-12-02) |
 | OQ-50 | structure of the Paper 1 BBN, §2, §9 | open |
 | OQ-51 | origin points of a spatial unit for travel times, §5 | open |
-| OQ-52 | public transport access: timetables, outward and return, §5 | open |
+| OQ-52 | public transport access: timetables, outward and return, §5 | decided (2026-12-09) |
 | OQ-53 | traffic and parking in car travel times, §5 | open |
 
 Future-work notes (`N-…`): N-2a 3SFCA, N-2b constrained allocation for sensitivity, N-2c constrained allocation in Paper 4, N-8a intensity of hidden need, N-8b small area estimation, N-8c direct validation of hidden need, N-24a severity weighting, N-24b breadth as BN parent.
@@ -140,7 +140,7 @@ Future-work notes (`N-…`): N-2a 3SFCA, N-2b constrained allocation for sensiti
   4. `a` is an uncertain parameter in Monte Carlo, with a source ladder (national value, then a value per area), as in OQ-42 and OQ-3.
   5. The **per-mode** accessibility maps of §5 stay; the combination concerns supply and gap.
   6. The gap is **broken down by class** in the platform ("the gap here is mostly a gap of people without a car").
-- **Decision: "who travels" per service** (the client or the staff). For services where the **staff** travels (outreach, for example home care), the mode and `T₀` are those **of the service** (for example car, operating radius of the care team); the car classes, speed and passability of the group do not apply.
+- **Decision: "who travels" per service** (the client or the staff). For services where the **staff** travels (outreach, for example home care), the mode and `T₀` are those **of the service** (for example car, operating radius of the care team); the car classes, speed and passability of the group do not apply. *Amended by OQ-52 (2026-12-09): the staff use the fastest of walking, car and public transport, each with the service's `T₀` for that mode.*
 - **Rationale.**
   1. **Constraint, not behaviour:** the model represents what a person *can* use, not what they *choose*. Car access is a measurable constraint; mode choice is behaviour for which there are no data.
   2. **Consistent with 2SFCA (OQ-2):** no assumption about choice beyond `w(T)`.
@@ -289,13 +289,25 @@ Future-work notes (`N-…`): N-2a 3SFCA, N-2b constrained allocation for sensiti
 - **Already in place (#166, ADR 0024).** The core travel-time functions (`travel_times`, `nearest_times`) take any mapping of origin id to network node, so several origins per unit pass as ordinary origins; what this question decides is only which origins, with what population shares, and how their times combine into the unit's value.
 - **Spec impact.** Spec 01 §4.3 (travel time), R13; Paper 1 §5; DP-003 step 6; ADR 0013.
 
-**OQ-52 (public transport access: timetables, outward and return, §5; raised 2026-12-07).** OQ-5 gives people without a car the better of walking and public transport, without saying how a public transport travel time is obtained. Outward and return journeys differ, and with few services a day the return may not exist within the facility's opening hours. Status: open (#202).
+**OQ-52 (public transport access: timetables, outward and return, §5; raised 2026-12-07).** OQ-5 gives people without a car the better of walking and public transport, without saying how a public transport travel time is obtained. Outward and return journeys differ, and with few services a day the return may not exist within the facility's opening hours. **Status: decided (2026-12-09).** (#202)
 
 - **Options.**
   1. **Timetables, both directions**: for chosen departure times within the opening hours, the outward trip with its waiting and the first return trip; no pair of trips means not reachable by public transport. One method for towns and villages; needs timetables (for example GTFS).
   2. **Fixed time per direction plus waiting from the frequency** (half the interval between services): simple; does not show a return that is hours later or missing.
-- **To decide.** The option; day and hours examined; assumed length of a visit; how the examined hours are summarised into the travel time.
-- **Spec impact.** Spec 01 §4.3, R11; Paper 1 §5; the format of #64 and the import of #195.
+- **Status: decided (2026-12-09): option 1, timetables in both directions, averaged over all opening hours.**
+- **Decision.**
+  1. **Examined times.** Every opening day of the facility, from its weekly pattern of opening hours (OQ-39, weekly part), at a fixed step within the opening hours. The step is a run setting, 30 minutes by default.
+  2. **Time at one examined time.** Walking to the stop, waiting and riding to the facility, arriving by the examined time; then, after a visit of the **service's visit length** (a service attribute), waiting and riding back and walking home, by the first return trip of the same day. The visit itself is not counted. The two directions are added, so public transport has its own `T₀`, on the round trip.
+  3. **Weight.** The time becomes a weight with `w(T)` of OQ-3 and the public transport `T₀`. Without an outward or a return trip the weight is 0.
+  4. **Summary.** The public transport weight of a unit and facility is the **mean of the weights over all examined times**. Example (invented): seven examined times with weights 1, 0.5 and five times 0 give 0.21.
+  5. **Use.** The class without a car takes the larger of the walking and the public transport weight (OQ-5).
+  6. **`T₀` of public transport** is an uncertain parameter with a range, like the other `T₀` (OQ-3, levels of R9); its values come from sources (OQ-45). It is not a scenario parameter: its influence is shown by the sensitivity analysis (OQ-43) and by local overrides of the parameter set compared run against run (ADR 0021).
+  7. **Staff-travel services (amends OQ-5).** The staff use the **fastest** of walking, car and public transport: the largest weight, each mode with the service's `T₀` for that mode (R9, level `m × s`). Public transport follows points 1–4 from the facility to the unit and back.
+- **Rationale.** Timetables show a return that is hours later or missing, which a fixed time per direction hides; averaging over all opening hours does not assume that people travel at the best hour; one method works for towns and villages.
+- **Rejected.** Fixed time per direction plus waiting from the frequency (hides a missing return); outward trip only (the return may not exist); the best hour of the day (optimistic).
+- **Limitation.** Every examined time counts equally, as if a need could arise at any opening hour with the same probability.
+- **Future work (N-52a).** When installations have operation data, the hub's onboarding steps could ask each facility how its staff travel (for example the share with a car); a weighting by those shares could then replace the fastest mode.
+- **Spec impact.** Spec 01 §4.3, R11, R12, KA-4; Spec 00 §4.1 (travel time); ADR 0021 (`services.csv`: a visit length per service, `T₀` per mode for staff, `staff_mode` no longer selects one mode); Paper 1 §5; #64, #66, #94, #195.
 
 **OQ-53 (traffic and parking in car travel times, §5; raised 2026-12-07).** Car travel times come from the network alone. Traffic at busy hours and the time to park can move a facility across the cut-off `T₀`, mostly in town centres. Status: open (#203).
 
