@@ -118,6 +118,7 @@ Kinds as in Spec 00 §4. Dimensions: `i` unit, `f` facility, `g` group (includin
 | Demand rate, all residents `r_s^{all}` | PARAMETER | `s` (optionally `i × s`) | share per week | sources open (OQ-6 open part) | Demand rate |
 | Demand rate per group `r_{g,s}` | PARAMETER | `g × s` | share per week | visible use (OQ-8); sources open (OQ-6) | Demand rate |
 | Intensity `k_s^{all}`, `k_{g,s}` | PARAMETER | `s`; `g × s` | service units per person per week | OQ-24; converting from other periods needs mean duration of service (OQ-25) | Intensity `k` |
+| Traffic factor, parking minutes | PARAMETER | zone type (urban, peri-urban, rural; one value without a zone layer) | factor; minutes per car trip | experts, ranges (OQ-53, OQ-45); none known: factor 1, 0 min | Travel time |
 | Cut-off `T₀` | PARAMETER | `m` (required), `m × g`, `m × s`, `m × g × s` (optional) | minutes | missing level falls back to the level above with a wider range (OQ-3) | Access weight |
 | Car access share `a_g` (`a_{i,g}` where local data exist), and `ā` for all residents | PARAMETER | `g` (`i × g`) | share | national, then per area (OQ-5) | Car access share |
 | Productivity per capacity component | PARAMETER | `s × component` | service units per place, per staff hour, per opening hour | regulatory ratios, else experts (OQ-42) | Physical capacity |
@@ -199,7 +200,7 @@ Each requirement cites its source. "First slice" marks what the first vertical s
 
 - **R9** (OQ-3). `w(T)` is the Gaussian decay with cut-off `T₀`; `T₀` is resolved per mode, then per group, then per service, falling back to the level above with the wider range of that level. *First slice (per mode).*
 - **R10** (OQ-3). The plain cut-off is available as an alternative form for sensitivity analysis only; runs record which form they used.
-- **R11** (OQ-5). Each group is split into car-access classes by `a_g`; the `car` class uses the larger of the car and walking weights, the `no_car` class the larger of walking and public transport (walking only without GTFS, recorded in the package and shown). The public transport weight is the mean over all examined opening times of `w` of the round trip by timetable, 0 without an outward or a return trip (OQ-52). Both classes compete for the same capacity.
+- **R11** (OQ-5). Each group is split into car-access classes by `a_g`; the `car` class uses the larger of the car and walking weights, the `no_car` class the larger of walking and public transport (walking only without GTFS, recorded in the package and shown). The public transport weight is the mean over all examined opening times of `w` of the round trip by timetable, 0 without an outward or a return trip (OQ-52). Both classes compete for the same capacity. Car times include traffic, a factor per road edge by its zone type, and parking, minutes by the zone type of the destination; both are uncertain (OQ-53).
 - **R12** (OQ-5, OQ-52). Services carry "who travels" and a visit length; for staff-travel services the weight is the largest over walking, car and public transport, each with the service's `T₀` for that mode, for every group and class.
 - **R13** (OQ-36). First slice: the same travel times for all groups. Later: slope from a DEM for all pedestrians and steps impassable for the mobility-limited group, through a separate walking travel-time matrix; OpenStreetMap completeness of steps recorded and shown.
 - **R14** (§5, §15.1). Accessibility maps per group and per mode, using the indicator decided in OQ-46.
@@ -273,7 +274,7 @@ All demo values stay synthetic and labelled as placeholders (DP-001). Each real 
 | OQ-7 | BN engine, discretisation thresholds, elicitation protocol (ADR 0004, ADR 0005) | gap states, `P(SG)`, CPT learning (R25, R26) |
 | OQ-50 | structure of the BBN | CPT learning and explanation queries (R26) |
 | OQ-51 | origin points of a unit for travel times | several origins (#194); which origins a study area uses |
-| OQ-53 | traffic and parking in car travel times | car travel times with parameters |
+| OQ-54 | zone type layer: source and class mapping | real zone layer; the demo uses a synthetic one |
 | OQ-22, OQ-23 | terminology; "digital twin" wording in §17 | wording only |
 | OQ-26 (values) | maximum acceptable waiting time per service; see OQ-47 for its role in Paper 1 | — |
 | OQ-28 (open parts) | edge-effect test; what to do when a neighbour has no facility data (warning only today) | edge-effect test tool and missing neighbour (#198) |

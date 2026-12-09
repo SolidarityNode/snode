@@ -60,7 +60,8 @@
 | OQ-50 | structure of the Paper 1 BBN, §2, §9 | open |
 | OQ-51 | origin points of a spatial unit for travel times, §5 | open |
 | OQ-52 | public transport access: timetables, outward and return, §5 | decided (2026-12-09) |
-| OQ-53 | traffic and parking in car travel times, §5 | open |
+| OQ-53 | traffic and parking in car travel times, §5 | decided (2026-12-09) |
+| OQ-54 | zone type layer (urban, peri-urban, rural): source and rules, §3, §5 | open |
 
 Future-work notes (`N-…`): N-2a 3SFCA, N-2b constrained allocation for sensitivity, N-2c constrained allocation in Paper 4, N-8a intensity of hidden need, N-8b small area estimation, N-8c direct validation of hidden need, N-24a severity weighting, N-24b breadth as BN parent.
 
@@ -271,7 +272,7 @@ Future-work notes (`N-…`): N-2a 3SFCA, N-2b constrained allocation for sensiti
 
 **OQ-50 (structure of the Paper 1 BBN, §2, §9; raised 2026-12-02 with Spec 01).** Which edges the Paper 1 BBN has: whether accessibility feeds effective supply, whether population group feeds demand only, and whether the uncertain inputs are nodes. Since the CPTs are learned from the Monte Carlo draws (OQ-4), the structure decides which explanation queries can be answered (§9: is a high gap due to low capacity, low accessibility or high demand?). Status: open (the maintainer asked for investigation before deciding).
 
-- **To investigate.** Which parents Effective supply has (functional capacity, accessibility, competing demand of all residents, OQ-6); whether accessibility is one node or one per mode or car-access class (OQ-5); whether population group is a node or the network is built per group (as Paper 3 runs vulnerability per group); which uncertain inputs (Spec 01 §4.2) become nodes so that their per-draw states can be stored (OQ-4); CPT size for the chosen structure (with OQ-7).
+- **To investigate.** Which parents Effective supply has (functional capacity, accessibility, competing demand of all residents, OQ-6); whether accessibility is one node or one per mode or car-access class (OQ-5); whether population group is a node or the network is built per group (as Paper 3 runs vulnerability per group); which uncertain inputs (Spec 01 §4.2) become nodes so that their per-draw states can be stored (OQ-4); CPT size for the chosen structure (with OQ-7); whether the zone type of a unit (OQ-54) is a node.
 - **Candidate.** Accessibility → Effective supply, as in §2 and in the 2SFCA computation, with the network built per group; to be checked on the demo draws (how much each structure explains, size of CPTs).
 - **Spec impact.** Spec 01 §4.4, R26; Paper 1 §2, §9, final diagram.
 
@@ -309,14 +310,32 @@ Future-work notes (`N-…`): N-2a 3SFCA, N-2b constrained allocation for sensiti
 - **Future work (N-52a).** When installations have operation data, the hub's onboarding steps could ask each facility how its staff travel (for example the share with a car); a weighting by those shares could then replace the fastest mode.
 - **Spec impact.** Spec 01 §4.3, R11, R12, KA-4; Spec 00 §4.1 (travel time); ADR 0021 (`services.csv`: a visit length per service, `T₀` per mode for staff, `staff_mode` no longer selects one mode); Paper 1 §5; #64, #66, #94, #195.
 
-**OQ-53 (traffic and parking in car travel times, §5; raised 2026-12-07).** Car travel times come from the network alone. Traffic at busy hours and the time to park can move a facility across the cut-off `T₀`, mostly in town centres. Status: open (#203).
+**OQ-53 (traffic and parking in car travel times, §5; raised 2026-12-07).** Car travel times come from the network alone. Traffic at busy hours and the time to park can move a facility across the cut-off `T₀`, mostly in town centres. **Status: decided (2026-12-09).** (#203)
 
 - **Options.**
   1. **Two uncertain parameters**: a factor on car times (traffic) and extra minutes per car trip (parking), sampled in Monte Carlo and part of the sensitivity analysis.
   2. **Network times only**, stated as a limitation.
-- **To decide.** The option; the keys of the parameters (area, resident or staff trips); distributions and the value used where nothing is known.
-- **Limitation in either case.** Whether a person can go during opening hours is not modelled.
-- **Spec impact.** Spec 01 §4.2, R9, R11; Paper 1 §5; ADR 0021 parameter list.
+- **Status: decided (2026-12-09): option 1, keyed by zone type.**
+- **Decision.**
+  1. **Traffic** is a factor on the car time of each **network edge**, by the zone type the edge lies in (urban, peri-urban, rural; layer in OQ-54). An edge that crosses zones is split at the boundary and each part takes its zone's factor.
+  2. **Parking** is extra minutes per car trip, by the zone type of the **destination**: the facility for client trips, the unit for staff-travel services.
+  3. Both are **uncertain parameters** per zone type, sampled in Monte Carlo and among the sensitivity factors (OQ-43); the same values for residents and staff. One factor for the whole day, not one per hour.
+  4. **Without a zone layer**, one value per parameter applies to the whole study area. **Without a value**, nothing is added (factor 1, 0 minutes) and the run says so.
+  5. First values from people who know the area, with ranges (OQ-45).
+  Example (invented): 10 min on urban edges × 1.3 + 5 min parking = 18 min.
+- **Rationale.** Keyed by edge and destination, the times are right for any facility, including a new one in a what-if scenario, without anyone declaring them; three zone types need six values instead of two per unit, and an expert can judge them per zone type.
+- **Rejected.** Network times only (town-centre facilities would look closer than they are); a factor per unit (many values, and a trip's delay happens along the route, not at its origin).
+- **Limitation.** One factor for the whole day: busy hours enter only through the range of the factor. Whether a person can go during opening hours is not modelled.
+- **Spec impact.** Spec 01 §4.2, R9, R11; Paper 1 §5; ADR 0021 parameter list; #204; demo zone layer (DP-001).
+
+**OQ-54 (zone type layer: source and rules, §3, §5; raised 2026-12-09 with OQ-53).** OQ-53 keys traffic and parking by zone type (urban, peri-urban, rural). Which source gives the zones and how they are drawn is not specified. The demo uses a synthetic layer. Status: open.
+
+- **Options for the source.**
+  1. **CORINE Land Cover** (Copernicus): land cover classes mapped to zone types, for example 1.1.1 continuous urban fabric as urban; 1.1.2 discontinuous urban fabric and 1.2.x industrial, commercial and transport units as peri-urban; 2.x to 5.x as rural. Covers every municipality; a minimum mapping unit of 25 ha, so small villages may not appear.
+  2. **ELSTAT** classification of settlements (urban, semi-urban, rural, by population), if a usable spatial layer exists.
+- **To decide.** The source; the mapping of its classes to zone types (for example whether industrial zones count as peri-urban for traffic); how edges and facilities get their zone (the split rule of OQ-53 is decided); how the layer enters a data package (ADR 0013).
+- **Other uses, not decided here.** The zone type as a node in the Paper 1 BBN (OQ-50); zone type as a similarity criterion when observations are pooled across units in Paper 2 (OQ-8); `T₀` per zone type (OQ-3 levels).
+- **Spec impact.** Spec 01 §4.2, data needed; DP-003; ADR 0013; `docs/data-sources.md`.
 
 ## Paper 2 (hidden need)
 
