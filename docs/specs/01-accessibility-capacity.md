@@ -203,6 +203,7 @@ Each requirement cites its source. "First slice" marks what the first vertical s
 - **R11** (OQ-5). Each group is split into car-access classes by `a_g`; the `car` class uses the larger of the car and walking weights, the `no_car` class the larger of walking and public transport (walking only without GTFS, recorded in the package and shown). The public transport weight is the mean over all examined opening times of `w` of the round trip by timetable, 0 without an outward or a return trip (OQ-52). Both classes compete for the same capacity. Car times include traffic, a factor per road edge by its zone type, and parking, minutes by the zone type of the destination; both are uncertain (OQ-53).
 - **R12** (OQ-5, OQ-52). Services carry "who travels" and a visit length; for staff-travel services the weight is the largest over walking, car and public transport, each with the service's `T₀` for that mode, for every group and class.
 - **R13** (OQ-36). First slice: the same travel times for all groups. Later: slope from a DEM for all pedestrians and steps impassable for the mobility-limited group, through a separate walking travel-time matrix; OpenStreetMap completeness of steps recorded and shown.
+- **R13a** (OQ-51). A unit may have several origins, each a network node with a population share (shares sum to 1). Travel times and `w(T)` are computed per origin; origins are the demand points of the 2SFCA allocation, and the unit's supply and gap are the sums over its origins. Maps and totals are per unit; the unit's details list its origins. Without origins, one node per unit.
 - **R14** (§5, §15.1). Accessibility maps per group and per mode, using the indicator decided in OQ-46.
 
 **Capacity**
@@ -273,7 +274,7 @@ All demo values stay synthetic and labelled as placeholders (DP-001). Each real 
 | OQ-6 (open part) | group definitions and thresholds; demand rates per group and their sources | real-data runs; not the demo |
 | OQ-7 | BN engine, discretisation thresholds, elicitation protocol (ADR 0004, ADR 0005) | gap states, `P(SG)`, CPT learning (R25, R26) |
 | OQ-50 | structure of the BBN | CPT learning and explanation queries (R26) |
-| OQ-51 | origin points of a unit for travel times | several origins (#194); which origins a study area uses |
+| OQ-51 (data) | which origins a real study area uses | real origins (#164, v0.4) |
 | OQ-54 | zone type layer: source and class mapping | real zone layer; the demo uses a synthetic one |
 | OQ-22, OQ-23 | terminology; "digital twin" wording in §17 | wording only |
 | OQ-26 (values) | maximum acceptable waiting time per service; see OQ-47 for its role in Paper 1 | — |
@@ -294,7 +295,7 @@ Recorded in [`open-questions.md`](open-questions.md) with options and a recommen
 - **OQ-48**: whether a scenario's population change for a group also changes the all-residents population.
 - **OQ-49**: how the gaps of the two car-access classes combine into the group gap. **Decided 2026-12-02: sum of class gaps.**
 - **OQ-50**: structure of the BBN (edges of accessibility and population group, nodes for uncertain inputs); open, to investigate.
-- **OQ-51**: from which place or places inside a unit travel times are measured (one node, population-weighted centre, or several origins weighted by population); open.
+- **OQ-51**: several origins per unit with population shares; weight and gap per origin, summed per unit (R13a); decided. Which origins a real study area uses: #164 (v0.4).
 
 ### 7.3 Notes
 

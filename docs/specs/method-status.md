@@ -73,7 +73,7 @@ flowchart LR
 | Network | implemented | a directed network per mode (walking, car), a time per direction, one-way edges; connectivity checks at import ([ADR 0024](../adr/0024-directed-network.md)) | §4.1 | — |
 | Facilities and capacity inputs | implemented | places, staff hours, opening hours, declared maximum and source level per facility and service | §4.1, R15 | — |
 | Uncertain parameters | implemented | the parameter set of the package is checked and stored ([ADR 0021](../adr/0021-paper-1-parameter-sets.md)); all values are placeholders | §4.2 | OQ-45 (distributions) |
-| Travel times | partly implemented | shortest times on the directed network per mode, from a unit's node to facilities, after a scenario's closures. Not yet: per group, slope and steps | §4.3, R13 | OQ-51 (origin points) |
+| Travel times | partly implemented | shortest times on the directed network per mode, from a unit's node to facilities, after a scenario's closures. Not yet: per group, slope and steps; several origins (OQ-51), public transport by timetable (OQ-52), traffic and parking (OQ-53) | §4.3, R11, R13, R13a | OQ-54 (zone layer) |
 | Access weight `w(T)` | implemented | Gaussian decay with cut-off `T₀` and the plain cut-off (`accessibility.weight`); not yet used by results | §4.3, R9, R10 | — |
 | `T₀` levels, car-access classes, staff-travel services | specified | — | R11, R12 | — |
 | Accessibility indicator | specified | — | R14 | OQ-46 |

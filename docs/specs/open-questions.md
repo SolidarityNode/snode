@@ -58,7 +58,7 @@
 | OQ-48 | population change of a group in a scenario, §13, §15.7 | open |
 | OQ-49 | group gap from the two car-access classes, §8 | decided (2026-12-02) |
 | OQ-50 | structure of the Paper 1 BBN, §2, §9 | open |
-| OQ-51 | origin points of a spatial unit for travel times, §5 | open |
+| OQ-51 | origin points of a spatial unit for travel times, §5 | decided (2026-12-09) |
 | OQ-52 | public transport access: timetables, outward and return, §5 | decided (2026-12-09) |
 | OQ-53 | traffic and parking in car travel times, §5 | decided (2026-12-09) |
 | OQ-54 | zone type layer (urban, peri-urban, rural): source and rules, §3, §5 | open |
@@ -276,7 +276,7 @@ Future-work notes (`N-…`): N-2a 3SFCA, N-2b constrained allocation for sensiti
 - **Candidate.** Accessibility → Effective supply, as in §2 and in the 2SFCA computation, with the network built per group; to be checked on the demo draws (how much each structure explains, size of CPTs).
 - **Spec impact.** Spec 01 §4.4, R26; Paper 1 §2, §9, final diagram.
 
-**OQ-51 (origin points of a spatial unit for travel times, §5; raised 2026-12-04).** Travel time `T_if^{g,m}` is measured from unit `i` to facility `f`, but the paper does not say from which place inside the unit. Today one network node per unit is used (the node given by the source, otherwise the node nearest to a point on the unit's surface; DP-003 step 6, `hub.base.centroid_rule`). A single point hides differences inside the unit (OQ-37) and can lie where nobody lives. Status: open.
+**OQ-51 (origin points of a spatial unit for travel times, §5; raised 2026-12-04).** Travel time `T_if^{g,m}` is measured from unit `i` to facility `f`, but the paper does not say from which place inside the unit. Today one network node per unit is used (the node given by the source, otherwise the node nearest to a point on the unit's surface; DP-003 step 6, `hub.base.centroid_rule`). A single point hides differences inside the unit (OQ-37) and can lie where nobody lives. **Status: decided (2026-12-09).** (#192)
 
 - **Options.**
   1. **One representative node per unit** (today): simple, needs no extra layer; wrong for large or elongated units and for units whose geometric centre is empty.
@@ -286,7 +286,17 @@ Future-work notes (`N-…`): N-2a 3SFCA, N-2b constrained allocation for sensiti
 - **To decide.** Which option the baseline uses; whether the weight `w(T)` is applied per origin and then averaged, or to the mean time (these differ because `w` is not linear); how the choice is stored in the package (layer of origins with population share, stable ids, method and version, `DP-NNN` note; ADR 0013 format change); and that the same origins serve every group (group travel times act through `T₀`, OQ-36).
 - **Data needed for options 2–3** (issue #164): land-use or settlement layer and a way to assign population to its parts, both with a processing note and a licence.
 - **When.** The mechanism is decided and implemented on synthetic data in v0.3 (#192, #194; maintainer decision, 2026-12-07). Which origins a real study area uses is judged in v0.4 with its open data (#164).
-- **Recommendation:** none yet for the options. Keep option 1 as the behaviour of a package without extra origins, behind a single point of definition (the package's unit-to-node table) so that options 2 and 3 only change what fills it.
+- **Status: decided (2026-12-09): option 3, several origins per unit, with access weight and gap per origin.**
+- **Decision.**
+  1. **Origins** are network nodes next to each residential part of the unit, each with its share of the unit's population; the shares of a unit sum to 1. The same origins serve every group (group differences act through `T₀`, OQ-36).
+  2. **Weight per origin.** `w(T)` is applied to the travel time of each origin, never to a mean time of the unit. Example (invented): origins at 10 and 50 min with `T₀` = 45 min: the first counts almost fully and the second not at all; the mean time of 30 min would let both count about half.
+  3. **Gap per origin.** Origins are the demand points of the 2SFCA allocation; supply and gap are computed per origin and the unit's gap is the **sum of its origins' gaps**, as for the car-access classes (OQ-49). Example (invented): two villages of 50 people, one facility with 80 places that only one village reaches: 50 unmet, not the 20 of the unit as a whole, which would give the empty places to people who cannot reach them.
+  4. **Reporting.** Maps and totals stay per spatial unit (invariant 1); the unit's details list its origins with their gap and the places left over, to explain the unit's value.
+  5. **Preparation outside the platform**, documented step by step in the user guide with a QGIS Processing model: residential polygons (building blocks, else the residential classes of a land-cover layer) cut at the unit boundaries; one point on the surface of each part, linked to the nearest network node within a maximum distance (else reported); population from the blocks where they have it, else shared by area; check that every inhabited settlement has at least one origin. Which source a real study area uses is chosen in v0.4 (#164).
+  6. **A package without origins** keeps one node per unit (option 1), through the same unit-to-node table, so results are unchanged.
+- **Rationale.** A unit with two villages is described by where people live, not by the empty land between them; the gap per origin keeps supply with the people who can reach it.
+- **Rejected.** One node per unit (hides villages that cannot reach a facility); one origin per settlement (a settlement can have separate parts); a population-weighted centre (still one point).
+- **Limitation.** In the proportional 2SFCA allocation a near origin can receive more places than its demand while a far one has a gap, so the unit's gap can be somewhat larger than with an allocation capped by demand; that comparison is the sensitivity alternative N-2b (OQ-2). Sharing population by area assumes the same density in every residential part.
 - **Already in place (#166, ADR 0024).** The core travel-time functions (`travel_times`, `nearest_times`) take any mapping of origin id to network node, so several origins per unit pass as ordinary origins; what this question decides is only which origins, with what population shares, and how their times combine into the unit's value.
 - **Spec impact.** Spec 01 §4.3 (travel time), R13; Paper 1 §5; DP-003 step 6; ADR 0013.
 
