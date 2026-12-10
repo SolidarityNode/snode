@@ -365,7 +365,7 @@ Known-answer cases use invented numbers, for tests only. `w(30; 45) = 0.49358`, 
 
 **KA-3b, sum of class gaps (OQ-49).** KA-3 with functional capacity 200: `R = 1.171172`. U2: supply `car` 6.478 (demand 6, surplus 0.478), `no_car` 8.093 (demand 14, gap 5.907). Group gap = 0 + 5.907 = **5.907**, not the 5.430 of the group totals.
 
-**KA-4, staff travels (OQ-5).** Same as KA-3 for a service with "who travels = staff", mode car, `T₀ = 20`: every class and group uses the car weight (U1 1, U2 0.92181), so `a_g` has no effect. *To be revised with #66: since OQ-52 the staff use the fastest of their modes.*
+**KA-4, staff travels (OQ-5, OQ-52).** Same times as KA-3 for a service with "who travels = staff" and staff `T₀` 45 min on foot and 20 min by car. The staff use the fastest mode, the larger weight: U1 1; U2 max(0.49358, 0.92181) = 0.92181, for every group and class, so `a_g` has no effect. With no road to U2 (car time unreachable) the staff walk: U2 0.49358.
 
 **KA-5, bottleneck capacity (OQ-42, decision example).** Home care, staff component only: 4 workers × 30 hours × 1 hour per staff hour = 120 hours per week; "Staff +1" gives 150 (+25 %). Declared actual throughput 160 > 120 raises the throughput warning. Availability 0.8 gives functional capacity 96.
 

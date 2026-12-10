@@ -43,7 +43,7 @@ flowchart LR
     end
     NET --> TT["Travel times per mode<br/><i>partly implemented</i>"]
     TT --> W["Access weight w(T)<br/><i>implemented</i>"]
-    W --> CLS["Car-access classes<br/><i>specified</i>"]
+    W --> CLS["Car-access classes<br/><i>partly implemented</i>"]
     POP --> D["Estimated demand<br/><i>specified</i>"]
     PAR --> D
     FAC --> CAP["Physical and functional capacity<br/><i>specified</i>"]
@@ -59,7 +59,7 @@ flowchart LR
     MC --> SEN["Sensitivity<br/><i>OQ-43</i>"]
     MC --> RES["Results with intervals<br/><i>implemented</i>"]
     class POP,NET,FAC,W,RES done
-    class TT,MC,PAR partly
+    class TT,MC,PAR,CLS partly
     class BBN,SEN open
     classDef done fill:#d9f2d9,stroke:#2e7d32
     classDef partly fill:#fff4cc,stroke:#8a6d00
@@ -75,7 +75,7 @@ flowchart LR
 | Uncertain parameters | implemented | the parameter set of the package is checked and stored ([ADR 0021](../adr/0021-paper-1-parameter-sets.md)); all values are placeholders | §4.2 | OQ-45 (distributions) |
 | Travel times | partly implemented | shortest times on the directed network per mode, from a unit's node to facilities, after a scenario's closures. Not yet: per group, slope and steps; several origins (OQ-51), public transport by timetable (OQ-52), traffic and parking (OQ-53) | §4.3, R11, R13, R13a | OQ-54 (zone layer) |
 | Access weight `w(T)` | implemented | Gaussian decay with cut-off `T₀` and the plain cut-off (`accessibility.weight`); not yet used by results | §4.3, R9, R10 | — |
-| `T₀` levels, car-access classes, staff-travel services | specified | — | R11, R12 | — |
+| `T₀` levels, car-access classes, staff-travel services | partly implemented | `T₀` by level (mode, group, service), class weights and the fastest staff mode for walking and car (`accessibility.classes`); not yet used by results. Not yet: public transport (#94) | R9, R11, R12 | — |
 | Accessibility indicator | specified | — | R14 | OQ-46 |
 | Estimated demand | specified | — | R5–R7 | — |
 | Physical and functional capacity | specified | — | R15–R18 | — |
