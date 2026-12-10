@@ -270,7 +270,7 @@ All demo values stay synthetic and labelled as placeholders (DP-001). Each real 
 | OQ | What stays open | Blocks |
 | --- | --- | --- |
 | OQ-6 (open part) | group definitions and thresholds; demand rates per group and their sources | real-data runs; not the demo |
-| OQ-7 | BN engine, discretisation thresholds, elicitation protocol (ADR 0004, ADR 0005) | gap states, `P(SG)`, CPT learning (R25, R26) |
+| OQ-7 | discretisation thresholds, elicitation protocol (ADR 0005; engine: pgmpy, ADR 0004 accepted) | gap states, `P(SG)`, CPT learning (R25, R26) |
 | OQ-50 | structure of the BBN | CPT learning and explanation queries (R26) |
 | OQ-51 | origin points of a unit for travel times | real-data travel times (R13); not the demo |
 | OQ-22, OQ-23 | terminology; "digital twin" wording in §17 | wording only |
@@ -313,7 +313,7 @@ Recorded in [`open-questions.md`](open-questions.md) with options and a recommen
 | `service_gap` | gap, ratio, class breakdown (R21, R22); discretiser and BBN builder after OQ-7 (R25, R26) | `ServiceGapCalculator`, `ServiceGapDiscretiser`, `ServiceGapNetworkBuilder` |
 | `uncertainty` | joint-draw sampler reading the parameter set; Monte Carlo runner; summaries (R23, R24) | `ParameterSampler`, `MonteCarloRunner`, `summarise_*` |
 | `sensitivity` | ranking per OQ-43 (R27) | `SensitivityAnalyser` |
-| `bayes` | CPT learning from draws and explanation queries (R26) | after ADR 0004 / 0005 |
+| `bayes` | CPT learning from draws and explanation queries (R26), with pgmpy (ADR 0004) | after ADR 0005 |
 | `scenarios` | applying interventions to capacity, facilities, network and population (R28, R29; ADR 0016 placeholders become effective) | `apply_overlay` |
 | `validation` | known-answer and monotonicity helpers (Spec 01 §9) | — |
 | `model` | catalogue rows (Spec 00 §4.1) kept in sync; registry entry | `catalogue`, `registry` |
