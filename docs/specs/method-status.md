@@ -44,7 +44,7 @@ flowchart LR
     NET --> TT["Travel times per mode<br/><i>partly implemented</i>"]
     TT --> W["Access weight w(T)<br/><i>implemented</i>"]
     W --> CLS["Car-access classes<br/><i>specified</i>"]
-    POP --> D["Estimated demand<br/><i>specified</i>"]
+    POP --> D["Estimated demand<br/><i>partly implemented</i>"]
     PAR --> D
     FAC --> CAP["Physical and functional capacity<br/><i>specified</i>"]
     PAR --> CAP
@@ -59,7 +59,7 @@ flowchart LR
     MC --> SEN["Sensitivity<br/><i>OQ-43</i>"]
     MC --> RES["Results with intervals<br/><i>implemented</i>"]
     class POP,NET,FAC,W,RES done
-    class TT,MC,PAR partly
+    class TT,MC,PAR,D partly
     class BBN,SEN open
     classDef done fill:#d9f2d9,stroke:#2e7d32
     classDef partly fill:#fff4cc,stroke:#8a6d00
@@ -77,7 +77,7 @@ flowchart LR
 | Access weight `w(T)` | implemented | Gaussian decay with cut-off `T₀` and the plain cut-off (`accessibility.weight`); not yet used by results | §4.3, R9, R10 | — |
 | `T₀` levels, car-access classes, staff-travel services | specified | — | R11, R12 | — |
 | Accessibility indicator | specified | — | R14 | OQ-46 |
-| Estimated demand | specified | — | R5–R7 | — |
+| Estimated demand | partly implemented | `Pop × r × k` for all residents and per group, with draws; a group above all residents is reported, not clipped (`demand.estimate`); not yet used by results | R5–R7 | — |
 | Physical and functional capacity | specified | — | R15–R18 | — |
 | 2SFCA allocation and supply | specified | — | R19, R20 | — |
 | Service gap and ratio | specified | — | R21, R22 | — |
