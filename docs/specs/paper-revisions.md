@@ -31,6 +31,7 @@
 | §8, §15 | The group gap is the sum of the gaps of the classes with and without car access; a surplus of one class does not offset the gap of the other | supply follows the people who can reach it | OQ-49 |
 | §8 | The Service Gap covers unmet **expressed** need only; need never expressed is Paper 2 | hidden, unmet expressed and met need never overlap | OQ-8 |
 | §9–11, closing paragraph | `P(SG)` comes from Monte Carlo on 2SFCA; the BBN's CPTs are learned from the draws and checked by experts; the BBN explains; experts give input distributions | coverage stays a network computation and Papers 1–3 treat gaps alike | OQ-4 |
+| §12, §15.6 | Sensitivity as variance-based indices of the service gap ratio: first-order shares from every run's draws, the full method (with interactions) on request; factors grouped as demand, access, capacity; method alternatives (plain cut-off, thresholds ±5) as comparisons of runs | the shares §12 reports need a variance-apportioning method; the first-order estimate costs no extra runs | OQ-43 |
 | §13 | What-if scenarios rerun the same Monte Carlo with the scenario overlay, and `P(High SG)` is compared with the baseline | after OQ-4 the probability of a gap comes only from Monte Carlo | OQ-4 |
 | §14 | CPT updating from observed data is a future direction (Paper 4) | parameter learning belongs to Paper 4 | OQ-16, OQ-27 |
 | Final diagram | Order: demand and supply, then the Service Gap, then Monte Carlo; the BBN learns from the simulated gap and explains it | the diagram follows §6–9 and OQ-4 | OQ-4 |
