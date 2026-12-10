@@ -46,7 +46,7 @@ flowchart LR
     W --> CLS["Car-access classes<br/><i>specified</i>"]
     POP --> D["Estimated demand<br/><i>specified</i>"]
     PAR --> D
-    FAC --> CAP["Physical and functional capacity<br/><i>specified</i>"]
+    FAC --> CAP["Physical and functional capacity<br/><i>partly implemented</i>"]
     PAR --> CAP
     CAP --> A2["2SFCA allocation<br/><i>specified</i>"]
     CLS --> A2
@@ -59,7 +59,7 @@ flowchart LR
     MC --> SEN["Sensitivity<br/><i>OQ-43</i>"]
     MC --> RES["Results with intervals<br/><i>implemented</i>"]
     class POP,NET,FAC,W,RES done
-    class TT,MC,PAR partly
+    class TT,MC,PAR,CAP partly
     class BBN,SEN open
     classDef done fill:#d9f2d9,stroke:#2e7d32
     classDef partly fill:#fff4cc,stroke:#8a6d00
@@ -78,7 +78,7 @@ flowchart LR
 | `T₀` levels, car-access classes, staff-travel services | specified | — | R11, R12 | — |
 | Accessibility indicator | specified | — | R14 | OQ-46 |
 | Estimated demand | specified | — | R5–R7 | — |
-| Physical and functional capacity | specified | — | R15–R18 | — |
+| Physical and functional capacity | partly implemented | bottleneck rule, source ladder (facility data, declaration, regulatory, expert), declared maximum, availability, bottleneck component and throughput warnings, with draws (`capacity.physical`); not yet used by results | R15–R18 | OQ-45 (widths per level) |
 | 2SFCA allocation and supply | specified | — | R19, R20 | — |
 | Service gap and ratio | specified | — | R21, R22 | — |
 | Monte Carlo | partly implemented | every run keeps its draws; median and 90 % interval per cell; totals draw by draw. Not yet: joint sampling of the parameter set | R23, R24 | OQ-45 |
