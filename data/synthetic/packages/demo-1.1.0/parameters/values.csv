@@ -30,6 +30,8 @@ t0_staff,,S-HC,walk,,,,pert,15,20,30,,,,,,minutes,SolidarityNode synthetic demo 
 t0_staff,,S-HC,car,,,,pert,20,30,40,,,,,,minutes,SolidarityNode synthetic demo dataset,,placeholder
 car_access_share,ALL,,,,,,beta,,,,280,120,,,,share,SolidarityNode synthetic demo dataset,national,placeholder
 car_access_share,G-OLD,,,,M-A,,beta,,,,140,260,,,,share,SolidarityNode synthetic demo dataset,area,placeholder
+car_access_share,G-MOB,,,,,,beta,,,,120,280,,,,share,SolidarityNode synthetic demo dataset,national,placeholder
+car_access_share,G-LOW,,,,,,beta,,,,200,200,,,,share,SolidarityNode synthetic demo dataset,national,placeholder
 productivity,,S-HC,,staff_hours,,,pert,0.7,0.8,0.9,,,,,,service units per staff hour,SolidarityNode synthetic demo dataset,expert,placeholder
 productivity,,S-SD,,staff_hours,,,pert,1.5,2,2.5,,,,,,service units per staff hour,SolidarityNode synthetic demo dataset,expert,placeholder
 productivity,,S-SD,,opening_hours,,,lognormal,,,,,,2,1.2,,service units per opening hour,SolidarityNode synthetic demo dataset,regulatory,placeholder

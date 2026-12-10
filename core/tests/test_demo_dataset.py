@@ -246,6 +246,10 @@ def test_parameter_set_covers_every_cell_with_placeholders() -> None:
     }
     assert all(float(r["visit_length_min"]) > 0 for r in config.values())
     assert ("ALL", "") in keys("car_access_share", "group_id", "area_id")
+    # Every group has a car-access share in the core municipality: a group without one would
+    # not be computed (ADR 0021, "Which row applies").
+    car_groups = {g for g, _ in keys("car_access_share", "group_id", "area_id")}
+    assert car_groups == groups
     used = {
         (s, c)
         for s, r in config.items()

@@ -53,7 +53,7 @@ def test_demo_parameter_set_is_accepted_and_all_placeholders() -> None:
         facilities={"F1", "F2", "F3"},
         sources={SOURCE},
     )
-    assert summary.values == len(values) == 36
+    assert summary.values == len(values) == 38
     assert summary.services == 2
     assert summary.placeholders == summary.values
     assert summary.per_parameter["demand_rate"] == 8
