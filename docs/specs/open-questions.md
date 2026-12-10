@@ -284,11 +284,41 @@ Future-work notes (`N-…`): N-2a 3SFCA, N-2b constrained allocation for sensiti
 - **Example** (Spec 01 §9, KA-3b): group demand 6 with a car and 14 without; supply 6.48 and 8.09. Sum of class gaps 0 + 5.91 = 5.91; gap of totals would be 5.43.
 - **Spec impact.** Spec 01 R22, §4.3, §9; Paper 1 §8, §15.
 
-**OQ-50 (structure of the Paper 1 BBN, §2, §9; raised 2026-12-02 with Spec 01).** Which edges the Paper 1 BBN has: whether accessibility feeds effective supply, whether population group feeds demand only, and whether the uncertain inputs are nodes. Since the CPTs are learned from the Monte Carlo draws (OQ-4), the structure decides which explanation queries can be answered (§9: is a high gap due to low capacity, low accessibility or high demand?). Status: open (the maintainer asked for investigation before deciding).
+**OQ-50 (structure of the Paper 1 BBN, §2, §9; raised 2026-12-02 with Spec 01).** Which edges the Paper 1 BBN has: whether accessibility feeds effective supply, whether population group feeds demand only, and whether the uncertain inputs are nodes. Since the CPTs are learned from the Monte Carlo draws (OQ-4), the structure decides which explanation queries can be answered (§9: is a high gap due to low capacity, low accessibility or high demand?). **Status: decided, provisionally (2026-12-10).** (#53)
 
 - **To investigate.** Which parents Effective supply has (functional capacity, accessibility, competing demand of all residents, OQ-6); whether accessibility is one node or one per mode or car-access class (OQ-5); whether population group is a node or the network is built per group (as Paper 3 runs vulnerability per group); which uncertain inputs (Spec 01 §4.2) become nodes so that their per-draw states can be stored (OQ-4); CPT size for the chosen structure (with OQ-7); whether the zone type of a unit (OQ-54) is a node.
 - **Candidate.** Accessibility → Effective supply, as in §2 and in the 2SFCA computation, with the network built per group; to be checked on the demo draws (how much each structure explains, size of CPTs).
-- **Spec impact.** Spec 01 §4.4, R26; Paper 1 §2, §9, final diagram.
+- **Investigation (2026-12-10, synthetic data only).** Draws from the platform's own chain (T₀ by level, class weights, 2SFCA, service gap, joint draws from the parameter set; #66–#70) on the demo and on a random synthetic area of 50 units. Thirteen candidate structures, one network per group and service, nodes in three states (OQ-7). Each was judged on how well it predicts the service gap state from its causes on draws it did not see, and on whether its explanation queries ("given a High service gap, how often is access low?") match the frequencies in the draws.
+  - A network in which supply is the only path to the service gap keeps less information than its causes. With demand as an input of supply, as in the computation and in Paper 1's final diagram, it explained 30 % of the service gap's uncertainty and answered correctly about supply, but put low access at 69 % of High service gaps where the draws show 81 %. Without a supply node it explained 42 % and every explanation matched the draws within 2 points.
+  - Access and capacity in reach move together (correlation 0.98), because the second is computed with the first; a network that treats them as independent gives wrong explanations.
+  - Where residents travel, access **without a car** separates High service gaps from the others: low in 88 % of High service gaps and in none of the others. Access averaged over both classes shows it only weakly (37 % against 9 %).
+  - The physical → functional capacity step adds no information (availability varies by draw only).
+  - A structure-learning check (pgmpy hill climbing, BIC) found every edge of the chosen structure for a service residents travel to; its own structures differed between services and often reversed edges, so it serves as a check, not as the source of the structure.
+  - With the demo's placeholder values the service gap hardly varies (home care almost never above 10 %, the desk almost always High), so the demo needs other placeholders before a network can learn from it (#219).
+- **Decision (provisional).** One network per group and service, with five nodes:
+
+  ```mermaid
+  flowchart LR
+      D["Demand of the group"] --> G["Service gap state<br/>Low / Medium / High"]
+      AN["Access without a car"] --> G
+      AC["Access with a car"] --> G
+      AN --> AC
+      AN --> C["Capacity in reach"]
+      AC --> C
+      C --> G
+  ```
+
+  1. **Demand**: the group's estimated demand in service units per week.
+  2. **Access without a car** and **access with a car**: the sum of the class weights `w` over the facilities offering the service (OQ-3, OQ-5). For staff-travel services both equal the staff weight (R12).
+  3. **Capacity in reach**: the sum over facilities of functional capacity × the class weights averaged by the car-access share.
+  4. **Service gap state**: the states of OQ-7.
+  5. Inputs in terciles of their draws over all core units (OQ-7); each draw enters as hard evidence.
+  6. **Supply is not a node.** It stays explicit as a computed result of every run (R19, shown on the maps), next to every explanation; the network explains the service gap by its causes.
+- **Rationale.** Access is the interface between the supply of services and the abilities of the people who use them, and depends on supply and demand ([Lévesque et al. 2013](references.md#levesque2013), p. 2). The resources available with their capacity (here capacity in reach) are a dimension distinct from a person's ability to reach care, which depends on personal mobility and available transportation (p. 6); the dimensions are not independent (p. 6), which the edges from access to capacity in reach express. Availability and geographic accessibility are separate dimensions of access ([Penchansky & Thomas 1981](references.md#penchansky1981)); a car is an axis of transport-related exclusion ([Lucas 2012](references.md#lucas2012)), hence access per car-access class (OQ-5). On the synthetic draws this structure explained the most and gave correct explanations.
+- **Rejected for now.** Supply as the only path to the service gap, as in Paper 1 §2, §9 and the final diagram (keeps less information; its supply answers are right but its cause answers are not); supply as an extra node beside the service gap (supply answers less accurate, largest tables); one access node for both classes (hides the cause without a car); the capacity chain physical → functional as separate nodes (no added information); a structure learned from the draws (differs by service and reverses edges).
+- **Limitation.** The sources are about health care; using them for social services is our assumption. The gap state's table has 81 parent combinations, many of which never occur because access and capacity in reach move together; queries are about combinations that occur. Explanations depend on the discretisation (OQ-7).
+- **Provisional until** the other sources are read (Marcot et al. 2006, Chen & Pollino 2012, Neil et al. 2000; Penchansky & Thomas 1981) and the domain expert has commented; and checked again, with the structure-learning test, on the first real study area (v0.4).
+- **Spec impact.** Spec 01 §2 (point 10), §4.4, R26; Spec 00 §4.4 (Paper 1 BBN); Paper 1 §2, §9, final diagram.
 
 **OQ-51 (origin points of a spatial unit for travel times, §5; raised 2026-12-04).** Travel time `T_if^{g,m}` is measured from unit `i` to facility `f`, but the paper does not say from which place inside the unit. Today one network node per unit is used (the node given by the source, otherwise the node nearest to a point on the unit's surface; DP-003 step 6, `hub.base.centroid_rule`). A single point hides differences inside the unit (OQ-37) and can lie where nobody lives. **Status: decided (2026-12-09).** (#192)
 
