@@ -248,7 +248,7 @@ Future-work notes (`N-…`): N-2a 3SFCA, N-2b constrained allocation for sensiti
   3. **Output:** the municipality's service gap ratio per service, for all residents and for each group; not the gap states, which lose information.
   4. **Groups:** demand (demand rate, intensity), access (`T₀` levels, car-access share), capacity (productivity, availability; staff and opening hours inside capacity, §12); each parameter row is also shown on its own.
   5. **Method alternatives are comparisons, not factors:** the plain cut-off (R10) and the service gap thresholds ±5 points (OQ-7) are shown as the difference between two runs.
-- **Rationale.** Variance-based indices give the shares §12 reports and do not depend on an arbitrary step ([Saltelli et al. 2008](references.md#saltelli2008)). The first-order estimate from the run's draws costs nothing and ranks the factors in every run; the full method adds the interactions at a cost of minutes, small enough to offer to municipalities, not only to the research.
+- **Rationale.** Variance-based indices give the shares §12 reports and do not depend on an arbitrary step ([Saltelli et al. 2007](references.md#saltelli2007)). The first-order estimate from the run's draws costs nothing and ranks the factors in every run; the full method adds the interactions at a cost of minutes, small enough to offer to municipalities, not only to the research.
 - **Limitation.** The indices depend on the ranges of the inputs: a factor with a narrow placeholder range looks unimportant (capacity in the test). The ranges come from OQ-45. When traffic varies by draw (OQ-53), travel times are recomputed per draw and the full method may take tens of minutes.
 - **Spec impact.** Spec 01 §2 (point 11), §4.5, R27; Paper 1 §12, §15.6.
 

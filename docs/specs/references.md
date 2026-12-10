@@ -142,11 +142,11 @@ Status: **proposed** · DOI checked 2026-12-11 · Key: `plischke2010`
 
 - **OQ-43**: first-order variance-based sensitivity indices estimated from given data, without a dedicated sampling design. Where: *not yet located: find it when reading*
 
-### Saltelli et al. (2008) { #saltelli2008 }
+### Saltelli et al. (2007) { #saltelli2007 }
 
-Saltelli, A., Ratto, M., Andres, T., Campolongo, F., Cariboni, J., Gatelli, D., Saisana, M., Tarantola, S. (2008). Global Sensitivity Analysis: The Primer. Wiley. <https://doi.org/10.1002/9780470725184>
+Saltelli, A., Ratto, M., Andres, T., Campolongo, F., Cariboni, J., Gatelli, D., Saisana, M., Tarantola, S. (2007). Global Sensitivity Analysis: The Primer. Wiley. <https://doi.org/10.1002/9780470725184>
 
-Status: **proposed** · DOI checked 2026-12-11 · Key: `saltelli2008`
+Status: **proposed** · DOI checked 2026-12-11 · Key: `saltelli2007`
 
 - **OQ-43**: variance-based sensitivity indices as the share of the output variance due to each factor, first-order and total, for groups of factors. Where: *not yet located: find it when reading*
 
@@ -158,9 +158,9 @@ Status: **proposed** · DOI checked 2026-12-11 · Key: `saltelli2010`
 
 - **OQ-43**: a sampling design and estimators for first-order and total sensitivity indices, with a cost of N(k + 2) model runs. Where: *not yet located: find it when reading*
 
-### Sobol' (2001) { #sobol2001 }
+### Sobol′ (2001) { #sobol2001 }
 
-Sobol', I.M. (2001). Global sensitivity indices for nonlinear mathematical models and their Monte Carlo estimates. *Mathematics and Computers in Simulation*, 55(1–3), 271–280. <https://doi.org/10.1016/S0378-4754(00)00270-6>
+Sobol′, I.M. (2001). Global sensitivity indices for nonlinear mathematical models and their Monte Carlo estimates. *Mathematics and Computers in Simulation*, 55(1–3), 271–280. <https://doi.org/10.1016/S0378-4754(00)00270-6>
 
 Status: **proposed** · DOI checked 2026-12-11 · Key: `sobol2001`
 
