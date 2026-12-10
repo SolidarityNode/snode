@@ -244,7 +244,7 @@ Future-work notes (`N-…`): N-2a 3SFCA, N-2b constrained allocation for sensiti
 
 **OQ-44 (meaning of an accessibility change in a what-if scenario, §13; raised 2026-12-01 from reading the text).** Scenario D is "Accessibility −20 %". The scenario schema (ADR 0016) has only per-edge changes. To decide before that scenario ticket: whether −20 % means travel times +20 %, access weights −20 % or `T₀` −20 %; for all modes or one; for the whole area or part of it. Status: open.
 
-**OQ-46 (accessibility indicator on the maps, §5, §15.1; raised 2026-12-02 with Spec 01).** §5 turns travel times into access weights and maps `Accessibility^{g,m}` per group and per mode, but does not say which quantity is mapped. Facilities offer different services, so it is also unclear whether the indicator is per service. Status: open.
+**OQ-46 (accessibility indicator on the maps, §5, §15.1; raised 2026-12-02 with Spec 01).** §5 turns travel times into access weights and maps `Accessibility^{g,m}` per group and per mode, but does not say which quantity is mapped. Facilities offer different services, so it is also unclear whether the indicator is per service. **Status: decided (2026-12-11).** (#54)
 
 - **Options.**
   1. **2SFCA accessibility per mode**: `Σ_f R_{f,s} · w_if^{g,m}`, with `R_{f,s}` from the baseline competition step (OQ-2, OQ-6): service units per unit of demand that the group would receive if it used only mode `m`; per service.
@@ -252,7 +252,17 @@ Future-work notes (`N-…`): N-2a 3SFCA, N-2b constrained allocation for sensiti
   3. **Travel time to the nearest facility** offering the service: simple and close to Paper 2 access deterrence (OQ-11), but ignores capacity and alternatives.
   4. Capacity-weighted `Σ_f C_f · w_if^{g,m}`: not a measure of supply (OQ-2), because it counts a facility's capacity once for every unit that reaches it.
 - **Recommendation:** option 1 per service, since it is the standard 2SFCA accessibility and consistent with supply; option 3 shown next to it as an explanation ("nearest facility 78 min on foot").
-- **Spec impact.** Spec 01 §4.3, R14; Paper 1 §5, §15.1.
+- **Decision.**
+  1. **Indicator: demand coverage per mode** (option 1): `Σ_f R_{f,s} · w_if^{g,m}`, with `R_{f,s}` from the all-residents competition step of the run (R19). In words: if everyone in the unit travelled by this mode, the share of their demand that could be covered. Per service, group and mode (walking, car; public transport where timetables exist, OQ-52); for staff-travel services, one map with the staff's fastest mode (R12). Above 100 % means spare capacity.
+  2. **Next to it, as an explanation:** the travel time to the nearest facility offering the service (option 3), in the unit's details.
+  3. **Facility coverage:** each facility shows `R_{f,s}`, the share of the access-weighted demand reaching it that its functional capacity can cover (above 100 %: spare places; no demand reaching it: reported, R20).
+  4. **Several origins** (OQ-51): computed per origin; the unit takes the population-weighted mean.
+  5. **Uncertainty:** both carry their draws; the map colours the most likely category, the details give the median and the interval (R30).
+  6. **Categories and map design:** 90 % and above, 70–90 %, below 70 %, mirroring the provisional service gap thresholds of OQ-7 (10 % and 30 %) and changing with them. Colours green `#009E73`, orange `#E69F00`, red `#D55E00` (Okabe–Ito, readable with the common forms of colour blindness). Units: a light tint of the category. Facilities: a white circle with a thick ring in the category colour, a dark outline and a symbol (✓, !, ✕), so they stand out from units of the same colour and the category is never shown by colour alone.
+- **Rationale.** Coverage counts the places of the facilities and the people competing for them, as the allocation does; travel time alone rates a unit next to a full facility as well served and a unit with two facilities at 18 minutes as poorly served. Coverage per facility shows where a facility is overloaded. Mirroring the service gap thresholds keeps one meaning of red across the maps.
+- **Rejected.** Travel time as the main indicator (ignores places and alternatives); weighted count of reachable facilities (ignores places); capacity in reach (counts the same places for every unit that reaches them).
+- **Wording.** Greek «κάλυψη της ζήτησης», never bare «κάλυψη», which already means data coverage in the hub (glossary).
+- **Spec impact.** Spec 01 §4.3, §4.5, R14; Paper 1 §5, §15.1.
 
 **OQ-47 (maximum acceptable waiting time in the static weekly gap, §8; raised 2026-12-02 with Spec 01).** OQ-8 and OQ-26 define unmet expressed need as requests not fulfilled within the service's maximum acceptable waiting time, while the Paper 1 gap is a weekly balance `max(0, D − S)` without queues. With waiting times longer than a week (14 days for the demo desk), it is unclear whether the waiting time changes the Paper 1 gap. Status: open.
 
