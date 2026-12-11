@@ -12,6 +12,14 @@ Status: **proposed** · DOI checked 2026-12-02 · Key: `bruneau2003`
 
 - **OQ-12**: loss of performance is measured against pre-event performance, so loss starts at 0 and returns to 0 on full recovery. Where: *not yet located: find it when reading*
 
+### Campbell et al. (2019) { #campbell2019 }
+
+Campbell, M.J., Dennison, P.E., Butler, B.W., Page, W.G. (2019). Using crowdsourced fitness tracker data to model the relationship between slope and travel rates. *Applied Geography*, 106, 93–107. <https://doi.org/10.1016/j.apgeog.2019.03.008>
+
+Status: **proposed** · Key: `campbell2019`
+
+- **OQ-36**: a slope–travel-rate function fitted to fitness-tracker records. Where: *not yet located: find it when reading*
+
 ### Dai (2010) { #dai2010 }
 
 Dai, D. (2010). Black residential segregation, disparities in spatial access to health care facilities, and late-stage breast cancer diagnosis in metropolitan Detroit. *Health & Place*, 16(5), 1038–1052. <https://doi.org/10.1016/j.healthplace.2010.06.012>
@@ -132,7 +140,8 @@ Tobler, W. (1993). Three presentations on geographical analysis and modeling. Na
 
 Status: **proposed** · Key: `tobler1993`
 
-- **OQ-36**: a walking-speed function of slope (hiking function). Where: *not yet located: find it when reading*
+- **OQ-36**: a walking-speed function of slope (hiking function). Where: *Figure II*
+- **docs/specs/01-accessibility-capacity.md**: the walking-speed function of slope used for the edge factor. Where: *Figure II*
 
 ### Wan et al. (2012) { #wan2012 }
 

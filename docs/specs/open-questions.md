@@ -43,7 +43,7 @@
 | OQ-33 | DBN time step: two time scales | decided (2026-11-26) |
 | OQ-34 | one-month forecast and conditional forecasts | decided (2026-11-26) |
 | OQ-35 | spatial dependence and neighbourhood definition | open |
-| OQ-36 | group-specific travel time | decided (2026-12-01) |
+| OQ-36 | group-specific travel time | decided (2026-12-01; function and directions 2026-12-11) |
 | OQ-37 | spatial unit for large municipalities | open |
 | OQ-38 | sparse hourly observations in crisis mode | open |
 | OQ-39 | facility calendars | open |
@@ -207,7 +207,15 @@ Future-work notes (`N-…`): N-2a 3SFCA, N-2b constrained allocation for sensiti
   5. **Order of implementation:** the first ticket uses the same travel times for all groups (the demo has no elevation); slope and steps follow in later tickets, with a data ticket and a `DP-NNN` note.
 - **Rationale.** Public data only (Copernicus DEM, open; possibly the Hellenic Cadastre DEM, to check; OpenStreetMap, ODbL; walking-speed literature); gives the DEM listed in Paper 1 §3.3 a role; captures a real exclusion that no `T₀` can show, because passability varies by edge (it affects only routes through a slope or steps) and cannot be absorbed into a constant factor; does not delay the first result.
 - **Rejected.** No network differences as the final answer (understates walking times in hilly towns and on islands, most for those who struggle; leaves the DEM unused), kept only as the first step; slope only (misses the exclusion of mobility-limited people by steps); a full passability profile with pavements, crossings and lighting (no consistent data in Greece).
-- **Limitations.** The slope function is for healthy adults; accuracy depends on DEM resolution; OpenStreetMap does not hold all steps (completeness varies by town); pavements and ramps are not modelled.
+- **Added 2026-12-11: function, direction and mixed trips** (#59).
+  1. **Function.** [Tobler 1993](references.md#tobler1993), `W = 6·exp(−3.5·|S + 0.05|)` km/h with slope `S` = rise over horizontal distance, used as a **factor** on each walking edge in each direction: `k(S) = exp(3.5·(|S + 0.05| − 0.05))`, so flat ground keeps the group's own speed (`T₀`). Example: `S` = +0.10 gives 1.42; `S` = −0.10 gives 1.00.
+  2. **Walking both ways** counts the total effort: the time is the **mean of the outward and return times**.
+  3. **Mixed trips** (amends OQ-52): at an examined time a person may walk one direction and use public transport in the other. The walked direction keeps its own time (no mean) and stays within the walking `T₀`; the sum of both directions gets the weight with the public transport `T₀`. At least one direction is by public transport.
+  4. **Best at each examined time.** The public transport weight is the mean over the examined times of the larger of the both-ways and the mixed weight. The class without a car takes the mean over the examined times of the best of walking, both-ways and mixed. Staff-travel services treat public transport the same way.
+  5. **Without elevation data** all roads are flat, recorded in the run and shown.
+- **Rationale (2026-12-11).** The function is simple and widely used; a factor keeps the differences between groups on slopes; a visit needs the trip out and back, so the total counts; people can walk downhill and ride back, which an average over walking alone does not express.
+- **Rejected (2026-12-11).** A speed–slope function fitted to fitness-app records ([Campbell et al. 2019](references.md#campbell2019); data of active users); replacing the group's speed by the function's speed (group differences vanish on slopes); one direction only (misses the climb back or the climb there); the harder direction (does not reflect the total effort).
+- **Limitations.** Effort enters only as time: downhill discomfort is not captured; a steep climb in one direction is evened out by the other; the slope function is not specific to older or disabled people; accuracy depends on DEM resolution; OpenStreetMap does not hold all steps (completeness varies by town); pavements and ramps are not modelled.
 - **Spec impact.** Paper 1 §3.3 (DEM and OpenStreetMap roles), §4 (mobility profile: car access, `T₀`, passability), §5 (how `T_if^{g,m}` differs per group). Platform: slope per edge and a steps flag computed in the hub at onboarding; one extra walking matrix per group with different passability; the demo gains elevation and one flight of steps in a later data ticket (DP-001).
 
 **OQ-37 (spatial unit for large municipalities; raised 2026-11-25 in UAT 01, recorded in ADR 0013 "Open for later", and 2026-11-26 in the maintainer's notes).** The first application uses the Local Community (ΤΚ) as spatial unit. For a large municipality this is too coarse: Athens has 7 municipal communities (δημοτικές κοινότητες) for about 640,000 residents, so differences in access within it are hidden.
@@ -325,7 +333,7 @@ Future-work notes (`N-…`): N-2a 3SFCA, N-2b constrained allocation for sensiti
   2. **Time at one examined time.** Walking to the stop, waiting and riding to the facility, arriving by the examined time; then, after a visit of the **service's visit length** (a service attribute), waiting and riding back and walking home, by the first return trip of the same day. The visit itself is not counted. The two directions are added, so public transport has its own `T₀`, on the round trip.
   3. **Weight.** The time becomes a weight with `w(T)` of OQ-3 and the public transport `T₀`. Without an outward or a return trip the weight is 0.
   4. **Summary.** The public transport weight of a unit and facility is the **mean of the weights over all examined times**. Example (invented): seven examined times with weights 1, 0.5 and five times 0 give 0.21.
-  5. **Use.** The class without a car takes the larger of the walking and the public transport weight (OQ-5).
+  5. **Use.** The class without a car takes the larger of the walking and the public transport weight (OQ-5). *Amended 2026-12-11 (OQ-36): trips may be mixed (walk one direction, ride the other), and the best option is taken at each examined time.*
   6. **`T₀` of public transport** is an uncertain parameter with a range, like the other `T₀` (OQ-3, levels of R9); its values come from sources (OQ-45). It is not a scenario parameter: its influence is shown by the sensitivity analysis (OQ-43) and by local overrides of the parameter set compared run against run (ADR 0021).
   7. **Staff-travel services (amends OQ-5).** The staff use the **fastest** of walking, car and public transport: the largest weight, each mode with the service's `T₀` for that mode (R9, level `m × s`). Public transport follows points 1–4 from the facility to the unit and back.
 - **Rationale.** Timetables show a return that is hours later or missing, which a fixed time per direction hides; averaging over all opening hours does not assume that people travel at the best hour; one method works for towns and villages.
