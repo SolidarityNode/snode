@@ -8,7 +8,7 @@ requires-python = ">=3.12,<3.13"
 authors = [{ name = "SolidarityNode contributors" }]
 dependencies = [
   "solidaritynode-core",
-  "fastapi==0.165.0",
+  "fastapi==0.165.2",
   "pydantic==2.14.4",
   "pydantic-settings==2.16.3",
   "sqlalchemy==2.1.9",
