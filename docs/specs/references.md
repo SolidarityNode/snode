@@ -12,11 +12,20 @@ Status: **proposed** · DOI checked 2026-12-02 · Key: `bruneau2003`
 
 - **OQ-12**: loss of performance is measured against pre-event performance, so loss starts at 0 and returns to 0 on full recovery. Where: *not yet located: find it when reading*
 
+### Campbell et al. (2019) { #campbell2019 }
+
+Campbell, M.J., Dennison, P.E., Butler, B.W., Page, W.G. (2019). Using crowdsourced fitness tracker data to model the relationship between slope and travel rates. *Applied Geography*, 106, 93–107. <https://doi.org/10.1016/j.apgeog.2019.03.008>
+
+Status: **proposed** · Key: `campbell2019`
+
+- **OQ-36**: a slope–travel-rate function fitted to crowdsourced fitness-tracker records, offered as an alternative function for comparing runs. Where: *not yet located: find it when reading*
+- **docs/specs/01-accessibility-capacity.md**: the alternative slope function chosen in the run settings. Where: *not yet located: find it when reading*
+
 ### Ciroth et al. (2013) { #ciroth2013 }
 
 Ciroth, A., Muller, S., Weidema, B., Lesage, P. (2013). Empirically based uncertainty factors for the pedigree matrix in ecoinvent. *The International Journal of Life Cycle Assessment*, 21(9), 1338–1348. <https://doi.org/10.1007/s11367-013-0670-5>
 
-Status: **proposed** · DOI checked 2026-12-11 · Key: `ciroth2013`
+Status: **proposed** · Key: `ciroth2013`
 
 - **OQ-45**: pedigree uncertainty factors derived from data by comparing samples of different quality. Where: *abstract*
 
@@ -44,6 +53,14 @@ Status: **proposed** · Key: `eu2011`
 
 - **ADR 0024**: the code list LinkDirectionValue with bothDirections, inDirection and inOppositeDirection, relative to the link direction. Where: *not yet located: find it when reading*
 
+### European Commission (2023) { #ghsl2023 }
+
+European Commission, J.R.C. (2023). GHSL Data Package 2023. Publications Office of the European Union, JRC133256. <https://publications.jrc.ec.europa.eu/repository/bitstream/JRC133256/JRC133256_01.pdf>
+
+Status: **proposed** · Key: `ghsl2023`
+
+- **OQ-54**: the second-level classes of GHS-SMOD (30, 23, 22, 21, 13, 12, 11, 10) on 1 km grid cells, defined by population density, cluster size and contiguity. Where: *p. 51*
+
 ### Fenton et al. (2007) { #fenton2007 }
 
 Fenton, N.E., Neil, M., Caballero, J.G. (2007). Using Ranked Nodes to Model Qualitative Judgments in Bayesian Networks. *IEEE Transactions on Knowledge and Data Engineering*, 19(10), 1420–1432. <https://doi.org/10.1109/TKDE.2007.1073>
@@ -61,6 +78,14 @@ Status: **proposed** · DOI checked 2026-12-02 · Key: `foster1984`
 
 - **OQ-24**: the Foster–Greer–Thorbecke family of decomposable measures of breadth, depth and severity of shortfall. Where: *not yet located: find it when reading*
 
+### Herman & Usher (2017) { #herman2017 }
+
+Herman, J., Usher, W. (2017). SALib: An open-source Python library for Sensitivity Analysis. *Journal of Open Source Software*, 2(9), 97. <https://doi.org/10.21105/joss.00097>
+
+Status: **proposed** · DOI checked 2026-12-11 · Key: `herman2017`
+
+- **OQ-43**: an open-source Python implementation of variance-based (Sobol) sensitivity analysis with the Saltelli sampling design. Where: *not yet located: find it when reading*
+
 ### INSPIRE Thematic Working Group Transport Networks (2024) { #inspiretn }
 
 INSPIRE Thematic Working Group Transport Networks,  (2024). D2.8.I.7 INSPIRE Data Specification on Transport Networks – Technical Guidelines. European Commission, Joint Research Centre. <https://knowledge-base.inspire.ec.europa.eu/publications/inspire-data-specification-transport-networks-technical-guidelines_en>
@@ -77,6 +102,14 @@ Status: **proposed** · Key: `koller2009`
 
 - **OQ-16**: learning the parameters of a Bayesian network from data, with Dirichlet priors per conditional distribution. Where: *not yet located: find it when reading*
 
+### Levesque et al. (2013) { #levesque2013 }
+
+Levesque, J.F., Harris, M.F., Russell, G. (2013). Patient-centred access to health care: conceptualising access at the interface of health systems and populations. *International Journal for Equity in Health*, 12, 18. <https://doi.org/10.1186/1475-9276-12-18>
+
+Status: **proposed** · DOI checked 2026-12-10 · Key: `levesque2013`
+
+- **OQ-50**: access as the interface of supply and of the users' abilities, a function of supply and demand (p. 2); availability of resources with their capacity distinct from the ability to reach care, which depends on personal mobility and available transportation; the dimensions are not independent (p. 6). Where: *pp. 2, 6*
+
 ### Lucas (2012) { #lucas2012 }
 
 Lucas, K. (2012). Transport and social exclusion: Where are we now? *Transport Policy*, 20, 105–113. <https://doi.org/10.1016/j.tranpol.2012.01.013>
@@ -84,6 +117,7 @@ Lucas, K. (2012). Transport and social exclusion: Where are we now? *Transport P
 Status: **proposed** · DOI checked 2026-12-02 · Key: `lucas2012`
 
 - **OQ-5**: access to a car as an axis of transport poverty and transport-related social exclusion. Where: *not yet located: find it when reading*
+- **OQ-50**: access with and without a car as separate causes of a service gap. Where: *not yet located: find it when reading*
 
 ### Luo & Wang (2003) { #luo2003 }
 
@@ -110,6 +144,14 @@ Status: **proposed** · DOI checked 2026-12-11 · Key: `mckenzie2008`
 
 - **OQ-45**: 90 % interval estimates contain the true value about half the time, experts no better than novices. Where: *p. 179–180*
 
+### Morris (1991) { #morris1991 }
+
+Morris, M.D. (1991). Factorial Sampling Plans for Preliminary Computational Experiments. *Technometrics*, 33(2), 161–174. <https://doi.org/10.1080/00401706.1991.10484804>
+
+Status: **proposed** · DOI checked 2026-12-11 · Key: `morris1991`
+
+- **OQ-43**: a screening method that ranks factors with few model runs, without shares of variance (rejected option). Where: *not yet located: find it when reading*
+
 ### O'Hagan et al. (2006) { #ohagan2006 }
 
 O'Hagan, A., Buck, C.E., Daneshkhah, A., Eiser, J.R., Garthwaite, P.H., Jenkinson, D.J., Oakley, J.E., Rakow, T. (2006). Uncertain Judgements: Eliciting Experts' Probabilities. Wiley. <https://doi.org/10.1002/0470033312>
@@ -126,6 +168,14 @@ Status: **proposed** · Key: `osmoneway`
 
 - **ADR 0024**: one-way ways tagged oneway=yes, -1 or no, also per mode. Where: *not yet located: find it when reading*
 
+### Penchansky & Thomas (1981) { #penchansky1981 }
+
+Penchansky, R., Thomas, J.W. (1981). The Concept of Access: Definition and Relationship to Consumer Satisfaction. *Medical Care*, 19(2), 127–140. <https://doi.org/10.1097/00005650-198102000-00001>
+
+Status: **proposed** · DOI checked 2026-12-10 · Key: `penchansky1981`
+
+- **OQ-50**: access has separate dimensions, among them availability and geographic accessibility, and is the fit between services and users. Where: *not yet located: find it when reading*
+
 ### pgRouting contributors (n.d.) { #pgrouting }
 
 pgRouting contributors,  (n.d.). pgRouting Concepts. pgRouting Project. <https://docs.pgrouting.org/latest/en/pgRouting-concepts.html>
@@ -134,13 +184,46 @@ Status: **proposed** · Key: `pgrouting`
 
 - **ADR 0024**: cost and reverse_cost per edge; a negative value leaves that direction out of the graph. Where: *not yet located: find it when reading*
 
+### Plischke (2010) { #plischke2010 }
+
+Plischke, E. (2010). An effective algorithm for computing global sensitivity indices (EASI). *Reliability Engineering & System Safety*, 95(4), 354–360. <https://doi.org/10.1016/j.ress.2009.11.005>
+
+Status: **proposed** · DOI checked 2026-12-11 · Key: `plischke2010`
+
+- **OQ-43**: first-order variance-based sensitivity indices estimated from given data, without a dedicated sampling design. Where: *not yet located: find it when reading*
+
+### Saltelli et al. (2007) { #saltelli2007 }
+
+Saltelli, A., Ratto, M., Andres, T., Campolongo, F., Cariboni, J., Gatelli, D., Saisana, M., Tarantola, S. (2007). Global Sensitivity Analysis: The Primer. Wiley. <https://doi.org/10.1002/9780470725184>
+
+Status: **proposed** · DOI checked 2026-12-11 · Key: `saltelli2007`
+
+- **OQ-43**: variance-based sensitivity indices as the share of the output variance due to each factor, first-order and total, for groups of factors. Where: *not yet located: find it when reading*
+
+### Saltelli et al. (2010) { #saltelli2010 }
+
+Saltelli, A., Annoni, P., Azzini, I., Campolongo, F., Ratto, M., Tarantola, S. (2010). Variance based sensitivity analysis of model output. Design and estimator for the total sensitivity index. *Computer Physics Communications*, 181(2), 259–270. <https://doi.org/10.1016/j.cpc.2009.09.018>
+
+Status: **proposed** · DOI checked 2026-12-11 · Key: `saltelli2010`
+
+- **OQ-43**: a sampling design and estimators for first-order and total sensitivity indices, with a cost of N(k + 2) model runs. Where: *not yet located: find it when reading*
+
+### Sobol′ (2001) { #sobol2001 }
+
+Sobol′, I.M. (2001). Global sensitivity indices for nonlinear mathematical models and their Monte Carlo estimates. *Mathematics and Computers in Simulation*, 55(1–3), 271–280. <https://doi.org/10.1016/S0378-4754(00)00270-6>
+
+Status: **proposed** · DOI checked 2026-12-11 · Key: `sobol2001`
+
+- **OQ-43**: global sensitivity indices as shares of the output variance, and their Monte Carlo estimates. Where: *not yet located: find it when reading*
+
 ### Tobler (1993) { #tobler1993 }
 
 Tobler, W. (1993). Three presentations on geographical analysis and modeling. National Center for Geographic Information and Analysis, report 93-1.
 
 Status: **proposed** · Key: `tobler1993`
 
-- **OQ-36**: a walking-speed function of slope (hiking function). Where: *not yet located: find it when reading*
+- **OQ-36**: a walking-speed function of slope (hiking function). Where: *Figure II*
+- **docs/specs/01-accessibility-capacity.md**: the walking-speed function of slope used for the edge factor. Where: *Figure II*
 
 ### Wan et al. (2012) { #wan2012 }
 
