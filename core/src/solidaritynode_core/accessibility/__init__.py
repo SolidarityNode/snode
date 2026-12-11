@@ -5,9 +5,11 @@ Implemented: the access weight ``w(T)``, Gaussian with cut-off ``T₀`` and the 
 sensitivity analysis (:func:`gaussian_weight`, :func:`cutoff_weight`; OQ-3, Spec 01 R9, R10),
 and the directed network with travel times in a stated direction and its connectivity check
 (:func:`directed_graph`, :func:`travel_times`, :func:`nearest_times`, :func:`reach_problems`;
-ADR 0024, Spec 01 R13). Interfaces only for the rest. Decided: car-access classes and "who
-travels" (OQ-5), group travel time (OQ-36). Open: the accessibility indicator mapped (OQ-46),
-network data sources (ADR 0009).
+ADR 0024, Spec 01 R13), ``T₀`` by level, car-access classes and staff-travel services
+(:func:`resolve_t0`, :func:`class_weights`, :func:`staff_weight`, :func:`access_weights`; OQ-3,
+OQ-5, OQ-52, Spec 01 R9, R11, R12). Interfaces only for the rest. Decided: group travel time
+(OQ-36), public transport from timetables (OQ-52, #94). Open: the accessibility indicator mapped
+(OQ-46), network data sources (ADR 0009).
 """
 
 from __future__ import annotations
@@ -15,6 +17,18 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import Protocol
 
+from solidaritynode_core.accessibility.classes import (
+    NO_PUBLIC_TRANSPORT,
+    CarAccessClass,
+    MissingT0Error,
+    ServiceTravel,
+    T0Key,
+    WhoTravels,
+    access_weights,
+    class_weights,
+    resolve_t0,
+    staff_weight,
+)
 from solidaritynode_core.accessibility.network import (
     ClosureDirection,
     ReachProblem,
@@ -36,17 +50,27 @@ from solidaritynode_core.model import (
 )
 
 __all__ = [
+    "NO_PUBLIC_TRANSPORT",
     "AccessWeight",
     "AccessibilityModel",
+    "CarAccessClass",
     "ClosureDirection",
+    "MissingT0Error",
     "ReachProblem",
+    "ServiceTravel",
+    "T0Key",
     "TravelDirection",
     "TravelTimeModel",
+    "WhoTravels",
+    "access_weights",
+    "class_weights",
     "cutoff_weight",
     "directed_graph",
     "gaussian_weight",
     "nearest_times",
     "reach_problems",
+    "resolve_t0",
+    "staff_weight",
     "strong_components",
     "travel_times",
 ]
@@ -88,8 +112,8 @@ class AccessWeight(Protocol):
     Gaussian decay with cut-off: ``w(T) = [exp(-T²/(2T₀²)) - exp(-1/2)] / [1 - exp(-1/2)]`` for
     ``T ≤ T₀``, else 0. ``T₀`` per mode, optionally per group and service, uncertain. A plain
     cut-off is an alternative for sensitivity analysis only (Spec 01 R10). The element-wise
-    forms are :func:`gaussian_weight` and :func:`cutoff_weight`; resolving ``T₀`` by level is
-    left to the implementations of this protocol.
+    forms are :func:`gaussian_weight` and :func:`cutoff_weight`; ``T₀`` by level is
+    :func:`resolve_t0`, and :func:`access_weights` gives the weights per car-access class.
     """
 
     def weight(self, travel_times: IndexedValues) -> IndexedValues:
