@@ -80,7 +80,7 @@
 | typing-inspection | 0.4.5 | MIT | backend |
 | tzdata | 2026.6 | Apache-2.0 | backend, core; dev only: docs tooling |
 | urllib3 | 2.8.0 | MIT | dev only: docs tooling |
-| uvicorn | 0.54.0 | BSD-3-Clause | backend |
+| uvicorn | 0.56.0 | BSD-3-Clause | backend |
 | verspec | 0.2.1 | BSD-3-Clause OR Apache-2.0 | dev only: docs tooling |
 | watchdog | 7.1.1 | Apache-2.0 | dev only: docs tooling |
 | xarray | 2026.9.0 | Apache-2.0 | backend, core |
