@@ -29,6 +29,7 @@
 | §9–11, closing paragraph | `P(SG)` comes from Monte Carlo on 2SFCA; the BBN's CPTs are learned from the draws and checked by experts; the BBN explains; experts give input distributions | coverage stays a network computation and Papers 1–3 treat gaps alike | OQ-4 |
 | §13 | What-if scenarios rerun the same Monte Carlo with the scenario overlay, and `P(High SG)` is compared with the baseline | after OQ-4 the probability of a gap comes only from Monte Carlo | OQ-4 |
 | §14 | CPT updating from observed data is a future direction (Paper 4) | parameter learning belongs to Paper 4 | OQ-16, OQ-27 |
+| §13 | A population change in a scenario states whether it adds new residents or changes the same residents (or gives the change of all residents); all-residents demand changes by the demand of the people who changed, so other groups feel it through the competition for capacity | the platform cannot infer how all residents change from one group; the average rate would hide ageing | OQ-48 |
 | §13 | Scenario D ("accessibility −20 %") is a travel-time increase on roads the user selects, per mode, for example +20 %; not a change of access weights (a common factor on all weights has no effect in 2SFCA) or of `T₀` (a behavioural assumption assessed in the sensitivity analysis) | a slower trip is a change in the world that a municipality can foresee or cause | OQ-44 |
 | Final diagram | Order: demand and supply, then the Service Gap, then Monte Carlo; the BBN learns from the simulated gap and explains it | the diagram follows §6–9 and OQ-4 | OQ-4 |
 

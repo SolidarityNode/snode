@@ -228,7 +228,7 @@ Each requirement cites its source. "First slice" marks what the first vertical s
 
 **Scenarios**
 
-- **R28** (§13, §15.7; ADR 0016). What-if interventions (capacity change, staff change, new facility, population change, network change) are applied as an overlay and the run repeats the same Monte Carlo; comparison with the baseline is allowed on the same data version. Scenario D (accessibility −20 %) is a relative travel-time increase on edges the user selects, per mode (OQ-44); population changes wait for OQ-48.
+- **R28** (§13, §15.7; ADR 0016). What-if interventions (capacity change, staff change, new facility, population change, network change) are applied as an overlay and the run repeats the same Monte Carlo; comparison with the baseline is allowed on the same data version. Scenario D (accessibility −20 %) is a relative travel-time increase on edges the user selects, per mode (OQ-44); a population change states whether it adds new residents, changes the same residents or gives the change of all residents explicitly, and all-residents demand changes by the demand of the people who changed (OQ-48).
 - **R29** (OQ-42). A change to staff or opening hours changes capacity only when that component is the bottleneck.
 
 **Results and presentation**
@@ -289,7 +289,7 @@ Recorded in [`open-questions.md`](open-questions.md) with options and a recommen
 
 - **OQ-46**: which accessibility indicator the §5 and §15.1 maps show, and whether it is per service.
 - **OQ-47**: what role the maximum acceptable waiting time (OQ-26) has in the static weekly gap of Paper 1.
-- **OQ-48**: whether a scenario's population change for a group also changes the all-residents population.
+- **OQ-48**: population change in a scenario. **Decided 2026-12-11**: the user states new residents, same residents or the change of all residents; all-residents demand changes by the demand of the people who changed.
 - **OQ-49**: how the gaps of the two car-access classes combine into the group gap. **Decided 2026-12-02: sum of class gaps.**
 - **OQ-50**: structure of the BBN (edges of accessibility and population group, nodes for uncertain inputs); open, to investigate.
 - **OQ-51**: from which place or places inside a unit travel times are measured (one node, population-weighted centre, or several origins weighted by population); open.

@@ -255,14 +255,23 @@ Future-work notes (`N-…`): N-2a 3SFCA, N-2b constrained allocation for sensiti
 - **Recommendation:** option 1, stated as a Paper 1 limitation (§16); revisit with Paper 4.
 - **Spec impact.** Spec 01 §2 item 8; Paper 1 §8, §16.
 
-**OQ-48 (population change of a group in a what-if scenario, §13, §15.7; raised 2026-12-02 with Spec 01).** Scenarios may change population per unit and group (ADR 0016). Since all residents compete for capacity (OQ-6), a change to a group may or may not change the all-residents population. Status: open.
+**OQ-48 (population change of a group in a what-if scenario, §13, §15.7; raised 2026-12-02 with Spec 01).** Scenarios may change population per unit and group (ADR 0016). Since all residents compete for capacity (OQ-6), a change to a group may or may not change the all-residents population. **Status: decided (2026-12-11).** (#56)
 
 - **Options.**
   1. The group change adds or removes the same people from all residents (new residents).
   2. All residents unchanged (composition change, for example ageing).
   3. The scenario states both changes explicitly; the platform checks group ≤ total.
 - **Recommendation:** option 3; it needs a field for an all-residents change in the scenario schema (ADR 0016).
-- **Spec impact.** Spec 01 R28; ADR 0016.
+- **Decision.**
+  1. **The user states what the change means**, with no default: *new residents* (all residents change by the same number of persons), *same residents* (all residents unchanged: a change of composition, for example ageing), or *other* (the user gives the change of all residents). The platform refuses a result where a group exceeds all residents.
+  2. **All-residents demand changes by the demand of the people who changed**, not by the average rate: for new residents, `Δ × r_g × k_g` (they bring the demand of their group); for the same residents changing group, `Δ × (r_g × k_g − r^{all} × k^{all})`, the all-residents average standing for their demand before. Computed with each draw's rates.
+  3. **Other groups are unchanged** unless the scenario changes them too; their results still change through the competition for capacity. Two changes in one unit that concern the same people (older and low income) use *other* to give the change of all residents once.
+  4. Example (invented): 1,000 residents, 300 older, rates 5 % (all), 10 % (older), 6 % (low income); one facility with 45 places. "+100 older": new residents give all-residents demand 60 and a service gap of 25 % for older people and for low-income people (10 % in the baseline); same residents give 55 and 18 %.
+- **Rationale.** The platform cannot infer from a group how all residents change (OQ-6); a silent assumption would hide the choice. With the average rate, ageing would leave the competition unchanged, and new older residents would count as average residents although they request twice as much; adding the demand of the people who changed keeps the competition consistent with who lives in the unit.
+- **Rejected.** Always new residents; always the same residents; all-residents demand from the average rate.
+- **Limitation.** For the same residents, the average rate stands for their demand before; people outside the group request less than the average, so the increase is slightly understated. Composing all-residents demand from age groups (OQ-56) would remove it.
+- **User interface.** The editor's wording and layout for the three choices are reviewed with the maintainer before v0.3 is completed.
+- **Spec impact.** Spec 01 R28; ADR 0016 (`population_changes` gain the change of all residents); Paper 1 §13.
 
 **OQ-49 (group gap from the two car-access classes, §8; raised 2026-12-02 with Spec 01).** OQ-5 splits each group into classes with and without car access and breaks the gap down by class. If one class receives more supply than its demand and the other less, the group gap differs depending on whether it is computed on the group totals or as the sum of the class gaps. Status: open.
 

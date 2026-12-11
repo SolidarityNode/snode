@@ -43,7 +43,7 @@ The demo scenario `data/synthetic/demo/scenarios/C-DEMO-REF.json` uses a draft l
     `absolute` (minutes or km/h) or `relative` (percent, above −100 %);
   - `network_changes.new_edges`: a new edge between two existing nodes, with a travel time per
     mode and a `closable` flag;
-  - `population_changes`: one unit and group, `absolute` (persons) or `relative` (percent).
+  - `population_changes`: one unit and group, `absolute` (persons) or `relative` (percent). Since OQ-48 (decided 2026-12-11; implemented with #80) each also states how all residents change: `new_residents` (by the same number of persons), `same_residents` (unchanged) or `explicit` with its own amount; the editor asks, with no default.
   They map to `core.model.EdgeChange`, `NewEdge` and `PopulationChange`, are validated (schema
   rules, duplicates, references against the data version, no negative results where the
   baseline is known) and **recorded only**: runs list them under `recorded_only` (shown on the
