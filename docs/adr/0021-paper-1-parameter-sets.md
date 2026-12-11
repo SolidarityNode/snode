@@ -1,9 +1,9 @@
 # 0021. Parameter sets for Paper 1 (uncertain inputs and service configuration)
 
-- Status: Accepted (principle, 2026-12-02; schema, 2026-12-02, #50)
+- Status: Accepted (principle, 2026-12-02; schema, 2026-12-02, #50; amended 2026-12-10, #66: `t0_staff` per mode and a visit length per service, after OQ-52; 2026-12-10, #70: a group without its own row is not computed, and one random stream per row)
 - Date: 2026-12-02
 - Deciders: maintainer
-- Related: OQ-3, OQ-4, OQ-5, OQ-6, OQ-24, OQ-25, OQ-42, OQ-45; ADR 0013, ADR 0014, ADR 0017; Spec 01 §4.2, §8.3, R9, R12, R15, R23, R24, R32
+- Related: OQ-3, OQ-4, OQ-5, OQ-52, OQ-6, OQ-24, OQ-25, OQ-42, OQ-45; ADR 0013, ADR 0014, ADR 0017; Spec 01 §4.2, §8.3, R9, R12, R15, R23, R24, R32
 
 ## Context
 
@@ -86,7 +86,7 @@ Screens show every row with its median and 90 % interval, computed from the dist
 | `demand_rate` | `r_s^{all}`, `r_{g,s}` | `group_id` (`ALL` or a group), `service_id` | `area_id` | share per week | `beta`, `pert`, `triangular`, `fixed` | not defined (OQ-6) |
 | `intensity` | `k_s^{all}`, `k_{g,s}` | `group_id`, `service_id` | | service units per person per week | `lognormal`, `pert`, `triangular`, `fixed` | not defined (OQ-24) |
 | `t0` | `T₀` of residents | `mode` | `group_id`, `service_id` | minutes | `lognormal`, `pert`, `triangular`, `fixed` | fallback by key (R9) |
-| `t0_staff` | `T₀` of staff (R12) | `service_id` | | minutes | `lognormal`, `pert`, `triangular`, `fixed` | fallback by key (R9) |
+| `t0_staff` | `T₀` of staff (R12), one per mode the staff use | `service_id`, `mode` | | minutes | `lognormal`, `pert`, `triangular`, `fixed` | fallback by key (R9) |
 | `car_access_share` | `a_g`, `a_{i,g}`, `ā` | `group_id` (`ALL` for `ā`) | `area_id` | share | `beta`, `pert`, `triangular`, `fixed` | `area`, `national` (OQ-5) |
 | `productivity` | per component | `service_id`, `component` | | service units per place, per staff hour or per opening hour per week | `lognormal`, `pert`, `triangular`, `fixed` | `regulatory`, `expert` (OQ-42) |
 | `availability` | `Availability_f` | | `facility_id`, `service_id` | share | `beta`, `pert`, `triangular`, `fixed` | `facility_data`, `expert` (OQ-42) |
@@ -94,7 +94,7 @@ Screens show every row with its median and 90 % interval, computed from the dist
 
 Shares take values in `[0, 1]` (`pert`, `triangular` and `fixed` rows are checked against it); `lognormal` is refused for shares. Key columns not listed for a parameter must be empty.
 
-**Which row applies.** For a cell (unit, group, service, mode, facility), the row with the most specific matching key applies. Key columns are compared in the order `facility_id`, `area_id` (a spatial unit before a municipality), `service_id`, `group_id`. For `t0` this gives per mode, then per group, then per service, as R9 states. A cell with no matching row is an error that names the parameter and the cell. The fallback row is used as written: its range is already the range of its own level (R9), and no automatic widening is applied (widths: OQ-42 open part, OQ-45). Two rows with the same key are refused. A cell that falls back to a less specific row shares that row's draw with every other cell that uses it (R23).
+**Which row applies.** For a cell (unit, group, service, mode, facility), the row with the most specific matching key applies. Key columns are compared in the order `facility_id`, `area_id` (a spatial unit before a municipality), `service_id`, `group_id`. For `t0` this gives per mode, then per group, then per service, as R9 states. A cell with no matching row is an error that names the parameter and the cell. The fallback row is used as written: its range is already the range of its own level (R9), and no automatic widening is applied (widths: OQ-42 open part, OQ-45). Two rows with the same key are refused. A cell that falls back to a less specific row shares that row's draw with every other cell that uses it (R23). **`ALL` is never a fallback for a group** (maintainer, 2026-12-10): a group without a row of its own for a parameter it needs is **not computed**, and the run reports which group, parameter and area are missing. Example: the demo has a car-access share for older people only in M-A, so older people have no result in M-B. **One random stream per row:** a row's draws come from the run's seed and the row's key, so adding, removing or overriding one row never changes the draws of the others; two runs that differ by one override differ only through it.
 
 ### `parameters/services.csv`
 
@@ -102,7 +102,7 @@ Shares take values in `[0, 1]` (`pert`, `triangular` and `fixed` rows are checke
 | --- | --- | --- |
 | `service_id` | a package service id | one row per service |
 | `who_travels` | `residents`, `staff` | R12 |
-| `staff_mode` | `walk`, `car` | required when `who_travels = staff`, else empty; its cut-off is the `t0_staff` row of the service |
+| `visit_length_min` | minutes, `> 0` and at most 1440 | required; public transport looks for the return trip after the visit (OQ-52). A staff-travel service needs a `t0_staff` row for each of `walk` and `car`, and the staff use the fastest (R12); a residents service has no `t0_staff` row |
 | `uses_places`, `uses_staff_hours`, `uses_opening_hours` | `true`, `false` | capacity components of the bottleneck rule (R15); at least one `true`, and each `true` component needs a `productivity` row |
 
 Service configuration is configuration, not an uncertain quantity: it is not drawn.
@@ -114,9 +114,9 @@ The demo has groups `G-OLD`, `G-MOB`, `G-LOW`, services `S-HC` (home care, hours
 `parameters/services.csv`:
 
 ```csv
-service_id,who_travels,staff_mode,uses_places,uses_staff_hours,uses_opening_hours
-S-HC,staff,car,false,true,false
-S-SD,residents,,false,true,true
+service_id,who_travels,visit_length_min,uses_places,uses_staff_hours,uses_opening_hours
+S-HC,staff,60,false,true,false
+S-SD,residents,30,false,true,true
 ```
 
 `parameters/values.csv` (an excerpt; the full set covers every cell):
@@ -129,7 +129,8 @@ intensity,ALL,S-SD,,,,,fixed,,,,,,,,1,service units per person per week,Syntheti
 t0,,,walk,,,,pert,20,30,40,,,,,,minutes,Synthetic demo,,placeholder
 t0,G-OLD,,walk,,,,pert,15,20,30,,,,,,minutes,Synthetic demo,,placeholder: group correction
 t0,,,car,,,,pert,20,30,45,,,,,,minutes,Synthetic demo,,placeholder
-t0_staff,,S-HC,,,,,pert,20,30,40,,,,,,minutes,Synthetic demo,,placeholder
+t0_staff,,S-HC,walk,,,,pert,15,20,30,,,,,,minutes,Synthetic demo,,placeholder
+t0_staff,,S-HC,car,,,,pert,20,30,40,,,,,,minutes,Synthetic demo,,placeholder
 car_access_share,ALL,,,,,,beta,,,,280,120,,,,share,Synthetic demo,national,placeholder
 car_access_share,G-OLD,,,,M-A,,beta,,,,140,260,,,,share,Synthetic demo,area,placeholder
 productivity,,S-HC,,staff_hours,,,pert,0.7,0.8,0.9,,,,,,service units per staff hour,Synthetic demo,expert,placeholder
@@ -137,7 +138,7 @@ productivity,,S-SD,,opening_hours,,,lognormal,,,,,,2,1.2,,service units per open
 availability,,,,,,,pert,0.8,0.9,0.95,,,,,,share,Synthetic demo,expert,placeholder
 ```
 
-What these rows say: older people walk up to about 20 minutes, everyone else about 30 (the `G-OLD` row is more specific than the per-mode row, R9); the home-care staff drive up to about 30 minutes; 70 % of all residents have a car (`ā`, a national figure), 35 % of older people in M-A (an area figure, more specific); every facility is available about 90 % of a typical week unless a facility row says otherwise.
+What these rows say: older people walk up to about 20 minutes, everyone else about 30 (the `G-OLD` row is more specific than the per-mode row, R9); the home-care staff walk up to about 20 minutes or drive up to about 30, whichever gives the larger weight; a home-care visit lasts 60 minutes and a desk appointment 30; 70 % of all residents have a car (`ā`, a national figure), 35 % of older people in M-A (an area figure, more specific); every facility is available about 90 % of a typical week unless a facility row says otherwise.
 
 ### Local overrides in an installation
 

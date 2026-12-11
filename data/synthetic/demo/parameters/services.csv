@@ -1,3 +1,3 @@
-service_id,who_travels,staff_mode,uses_places,uses_staff_hours,uses_opening_hours
-S-HC,staff,car,false,true,false
-S-SD,residents,,false,true,true
+service_id,who_travels,visit_length_min,uses_places,uses_staff_hours,uses_opening_hours
+S-HC,staff,60,false,true,false
+S-SD,residents,30,false,true,true
