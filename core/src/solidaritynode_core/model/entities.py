@@ -419,9 +419,9 @@ class EdgeQuantity(StrEnum):
 class EdgeChange:
     """What-if intervention: change the travel time or speed of one edge for one mode.
 
-    Paper 1 §13, §15.7 (accessibility interventions, for example −20 % travel time). A typed
-    placeholder only: it is checked against the study area and **recorded**, but not applied;
-    how it changes accessibility is a Paper 1 §5 method (OQ-3, OQ-5).
+    Paper 1 §13, §15.7: scenario D, "accessibility −20 %", is a relative travel-time increase on
+    the edges the user selects (OQ-44, decided). A typed placeholder only: it is checked against
+    the study area and **recorded**, but not applied until #79.
 
     Attributes:
         edge: Stable id of an existing edge (or of a :class:`NewEdge` of the same scenario).

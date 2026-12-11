@@ -23,7 +23,7 @@ Paper 1 asks how much service the existing network of social facilities can actu
 9. **Uncertainty** (§11, OQ-4, OQ-45). The probability users see comes from **Monte Carlo on the 2SFCA model**: in each joint draw the uncertain inputs (demand rates, `k`, `T₀`, car access share, productivity, availability) are sampled, the gap is computed on the network, classified (once OQ-7 is decided), and the probability is the frequency over draws. The input distributions are open (OQ-45); experts and literature enter through them.
 10. **BBN** (§9–10, OQ-4, OQ-50 provisional). One Bayesian belief network per group and service explains the service gap state by its causes: demand, access without a car, access with a car, and capacity in reach, with access feeding capacity in reach. Supply stays explicit as a computed result of the run, shown next to every explanation, and is not a node of the network. Its CPTs are **learned from the Monte Carlo draws** and **checked by experts**; experts do not write them from scratch. The BBN **explains** the computed gap (diagnostic queries such as "given a high gap, which cause is most likely?") and is the structure that Paper 4 later updates with observations. It does not produce a second gap figure.
 11. **Sensitivity** (§12, OQ-43). Factors are ranked by their share of the variance of the service gap ratio: first-order shares from every run's own draws, and on request the full variance-based method with interactions. The plain cut-off form of `w(T)` is computed as an alternative in sensitivity analysis, never as the baseline (OQ-3).
-12. **What-if scenarios** (§13, §15.7). Controlled interventions (capacity change, staff change, new facility, population change, network change) are applied as an overlay to the baseline and the same Monte Carlo is run again, so the probability of a high gap can be compared with the baseline. "Accessibility −20 %" waits for OQ-44.
+12. **What-if scenarios** (§13, §15.7). Controlled interventions (capacity change, staff change, new facility, population change, network change) are applied as an overlay to the baseline and the same Monte Carlo is run again, so the probability of a high gap can be compared with the baseline. "Accessibility −20 %" is a travel-time increase on roads the user selects (OQ-44).
 13. **Validation** (§14). With no observed gap data: expert review, plausibility and monotonicity checks, sensitivity, comparison with known spatial patterns. Comparison with observed service records and CPT updating belong to Paper 4 (OQ-16, OQ-27).
 14. **Results** (§15). Accessibility maps per group and mode; supply maps; gap maps per group; the overall result for all residents first, then the breakdown per group; uncertainty maps; sensitivity results; scenario results. Maps, tables and totals cover core units only.
 15. **Limits** (§16). The model does not claim to know true demand: it gives estimates with their uncertainty, conditional on the input distributions. Further limits named by the decisions: whole-population access weight in step 1 is an approximation (OQ-6); 2SFCA demand inflation (OQ-2); no seasonality (OQ-25); results near a neighbour without facility data are biased (OQ-28); slope enters only as time, with a function not specific to older or disabled people, and OpenStreetMap misses some steps (OQ-36).
@@ -245,7 +245,7 @@ Each requirement cites its source. "First slice" marks what the first vertical s
 
 **Scenarios**
 
-- **R28** (§13, §15.7; ADR 0016). What-if interventions (capacity change, staff change, new facility, population change, network change) are applied as an overlay and the run repeats the same Monte Carlo; comparison with the baseline is allowed on the same data version. Scenario D (accessibility −20 %) waits for OQ-44; population changes wait for OQ-48.
+- **R28** (§13, §15.7; ADR 0016). What-if interventions (capacity change, staff change, new facility, population change, network change) are applied as an overlay and the run repeats the same Monte Carlo; comparison with the baseline is allowed on the same data version. Scenario D (accessibility −20 %) is a relative travel-time increase on edges the user selects, per mode (OQ-44); population changes wait for OQ-48.
 - **R29** (OQ-42). A change to staff or opening hours changes capacity only when that component is the bottleneck.
 
 **Results and presentation**
@@ -298,7 +298,7 @@ All demo values stay synthetic and labelled as placeholders (DP-001). Each real 
 | OQ-37 | spatial unit for large municipalities | applications to large municipalities |
 | OQ-42 (open part) | how much wider the uncertainty is at each source-ladder level | real-data distributions |
 | OQ-43 | sensitivity method: decided 2026-12-11 | R27 |
-| OQ-44 | meaning of "accessibility −20 %" | scenario D |
+| OQ-44 | "accessibility −20 %": decided 2026-12-11, a travel-time increase on selected roads | scenario D |
 | OQ-45 | distribution and source of each uncertain input; dependences; elicitation protocol | mechanism: uncertainty by source level and dependent draws (#197); values: real-data runs |
 
 ### 7.2 New open questions raised with this spec
