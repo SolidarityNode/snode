@@ -4076,7 +4076,7 @@
 </ul>
 <p><strong>Scenarios</strong></p>
 <ul>
-<li><strong>R28</strong> (§13, §15.7; ADR 0016). What-if interventions (capacity change, staff change, new facility, population change, network change) are applied as an overlay and the run repeats the same Monte Carlo; comparison with the baseline is allowed on the same data version. Scenario D (accessibility −20 %) is a relative travel-time increase on edges the user selects, per mode (OQ-44); population changes wait for OQ-48.</li>
+<li><strong>R28</strong> (§13, §15.7; ADR 0016). What-if interventions (capacity change, staff change, new facility, population change, network change) are applied as an overlay and the run repeats the same Monte Carlo; comparison with the baseline is allowed on the same data version. Scenario D (accessibility −20 %) is a relative travel-time increase on edges the user selects, per mode (OQ-44); a population change states whether it adds new residents, changes the same residents or gives the change of all residents explicitly, and all-residents demand changes by the demand of the people who changed (OQ-48).</li>
 <li><strong>R29</strong> (OQ-42). A change to staff or opening hours changes capacity only when that component is the bottleneck.</li>
 </ul>
 <p><strong>Results and presentation</strong></p>
@@ -4301,7 +4301,7 @@
 <ul>
 <li><strong>OQ-46</strong>: accessibility indicator. <strong>Decided 2026-12-11</strong>: demand coverage per service, group and mode, with the nearest travel time next to it; facility coverage on the facilities.</li>
 <li><strong>OQ-47</strong>: role of the maximum acceptable waiting time. <strong>Decided 2026-12-11</strong>: requests vary at random (Poisson) within each draw and a queue serves them within the waiting time, in steps of a day (default) or a week (R33).</li>
-<li><strong>OQ-48</strong>: whether a scenario's population change for a group also changes the all-residents population.</li>
+<li><strong>OQ-48</strong>: population change in a scenario. <strong>Decided 2026-12-11</strong>: the user states new residents, same residents or the change of all residents; all-residents demand changes by the demand of the people who changed.</li>
 <li><strong>OQ-49</strong>: how the gaps of the two car-access classes combine into the group gap. <strong>Decided 2026-12-02: sum of class gaps.</strong></li>
 <li><strong>OQ-50</strong>: structure of the BBN. <strong>Decided provisionally 2026-12-10</strong>: one network per group and service; demand, access without and with a car, and capacity in reach as causes of the service gap state; supply explicit as a computed result, not a node.</li>
 <li><strong>OQ-51</strong>: several origins per unit with population shares; weight and gap per origin, summed per unit (R13a); decided. Which origins a real study area uses: #164 (v0.4).</li>

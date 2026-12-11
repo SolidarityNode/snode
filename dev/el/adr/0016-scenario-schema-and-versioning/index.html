@@ -2893,7 +2893,7 @@
     <code>absolute</code> (minutes or km/h) or <code>relative</code> (percent, above −100 %);</li>
 <li><code>network_changes.new_edges</code>: a new edge between two existing nodes, with a travel time per
     mode and a <code>closable</code> flag;</li>
-<li><code>population_changes</code>: one unit and group, <code>absolute</code> (persons) or <code>relative</code> (percent).
+<li><code>population_changes</code>: one unit and group, <code>absolute</code> (persons) or <code>relative</code> (percent). Since OQ-48 (decided 2026-12-11; implemented with #80) each also states how all residents change: <code>new_residents</code> (by the same number of persons), <code>same_residents</code> (unchanged) or <code>explicit</code> with its own amount; the editor asks, with no default.
   They map to <code>core.model.EdgeChange</code>, <code>NewEdge</code> and <code>PopulationChange</code>, are validated (schema
   rules, duplicates, references against the data version, no negative results where the
   baseline is known) and <strong>recorded only</strong>: runs list them under <code>recorded_only</code> (shown on the
