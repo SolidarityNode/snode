@@ -1,0 +1,80 @@
+name: dependabot-report
+
+# Dependabot updates the lock files but not what is generated from them, so its pull requests
+# failed CI: `docs / check` (docs/architecture/dependencies.md out of date) and, for core,
+# `uv sync --locked` in backend (backend/uv.lock records core's dependencies through the path
+# dependency). This workflow regenerates both files for a Dependabot pull request, read-only and
+# without secrets, and uploads the changed ones as artifacts; `dependabot-report-push` commits
+# them to the pull request. The pull request's code never runs with a write token (GitHub's
+# workflow_run pattern). CONTRIBUTING.md, "Dependabot".
+
+on:
+  pull_request:
+    paths:
+      - "core/pyproject.toml"
+      - "core/uv.lock"
+      - "backend/pyproject.toml"
+      - "backend/uv.lock"
+      - "frontend/package.json"
+      - "frontend/pnpm-lock.yaml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  regenerate:
+    # The pull request's author, not the actor: a later push by someone else re-runs this,
+    # finds nothing to change and uploads nothing.
+    if: github.event.pull_request.user.login == 'dependabot[bot]'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v10.4.0
+        with:
+          version: "0.13.9"
+          python-version: "3.12"
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: frontend/package.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "26"
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+      - name: Update backend/uv.lock for changes in core (resolution only, nothing installed)
+        run: cd backend && uv lock
+      - name: Keep the backend lock before anything is installed
+        run: |
+          mkdir -p "$RUNNER_TEMP/lock"
+          if ! git diff --quiet -- backend/uv.lock; then cp backend/uv.lock "$RUNNER_TEMP/lock/"; fi
+      - run: make setup
+      - run: make deps-report
+      - name: Collect the changed report
+        run: |
+          mkdir -p "$RUNNER_TEMP/report"
+          if ! git diff --quiet -- docs/architecture/dependencies.md; then
+            cp docs/architecture/dependencies.md "$RUNNER_TEMP/report/"
+          fi
+          git status --short
+      - uses: actions/upload-artifact@v7
+        with:
+          name: backend-lock
+          path: ${{ runner.temp }}/lock/uv.lock
+          if-no-files-found: ignore
+          retention-days: 1
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dependency-report
+          path: ${{ runner.temp }}/report/dependencies.md
+          if-no-files-found: ignore
+          retention-days: 1
