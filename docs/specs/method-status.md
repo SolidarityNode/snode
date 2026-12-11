@@ -76,7 +76,7 @@ flowchart LR
 | Travel times | partly implemented | shortest times on the directed network per mode, from a unit's node to facilities, after a scenario's closures. Not yet: per group, slope and steps; several origins (OQ-51), public transport by timetable (OQ-52), traffic and parking (OQ-53) | §4.3, R11, R13, R13a | OQ-54 (zone layer) |
 | Access weight `w(T)` | implemented | Gaussian decay with cut-off `T₀` and the plain cut-off (`accessibility.weight`); not yet used by results | §4.3, R9, R10 | — |
 | `T₀` levels, car-access classes, staff-travel services | partly implemented | `T₀` by level (mode, group, service), class weights and the fastest staff mode for walking and car (`accessibility.classes`); not yet used by results. Not yet: public transport (#94) | R9, R11, R12 | — |
-| Accessibility indicator | specified | — | R14 | OQ-46 |
+| Accessibility indicator | specified | demand coverage per service, group and mode, and facility coverage (decided in OQ-46) | R14 | — |
 | Estimated demand | specified | — | R5–R7 | — |
 | Physical and functional capacity | specified | — | R15–R18 | — |
 | 2SFCA allocation and supply | partly implemented | all-residents competition over all package units, demand per car-access class, facilities no demand reaches reported (`capacity.allocation`); not yet used by results | R19, R20 | — |
