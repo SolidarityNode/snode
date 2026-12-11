@@ -1,5 +1,5 @@
 parameter,group_id,service_id,mode,component,area_id,facility_id,family,low,most_likely,high,alpha,beta,median,gsd,value,unit,source,source_level,note
-demand_rate,ALL,S-HC,,,,,beta,,,,3,997,,,,share per week,SolidarityNode synthetic demo dataset,,placeholder
+demand_rate,ALL,S-HC,,,,,beta,,,,6,994,,,,share per week,SolidarityNode synthetic demo dataset,,placeholder
 demand_rate,G-OLD,S-HC,,,,,pert,0.005,0.012,0.02,,,,,,share per week,SolidarityNode synthetic demo dataset,,placeholder
 demand_rate,G-MOB,S-HC,,,,,pert,0.01,0.02,0.035,,,,,,share per week,SolidarityNode synthetic demo dataset,,placeholder
 demand_rate,G-LOW,S-HC,,,,,pert,0.002,0.004,0.007,,,,,,share per week,SolidarityNode synthetic demo dataset,,placeholder
@@ -26,9 +26,12 @@ mean_duration,G-LOW,S-SD,,,,,fixed,,,,,,,,1,weeks,SolidarityNode synthetic demo 
 t0,,,walk,,,,pert,20,30,40,,,,,,minutes,SolidarityNode synthetic demo dataset,,placeholder
 t0,G-OLD,,walk,,,,pert,15,20,30,,,,,,minutes,SolidarityNode synthetic demo dataset,,placeholder: group correction
 t0,,,car,,,,pert,20,30,45,,,,,,minutes,SolidarityNode synthetic demo dataset,,placeholder
-t0_staff,,S-HC,,,,,pert,20,30,40,,,,,,minutes,SolidarityNode synthetic demo dataset,,placeholder
+t0_staff,,S-HC,walk,,,,pert,15,20,30,,,,,,minutes,SolidarityNode synthetic demo dataset,,placeholder
+t0_staff,,S-HC,car,,,,pert,20,30,40,,,,,,minutes,SolidarityNode synthetic demo dataset,,placeholder
 car_access_share,ALL,,,,,,beta,,,,280,120,,,,share,SolidarityNode synthetic demo dataset,national,placeholder
 car_access_share,G-OLD,,,,M-A,,beta,,,,140,260,,,,share,SolidarityNode synthetic demo dataset,area,placeholder
+car_access_share,G-MOB,,,,,,beta,,,,120,280,,,,share,SolidarityNode synthetic demo dataset,national,placeholder
+car_access_share,G-LOW,,,,,,beta,,,,200,200,,,,share,SolidarityNode synthetic demo dataset,national,placeholder
 productivity,,S-HC,,staff_hours,,,pert,0.7,0.8,0.9,,,,,,service units per staff hour,SolidarityNode synthetic demo dataset,expert,placeholder
 productivity,,S-SD,,staff_hours,,,pert,1.5,2,2.5,,,,,,service units per staff hour,SolidarityNode synthetic demo dataset,expert,placeholder
 productivity,,S-SD,,opening_hours,,,lognormal,,,,,,2,1.2,,service units per opening hour,SolidarityNode synthetic demo dataset,regulatory,placeholder

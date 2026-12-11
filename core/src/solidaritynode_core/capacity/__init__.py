@@ -6,8 +6,9 @@ facility's capacity. Allocation sits behind :class:`CapacityAllocator` so that a
 (3SFCA, N-2a; constrained allocation for sensitivity only, N-2b) can be added without changing
 callers (Spec 00 §5). Implemented: physical and functional capacity by the bottleneck rule and
 the source ladder, with the bottleneck component and throughput warnings
-(:func:`capacity_from_inputs`; Spec 01 R15–R18, OQ-42). Interface only:
-:class:`CapacityAllocator` (#69).
+(:func:`capacity_from_inputs`; Spec 01 R15–R18, OQ-42), and the 2SFCA allocator with
+all-residents competition and the split of demand into car-access classes
+(:class:`TwoStepAllocator`, :func:`split_by_car_access`; Spec 01 R19, R20).
 """
 
 from __future__ import annotations
@@ -15,6 +16,12 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import Protocol
 
+from solidaritynode_core.capacity.allocation import (
+    ALL_RESIDENTS,
+    Allocation,
+    TwoStepAllocator,
+    split_by_car_access,
+)
 from solidaritynode_core.capacity.physical import (
     DECLARED_MAXIMUM,
     RULE,
@@ -30,9 +37,11 @@ from solidaritynode_core.capacity.physical import (
 from solidaritynode_core.model import Facility, IndexedValues, Service
 
 __all__ = [
+    "ALL_RESIDENTS",
     "DECLARED_MAXIMUM",
     "RULE",
     "SOURCE_LADDER",
+    "Allocation",
     "CapacityAllocator",
     "CapacityComponent",
     "CapacityExplanation",
@@ -41,7 +50,9 @@ __all__ = [
     "FunctionalCapacityModel",
     "SourceLevel",
     "ThroughputWarning",
+    "TwoStepAllocator",
     "capacity_from_inputs",
+    "split_by_car_access",
 ]
 
 
@@ -86,24 +97,18 @@ class CapacityAllocator(Protocol):
         functional_capacity: IndexedValues,
         demand: IndexedValues,
         access_weights: IndexedValues,
-    ) -> IndexedValues:
-        """Return effective capacity shares.
+    ) -> Allocation:
+        """Allocate functional capacity to demand points, groups and car-access classes.
 
         Args:
             functional_capacity: Dims ``(facility, service[, sample])``.
-            demand: Demand or need to weight by, dims ``(unit, group, service[, sample])``.
-            access_weights: ``w(T)`` per unit, facility and group (mode combination: OQ-5).
+            demand: Demand per class, dims ``(unit, group, class, service[, sample])``, over
+                all package demand points and including all residents (``ALL``).
+            access_weights: Class weights, dims ``(unit, facility, group, class, service
+                [, sample])`` (OQ-5, R11, R12).
 
         Returns:
-            Service units, dims ``(facility, unit, group, service[, sample])``; for each
-            facility and service the shares sum to its functional capacity.
-        """
-        ...
-
-    def supply(self, allocation: IndexedValues) -> IndexedValues:
-        """Return supply ``S_{i,g,s}``: shares received from all facilities.
-
-        Returns:
-            Service units, dims ``(unit, group, service[, sample])``.
+            The :class:`Allocation`: ratio per facility, supply per point, group and class,
+            and facilities that no demand reaches.
         """
         ...

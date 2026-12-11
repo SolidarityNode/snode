@@ -1,6 +1,6 @@
 # 0005. Inference approach, CPT size and discretisation
 
-- Status: Proposed (stub, needs a human decision)
+- Status: Accepted (2026-12-09) for Paper 1; the Papers 2–3 variables stay open (OQ-11, OQ-15)
 - Date: 2026-11-24
 - Related: OQ-7, OQ-11, OQ-15, OQ-4
 
@@ -25,8 +25,18 @@ Continuous quantities (service gap ratio, Group Exposure, Service Loss, need-bas
 
 ## Decision
 
-Not decided.
+For Paper 1 (OQ-7, decided 2026-12-09; details and reasons in [OQ-7](../specs/open-questions.md)):
+
+1. **Order with Monte Carlo:** sample, compute, then classify each draw (OQ-4).
+2. **Service gap:** fixed thresholds of the gap ratio, Low < 10 % ≤ Medium ≤ 30 % < High (option 1), provisional and versioned, recorded in each run; the sensitivity analysis moves them by ±5 points.
+3. **Other BN nodes:** terciles of their draws over all core units of the run (option 3, applied to the draws rather than to the baseline).
+4. **Hard evidence**, one state per node and draw (not option 2).
+5. Zero demand: no state, not used for learning.
+
+Not decided here: the inference engine (ADR 0004); CPT size, intermediate or ranked nodes and the elicitation protocol for Papers 2–3 (OQ-11, OQ-15).
 
 ## Consequences
 
-To be written with the decision.
+- `P(SG)` and the BBN can be computed once the engine is chosen (#86, #89).
+- Runs record the threshold version; results with different thresholds are never compared without saying so.
+- The sensitivity analysis gains a threshold factor (#87).

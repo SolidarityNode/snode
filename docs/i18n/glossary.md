@@ -64,7 +64,7 @@ concept's term the same everywhere; do not translate one concept two ways.
 | unmet expressed need / met need (OQ-8) | ανικανοποίητη εκφρασμένη ανάγκη / ικανοποιημένη ανάγκη | proposed | Greek docs (home) |
 | demand / recorded (observed) demand | ζήτηση / καταγεγραμμένη ζήτηση | proposed | Greek docs (home, roadmap) |
 | supply | προσφορά | proposed | Greek docs (home, roadmap) |
-| service gap | κενό εξυπηρέτησης | proposed | Greek docs (home, roadmap) |
+| service gap | κενό εξυπηρέτησης (never shortened to «κενό»; maintainer, 2026-12-10) | decided | Greek docs (home, roadmap), Paper 1 Greek text |
 | social susceptibility | κοινωνική ευπάθεια (never for vulnerability) | proposed | Greek docs (home) |
 | (group) exposure | έκθεση (της ομάδας) | proposed | Greek docs (home) |
 | service loss | απώλεια υπηρεσίας | proposed | Greek docs (home) |
@@ -133,6 +133,8 @@ concept's term the same everywhere; do not translate one concept two ways.
 | base step (of onboarding) | βασικό βήμα | proposed | hub municipality screen |
 | onboarding status: not started / base data ready / facilities in progress / in review / published | δεν έχει ξεκινήσει / βασικά δεδομένα έτοιμα / δομές υπό καταχώριση / σε έλεγχο / δημοσιευμένο | decided (UAT 02) | hub screens |
 | coverage matrix | πίνακας κάλυψης | proposed | hub Coverage screen |
+| demand coverage (accessibility indicator, OQ-46) | κάλυψη της ζήτησης (never bare «κάλυψη», which means data coverage) | decided | accessibility maps (Paper 1) |
+| facility coverage (OQ-46) | κάλυψη της ζήτησης από τη δομή | decided | accessibility maps (Paper 1) |
 | processing record | εγγραφή επεξεργασίας | proposed | hub municipality screen |
 | checksum | άθροισμα ελέγχου | proposed | hub Sources and municipality screens |
 | import template | πρότυπο εισαγωγής | proposed | hub Facilities screen, XLSX instructions |
