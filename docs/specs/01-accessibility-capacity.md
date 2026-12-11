@@ -272,16 +272,18 @@ All demo values stay synthetic and labelled as placeholders (DP-001). Each real 
 | OQ-6 (open part) | group definitions and thresholds; demand rates per group and their sources | real-data runs; not the demo |
 | OQ-7 | BN engine, discretisation thresholds, elicitation protocol (ADR 0004, ADR 0005) | gap states, `P(SG)`, CPT learning (R25, R26) |
 | OQ-50 | structure of the BBN | CPT learning and explanation queries (R26) |
-| OQ-51 | origin points of a unit for travel times | real-data travel times (R13); not the demo |
+| OQ-51 | origin points of a unit for travel times | several origins (#194); which origins a study area uses |
+| OQ-52 | public transport access: timetables, outward and return | public transport demo and travel times (#64, #94, #195) |
+| OQ-53 | traffic and parking in car travel times | car travel times with parameters |
 | OQ-22, OQ-23 | terminology; "digital twin" wording in §17 | wording only |
 | OQ-26 (values) | maximum acceptable waiting time per service; see OQ-47 for its role in Paper 1 | — |
-| OQ-28 (open parts) | edge-effect test; what to do when a neighbour has no facility data (warning only today) | validation of the buffer |
+| OQ-28 (open parts) | edge-effect test; what to do when a neighbour has no facility data (warning only today) | edge-effect test tool and missing neighbour (#198) |
 | OQ-35 | spatial dependence; mechanism 1 (shared facilities) is covered by 2SFCA | nothing in Paper 1 |
 | OQ-37 | spatial unit for large municipalities | applications to large municipalities |
 | OQ-42 (open part) | how much wider the uncertainty is at each source-ladder level | real-data distributions |
 | OQ-43 | sensitivity method, output it applies to, grouping of factors | R27 |
 | OQ-44 | meaning of "accessibility −20 %" | scenario D |
-| OQ-45 | distribution and source of each uncertain input; dependences; elicitation protocol | real-data runs; not the demo |
+| OQ-45 | distribution and source of each uncertain input; dependences; elicitation protocol | mechanism: uncertainty by source level and dependent draws (#197); values: real-data runs |
 
 ### 7.2 New open questions raised with this spec
 

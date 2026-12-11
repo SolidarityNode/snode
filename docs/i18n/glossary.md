@@ -64,7 +64,7 @@ concept's term the same everywhere; do not translate one concept two ways.
 | unmet expressed need / met need (OQ-8) | ανικανοποίητη εκφρασμένη ανάγκη / ικανοποιημένη ανάγκη | proposed | Greek docs (home) |
 | demand / recorded (observed) demand | ζήτηση / καταγεγραμμένη ζήτηση | proposed | Greek docs (home, roadmap) |
 | supply | προσφορά | proposed | Greek docs (home, roadmap) |
-| service gap | κενό εξυπηρέτησης | proposed | Greek docs (home, roadmap) |
+| service gap | κενό εξυπηρέτησης (never shortened to «κενό»; maintainer, 2026-12-10) | decided | Greek docs (home, roadmap), Paper 1 Greek text |
 | social susceptibility | κοινωνική ευπάθεια (never for vulnerability) | proposed | Greek docs (home) |
 | (group) exposure | έκθεση (της ομάδας) | proposed | Greek docs (home) |
 | service loss | απώλεια υπηρεσίας | proposed | Greek docs (home) |
