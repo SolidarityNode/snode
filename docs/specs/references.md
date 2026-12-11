@@ -18,7 +18,8 @@ Campbell, M.J., Dennison, P.E., Butler, B.W., Page, W.G. (2019). Using crowdsour
 
 Status: **proposed** · Key: `campbell2019`
 
-- **OQ-36**: a slope–travel-rate function fitted to fitness-tracker records. Where: *not yet located: find it when reading*
+- **OQ-36**: a slope–travel-rate function fitted to crowdsourced fitness-tracker records, offered as an alternative function for comparing runs. Where: *not yet located: find it when reading*
+- **docs/specs/01-accessibility-capacity.md**: the alternative slope function chosen in the run settings. Where: *not yet located: find it when reading*
 
 ### Dai (2010) { #dai2010 }
 
