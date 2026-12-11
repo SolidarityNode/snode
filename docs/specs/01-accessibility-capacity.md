@@ -5,7 +5,7 @@
 ## 1. Source
 
 - **Paper 1: Accessibility and service capacity** (text kept outside the repository by the maintainer; [`source/README.md`](source/README.md)). Version read: the text given by the maintainer on **2026-12-01**.
-- Decisions applied: OQ-1, OQ-2, OQ-3, OQ-4, OQ-5, OQ-6 (overlap), OQ-8, OQ-24, OQ-25, OQ-26 (approach), OQ-28 (parts 1–2), OQ-36, OQ-42. Open questions affecting this paper are listed in section 7.
+- Decisions applied: OQ-1, OQ-2, OQ-3, OQ-4, OQ-5, OQ-6 (overlap), OQ-8, OQ-24, OQ-25, OQ-26 (approach), OQ-28, OQ-36, OQ-42. Open questions affecting this paper are listed in section 7.
 - Notation: OQ-1 (Spec 00 §2). Sections of the paper are cited as `§n`; sections of this spec as `Spec 01 §n`.
 
 ## 2. Summary (as amended by the decisions)
@@ -196,7 +196,8 @@ Each requirement cites its source. "First slice" marks what the first vertical s
 
 - **R1** (OQ-28, decision 2). All units and facilities of the active data package (core and buffer) take part in the computation; results, maps, tables and totals include `role = core` units only. *First slice.*
 - **R2** (OQ-28, decision 1; ADR 0013). The hub builds the buffer with the rule `travel_time` and records its time limit in `manifest.json`; an installation warns when any `T₀` in use exceeds it.
-- **R3** (OQ-28; ADR 0013). Core units next to a buffer municipality without facility data keep their edge-effect warning on every Paper 1 output.
+- **R3** (OQ-28 decision 4; ADR 0013). A buffer municipality without facility data has its facilities placed from open data with quality `estimated`, capacity inputs the median of known facilities of the same type and a range from their spread (OQ-45); core units next to it keep their edge-effect warning on every Paper 1 output, saying that the neighbour's facilities are estimated.
+- **R3a** (OQ-28 decision 3). With every new data version, the municipality's service gap ratio per service is computed with the buffer limit and with 3/4 of it; a difference below 1/10 of the width of the 90 % interval means the buffer is sufficient, otherwise the run page warns.
 
 **Periods and units of measure**
 
@@ -291,7 +292,7 @@ All demo values stay synthetic and labelled as placeholders (DP-001). Each real 
 | OQ-56 | all-residents demand composed from age groups | all-residents demand and competition (R6, R19) |
 | OQ-22, OQ-23 | terminology; "digital twin" wording in §17 | wording only |
 | OQ-26 (values) | maximum acceptable waiting time per service; see OQ-47 for its role in Paper 1 | — |
-| OQ-28 (open parts) | edge-effect test; what to do when a neighbour has no facility data (warning only today) | edge-effect test tool and missing neighbour (#198) |
+| OQ-28 (open parts) | decided 2026-12-11: edge-effect test by shrinking the buffer (R3a); a neighbour without facility data estimated with a wide range (R3) | validation of the buffer |
 | OQ-35 | spatial dependence; mechanism 1 (shared facilities) is covered by 2SFCA | nothing in Paper 1 |
 | OQ-37 | spatial unit for large municipalities | applications to large municipalities |
 | OQ-42 (open part) | how much wider the uncertainty is at each source-ladder level | real-data distributions |
