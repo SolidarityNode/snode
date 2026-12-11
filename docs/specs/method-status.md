@@ -48,18 +48,18 @@ flowchart LR
     PAR --> D
     FAC --> CAP["Physical and functional capacity<br/><i>specified</i>"]
     PAR --> CAP
-    CAP --> A2["2SFCA allocation<br/><i>specified</i>"]
+    CAP --> A2["2SFCA allocation<br/><i>partly implemented</i>"]
     CLS --> A2
     D --> A2
-    A2 --> S["Supply<br/><i>specified</i>"]
-    S --> SG["Service gap<br/><i>specified</i>"]
+    A2 --> S["Supply<br/><i>partly implemented</i>"]
+    S --> SG["Service gap<br/><i>partly implemented</i>"]
     D --> SG
     SG --> MC["Monte Carlo<br/><i>partly implemented</i>"]
     MC --> BBN["BBN<br/><i>specified; OQ-7, OQ-50</i>"]
     MC --> SEN["Sensitivity<br/><i>OQ-43</i>"]
     MC --> RES["Results with intervals<br/><i>implemented</i>"]
     class POP,NET,FAC,W,RES done
-    class TT,MC,PAR,CLS partly
+    class TT,MC,PAR,CLS,A2,S,SG partly
     class BBN,SEN open
     classDef done fill:#d9f2d9,stroke:#2e7d32
     classDef partly fill:#fff4cc,stroke:#8a6d00
@@ -79,8 +79,8 @@ flowchart LR
 | Accessibility indicator | specified | — | R14 | OQ-46 |
 | Estimated demand | specified | — | R5–R7 | — |
 | Physical and functional capacity | specified | — | R15–R18 | — |
-| 2SFCA allocation and supply | specified | — | R19, R20 | — |
-| Service gap and ratio | specified | — | R21, R22 | — |
+| 2SFCA allocation and supply | partly implemented | all-residents competition over all package units, demand per car-access class, facilities no demand reaches reported (`capacity.allocation`); not yet used by results | R19, R20 | — |
+| Service gap and ratio | partly implemented | gap per class and origin summed to the unit, ratio (not computable when demand is 0), core units only (`service_gap.gap`); not yet used by results. Not yet: gap states (R25) | R13a, R21, R22 | — |
 | Monte Carlo | partly implemented | every run keeps its draws; median and 90 % interval per cell; totals draw by draw. Not yet: joint sampling of the parameter set | R23, R24 | OQ-45 |
 | Low / Medium / High states, BBN | specified | — | R25, R26 | OQ-7 (engine), OQ-50 |
 | Sensitivity | specified | — | R27 | OQ-43 |
