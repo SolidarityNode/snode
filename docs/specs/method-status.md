@@ -68,7 +68,7 @@ flowchart LR
 
 | Step | State | What exists | Spec | Open questions |
 | --- | --- | --- | --- | --- |
-| Study area and buffer | implemented | data packages with core and buffer units; results for core units only; edge-effect warning | §2.1 | OQ-28 (buffer size) |
+| Study area and buffer | implemented | data packages with core and buffer units; results for core units only; edge-effect warning. Not yet: the edge-effect test and estimated facilities of a neighbour without data (OQ-28, #198) | §2.1 | — |
 | Population | implemented | all residents and per group, per unit, from the package | §4.1 | OQ-6 (groups) |
 | Network | implemented | a directed network per mode (walking, car), a time per direction, one-way edges; connectivity checks at import ([ADR 0024](../adr/0024-directed-network.md)) | §4.1 | — |
 | Facilities and capacity inputs | implemented | places, staff hours, opening hours, declared maximum and source level per facility and service | §4.1, R15 | — |
