@@ -21,7 +21,7 @@ Paper 1 asks how much service the existing network of social facilities can actu
 7. **Effective capacity and supply** (§7, OQ-2, OQ-6, OQ-28). A two-step floating catchment area (**2SFCA**) allocation shares each facility's capacity among the units that reach it, so that it is counted once. Step 1: each facility's functional capacity is divided by the access-weighted demand of **all residents** of every unit (core and buffer) that reaches it. Step 2: each unit and group receives that ratio times its own access-weighted demand, summed over facilities. Shares a facility gives out to all residents sum to its capacity. Demand is not redistributed after a capacity change.
 8. **Service Gap** (§8, OQ-8, OQ-26). The gap is unmet **expressed** need: `max(0, D − S)` for each car-access class, summed over the two classes for the group (OQ-5, OQ-49), and the gap ratio `SG / D`. Hidden need (never expressed) is Paper 2 and never overlaps with it. States Low / Medium / High need thresholds that are open (OQ-7); until then the continuous gap and its interval are shown.
 9. **Uncertainty** (§11, OQ-4, OQ-45). The probability users see comes from **Monte Carlo on the 2SFCA model**: in each joint draw the uncertain inputs (demand rates, `k`, `T₀`, car access share, productivity, availability) are sampled, the gap is computed on the network, classified (once OQ-7 is decided), and the probability is the frequency over draws. The input distributions are open (OQ-45); experts and literature enter through them.
-10. **BBN** (§9–10, OQ-4). The Bayesian belief network keeps supply-related nodes explicit (population group → demand; accessibility; infrastructure → physical capacity → functional capacity → effective supply → Service Gap). Its CPTs are **learned from the Monte Carlo draws** and **checked by experts**; experts do not write them from scratch. The BBN **explains** the computed gap (diagnostic queries such as "given a high gap, which cause is most likely?") and is the structure that Paper 4 later updates with observations. It does not produce a second gap figure.
+10. **BBN** (§9–10, OQ-4, OQ-50 provisional). One Bayesian belief network per group and service explains the service gap state by its causes: demand, access without a car, access with a car, and capacity in reach, with access feeding capacity in reach. Supply stays explicit as a computed result of the run, shown next to every explanation, and is not a node of the network. Its CPTs are **learned from the Monte Carlo draws** and **checked by experts**; experts do not write them from scratch. The BBN **explains** the computed gap (diagnostic queries such as "given a high gap, which cause is most likely?") and is the structure that Paper 4 later updates with observations. It does not produce a second gap figure.
 11. **Sensitivity** (§12, OQ-43). Factors are ranked by their influence on the gap; the method is open (OQ-43). The plain cut-off form of `w(T)` is computed as an alternative in sensitivity analysis, never as the baseline (OQ-3).
 12. **What-if scenarios** (§13, §15.7). Controlled interventions (capacity change, staff change, new facility, population change, network change) are applied as an overlay to the baseline and the same Monte Carlo is run again, so the probability of a high gap can be compared with the baseline. "Accessibility −20 %" waits for OQ-44.
 13. **Validation** (§14). With no observed gap data: expert review, plausibility and monotonicity checks, sensitivity, comparison with known spatial patterns. Comparison with observed service records and CPT updating belong to Paper 4 (OQ-16, OQ-27).
@@ -149,18 +149,28 @@ Kinds as in Spec 00 §4. Dimensions: `i` unit, `f` facility, `g` group (includin
 
 The gap has fixed states (OQ-7); every other node has three states, the terciles of its draws over all core units of the run.
 
-| Node | Kind | Parents | States | Notes |
-| --- | --- | --- | --- | --- |
-| Population group | BN-PARENT | — | the configured groups | §9 |
-| Demand | BN node | Population group | discretised demand (OQ-7) | §9 |
-| Accessibility | BN node | — | discretised (OQ-7, OQ-46) | §9 |
-| Infrastructure | BN-PARENT | — | OQ-7 | §9 |
-| Physical capacity | BN node | Infrastructure | OQ-7 | §9 |
-| Functional capacity | BN node | Physical capacity | OQ-7 | §9 |
-| Effective supply | BN node | Functional capacity; Accessibility (candidate, OQ-50) | OQ-7 | §9; §2 |
-| Service Gap | BN-TARGET | Effective supply, Demand | Low / Medium / High | CPT learned from the draws, checked by experts (OQ-4) |
+One network per group (and the all-residents lens) and per service; the group is not a node (OQ-6). Structure decided provisionally in OQ-50 (2026-12-10). Values per core unit and draw:
 
-CPTs are learned from the per-draw input states and gap states of the Monte Carlo run; the BBN is evaluated only for explanation queries (§9). The structure is **open (OQ-50)**: whether accessibility feeds effective supply is to be investigated; the table shows the candidate.
+| Node | Kind | Parents | Value before discretisation | Notes |
+| --- | --- | --- | --- | --- |
+| Demand | BN node | — | estimated demand of the group, service units per week (R6) | §9 |
+| Access without a car | BN node | — | sum of the `no_car` class weights over the facilities offering the service (R11, R12) | OQ-5; not the map indicator (OQ-46) |
+| Access with a car | BN node | Access without a car | sum of the `car` class weights over those facilities | OQ-5 |
+| Capacity in reach | BN node | Access without a car; Access with a car | sum over facilities of functional capacity × class weights averaged by the car-access share | §7 |
+| Service gap state | BN-TARGET | Demand; Access without a car; Access with a car; Capacity in reach | Low / Medium / High (R25) | CPT learned from the draws, checked by experts (OQ-4) |
+
+```mermaid
+flowchart LR
+    D["Demand"] --> G["Service gap state"]
+    AN["Access without a car"] --> G
+    AC["Access with a car"] --> G
+    AN --> AC
+    AN --> C["Capacity in reach"]
+    AC --> C
+    C --> G
+```
+
+CPTs are learned from the per-draw states of the Monte Carlo run; the BBN is evaluated only for explanation queries (§9). Supply (R19) is not a node: it is computed exactly in every run and shown next to every explanation. For staff-travel services both access nodes carry the staff weight (R12).
 
 ### 4.5 Outputs
 
@@ -228,7 +238,7 @@ Each requirement cites its source. "First slice" marks what the first vertical s
 - **R23** (OQ-4; ADR 0008). Monte Carlo with joint draws: draw `n` uses the same value of every shared parameter across all units, groups and services; randomness only from the run's seed. Every output keeps its draws (Parquet) and a summary (mean, median, interval). *First slice: continuous gap with its interval.*
 - **R24** (OQ-4, OQ-45; ADR 0021). Input distributions are read from a versioned parameter set (family, parameters, source and source-ladder level per input), never hard-coded; the run records the parameter-set version. The demo parameter set is synthetic.
 - **R25** (OQ-4, OQ-7). Each draw's gap ratio is classified with the thresholds 10 % and 30 % (provisional, versioned, recorded in the run) and `P(SG = state)` is the frequency over draws; zero demand gives no state. The sensitivity analysis also moves the thresholds by ±5 points. A state is shown with the gap in service units per week.
-- **R26** (OQ-4, OQ-50). The run stores, per draw, the state of each uncertain input and the gap state, so that BBN CPTs can be learned from them; CPT learning, expert checking and explanation queries follow OQ-7 and ADR 0004 / 0005. Input nodes are discretised in terciles of their draws over all core units (per service, and per group when the network is per group); each draw enters as hard evidence (OQ-7).
+- **R26** (OQ-4, OQ-50). The run stores, per draw and core cell, the values of the BBN nodes of §4.4 and the gap state, so that BBN CPTs can be learned from them; CPT learning, expert checking and explanation queries follow OQ-7 and ADR 0004 / 0005. Input nodes are discretised in terciles of their draws over all core units (per service, and per group when the network is per group); each draw enters as hard evidence (OQ-7).
 - **R27** (§12, OQ-43). Sensitivity ranks factors by influence on the gap using the method decided in OQ-43; it includes the plain cut-off alternative (R10).
 
 **Scenarios**
@@ -276,7 +286,7 @@ All demo values stay synthetic and labelled as placeholders (DP-001). Each real 
 | --- | --- | --- |
 | OQ-6 (open part) | group definitions and thresholds; demand rates per group and their sources | real-data runs; not the demo |
 | OQ-7 (engine) | BN engine (ADR 0004, #51) | CPT learning and explanation queries (R26) |
-| OQ-50 | structure of the BBN | CPT learning and explanation queries (R26) |
+| OQ-50 | structure of the BBN: decided provisionally (2026-12-10); to check against the remaining sources, the domain expert and the first real study area | CPT learning and explanation queries (R26) |
 | OQ-51 (data) | which origins a real study area uses | real origins (#164, v0.4) |
 | OQ-54 | zone type layer: source and class mapping | real zone layer; the demo uses a synthetic one |
 | OQ-22, OQ-23 | terminology; "digital twin" wording in §17 | wording only |
@@ -297,13 +307,13 @@ Recorded in [`open-questions.md`](open-questions.md) with options and a recommen
 - **OQ-47**: what role the maximum acceptable waiting time (OQ-26) has in the static weekly gap of Paper 1.
 - **OQ-48**: whether a scenario's population change for a group also changes the all-residents population.
 - **OQ-49**: how the gaps of the two car-access classes combine into the group gap. **Decided 2026-12-02: sum of class gaps.**
-- **OQ-50**: structure of the BBN (edges of accessibility and population group, nodes for uncertain inputs); open, to investigate.
+- **OQ-50**: structure of the BBN. **Decided provisionally 2026-12-10**: one network per group and service; demand, access without and with a car, and capacity in reach as causes of the service gap state; supply explicit as a computed result, not a node.
 - **OQ-51**: several origins per unit with population shares; weight and gap per origin, summed per unit (R13a); decided. Which origins a real study area uses: #164 (v0.4).
 
 ### 7.3 Notes
 
 - **OQ-36 worked example (corrected).** The example gave a weight of 0.39 for 37.5 min with `T₀` = 45 min and for 30 min with `T₀` = 36 min; the OQ-3 formula gives **0.254** for both. The equivalence and the decision are unaffected; the number is corrected in `open-questions.md`.
-- **BBN structure.** Which edges the network has is open (OQ-50).
+- **BBN structure.** Provisional (OQ-50): checked again on the first real study area.
 - **Scenarios and Monte Carlo.** Scenarios run the same Monte Carlo as the baseline (R28), since `P(High SG)` comes from Monte Carlo (OQ-4); recorded in `paper-revisions.md`.
 - **Code docstrings** described OQ-3, OQ-4, OQ-5 and OQ-25 as open; updated with this spec (interfaces only, no behaviour change).
 
@@ -317,7 +327,7 @@ Recorded in [`open-questions.md`](open-questions.md) with options and a recommen
 | `demand` | people making requests and estimated demand for all residents and per group, group ≤ total check (R5–R7) | `DemandEstimator` |
 | `capacity` | bottleneck rule, source ladder, availability, throughput check (R15–R18); 2SFCA allocation and supply (R19, R20) | `FunctionalCapacityModel`, `CapacityAllocator` |
 | `service_gap` | gap, ratio, class breakdown (R21, R22); discretiser and BBN builder after OQ-7 (R25, R26) | `ServiceGapCalculator`, `ServiceGapDiscretiser`, `ServiceGapNetworkBuilder` |
-| `uncertainty` | joint-draw sampler reading the parameter set; Monte Carlo runner; summaries (R23, R24) | `ParameterSampler`, `MonteCarloRunner`, `summarise_*` |
+| `uncertainty` | joint-draw sampler reading the parameter set; Monte Carlo runner; summaries (R23, R24) | `ParameterSampler`, `ParameterSetSampler`, `run_monte_carlo`, `summarise_*` |
 | `sensitivity` | ranking per OQ-43 (R27) | `SensitivityAnalyser` |
 | `bayes` | CPT learning from draws and explanation queries (R26) | after ADR 0004 / 0005 |
 | `scenarios` | applying interventions to capacity, facilities, network and population (R28, R29; ADR 0016 placeholders become effective) | `apply_overlay` |
@@ -366,7 +376,7 @@ Known-answer cases use invented numbers, for tests only. `w(30; 45) = 0.49358`, 
 
 **KA-3b, sum of class gaps (OQ-49).** KA-3 with functional capacity 200: `R = 1.171172`. U2: supply `car` 6.478 (demand 6, surplus 0.478), `no_car` 8.093 (demand 14, gap 5.907). Group gap = 0 + 5.907 = **5.907**, not the 5.430 of the group totals.
 
-**KA-4, staff travels (OQ-5).** Same as KA-3 for a service with "who travels = staff", mode car, `T₀ = 20`: every class and group uses the car weight (U1 1, U2 0.92181), so `a_g` has no effect. *To be revised with #66: since OQ-52 the staff use the fastest of their modes.*
+**KA-4, staff travels (OQ-5, OQ-52).** Same times as KA-3 for a service with "who travels = staff" and staff `T₀` 45 min on foot and 20 min by car. The staff use the fastest mode, the larger weight: U1 1; U2 max(0.49358, 0.92181) = 0.92181, for every group and class, so `a_g` has no effect. With no road to U2 (car time unreachable) the staff walk: U2 0.49358.
 
 **KA-5, bottleneck capacity (OQ-42, decision example).** Home care, staff component only: 4 workers × 30 hours × 1 hour per staff hour = 120 hours per week; "Staff +1" gives 150 (+25 %). Declared actual throughput 160 > 120 raises the throughput warning. Availability 0.8 gives functional capacity 96.
 
