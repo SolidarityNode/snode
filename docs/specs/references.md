@@ -36,6 +36,14 @@ Status: **proposed** · Key: `eu2011`
 
 - **ADR 0024**: the code list LinkDirectionValue with bothDirections, inDirection and inOppositeDirection, relative to the link direction. Where: *not yet located: find it when reading*
 
+### European Commission (2023) { #ghsl2023 }
+
+European Commission, J.R.C. (2023). GHSL Data Package 2023. Publications Office of the European Union, JRC133256. <https://publications.jrc.ec.europa.eu/repository/bitstream/JRC133256/JRC133256_01.pdf>
+
+Status: **proposed** · Key: `ghsl2023`
+
+- **OQ-54**: the second-level classes of GHS-SMOD (30, 23, 22, 21, 13, 12, 11, 10) on 1 km grid cells, defined by population density, cluster size and contiguity. Where: *p. 51*
+
 ### Fenton et al. (2007) { #fenton2007 }
 
 Fenton, N.E., Neil, M., Caballero, J.G. (2007). Using Ranked Nodes to Model Qualitative Judgments in Bayesian Networks. *IEEE Transactions on Knowledge and Data Engineering*, 19(10), 1420–1432. <https://doi.org/10.1109/TKDE.2007.1073>
