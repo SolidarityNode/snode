@@ -77,6 +77,14 @@ Status: **proposed** · Key: `koller2009`
 
 - **OQ-16**: learning the parameters of a Bayesian network from data, with Dirichlet priors per conditional distribution. Where: *not yet located: find it when reading*
 
+### Levesque et al. (2013) { #levesque2013 }
+
+Levesque, J.F., Harris, M.F., Russell, G. (2013). Patient-centred access to health care: conceptualising access at the interface of health systems and populations. *International Journal for Equity in Health*, 12, 18. <https://doi.org/10.1186/1475-9276-12-18>
+
+Status: **proposed** · DOI checked 2026-12-10 · Key: `levesque2013`
+
+- **OQ-50**: access as the interface of supply and of the users' abilities, a function of supply and demand (p. 2); availability of resources with their capacity distinct from the ability to reach care, which depends on personal mobility and available transportation; the dimensions are not independent (p. 6). Where: *pp. 2, 6*
+
 ### Lucas (2012) { #lucas2012 }
 
 Lucas, K. (2012). Transport and social exclusion: Where are we now? *Transport Policy*, 20, 105–113. <https://doi.org/10.1016/j.tranpol.2012.01.013>
@@ -84,6 +92,7 @@ Lucas, K. (2012). Transport and social exclusion: Where are we now? *Transport P
 Status: **proposed** · DOI checked 2026-12-02 · Key: `lucas2012`
 
 - **OQ-5**: access to a car as an axis of transport poverty and transport-related social exclusion. Where: *not yet located: find it when reading*
+- **OQ-50**: access with and without a car as separate causes of a service gap. Where: *not yet located: find it when reading*
 
 ### Luo & Wang (2003) { #luo2003 }
 
@@ -125,6 +134,14 @@ OpenStreetMap Wiki contributors,  (n.d.). Key:oneway. OpenStreetMap Wiki. <https
 Status: **proposed** · Key: `osmoneway`
 
 - **ADR 0024**: one-way ways tagged oneway=yes, -1 or no, also per mode. Where: *not yet located: find it when reading*
+
+### Penchansky & Thomas (1981) { #penchansky1981 }
+
+Penchansky, R., Thomas, J.W. (1981). The Concept of Access: Definition and Relationship to Consumer Satisfaction. *Medical Care*, 19(2), 127–140. <https://doi.org/10.1097/00005650-198102000-00001>
+
+Status: **proposed** · DOI checked 2026-12-10 · Key: `penchansky1981`
+
+- **OQ-50**: access has separate dimensions, among them availability and geographic accessibility, and is the fit between services and users. Where: *not yet located: find it when reading*
 
 ### pgRouting contributors (n.d.) { #pgrouting }
 
