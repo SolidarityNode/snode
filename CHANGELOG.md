@@ -90,7 +90,7 @@ Every pull request that changes behaviour adds a line under **Unreleased** (AGEN
 
 ### Documentation
 
-- **Waiting time in the service gap decided** (OQ-47, #55): the service gap will count requests not served within the service's maximum acceptable waiting time, with weekly requests varying at random and a queue that carries them over (implemented with #231). Documentation only.
+- **Waiting time in the service gap decided** (OQ-47, #55): the service gap will count requests not served within the service's maximum acceptable waiting time, with requests varying at random and a queue that carries them over, day by day (default) or week by week (implemented with #231; changing opening hours in a scenario is #233). Documentation only.
 - **Shorter site pages** (#173): the home page, Concepts, For municipalities and the user guide say what the platform does now and does not do, with plans only on the [roadmap](docs/roadmap.md) and no decision history; about a fifth fewer words (English and Greek).
 
 ### Removed
