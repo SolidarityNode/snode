@@ -1,10 +1,12 @@
-"""Service Gap and its BBN (Paper 1 §8–9). Interfaces only.
+"""Service Gap and its BBN (Paper 1 §8–9).
 
 The Service Gap is **unmet expressed need** (OQ-8): requests not fulfilled within the maximum
 acceptable waiting time (OQ-26). Need never expressed is hidden need (Paper 2), so the two never
 overlap. ``P(SG)`` comes from Monte Carlo on 2SFCA; the BBN's CPTs are learned from the same
-draws and the BBN explains the gap (OQ-4 decided; Spec 01 R25, R26). Thresholds are **open
-(OQ-7)**. Supply-related nodes stay explicit in the BBN (Paper 1 §9).
+draws and the BBN explains the gap (OQ-4 decided; Spec 01 R25, R26). Supply-related nodes stay
+explicit in the BBN (Paper 1 §9). Implemented: the gap per car-access class and origin, summed
+to the unit, and the gap ratio (:func:`service_gap`; Spec 01 R21, R22, R13a). Interfaces only
+for the discretiser and the BBN builder.
 """
 
 from __future__ import annotations
@@ -13,8 +15,15 @@ from typing import Protocol
 
 from solidaritynode_core.bayes import NetworkStructure
 from solidaritynode_core.model import IndexedValues
+from solidaritynode_core.service_gap.gap import ServiceGap, service_gap
 
-__all__ = ["ServiceGapCalculator", "ServiceGapDiscretiser", "ServiceGapNetworkBuilder"]
+__all__ = [
+    "ServiceGap",
+    "ServiceGapCalculator",
+    "ServiceGapDiscretiser",
+    "ServiceGapNetworkBuilder",
+    "service_gap",
+]
 
 
 class ServiceGapCalculator(Protocol):
