@@ -62,6 +62,7 @@
 | OQ-52 | public transport access: timetables, outward and return, §5 | decided (2026-12-09) |
 | OQ-53 | traffic and parking in car travel times, §5 | decided (2026-12-09) |
 | OQ-54 | zone type layer (urban, peri-urban, rural): source and rules, §3, §5 | decided (2026-12-11) |
+| OQ-57 | rule for the suggested facility: travel time and facility coverage, §5.4a | open |
 
 Future-work notes (`N-…`): N-2a 3SFCA, N-2b constrained allocation for sensitivity, N-2c constrained allocation in Paper 4, N-8a intensity of hidden need, N-8b small area estimation, N-8c direct validation of hidden need, N-24a severity weighting, N-24b breadth as BN parent.
 
@@ -386,6 +387,16 @@ Future-work notes (`N-…`): N-2a 3SFCA, N-2b constrained allocation for sensiti
 - **Limitation.** 1 km cells are coarse at the edge of a settlement. Classes follow residents, so an industrial or commercial area without residents can come out rural. A town under 5 000 inhabitants is not urban.
 - **Other uses, not decided here.** The zone type as a node in the Paper 1 BBN (OQ-50); zone type as a similarity criterion when observations are pooled across units in Paper 2 (OQ-8); `T₀` per zone type (OQ-3 levels).
 - **Spec impact.** Spec 01 §4.2, data needed; DP-003; ADR 0013; `docs/data-sources.md`; #208, #210.
+
+**OQ-57 (rule for the suggested facility, §5.4a; raised 2026-12-11).** The service search (ADR 0025) suggests a facility. The nearest open one is simple, but a person is better served by a facility that is less burdened. OQ-46 gives the coverage of each facility in a typical week. How travel time and coverage are weighed is not specified. Status: open. (#240)
+
+- **Options.**
+  1. **Nearest open facility only**: simple; ignores that it may be overloaded.
+  2. **Nearest, then coverage within a tolerance**: keep the open facilities at most `X` minutes further than the nearest; among them take the best coverage category (90 % and above, 70–90 %, below 70 %); on a tie the nearest. Categories, not numbers, because coverage has an interval.
+  3. **One score** adding travel time and an expected wait: needs waiting times per facility, which Paper 1 does not give.
+- **Recommendation (maintainer's direction, 2026-12-11).** Option 2, with `X` set by the user and a default given by the municipality; until a default exists, 0 (the nearest only). The page says "less burdened" (EL «λιγότερο επιβαρυμένη»), not that a facility "has places". Example (invented): A 8 min, coverage 55 %; B 14 min, 95 %; C 10 min, 80 %. With `X` = 10, B is suggested; with `X` = 5, C.
+- **To decide.** The rule; the default of `X` and who sets it; the wording and the limits shown to the user (coverage is a typical week, not today's queue; if everyone is sent to one facility its coverage no longer holds).
+- **Spec impact.** ADR 0025; Spec 01 R19 (coverage); #241.
 
 ## Paper 2 (hidden need)
 
