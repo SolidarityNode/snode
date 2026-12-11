@@ -2981,7 +2981,7 @@
     W --&gt; CLS["Car-access classes&lt;br/&gt;&lt;i&gt;partly implemented&lt;/i&gt;"]
     POP --&gt; D["Estimated demand&lt;br/&gt;&lt;i&gt;partly implemented&lt;/i&gt;"]
     PAR --&gt; D
-    FAC --&gt; CAP["Physical and functional capacity&lt;br/&gt;&lt;i&gt;specified&lt;/i&gt;"]
+    FAC --&gt; CAP["Physical and functional capacity&lt;br/&gt;&lt;i&gt;partly implemented&lt;/i&gt;"]
     PAR --&gt; CAP
     CAP --&gt; A2["2SFCA allocation&lt;br/&gt;&lt;i&gt;partly implemented&lt;/i&gt;"]
     CLS --&gt; A2
@@ -2994,7 +2994,7 @@
     MC --&gt; SEN["Sensitivity&lt;br/&gt;&lt;i&gt;specified&lt;/i&gt;"]
     MC --&gt; RES["Results with intervals&lt;br/&gt;&lt;i&gt;implemented&lt;/i&gt;"]
     class POP,NET,FAC,W,RES done
-    class TT,MC,PAR,CLS,A2,S,SG,D partly
+    class TT,MC,PAR,CLS,A2,S,SG,D,CAP partly
     class BBN,SEN open
     classDef done fill:#d9f2d9,stroke:#2e7d32
     classDef partly fill:#fff4cc,stroke:#8a6d00
@@ -3082,10 +3082,10 @@
 </tr>
 <tr>
 <td>Physical and functional capacity</td>
-<td>specified</td>
-<td>—</td>
+<td>partly implemented</td>
+<td>bottleneck rule, source ladder (facility data, declaration, regulatory, expert), declared maximum, availability, bottleneck component and throughput warnings, with draws (<code>capacity.physical</code>); not yet used by results</td>
 <td>R15–R18</td>
-<td>—</td>
+<td>OQ-45 (widths per level)</td>
 </tr>
 <tr>
 <td>2SFCA allocation and supply</td>
