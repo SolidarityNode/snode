@@ -46,7 +46,7 @@ flowchart LR
     W --> CLS["Car-access classes<br/><i>partly implemented</i>"]
     POP --> D["Estimated demand<br/><i>partly implemented</i>"]
     PAR --> D
-    FAC --> CAP["Physical and functional capacity<br/><i>specified</i>"]
+    FAC --> CAP["Physical and functional capacity<br/><i>partly implemented</i>"]
     PAR --> CAP
     CAP --> A2["2SFCA allocation<br/><i>partly implemented</i>"]
     CLS --> A2
@@ -59,7 +59,7 @@ flowchart LR
     MC --> SEN["Sensitivity<br/><i>specified</i>"]
     MC --> RES["Results with intervals<br/><i>implemented</i>"]
     class POP,NET,FAC,W,RES done
-    class TT,MC,PAR,CLS,A2,S,SG,D partly
+    class TT,MC,PAR,CLS,A2,S,SG,D,CAP partly
     class BBN,SEN open
     classDef done fill:#d9f2d9,stroke:#2e7d32
     classDef partly fill:#fff4cc,stroke:#8a6d00
@@ -78,7 +78,7 @@ flowchart LR
 | `T₀` levels, car-access classes, staff-travel services | partly implemented | `T₀` by level (mode, group, service), class weights and the fastest staff mode for walking and car (`accessibility.classes`); not yet used by results. Not yet: public transport (#94) | R9, R11, R12 | — |
 | Accessibility indicator | specified | demand coverage per service, group and mode, and facility coverage (decided in OQ-46) | R14 | — |
 | Estimated demand | partly implemented | `Pop × r × k` for all residents and per group, with draws; a group above all residents is reported, not clipped (`demand.estimate`); not yet used by results | R5–R7 | — |
-| Physical and functional capacity | specified | — | R15–R18 | — |
+| Physical and functional capacity | partly implemented | bottleneck rule, source ladder (facility data, declaration, regulatory, expert), declared maximum, availability, bottleneck component and throughput warnings, with draws (`capacity.physical`); not yet used by results | R15–R18 | OQ-45 (widths per level) |
 | 2SFCA allocation and supply | partly implemented | all-residents competition over all package units, demand per car-access class, facilities no demand reaches reported (`capacity.allocation`); not yet used by results | R19, R20 | — |
 | Service gap and ratio | partly implemented | gap per class and origin summed to the unit, ratio (not computable when demand is 0), core units only (`service_gap.gap`); not yet used by results. Not yet: gap states (R25) | R13a, R21, R22 | — |
 | Monte Carlo | partly implemented | every run keeps its draws; median and 90 % interval per cell; totals draw by draw; joint draws of the parameter set, one random stream per row, the most specific row per cell (`uncertainty.sampling`), not yet used by results | R23, R24 | OQ-45 |

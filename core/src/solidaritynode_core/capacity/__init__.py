@@ -4,10 +4,11 @@ Allocation is **2SFCA** (OQ-2, decided): each facility's functional capacity is 
 the units and groups that reach it, in proportion to access-weighted demand; shares sum to the
 facility's capacity. Allocation sits behind :class:`CapacityAllocator` so that alternatives
 (3SFCA, N-2a; constrained allocation for sensitivity only, N-2b) can be added without changing
-callers (Spec 00 §5). Implemented: the 2SFCA allocator with all-residents competition and
-the split of demand into car-access classes (:class:`TwoStepAllocator`,
-:func:`split_by_car_access`; Spec 01 R19, R20). Interface only: :class:`FunctionalCapacityModel`
-(#68).
+callers (Spec 00 §5). Implemented: physical and functional capacity by the bottleneck rule and
+the source ladder, with the bottleneck component and throughput warnings
+(:func:`capacity_from_inputs`; Spec 01 R15–R18, OQ-42), and the 2SFCA allocator with
+all-residents competition and the split of demand into car-access classes
+(:class:`TwoStepAllocator`, :func:`split_by_car_access`; Spec 01 R19, R20).
 """
 
 from __future__ import annotations
@@ -21,20 +22,46 @@ from solidaritynode_core.capacity.allocation import (
     TwoStepAllocator,
     split_by_car_access,
 )
+from solidaritynode_core.capacity.physical import (
+    DECLARED_MAXIMUM,
+    RULE,
+    SOURCE_LADDER,
+    CapacityComponent,
+    CapacityExplanation,
+    CapacityResult,
+    FacilityServiceInputs,
+    SourceLevel,
+    ThroughputWarning,
+    capacity_from_inputs,
+)
 from solidaritynode_core.model import Facility, IndexedValues, Service
 
 __all__ = [
     "ALL_RESIDENTS",
+    "DECLARED_MAXIMUM",
+    "RULE",
+    "SOURCE_LADDER",
     "Allocation",
     "CapacityAllocator",
+    "CapacityComponent",
+    "CapacityExplanation",
+    "CapacityResult",
+    "FacilityServiceInputs",
     "FunctionalCapacityModel",
+    "SourceLevel",
+    "ThroughputWarning",
     "TwoStepAllocator",
+    "capacity_from_inputs",
     "split_by_car_access",
 ]
 
 
 class FunctionalCapacityModel(Protocol):
-    """Physical and functional capacity (Paper 1 §7; Spec 00 §4.1)."""
+    """Physical and functional capacity (Paper 1 §7; Spec 00 §4.1).
+
+    The Paper 1 implementation is :func:`capacity_from_inputs`, which works on the inputs of each
+    facility and service with their source levels rather than on entities.
+    """
 
     def physical_capacity(
         self, facilities: Sequence[Facility], services: Sequence[Service]
