@@ -2578,6 +2578,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#dependabot" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Dependabot
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -3250,6 +3261,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#dependabot" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Dependabot
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -3902,6 +3924,13 @@ make<span class="w"> </span>down
 <li>CI runs only the workflows affected by your change (<code>core</code>, <code>backend</code>, <code>frontend</code>, <code>containers</code>, <code>licenses</code>, plus <code>dco</code>).</li>
 <li>When an agent opens a PR at a maintainer's request, it assigns that maintainer (<code>gh pr create --assignee &lt;login&gt;</code>, or <code>@me</code> when <code>gh</code> runs as their account; step 5 of "Workflow for tickets" in <a href="../agents/"><code>AGENTS.md</code></a>). Why: the PR then appears in their assigned list, ready for review and UAT. A bot account must name the maintainer's login, not <code>@me</code>.</li>
 </ul>
+<h3 id="dependabot">Dependabot<a class="headerlink" href="#dependabot" title="Permanent link">&para;</a></h3>
+<p>Dependabot (<code>.github/dependabot.yml</code>) opens weekly PRs for <code>core</code>, <code>backend</code>, <code>frontend</code> and the GitHub Actions. It updates the lock files but not what is generated from them, so two workflows complete its PRs:</p>
+<ul>
+<li><code>dependabot-report</code> (read-only, no secrets) runs <code>uv lock</code> in <code>backend/</code> (the backend lock records <code>core</code>'s dependencies through the path dependency) and <code>make deps-report</code>, and uploads the files that changed.</li>
+<li><code>dependabot-report-push</code> (write token, never runs code from the PR) checks that the artifacts hold only <code>backend/uv.lock</code> and <code>docs/architecture/dependencies.md</code>, and pushes one signed-off commit by <code>github-actions[bot]</code> to the PR. Review that commit like the rest of the PR.</li>
+</ul>
+<p>Pushes with the default <code>GITHUB_TOKEN</code> do not start CI on the new commit. Add a repository secret <code>DEPENDABOT_REPORT_TOKEN</code> (a fine-grained token with <em>Contents: read and write</em> on this repository only) to have CI run on it; without the secret, close and reopen the PR to run CI. Once the bot has pushed, Dependabot no longer rebases the PR on its own: comment <code>@dependabot rebase</code> (it drops the bot's commit, and the workflows add it again).</p>
 <h2 id="changing-the-rules">Changing the rules<a class="headerlink" href="#changing-the-rules" title="Permanent link">&para;</a></h2>
 <p>Rules live only in <code>AGENTS.md</code> files (root and area folders). To add, change or remove one:</p>
 <ol>
