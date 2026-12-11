@@ -3379,7 +3379,7 @@
 <li><strong>Service Gap</strong> (§8, OQ-8, OQ-26). The gap is unmet <strong>expressed</strong> need: <code>max(0, D − S)</code> for each car-access class, summed over the two classes for the group (OQ-5, OQ-49), and the gap ratio <code>SG / D</code>. Hidden need (never expressed) is Paper 2 and never overlaps with it. States Low / Medium / High need thresholds that are open (OQ-7); until then the continuous gap and its interval are shown.</li>
 <li><strong>Uncertainty</strong> (§11, OQ-4, OQ-45). The probability users see comes from <strong>Monte Carlo on the 2SFCA model</strong>: in each joint draw the uncertain inputs (demand rates, <code>k</code>, <code>T₀</code>, car access share, productivity, availability) are sampled, the gap is computed on the network, classified (once OQ-7 is decided), and the probability is the frequency over draws. The input distributions are open (OQ-45); experts and literature enter through them.</li>
 <li><strong>BBN</strong> (§9–10, OQ-4, OQ-50 provisional). One Bayesian belief network per group and service explains the service gap state by its causes: demand, access without a car, access with a car, and capacity in reach, with access feeding capacity in reach. Supply stays explicit as a computed result of the run, shown next to every explanation, and is not a node of the network. Its CPTs are <strong>learned from the Monte Carlo draws</strong> and <strong>checked by experts</strong>; experts do not write them from scratch. The BBN <strong>explains</strong> the computed gap (diagnostic queries such as "given a high gap, which cause is most likely?") and is the structure that Paper 4 later updates with observations. It does not produce a second gap figure.</li>
-<li><strong>Sensitivity</strong> (§12, OQ-43). Factors are ranked by their influence on the gap; the method is open (OQ-43). The plain cut-off form of <code>w(T)</code> is computed as an alternative in sensitivity analysis, never as the baseline (OQ-3).</li>
+<li><strong>Sensitivity</strong> (§12, OQ-43). Factors are ranked by their share of the variance of the service gap ratio: first-order shares from every run's own draws, and on request the full variance-based method with interactions. The plain cut-off form of <code>w(T)</code> is computed as an alternative in sensitivity analysis, never as the baseline (OQ-3).</li>
 <li><strong>What-if scenarios</strong> (§13, §15.7). Controlled interventions (capacity change, staff change, new facility, population change, network change) are applied as an overlay to the baseline and the same Monte Carlo is run again, so the probability of a high gap can be compared with the baseline. "Accessibility −20 %" waits for OQ-44.</li>
 <li><strong>Validation</strong> (§14). With no observed gap data: expert review, plausibility and monotonicity checks, sensitivity, comparison with known spatial patterns. Comparison with observed service records and CPT updating belong to Paper 4 (OQ-16, OQ-27).</li>
 <li><strong>Results</strong> (§15). Accessibility maps per group and mode; supply maps; gap maps per group; the overall result for all residents first, then the breakdown per group; uncertainty maps; sensitivity results; scenario results. Maps, tables and totals cover core units only.</li>
@@ -4000,8 +4000,8 @@
 <tr>
 <td>Sensitivity ranking</td>
 <td>OUTPUT</td>
-<td>factors × <code>s</code></td>
-<td>method OQ-43</td>
+<td>factors and groups × <code>s</code> (× group)</td>
+<td>share of variance, interval; remainder due to interactions; total and pair indices on request (OQ-43)</td>
 <td>§15.6</td>
 </tr>
 <tr>
@@ -4069,7 +4069,7 @@
 <li><strong>R24</strong> (OQ-4, OQ-45; ADR 0021). Input distributions are read from a versioned parameter set (family, parameters, source and source-ladder level per input), never hard-coded; the run records the parameter-set version. The demo parameter set is synthetic.</li>
 <li><strong>R25</strong> (OQ-4, OQ-7). Each draw's gap ratio is classified with the thresholds 10 % and 30 % (provisional, versioned, recorded in the run) and <code>P(SG = state)</code> is the frequency over draws; zero demand gives no state. The sensitivity analysis also moves the thresholds by ±5 points. A state is shown with the gap in service units per week.</li>
 <li><strong>R26</strong> (OQ-4, OQ-50). The run stores, per draw and core cell, the values of the BBN nodes of §4.4 and the gap state, so that BBN CPTs can be learned from them; CPT learning, expert checking and explanation queries follow OQ-7 and ADR 0004 / 0005. Input nodes are discretised in terciles of their draws over all core units (per service, and per group when the network is per group); each draw enters as hard evidence (OQ-7).</li>
-<li><strong>R27</strong> (§12, OQ-43). Sensitivity ranks factors by influence on the gap using the method decided in OQ-43; it includes the plain cut-off alternative (R10).</li>
+<li><strong>R27</strong> (§12, OQ-43). Every run reports first-order variance-based indices of the municipality's service gap ratio per service (all residents and each group), estimated from its own draws, per parameter and per group (demand, access, capacity), with the remainder due to interactions. On request, a background job runs the full variance-based method (first-order and total, optionally pairs; SALib) and stores only the indices with intervals. The plain cut-off (R10) and the thresholds ±5 points (R25) are shown as comparisons of runs.</li>
 </ul>
 <p><strong>Scenarios</strong></p>
 <ul>
@@ -4278,7 +4278,7 @@
 </tr>
 <tr>
 <td>OQ-43</td>
-<td>sensitivity method, output it applies to, grouping of factors</td>
+<td>sensitivity method: decided 2026-12-11</td>
 <td>R27</td>
 </tr>
 <tr>
