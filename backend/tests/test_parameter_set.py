@@ -53,7 +53,7 @@ def test_demo_parameter_set_is_accepted_and_all_placeholders() -> None:
         facilities={"F1", "F2", "F3"},
         sources={SOURCE},
     )
-    assert summary.values == len(values) == 35
+    assert summary.values == len(values) == 36
     assert summary.services == 2
     assert summary.placeholders == summary.values
     assert summary.per_parameter["demand_rate"] == 8
@@ -64,7 +64,8 @@ def test_demo_parameter_set_is_accepted_and_all_placeholders() -> None:
     [
         (_edit("t0", {"mode": "car"}, parameter="speed"), "unknown parameter 'speed'"),
         (_edit("t0", {"mode": "car"}, mode=""), "t0 needs mode"),
-        (_edit("t0_staff", {}, mode="car"), "t0_staff takes no mode"),
+        (_edit("t0_staff", {"mode": "car"}, mode=""), "t0_staff needs mode"),
+        (_edit("t0_staff", {"mode": "car"}, group_id="G-OLD"), "t0_staff takes no group_id"),
         (_edit("demand_rate", {"group_id": "G-OLD"}, group_id="G-X"), "unknown group_id 'G-X'"),
         (_edit("t0", {"mode": "car"}, family="normal"), "unknown family 'normal'"),
         (
@@ -99,9 +100,13 @@ def test_service_configuration_rules() -> None:
         _check(values, services[:1])
     with pytest.raises(ParameterSetError, match="configured twice"):
         _check(values, [*services, services[0]])
-    staff_without_mode = [{**services[0], "staff_mode": ""}, services[1]]
-    with pytest.raises(ParameterSetError, match="needs staff_mode"):
-        _check(values, staff_without_mode)
+    for length in ("", "0", "-5", "1441", "an hour"):
+        no_visit = [services[0], {**services[1], "visit_length_min": length}]
+        with pytest.raises(ParameterSetError, match="visit_length_min must be"):
+            _check(values, no_visit)
+    residents_with_staff_t0 = [{**services[0], "who_travels": "residents"}, services[1]]
+    with pytest.raises(ParameterSetError, match="t0_staff rows only for staff-travel services"):
+        _check(values, residents_with_staff_t0)
     places = [services[0], {**services[1], "uses_places": "true"}]
     with pytest.raises(ParameterSetError, match="uses places, but no productivity row"):
         _check(values, places)
@@ -112,8 +117,11 @@ def test_service_configuration_rules() -> None:
     with pytest.raises(ParameterSetError, match="at least one capacity component"):
         _check(values, none)
     no_staff_t0 = [r for r in values if r["parameter"] != "t0_staff"]
-    with pytest.raises(ParameterSetError, match="needs a t0_staff row for S-HC"):
+    with pytest.raises(ParameterSetError, match="needs a t0_staff row for S-HC and mode walk, car"):
         _check(no_staff_t0, services)
+    no_staff_walk = [r for r in values if (r["parameter"], r["mode"]) != ("t0_staff", "walk")]
+    with pytest.raises(ParameterSetError, match="for S-HC and mode walk "):
+        _check(no_staff_walk, services)
 
 
 def test_all_is_never_a_package_group() -> None:
