@@ -2781,10 +2781,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#options-to-evaluate" class="md-nav__link">
+  <a href="#options" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Options to evaluate
+        Options
       
     </span>
   </a>
@@ -2792,10 +2792,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#questions-to-answer-before-deciding" class="md-nav__link">
+  <a href="#benchmark-2026-12-10" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Questions to answer before deciding
+        Benchmark (2026-12-10)
       
     </span>
   </a>
@@ -2854,31 +2854,134 @@
 
 <h1 id="0004-bndbn-library">0004. BN/DBN library<a class="headerlink" href="#0004-bndbn-library" title="Permanent link">&para;</a></h1>
 <ul>
-<li>Status: Proposed (stub, needs a human decision)</li>
-<li>Date: 2026-11-24</li>
-<li>Related: OQ-7, OQ-17, OQ-27; AGENTS.md stack (pgmpy, "evaluate limits via ADR before committing")</li>
+<li>Status: Accepted (2026-12-10, #51)</li>
+<li>Date: 2026-11-24 (proposed); 2026-12-10 (accepted)</li>
+<li>Related: OQ-4, OQ-7, OQ-17, OQ-27, OQ-50; ADR 0005, ADR 0008; Spec 01 R26; AGENTS.md stack (pgmpy, "evaluate limits via ADR before committing")</li>
 </ul>
 <h2 id="context">Context<a class="headerlink" href="#context" title="Permanent link">&para;</a></h2>
-<p>Papers 1–3 need discrete Bayesian networks with expert-elicited CPTs and posterior queries; Paper 2 and Paper 4 need <strong>parameter learning</strong> of CPTs with an expert CPT as prior (OQ-8, OQ-16, OQ-27); Paper 4 needs a <strong>dynamic</strong> BN (OQ-17). Inference runs inside Monte Carlo loops, so speed matters. <code>core.bayes</code> defines the interfaces; this ADR picks the engine behind them.</p>
-<h2 id="options-to-evaluate">Options to evaluate<a class="headerlink" href="#options-to-evaluate" title="Permanent link">&para;</a></h2>
+<p>Papers 1–3 need discrete Bayesian networks with posterior queries; Paper 1 learns the CPTs of its BBN from the Monte Carlo draws and uses the network to explain the gap (OQ-4, Spec 01 R26). Papers 2 and 4 need <strong>parameter learning with an expert CPT as prior</strong> (OQ-8, OQ-16, OQ-27); Paper 4 needs a <strong>dynamic</strong> BN (OQ-17). <code>core.bayes</code> defines the interfaces; this ADR picks the engine behind them.</p>
+<h2 id="options">Options<a class="headerlink" href="#options" title="Permanent link">&para;</a></h2>
 <ol>
-<li><strong>pgmpy</strong> (MIT): Python, discrete BNs, variable elimination and belief propagation, Bayesian parameter estimation with Dirichlet priors, <code>DynamicBayesianNetwork</code> class. Check: DBN support is limited to two-slice models and its inference options; performance inside Monte Carlo; maturity of soft evidence.</li>
-<li><strong>pomegranate</strong> (MIT): fast, PyTorch-based; check current BN support and API stability.</li>
-<li><strong>PyAgrum</strong> (LGPL-3.0 or MIT, verify): mature C++ core, BNs, DBNs (2TBN), learning; check licence terms and packaging.</li>
-<li><strong>Own implementation</strong> of the small fixed networks (exact enumeration over few nodes) behind <code>core.bayes</code>, possibly with NumPy vectorisation across units.</li>
-<li>Probabilistic programming (PyMC, NumPyro) for parameter learning only, combined with one of the above for discrete inference.</li>
+<li><strong>pgmpy</strong> (MIT): Python; discrete BNs, variable elimination, Bayesian parameter estimation with BDeu or explicit Dirichlet pseudo-counts, two-slice dynamic BNs.</li>
+<li><strong>pyAgrum</strong> (LGPL-3.0 or MIT, at the user's choice): C++ core; BNs, two-slice dynamic BNs, learning with BDeu or a Dirichlet prior given as a network.</li>
+<li><strong>pomegranate</strong> (MIT): PyTorch-based Bayesian networks.</li>
+<li><strong>Own implementation</strong>: counts and exact enumeration with NumPy behind <code>core.bayes</code>.</li>
+<li>Probabilistic programming (PyMC, NumPyro) for learning only, with one of the above for inference. Not benchmarked: Paper 1 learns from complete data, where counting is exact and a sampler adds nothing.</li>
 </ol>
-<h2 id="questions-to-answer-before-deciding">Questions to answer before deciding<a class="headerlink" href="#questions-to-answer-before-deciding" title="Permanent link">&para;</a></h2>
-<ul>
-<li>Can the engine evaluate the same network for thousands of <code>(unit, group, service, sample)</code> cells efficiently, or do we need vectorised custom code?</li>
-<li>Does it support Dirichlet priors with configurable equivalent sample size per row (OQ-27) and learning from incomplete data?</li>
-<li>What DBN structures does it support (OQ-17), and how would we unroll over time?</li>
-<li>Licence compatibility with AGPL-3.0 and long-term maintenance.</li>
-</ul>
+<h2 id="benchmark-2026-12-10">Benchmark (2026-12-10)<a class="headerlink" href="#benchmark-2026-12-10" title="Permanent link">&para;</a></h2>
+<p>Synthetic draws only; an <strong>illustrative</strong> network of five nodes with three states each (demand → gap; access and capacity → supply → gap), since the structure is OQ-50. Inputs and supply in terciles of their draws, the gap by the 10 % / 30 % thresholds (OQ-7). Joint draws as in R23. Versions: pgmpy 1.1.2, pyAgrum 3.5.0, pomegranate 1.1.2 (with PyTorch 2.15 CPU), NumPy 2.5; median of three runs in one process.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>pgmpy</th>
+<th>pyAgrum</th>
+<th>pomegranate</th>
+<th>Own (NumPy)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Licence</td>
+<td>MIT</td>
+<td>LGPL-3.0 or MIT</td>
+<td>MIT; needs PyTorch (Apache-2.0, BSD)</td>
+<td>—</td>
+</tr>
+<tr>
+<td>CPT learning with BDeu (ESS 10), 2 million rows</td>
+<td>0.39 s</td>
+<td>1.76 s</td>
+<td>no prior available</td>
+<td>0.49 s</td>
+</tr>
+<tr>
+<td>Time per explanation query</td>
+<td>0.31 ms</td>
+<td>0.12 ms</td>
+<td>2.85 ms</td>
+<td>0.005 ms</td>
+</tr>
+<tr>
+<td>Answers against exact enumeration</td>
+<td>exact (difference 1e-16)</td>
+<td>exact (1e-16)</td>
+<td>approximate (6e-8, loopy belief propagation)</td>
+<td>exact</td>
+</tr>
+<tr>
+<td>Expert CPT as Dirichlet prior (OQ-27)</td>
+<td>yes (checked)</td>
+<td>yes (checked; prior given as a network)</td>
+<td>one pseudo-count for all cells</td>
+<td>to write</td>
+</tr>
+<tr>
+<td>Soft (virtual) evidence</td>
+<td>yes</td>
+<td>yes</td>
+<td>no</td>
+<td>to write</td>
+</tr>
+<tr>
+<td>Dynamic BN (Paper 4, OQ-17)</td>
+<td>yes, two slices (checked: learning from a weekly series, forward inference equal to the exact forward algorithm)</td>
+<td>yes, two slices</td>
+<td>no (hidden Markov models and Markov chains only)</td>
+<td>to write</td>
+</tr>
+<tr>
+<td>Heavy dependencies</td>
+<td>none (PyTorch is optional)</td>
+<td>none (binary wheel)</td>
+<td>PyTorch</td>
+<td>none</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Scale.</strong> In one fresh process per run, pgmpy learned the BDeu CPTs of the five-node network from 2, 5 and 10 million rows in 2.9, 4.0 and 6.1 s, with a peak memory of 0.6, 0.8 and 1.3 GB (most of it the synthetic data generator). That is a fixed start-up cost of about 2 s per process, then about 2.5 million rows per second; within one process (as in the table) 2 million rows take 0.4 s. A network has one row per core cell and draw (Spec 01 R26: unit × group per service):</p>
+<table>
+<thead>
+<tr>
+<th>Case (assumptions)</th>
+<th>Rows per network</th>
+<th>Learning, one network</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Demo: 6 core units × 5 lenses (4 groups and all residents) × 2,000 draws</td>
+<td>60,000</td>
+<td>under 0.1 s after start-up</td>
+</tr>
+<tr>
+<td>A municipality: 50 core ΤΚ × 5 lenses × 2,000 draws</td>
+<td>500,000</td>
+<td>about 0.2 s</td>
+</tr>
+<tr>
+<td>A large study area: 500 core ΤΚ × 5 × 10,000 draws</td>
+<td>25 million</td>
+<td>about 10 s, 2–3 GB</td>
+</tr>
+</tbody>
+</table>
+<p>With one network per service, a run learns as many networks as services. Explanation queries are few per network (every combination of a few evidence states, a few hundred at most) and take well under a second in total. The BBN is therefore not the bottleneck of a run; the Monte Carlo computation of the 2SFCA is.</p>
 <h2 id="decision">Decision<a class="headerlink" href="#decision" title="Permanent link">&para;</a></h2>
-<p>Not decided.</p>
+<p><strong>pgmpy, behind the <code>core.bayes</code> interfaces, at a pinned version.</strong></p>
+<ul>
+<li>It covers what the four papers need: exact inference, CPT learning from complete data with BDeu or an expert CPT as Dirichlet prior, soft evidence, and two-slice dynamic BNs.</li>
+<li>MIT licence, no heavy dependency (PyTorch is an optional extra and is not installed).</li>
+<li>It was already the stack's initial choice.</li>
+</ul>
+<p>The own NumPy implementation of the benchmark stays in the tests as an exact reference for the CPTs and the queries.</p>
 <h2 id="consequences">Consequences<a class="headerlink" href="#consequences" title="Permanent link">&para;</a></h2>
-<p>To be written with the decision.</p>
+<ul>
+<li><code>core</code> gains <code>pgmpy</code> (MIT) as a dependency with the story that implements the interfaces (#89); the version is pinned in <code>core/uv.lock</code>, because pgmpy's API changes between versions (in 1.1 <code>fit</code> no longer takes <code>state_names</code>). In 1.1.2 it brings about 40 packages, all under permissive licences (MIT, BSD, Apache-2.0, PSF) except <code>tqdm</code> (MPL-2.0 and MIT), which is compatible with AGPL-3.0; <code>make licenses</code> checks them. Among them are scikit-learn, statsmodels and <code>huggingface_hub</code> (with an HTTP client), used by pgmpy for features we do not call; #89 checks that <code>core</code> still imports no web framework or database driver (<code>core/tests/test_package.py</code>) and that nothing in <code>core.bayes</code> opens a network connection.</li>
+<li>Nothing outside <code>core.bayes</code> imports pgmpy, so pyAgrum (the second choice: faster queries, mature dynamic BNs, C++ core) can replace it in one place.</li>
+<li><strong>Dynamic BNs are two-slice</strong> (first-order: a week depends on the previous week only). A longer memory in Paper 4 (for example accumulated unmet need) needs an extra node that carries the earlier value; the two time scales of Paper 4 (week, hour) are two separate networks.</li>
+<li>Structure (OQ-50), discretisation (ADR 0005, OQ-7) and the elicitation protocol (OQ-45) are decided elsewhere; this ADR only picks the engine.</li>
+</ul>
 
 
 
