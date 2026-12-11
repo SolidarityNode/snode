@@ -4043,7 +4043,7 @@
 <ul>
 <li><strong>R9</strong> (OQ-3). <code>w(T)</code> is the Gaussian decay with cut-off <code>T₀</code>; <code>T₀</code> is resolved per mode, then per group, then per service, falling back to the level above with the wider range of that level. <em>First slice (per mode).</em></li>
 <li><strong>R10</strong> (OQ-3). The plain cut-off is available as an alternative form for sensitivity analysis only; runs record which form they used.</li>
-<li><strong>R11</strong> (OQ-5). Each group is split into car-access classes by <code>a_g</code>; the <code>car</code> class uses the larger of the car and walking weights, the <code>no_car</code> class the larger of walking and public transport (walking only without GTFS, recorded in the package and shown). The public transport weight is the mean over all examined opening times of <code>w</code> of the round trip by timetable, 0 without an outward or a return trip (OQ-52). Both classes compete for the same capacity. Car times include traffic, a factor per road edge by its zone type, and parking, minutes by the zone type of the destination; both are uncertain (OQ-53).</li>
+<li><strong>R11</strong> (OQ-5). Each group is split into car-access classes by <code>a_g</code>; the <code>car</code> class uses the larger of the car and walking weights, the <code>no_car</code> class the larger of walking and public transport (walking only without GTFS, recorded in the package and shown). The public transport weight is the mean over all examined opening times of <code>w</code> of the round trip by timetable, 0 without an outward or a return trip (OQ-52). Both classes compete for the same capacity. Car times include traffic, a factor per road edge by its zone type, and parking, minutes by the zone type of the destination; both are uncertain (OQ-53). Zone types come from a polygon layer of the data package (default source GHS-SMOD, one class mapping for every area) that covers every network edge, facility and origin (OQ-54).</li>
 <li><strong>R12</strong> (OQ-5, OQ-52). Services carry "who travels" and a visit length; for staff-travel services the weight is the largest over walking, car and public transport, each with the service's <code>T₀</code> for that mode, for every group and class.</li>
 <li><strong>R13</strong> (OQ-36). First slice: the same travel times for all groups. Later: slope from a DEM for all pedestrians and steps impassable for the mobility-limited group, through a separate walking travel-time matrix; OpenStreetMap completeness of steps recorded and shown.</li>
 <li><strong>R13a</strong> (OQ-51). A unit may have several origins, each a network node with a population share (shares sum to 1). Travel times and <code>w(T)</code> are computed per origin; origins are the demand points of the 2SFCA allocation, and the unit's supply and gap are the sums over its origins. Maps and totals are per unit; the unit's details list its origins. Without an origins layer, one node per unit; with one, every unit has at least one origin, or the import refuses the package.</li>
@@ -4240,11 +4240,6 @@
 <td>OQ-51 (data)</td>
 <td>which origins a real study area uses</td>
 <td>real origins (#164, v0.4)</td>
-</tr>
-<tr>
-<td>OQ-54</td>
-<td>zone type layer: source and class mapping</td>
-<td>real zone layer; the demo uses a synthetic one</td>
 </tr>
 <tr>
 <td>OQ-55</td>
