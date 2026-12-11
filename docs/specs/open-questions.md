@@ -54,7 +54,7 @@
 | OQ-44 | meaning of an accessibility change in a what-if scenario, §13 | open |
 | OQ-45 | distributions of uncertain inputs for Monte Carlo, §11 | open |
 | OQ-46 | accessibility indicator on the maps, §5, §15.1 | open |
-| OQ-47 | maximum waiting time in the static weekly gap, §8 | open |
+| OQ-47 | maximum waiting time in the static weekly gap, §8 | decided (2026-12-11) |
 | OQ-48 | population change of a group in a scenario, §13, §15.7 | open |
 | OQ-49 | group gap from the two car-access classes, §8 | decided (2026-12-02) |
 | OQ-50 | structure of the Paper 1 BBN, §2, §9 | open |
@@ -237,13 +237,20 @@ Future-work notes (`N-…`): N-2a 3SFCA, N-2b constrained allocation for sensiti
 - **Recommendation:** option 1 per service, since it is the standard 2SFCA accessibility and consistent with supply; option 3 shown next to it as an explanation ("nearest facility 78 min on foot").
 - **Spec impact.** Spec 01 §4.3, R14; Paper 1 §5, §15.1.
 
-**OQ-47 (maximum acceptable waiting time in the static weekly gap, §8; raised 2026-12-02 with Spec 01).** OQ-8 and OQ-26 define unmet expressed need as requests not fulfilled within the service's maximum acceptable waiting time, while the Paper 1 gap is a weekly balance `max(0, D − S)` without queues. With waiting times longer than a week (14 days for the demo desk), it is unclear whether the waiting time changes the Paper 1 gap. Status: open.
+**OQ-47 (maximum acceptable waiting time in the static weekly gap, §8; raised 2026-12-02 with Spec 01).** OQ-8 and OQ-26 define unmet expressed need as requests not fulfilled within the service's maximum acceptable waiting time, while the Paper 1 gap is a weekly balance `max(0, D − S)` without queues. With waiting times longer than a week (14 days for the demo desk), it is unclear whether the waiting time changes the Paper 1 gap. **Status: decided (2026-12-11).** (#55)
 
 - **Options.**
-  1. **No role in Paper 1:** in a typical week at steady state, demand above supply is unmet every week regardless of the threshold; the threshold takes effect where queues are observed (tickets, Paper 4).
-  2. Allow carry-over: capacity of a week may serve requests of earlier weeks within the threshold, which in a steady state changes nothing but matters for scenarios with temporary changes (not modelled in Paper 1).
-- **Recommendation:** option 1, stated as a Paper 1 limitation (§16); revisit with Paper 4.
-- **Spec impact.** Spec 01 §2 item 8; Paper 1 §8, §16.
+  1. No role in Paper 1: in a typical week at steady state, demand above supply is unmet every week regardless of the threshold; the threshold takes effect where queues are observed (tickets, Paper 4); stated as a limitation.
+  2. Carry-over between weeks with the week-to-week variation of demand: a week's supply serves requests of earlier weeks within the threshold.
+- **Decision: option 2, with the variation that needs no new data.**
+  1. **Weekly requests vary at random.** Within each draw, the number of people making requests in a week is Poisson with the typical week's mean (`P × r`, R6), for each unit, group, service and car-access class; each brings `k` service units. People request independently, so this variation exists even when the mean is constant.
+  2. **A queue with the waiting time.** Each week the draw's typical-week supply (R19) serves requests first in, first out; a request not served within the service's maximum acceptable waiting time (OQ-26) is unmet. The waiting time is counted in whole weeks, `W = max(1, ⌊days / 7⌋)`.
+  3. **The draw's gap** is the mean weekly unmet demand over simulated weeks after a warm-up; the gap ratio divides it by the mean demand. The interval over draws keeps its meaning (uncertainty of the inputs); week-to-week variation enters each draw's mean.
+  4. **Known answer.** With `W = 1` the gap is `E[max(0, N k − S)]` with `N` Poisson: mean demand 100 and supply 100 (k = 1) give 3.986 per week; 90 give 0.750; 110 give 10.911, where the weekly balance gives 0, 0 and 10.
+- **Rationale.** The weekly balance of a typical week does not see that weeks differ. When the waiting time is short, a busy week's surplus is lost, so the balance understates the gap where a facility is just sufficient; when it is long, a quiet week absorbs the surplus. A synthetic test (capacity 100 per week, Poisson weekly requests) gave 4.0 unmet per week with a 7-day limit and 0.4 with 14 days, where the weekly balance gives 0; with mean demand 110, 10.8 and 9.8 against 10. Monte Carlo draws are versions of the typical week under input uncertainty, not consecutive weeks, so the weeks are simulated inside each draw.
+- **Rejected.** Option 1: it leaves out an understatement that can be corrected without new data.
+- **Limitations.** Seasonality and special weeks (winter, benefit deadlines) vary more than Poisson; they need weekly request counts for at least a year from the municipality and are left for when such data exist. Waiting times under a week count as one week, and are not whole weeks otherwise; services with same-day limits need queueing models on hourly demand (for example Erlang formulas), with Paper 4. Supply per unit is the typical week's allocation; the allocation is not recomputed every week.
+- **Spec impact.** Spec 01 §2 item 8, R33, KA-8; Paper 1 §8, §16. Implemented with #231.
 
 **OQ-48 (population change of a group in a what-if scenario, §13, §15.7; raised 2026-12-02 with Spec 01).** Scenarios may change population per unit and group (ADR 0016). Since all residents compete for capacity (OQ-6), a change to a group may or may not change the all-residents population. Status: open.
 
