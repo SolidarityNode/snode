@@ -3372,7 +3372,7 @@
 <li><strong>Study area</strong> (§3, OQ-28). The municipality (or municipalities) of an installation plus a <strong>buffer</strong> of neighbouring spatial units and facilities that interact with it through the allocation: facilities its residents reach within <code>T₀</code>, and units that reach those facilities within <code>T₀</code>. The buffer is built by the hub with a generous time limit recorded in the package. Everything in the package takes part in the computation; results are <strong>reported for the core units only</strong>. The first application uses the Local Community (ΤΚ, Τοπική Κοινότητα) as spatial unit; the code stays generic (OQ-37 for large municipalities).</li>
 <li><strong>Reference period</strong> (OQ-25). One week, the same for all services; the baseline is the <strong>typical week</strong> of the data year. Every quantity of need, capacity, supply and gap is in <strong>service units per week</strong> (visits, appointments or hours, defined per service; OQ-24). Quantities of different services are never added. Seasonality is outside Paper 1.</li>
 <li><strong>Groups as lenses</strong> (§4, OQ-6). A group (for example older people, mobility-limited people, unemployed people) is a way of looking at the same population, not a measure of need. Each group has a demographic profile (how many people per unit), a mobility profile (car access share, <code>T₀</code>, passability; OQ-5, OQ-36) and a demand profile (how likely its members are to <strong>make requests</strong> for a service under average conditions; OQ-8). Groups overlap and are <strong>never summed</strong>. All residents compete for capacity; each group then receives its own supply; the <strong>overall result</strong> is computed directly for all residents.</li>
-<li><strong>Accessibility</strong> (§5, OQ-3, OQ-5, OQ-36). Travel time <code>T_if^{g,m}</code> from unit <code>i</code> to facility <code>f</code> for group <code>g</code> and mode <code>m</code> (walking, public transport, car) is turned into an access weight by a <strong>Gaussian decay with cut-off <code>T₀</code></strong> (formula in Spec 01 §4.3). <code>T₀</code> is set per mode, optionally corrected per group and per service, and is uncertain. Group differences in walking speed act through <code>T₀</code>; slope (from a DEM) slows all pedestrians; steps are impassable for the mobility-limited group (after the first slice). Each group is split into two <strong>car-access classes</strong>: with access, using the better of car and walking; without access, using the better of walking and public transport (walking only where no public transport data exist). For services where the <strong>staff travels</strong> (outreach, for example home care), the service's own mode and <code>T₀</code> apply and group mobility does not. Per-mode accessibility maps stay (§5, §15.1); the exact indicator mapped is a proposed open question (OQ-46).</li>
+<li><strong>Accessibility</strong> (§5, OQ-3, OQ-5, OQ-36). Travel time <code>T_if^{g,m}</code> from unit <code>i</code> to facility <code>f</code> for group <code>g</code> and mode <code>m</code> (walking, public transport, car) is turned into an access weight by a <strong>Gaussian decay with cut-off <code>T₀</code></strong> (formula in Spec 01 §4.3). <code>T₀</code> is set per mode, optionally corrected per group and per service, and is uncertain. Group differences in walking speed act through <code>T₀</code>; slope (from a DEM) slows all pedestrians; steps are impassable for the mobility-limited group (after the first slice). Each group is split into two <strong>car-access classes</strong>: with access, using the better of car and walking; without access, using the better of walking and public transport (walking only where no public transport data exist). For services where the <strong>staff travels</strong> (outreach, for example home care), the fastest of the staff's modes with the service's <code>T₀</code> applies and group mobility does not (OQ-52). Public transport time comes from timetables: the round trip at every examined opening time, averaged as weights (OQ-52). Per-mode accessibility maps stay (§5, §15.1); the exact indicator mapped is a proposed open question (OQ-46).</li>
 <li><strong>Estimated demand</strong> (§6, OQ-8, OQ-24, OQ-6). Demand is <strong>visible use under average conditions</strong>: population × demand rate (the share that makes requests in a typical week) × intensity <code>k</code> (service units per person per week). It is labelled <strong>Estimated</strong>, never Observed, and is not need, which Paper 2 estimates. Demand is computed at two levels: <strong>all residents</strong> (for competition) and <strong>per group</strong> (for the group's result). Group demand must not exceed total demand.</li>
 <li><strong>Capacity</strong> (§3.2, §7, OQ-42). Physical capacity per facility and service follows a <strong>bottleneck rule</strong>: the smallest of places, staff hours and opening hours, each multiplied by its productivity, over the components that apply to the service. Each facility records which level of a <strong>source ladder</strong> each value comes from (declared maximum, actual facility data, regulatory data, expert estimate per facility type); lower levels carry wider uncertainty. Functional capacity is physical capacity × <strong>availability</strong>, the share of nominal capacity available in a typical week; availability is not a disruption. Actual throughput is <strong>a check</strong> (it must not exceed capacity), never capacity.</li>
 <li><strong>Effective capacity and supply</strong> (§7, OQ-2, OQ-6, OQ-28). A two-step floating catchment area (<strong>2SFCA</strong>) allocation shares each facility's capacity among the units that reach it, so that it is counted once. Step 1: each facility's functional capacity is divided by the access-weighted demand of <strong>all residents</strong> of every unit (core and buffer) that reaches it. Step 2: each unit and group receives that ratio times its own access-weighted demand, summed over facilities. Shares a facility gives out to all residents sum to its capacity. Demand is not redistributed after a capacity change.</li>
@@ -3683,6 +3683,14 @@
 <td>service units per person per week</td>
 <td>OQ-24; converting from other periods needs mean duration of service (OQ-25)</td>
 <td>Intensity <code>k</code></td>
+</tr>
+<tr>
+<td>Traffic factor, parking minutes</td>
+<td>PARAMETER</td>
+<td>zone type (urban, peri-urban, rural; one value without a zone layer)</td>
+<td>factor; minutes per car trip</td>
+<td>experts, ranges (OQ-53, OQ-45); none known: factor 1, 0 min</td>
+<td>Travel time</td>
 </tr>
 <tr>
 <td>Cut-off <code>T₀</code></td>
@@ -4039,9 +4047,10 @@
 <ul>
 <li><strong>R9</strong> (OQ-3). <code>w(T)</code> is the Gaussian decay with cut-off <code>T₀</code>; <code>T₀</code> is resolved per mode, then per group, then per service, falling back to the level above with the wider range of that level. <em>First slice (per mode).</em></li>
 <li><strong>R10</strong> (OQ-3). The plain cut-off is available as an alternative form for sensitivity analysis only; runs record which form they used.</li>
-<li><strong>R11</strong> (OQ-5). Each group is split into car-access classes by <code>a_g</code>; the <code>car</code> class uses the larger of the car and walking weights, the <code>no_car</code> class the larger of walking and public transport (walking only without GTFS, recorded in the package and shown). Both classes compete for the same capacity.</li>
-<li><strong>R12</strong> (OQ-5). Services carry "who travels"; for staff-travel services the weight uses the service's mode and <code>T₀</code> for every group and class.</li>
+<li><strong>R11</strong> (OQ-5). Each group is split into car-access classes by <code>a_g</code>; the <code>car</code> class uses the larger of the car and walking weights, the <code>no_car</code> class the larger of walking and public transport (walking only without GTFS, recorded in the package and shown). The public transport weight is the mean over all examined opening times of <code>w</code> of the round trip by timetable, 0 without an outward or a return trip (OQ-52). Both classes compete for the same capacity. Car times include traffic, a factor per road edge by its zone type, and parking, minutes by the zone type of the destination; both are uncertain (OQ-53).</li>
+<li><strong>R12</strong> (OQ-5, OQ-52). Services carry "who travels" and a visit length; for staff-travel services the weight is the largest over walking, car and public transport, each with the service's <code>T₀</code> for that mode, for every group and class.</li>
 <li><strong>R13</strong> (OQ-36). First slice: the same travel times for all groups. Later: slope from a DEM for all pedestrians and steps impassable for the mobility-limited group, through a separate walking travel-time matrix; OpenStreetMap completeness of steps recorded and shown.</li>
+<li><strong>R13a</strong> (OQ-51). A unit may have several origins, each a network node with a population share (shares sum to 1). Travel times and <code>w(T)</code> are computed per origin; origins are the demand points of the 2SFCA allocation, and the unit's supply and gap are the sums over its origins. Maps and totals are per unit; the unit's details list its origins. Without an origins layer, one node per unit; with one, every unit has at least one origin, or the import refuses the package.</li>
 <li><strong>R14</strong> (§5, §15.1). Accessibility maps per group and per mode, using the indicator decided in OQ-46.</li>
 </ul>
 <p><strong>Capacity</strong></p>
@@ -4232,19 +4241,14 @@
 <td>CPT learning and explanation queries (R26)</td>
 </tr>
 <tr>
-<td>OQ-51</td>
-<td>origin points of a unit for travel times</td>
-<td>several origins (#194); which origins a study area uses</td>
+<td>OQ-51 (data)</td>
+<td>which origins a real study area uses</td>
+<td>real origins (#164, v0.4)</td>
 </tr>
 <tr>
-<td>OQ-52</td>
-<td>public transport access: timetables, outward and return</td>
-<td>public transport demo and travel times (#64, #94, #195)</td>
-</tr>
-<tr>
-<td>OQ-53</td>
-<td>traffic and parking in car travel times</td>
-<td>car travel times with parameters</td>
+<td>OQ-54</td>
+<td>zone type layer: source and class mapping</td>
+<td>real zone layer; the demo uses a synthetic one</td>
 </tr>
 <tr>
 <td>OQ-22, OQ-23</td>
@@ -4301,7 +4305,7 @@
 <li><strong>OQ-48</strong>: whether a scenario's population change for a group also changes the all-residents population.</li>
 <li><strong>OQ-49</strong>: how the gaps of the two car-access classes combine into the group gap. <strong>Decided 2026-12-02: sum of class gaps.</strong></li>
 <li><strong>OQ-50</strong>: structure of the BBN (edges of accessibility and population group, nodes for uncertain inputs); open, to investigate.</li>
-<li><strong>OQ-51</strong>: from which place or places inside a unit travel times are measured (one node, population-weighted centre, or several origins weighted by population); open.</li>
+<li><strong>OQ-51</strong>: several origins per unit with population shares; weight and gap per origin, summed per unit (R13a); decided. Which origins a real study area uses: #164 (v0.4).</li>
 </ul>
 <h3 id="73-notes">7.3 Notes<a class="headerlink" href="#73-notes" title="Permanent link">&para;</a></h3>
 <ul>
@@ -4455,7 +4459,7 @@
 </tbody>
 </table>
 <p><strong>KA-3b, sum of class gaps (OQ-49).</strong> KA-3 with functional capacity 200: <code>R = 1.171172</code>. U2: supply <code>car</code> 6.478 (demand 6, surplus 0.478), <code>no_car</code> 8.093 (demand 14, gap 5.907). Group gap = 0 + 5.907 = <strong>5.907</strong>, not the 5.430 of the group totals.</p>
-<p><strong>KA-4, staff travels (OQ-5).</strong> Same as KA-3 for a service with "who travels = staff", mode car, <code>T₀ = 20</code>: every class and group uses the car weight (U1 1, U2 0.92181), so <code>a_g</code> has no effect.</p>
+<p><strong>KA-4, staff travels (OQ-5).</strong> Same as KA-3 for a service with "who travels = staff", mode car, <code>T₀ = 20</code>: every class and group uses the car weight (U1 1, U2 0.92181), so <code>a_g</code> has no effect. <em>To be revised with #66: since OQ-52 the staff use the fastest of their modes.</em></p>
 <p><strong>KA-5, bottleneck capacity (OQ-42, decision example).</strong> Home care, staff component only: 4 workers × 30 hours × 1 hour per staff hour = 120 hours per week; "Staff +1" gives 150 (+25 %). Declared actual throughput 160 &gt; 120 raises the throughput warning. Availability 0.8 gives functional capacity 96.</p>
 <p><strong>KA-6, buffer (OQ-28).</strong> KA-2 with U2 marked <code>buffer</code>: U1's values are unchanged (U2 still competes) and no result row exists for U2.</p>
 <p><strong>KA-7, Monte Carlo against a closed form (OQ-4).</strong> KA-2 with availability drawn uniform on [0.5, 1.0] (test distribution only): U1 gap ratio <code>= 1 − 0.669534 · A</code>, so mean 0.49785, 5th percentile 0.34720, 95th percentile 0.64849; with a fixed seed and enough draws the sample statistics match within a stated tolerance, and the same seed gives identical draws.</p>

@@ -3280,16 +3280,21 @@
 <tr>
 <td>OQ-51</td>
 <td>origin points of a spatial unit for travel times, §5</td>
-<td>open</td>
+<td>decided (2026-12-09)</td>
 </tr>
 <tr>
 <td>OQ-52</td>
 <td>public transport access: timetables, outward and return, §5</td>
-<td>open</td>
+<td>decided (2026-12-09)</td>
 </tr>
 <tr>
 <td>OQ-53</td>
 <td>traffic and parking in car travel times, §5</td>
+<td>decided (2026-12-09)</td>
+</tr>
+<tr>
+<td>OQ-54</td>
+<td>zone type layer (urban, peri-urban, rural): source and rules, §3, §5</td>
 <td>open</td>
 </tr>
 </tbody>
@@ -3370,7 +3375,7 @@
 <li><code>a</code> is an uncertain parameter in Monte Carlo, with a source ladder (national value, then a value per area), as in OQ-42 and OQ-3.</li>
 <li>The <strong>per-mode</strong> accessibility maps of §5 stay; the combination concerns supply and gap.</li>
 <li>The gap is <strong>broken down by class</strong> in the platform ("the gap here is mostly a gap of people without a car").</li>
-<li><strong>Decision: "who travels" per service</strong> (the client or the staff). For services where the <strong>staff</strong> travels (outreach, for example home care), the mode and <code>T₀</code> are those <strong>of the service</strong> (for example car, operating radius of the care team); the car classes, speed and passability of the group do not apply.</li>
+<li><strong>Decision: "who travels" per service</strong> (the client or the staff). For services where the <strong>staff</strong> travels (outreach, for example home care), the mode and <code>T₀</code> are those <strong>of the service</strong> (for example car, operating radius of the care team); the car classes, speed and passability of the group do not apply. <em>Amended by OQ-52 (2026-12-09): the staff use the fastest of walking, car and public transport, each with the service's <code>T₀</code> for that mode.</em></li>
 <li><strong>Rationale.</strong></li>
 <li><strong>Constraint, not behaviour:</strong> the model represents what a person <em>can</em> use, not what they <em>choose</em>. Car access is a measurable constraint; mode choice is behaviour for which there are no data.</li>
 <li><strong>Consistent with 2SFCA (OQ-2):</strong> no assumption about choice beyond <code>w(T)</code>.</li>
@@ -3500,11 +3505,11 @@
 </ul>
 <p><strong>OQ-50 (structure of the Paper 1 BBN, §2, §9; raised 2026-12-02 with Spec 01).</strong> Which edges the Paper 1 BBN has: whether accessibility feeds effective supply, whether population group feeds demand only, and whether the uncertain inputs are nodes. Since the CPTs are learned from the Monte Carlo draws (OQ-4), the structure decides which explanation queries can be answered (§9: is a high gap due to low capacity, low accessibility or high demand?). Status: open (the maintainer asked for investigation before deciding).</p>
 <ul>
-<li><strong>To investigate.</strong> Which parents Effective supply has (functional capacity, accessibility, competing demand of all residents, OQ-6); whether accessibility is one node or one per mode or car-access class (OQ-5); whether population group is a node or the network is built per group (as Paper 3 runs vulnerability per group); which uncertain inputs (Spec 01 §4.2) become nodes so that their per-draw states can be stored (OQ-4); CPT size for the chosen structure (with OQ-7).</li>
+<li><strong>To investigate.</strong> Which parents Effective supply has (functional capacity, accessibility, competing demand of all residents, OQ-6); whether accessibility is one node or one per mode or car-access class (OQ-5); whether population group is a node or the network is built per group (as Paper 3 runs vulnerability per group); which uncertain inputs (Spec 01 §4.2) become nodes so that their per-draw states can be stored (OQ-4); CPT size for the chosen structure (with OQ-7); whether the zone type of a unit (OQ-54) is a node.</li>
 <li><strong>Candidate.</strong> Accessibility → Effective supply, as in §2 and in the 2SFCA computation, with the network built per group; to be checked on the demo draws (how much each structure explains, size of CPTs).</li>
 <li><strong>Spec impact.</strong> Spec 01 §4.4, R26; Paper 1 §2, §9, final diagram.</li>
 </ul>
-<p><strong>OQ-51 (origin points of a spatial unit for travel times, §5; raised 2026-12-04).</strong> Travel time <code>T_if^{g,m}</code> is measured from unit <code>i</code> to facility <code>f</code>, but the paper does not say from which place inside the unit. Today one network node per unit is used (the node given by the source, otherwise the node nearest to a point on the unit's surface; DP-003 step 6, <code>hub.base.centroid_rule</code>). A single point hides differences inside the unit (OQ-37) and can lie where nobody lives. Status: open.</p>
+<p><strong>OQ-51 (origin points of a spatial unit for travel times, §5; raised 2026-12-04).</strong> Travel time <code>T_if^{g,m}</code> is measured from unit <code>i</code> to facility <code>f</code>, but the paper does not say from which place inside the unit. Today one network node per unit is used (the node given by the source, otherwise the node nearest to a point on the unit's surface; DP-003 step 6, <code>hub.base.centroid_rule</code>). A single point hides differences inside the unit (OQ-37) and can lie where nobody lives. <strong>Status: decided (2026-12-09).</strong> (#192)</p>
 <ul>
 <li><strong>Options.</strong></li>
 <li><strong>One representative node per unit</strong> (today): simple, needs no extra layer; wrong for large or elongated units and for units whose geometric centre is empty.</li>
@@ -3514,26 +3519,66 @@
 <li><strong>To decide.</strong> Which option the baseline uses; whether the weight <code>w(T)</code> is applied per origin and then averaged, or to the mean time (these differ because <code>w</code> is not linear); how the choice is stored in the package (layer of origins with population share, stable ids, method and version, <code>DP-NNN</code> note; ADR 0013 format change); and that the same origins serve every group (group travel times act through <code>T₀</code>, OQ-36).</li>
 <li><strong>Data needed for options 2–3</strong> (issue #164): land-use or settlement layer and a way to assign population to its parts, both with a processing note and a licence.</li>
 <li><strong>When.</strong> The mechanism is decided and implemented on synthetic data in v0.3 (#192, #194; maintainer decision, 2026-12-07). Which origins a real study area uses is judged in v0.4 with its open data (#164).</li>
-<li><strong>Recommendation:</strong> none yet for the options. Keep option 1 as the behaviour of a package without extra origins, behind a single point of definition (the package's unit-to-node table) so that options 2 and 3 only change what fills it.</li>
+<li><strong>Status: decided (2026-12-09): option 3, several origins per unit, with access weight and gap per origin.</strong></li>
+<li><strong>Decision.</strong></li>
+<li><strong>Origins</strong> are network nodes next to each residential part of the unit, each with its share of the unit's population; the shares of a unit sum to 1. The same origins serve every group (group differences act through <code>T₀</code>, OQ-36).</li>
+<li><strong>Weight per origin.</strong> <code>w(T)</code> is applied to the travel time of each origin, never to a mean time of the unit. Example (invented): origins at 10 and 50 min with <code>T₀</code> = 45 min: the first counts almost fully and the second not at all; the mean time of 30 min would let both count about half.</li>
+<li><strong>Gap per origin.</strong> Origins are the demand points of the 2SFCA allocation; supply and gap are computed per origin and the unit's gap is the <strong>sum of its origins' gaps</strong>, as for the car-access classes (OQ-49). Example (invented): two villages of 50 people, one facility with 80 places that only one village reaches: 50 unmet, not the 20 of the unit as a whole, which would give the empty places to people who cannot reach them.</li>
+<li><strong>Reporting.</strong> Maps and totals stay per spatial unit (invariant 1); the unit's details list its origins with their gap and the places left over, to explain the unit's value.</li>
+<li><strong>Preparation outside the platform</strong>, documented step by step in the user guide with a QGIS Processing model: residential polygons (building blocks, else the residential classes of a land-cover layer) cut at the unit boundaries; one point on the surface of each part, linked to the nearest network node within a maximum distance (else reported); population from the blocks where they have it, else shared by area; check that every inhabited settlement has at least one origin. Which source a real study area uses is chosen in v0.4 (#164).</li>
+<li><strong>A package without origins</strong> keeps one node per unit (option 1), through the same unit-to-node table, so results are unchanged. <strong>A package with origins lists every unit</strong> (a unit with one residential part has one origin with share 1); the import refuses a package whose origins layer leaves out a unit.</li>
+<li><strong>Rationale.</strong> A unit with two villages is described by where people live, not by the empty land between them; the gap per origin keeps supply with the people who can reach it.</li>
+<li><strong>Rejected.</strong> One node per unit (hides villages that cannot reach a facility); one origin per settlement (a settlement can have separate parts); a population-weighted centre (still one point).</li>
+<li><strong>Limitation.</strong> In the proportional 2SFCA allocation a near origin can receive more places than its demand while a far one has a gap, so the unit's gap can be somewhat larger than with an allocation capped by demand; that comparison is the sensitivity alternative N-2b (OQ-2). Sharing population by area assumes the same density in every residential part.</li>
 <li><strong>Already in place (#166, ADR 0024).</strong> The core travel-time functions (<code>travel_times</code>, <code>nearest_times</code>) take any mapping of origin id to network node, so several origins per unit pass as ordinary origins; what this question decides is only which origins, with what population shares, and how their times combine into the unit's value.</li>
 <li><strong>Spec impact.</strong> Spec 01 §4.3 (travel time), R13; Paper 1 §5; DP-003 step 6; ADR 0013.</li>
 </ul>
-<p><strong>OQ-52 (public transport access: timetables, outward and return, §5; raised 2026-12-07).</strong> OQ-5 gives people without a car the better of walking and public transport, without saying how a public transport travel time is obtained. Outward and return journeys differ, and with few services a day the return may not exist within the facility's opening hours. Status: open (#202).</p>
+<p><strong>OQ-52 (public transport access: timetables, outward and return, §5; raised 2026-12-07).</strong> OQ-5 gives people without a car the better of walking and public transport, without saying how a public transport travel time is obtained. Outward and return journeys differ, and with few services a day the return may not exist within the facility's opening hours. <strong>Status: decided (2026-12-09).</strong> (#202)</p>
 <ul>
 <li><strong>Options.</strong></li>
 <li><strong>Timetables, both directions</strong>: for chosen departure times within the opening hours, the outward trip with its waiting and the first return trip; no pair of trips means not reachable by public transport. One method for towns and villages; needs timetables (for example GTFS).</li>
 <li><strong>Fixed time per direction plus waiting from the frequency</strong> (half the interval between services): simple; does not show a return that is hours later or missing.</li>
-<li><strong>To decide.</strong> The option; day and hours examined; assumed length of a visit; how the examined hours are summarised into the travel time.</li>
-<li><strong>Spec impact.</strong> Spec 01 §4.3, R11; Paper 1 §5; the format of #64 and the import of #195.</li>
+<li><strong>Status: decided (2026-12-09): option 1, timetables in both directions, averaged over all opening hours.</strong></li>
+<li><strong>Decision.</strong></li>
+<li><strong>Examined times.</strong> Every opening day of the facility, from its weekly pattern of opening hours (OQ-39, weekly part), at a fixed step within the opening hours. The step is a run setting, 30 minutes by default.</li>
+<li><strong>Time at one examined time.</strong> Walking to the stop, waiting and riding to the facility, arriving by the examined time; then, after a visit of the <strong>service's visit length</strong> (a service attribute), waiting and riding back and walking home, by the first return trip of the same day. The visit itself is not counted. The two directions are added, so public transport has its own <code>T₀</code>, on the round trip.</li>
+<li><strong>Weight.</strong> The time becomes a weight with <code>w(T)</code> of OQ-3 and the public transport <code>T₀</code>. Without an outward or a return trip the weight is 0.</li>
+<li><strong>Summary.</strong> The public transport weight of a unit and facility is the <strong>mean of the weights over all examined times</strong>. Example (invented): seven examined times with weights 1, 0.5 and five times 0 give 0.21.</li>
+<li><strong>Use.</strong> The class without a car takes the larger of the walking and the public transport weight (OQ-5).</li>
+<li><strong><code>T₀</code> of public transport</strong> is an uncertain parameter with a range, like the other <code>T₀</code> (OQ-3, levels of R9); its values come from sources (OQ-45). It is not a scenario parameter: its influence is shown by the sensitivity analysis (OQ-43) and by local overrides of the parameter set compared run against run (ADR 0021).</li>
+<li><strong>Staff-travel services (amends OQ-5).</strong> The staff use the <strong>fastest</strong> of walking, car and public transport: the largest weight, each mode with the service's <code>T₀</code> for that mode (R9, level <code>m × s</code>). Public transport follows points 1–4 from the facility to the unit and back.</li>
+<li><strong>Rationale.</strong> Timetables show a return that is hours later or missing, which a fixed time per direction hides; averaging over all opening hours does not assume that people travel at the best hour; one method works for towns and villages.</li>
+<li><strong>Rejected.</strong> Fixed time per direction plus waiting from the frequency (hides a missing return); outward trip only (the return may not exist); the best hour of the day (optimistic).</li>
+<li><strong>Limitation.</strong> Every examined time counts equally, as if a need could arise at any opening hour with the same probability.</li>
+<li><strong>Future work (N-52a).</strong> When installations have operation data, the hub's onboarding steps could ask each facility how its staff travel (for example the share with a car); a weighting by those shares could then replace the fastest mode.</li>
+<li><strong>Spec impact.</strong> Spec 01 §4.3, R11, R12, KA-4; Spec 00 §4.1 (travel time); ADR 0021 (<code>services.csv</code>: a visit length per service, <code>T₀</code> per mode for staff, <code>staff_mode</code> no longer selects one mode); Paper 1 §5; #64, #66, #94, #195.</li>
 </ul>
-<p><strong>OQ-53 (traffic and parking in car travel times, §5; raised 2026-12-07).</strong> Car travel times come from the network alone. Traffic at busy hours and the time to park can move a facility across the cut-off <code>T₀</code>, mostly in town centres. Status: open (#203).</p>
+<p><strong>OQ-53 (traffic and parking in car travel times, §5; raised 2026-12-07).</strong> Car travel times come from the network alone. Traffic at busy hours and the time to park can move a facility across the cut-off <code>T₀</code>, mostly in town centres. <strong>Status: decided (2026-12-09).</strong> (#203)</p>
 <ul>
 <li><strong>Options.</strong></li>
 <li><strong>Two uncertain parameters</strong>: a factor on car times (traffic) and extra minutes per car trip (parking), sampled in Monte Carlo and part of the sensitivity analysis.</li>
 <li><strong>Network times only</strong>, stated as a limitation.</li>
-<li><strong>To decide.</strong> The option; the keys of the parameters (area, resident or staff trips); distributions and the value used where nothing is known.</li>
-<li><strong>Limitation in either case.</strong> Whether a person can go during opening hours is not modelled.</li>
-<li><strong>Spec impact.</strong> Spec 01 §4.2, R9, R11; Paper 1 §5; ADR 0021 parameter list.</li>
+<li><strong>Status: decided (2026-12-09): option 1, keyed by zone type.</strong></li>
+<li><strong>Decision.</strong></li>
+<li><strong>Traffic</strong> is a factor on the car time of each <strong>network edge</strong>, by the zone type the edge lies in (urban, peri-urban, rural; layer in OQ-54). An edge that crosses zones is split at the boundary and each part takes its zone's factor.</li>
+<li><strong>Parking</strong> is extra minutes per car trip, by the zone type of the <strong>destination</strong>: the facility for client trips, the unit for staff-travel services.</li>
+<li>Both are <strong>uncertain parameters</strong> per zone type, sampled in Monte Carlo and among the sensitivity factors (OQ-43); the same values for residents and staff. One factor for the whole day, not one per hour.</li>
+<li><strong>Without a zone layer</strong>, one value per parameter applies to the whole study area. <strong>Without a value</strong>, nothing is added (factor 1, 0 minutes) and the run says so.</li>
+<li>First values from people who know the area, with ranges (OQ-45).
+  Example (invented): 10 min on urban edges × 1.3 + 5 min parking = 18 min.</li>
+<li><strong>Rationale.</strong> Keyed by edge and destination, the times are right for any facility, including a new one in a what-if scenario, without anyone declaring them; three zone types need six values instead of two per unit, and an expert can judge them per zone type.</li>
+<li><strong>Rejected.</strong> Network times only (town-centre facilities would look closer than they are); a factor per unit (many values, and a trip's delay happens along the route, not at its origin).</li>
+<li><strong>Limitation.</strong> One factor for the whole day: busy hours enter only through the range of the factor. Whether a person can go during opening hours is not modelled.</li>
+<li><strong>Spec impact.</strong> Spec 01 §4.2, R9, R11; Paper 1 §5; ADR 0021 parameter list; #204; demo zone layer (DP-001).</li>
+</ul>
+<p><strong>OQ-54 (zone type layer: source and rules, §3, §5; raised 2026-12-09 with OQ-53).</strong> OQ-53 keys traffic and parking by zone type (urban, peri-urban, rural). Which source gives the zones and how they are drawn is not specified. The demo uses a synthetic layer. Status: open.</p>
+<ul>
+<li><strong>Options for the source.</strong></li>
+<li><strong>CORINE Land Cover</strong> (Copernicus): land cover classes mapped to zone types, for example 1.1.1 continuous urban fabric as urban; 1.1.2 discontinuous urban fabric and 1.2.x industrial, commercial and transport units as peri-urban; 2.x to 5.x as rural. Covers every municipality; a minimum mapping unit of 25 ha, so small villages may not appear.</li>
+<li><strong>ELSTAT</strong> classification of settlements (urban, semi-urban, rural, by population), if a usable spatial layer exists.</li>
+<li><strong>To decide.</strong> The source; the mapping of its classes to zone types (for example whether industrial zones count as peri-urban for traffic); how edges and facilities get their zone (the split rule of OQ-53 is decided); how the layer enters a data package (ADR 0013).</li>
+<li><strong>Other uses, not decided here.</strong> The zone type as a node in the Paper 1 BBN (OQ-50); zone type as a similarity criterion when observations are pooled across units in Paper 2 (OQ-8); <code>T₀</code> per zone type (OQ-3 levels).</li>
+<li><strong>Spec impact.</strong> Spec 01 §4.2, data needed; DP-003; ADR 0013; <code>docs/data-sources.md</code>.</li>
 </ul>
 <h2 id="paper-2-hidden-need">Paper 2 (hidden need)<a class="headerlink" href="#paper-2-hidden-need" title="Permanent link">&para;</a></h2>
 <p><strong>OQ-8 (from probability to quantity, §12).</strong> <code>P(HN = Low/Medium/High)</code> must become <code>ExpectedHiddenNeed</code> in the same units as demand to compute <code>ETN = EstimatedDemand + ExpectedHiddenNeed</code>. The conversion is not defined. <strong>Status: decided (2026-11-23).</strong></p>

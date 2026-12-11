@@ -3045,6 +3045,24 @@
 <td>OQ-5</td>
 </tr>
 <tr>
+<td>§5</td>
+<td>Public transport access from timetables: the round trip at every opening time of every opening day (30-minute step), with the service's visit length; weight 0 without a return; the mean weight over all examined times; its own uncertain <code>T₀</code>; outreach staff use the fastest of walking, car and public transport</td>
+<td>a missing or late return shows; no assumption that people travel at the best hour</td>
+<td>OQ-52</td>
+</tr>
+<tr>
+<td>§5</td>
+<td>Car times include traffic, a factor per road edge by zone type (urban, peri-urban, rural), and parking, minutes by the zone type of the destination; both uncertain, one value for the area without a zone layer</td>
+<td>a town-centre facility is further than the network says; right for new facilities too</td>
+<td>OQ-53</td>
+</tr>
+<tr>
+<td>§5, §7, §8</td>
+<td>Travel times start from several origins per spatial unit (network nodes next to each residential part, with population shares); the access weight and the gap are computed per origin and the gap summed per unit; maps stay per unit</td>
+<td>a unit is described by where people live; places stay with those who can reach them</td>
+<td>OQ-51</td>
+</tr>
+<tr>
 <td>§4</td>
 <td>Demand profile: likelihood of <strong>requesting</strong> the service under average conditions, not of needing it</td>
 <td>consistent with visible use (Paper 1) and need (Paper 2)</td>
@@ -3112,7 +3130,7 @@
 </tr>
 </tbody>
 </table>
-<p>Open items affecting Paper 1: group definitions and demand rates (OQ-6, open part), discretisation and BN engine (OQ-7), edge-effect test and missing neighbours (OQ-28, open parts), spatial unit for large municipalities (OQ-37), spatial dependence between units (OQ-35), method of sensitivity analysis (OQ-43), meaning of an accessibility change in a scenario (OQ-44), distributions of uncertain inputs (OQ-45), accessibility indicator on the maps (OQ-46), role of the maximum waiting time in the weekly gap (OQ-47), population changes in scenarios (OQ-48), structure of the BBN (OQ-50). Spec: <a href="../01-accessibility-capacity/"><code>01-accessibility-capacity.md</code></a>. Future work: 3SFCA (N-2a); constrained allocation as a sensitivity alternative (N-2b).</p>
+<p>Open items affecting Paper 1: group definitions and demand rates (OQ-6, open part), discretisation and BN engine (OQ-7), edge-effect test and missing neighbours (OQ-28, open parts), spatial unit for large municipalities (OQ-37), spatial dependence between units (OQ-35), method of sensitivity analysis (OQ-43), meaning of an accessibility change in a scenario (OQ-44), distributions of uncertain inputs (OQ-45), accessibility indicator on the maps (OQ-46), role of the maximum waiting time in the weekly gap (OQ-47), population changes in scenarios (OQ-48), structure of the BBN (OQ-50), zone type layer (OQ-54). Spec: <a href="../01-accessibility-capacity/"><code>01-accessibility-capacity.md</code></a>. Future work: 3SFCA (N-2a); constrained allocation as a sensitivity alternative (N-2b).</p>
 <h2 id="paper-2-hidden-need">Paper 2: Hidden need<a class="headerlink" href="#paper-2-hidden-need" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
