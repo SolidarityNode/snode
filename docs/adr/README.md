@@ -29,7 +29,7 @@ The table below is generated from the header lines (`Status`, `Date`, `Related`)
 | [0018](0018-documentation-site.md) | Documentation site: MkDocs Material, mike, Mermaid | Accepted for v0.1, to be revisited | 2026-11-25 |  |
 | [0019](0019-bilingual-documentation-site.md) | Bilingual documentation site: Greek user-facing pages with mkdocs-static-i18n | Accepted | 2026-11-26 |  |
 | [0020](0020-paper-4-forecasting-and-digital-twin-boundary.md) | Boundary between Paper 4 forecasting and a future digital twin | Proposed (stub, needs a human decision) | 2026-11-26 | OQ-23, OQ-31, OQ-32, OQ-33, OQ-34, OQ-40 |
-| [0021](0021-paper-1-parameter-sets.md) | Parameter sets for Paper 1 (uncertain inputs and service configuration) | Accepted (principle, 2026-12-02; schema, 2026-12-02, #50) | 2026-12-02 | OQ-3, OQ-4, OQ-5, OQ-6, OQ-24, OQ-25, OQ-42, OQ-45 |
+| [0021](0021-paper-1-parameter-sets.md) | Parameter sets for Paper 1 (uncertain inputs and service configuration) | Accepted (principle, 2026-12-02; schema, 2026-12-02, #50; amended 2026-12-10, #66: `t0_staff` per mode and a visit length per service, after OQ-52; 2026-12-10, #70: a group without its own row is not computed, and one random stream per row) | 2026-12-02 | OQ-3, OQ-4, OQ-5, OQ-6, OQ-24, OQ-25, OQ-42, OQ-45, OQ-52 |
 | [0022](0022-news-pages.md) | News pages on the documentation site | Accepted (2026-12-03, with #133) | 2026-12-03 |  |
 | [0023](0023-passwordless-sign-in-by-email.md) | Passwordless sign-in by email | Accepted (2026-12-03) | 2026-12-03 | OQ-21 |
 | [0024](0024-directed-network.md) | Directed network: direction and travel time per direction | Accepted (2026-12-06) | 2026-12-06 | OQ-5, OQ-36 |

@@ -43,23 +43,23 @@ flowchart LR
     end
     NET --> TT["Travel times per mode<br/><i>partly implemented</i>"]
     TT --> W["Access weight w(T)<br/><i>implemented</i>"]
-    W --> CLS["Car-access classes<br/><i>specified</i>"]
+    W --> CLS["Car-access classes<br/><i>partly implemented</i>"]
     POP --> D["Estimated demand<br/><i>specified</i>"]
     PAR --> D
     FAC --> CAP["Physical and functional capacity<br/><i>specified</i>"]
     PAR --> CAP
-    CAP --> A2["2SFCA allocation<br/><i>specified</i>"]
+    CAP --> A2["2SFCA allocation<br/><i>partly implemented</i>"]
     CLS --> A2
     D --> A2
-    A2 --> S["Supply<br/><i>specified</i>"]
-    S --> SG["Service gap<br/><i>specified</i>"]
+    A2 --> S["Supply<br/><i>partly implemented</i>"]
+    S --> SG["Service gap<br/><i>partly implemented</i>"]
     D --> SG
     SG --> MC["Monte Carlo<br/><i>partly implemented</i>"]
     MC --> BBN["BBN<br/><i>specified; OQ-7, OQ-50</i>"]
     MC --> SEN["Sensitivity<br/><i>OQ-43</i>"]
     MC --> RES["Results with intervals<br/><i>implemented</i>"]
     class POP,NET,FAC,W,RES done
-    class TT,MC,PAR partly
+    class TT,MC,PAR,CLS,A2,S,SG partly
     class BBN,SEN open
     classDef done fill:#d9f2d9,stroke:#2e7d32
     classDef partly fill:#fff4cc,stroke:#8a6d00
@@ -75,13 +75,13 @@ flowchart LR
 | Uncertain parameters | implemented | the parameter set of the package is checked and stored ([ADR 0021](../adr/0021-paper-1-parameter-sets.md)); all values are placeholders | §4.2 | OQ-45 (distributions) |
 | Travel times | partly implemented | shortest times on the directed network per mode, from a unit's node to facilities, after a scenario's closures. Not yet: per group, slope and steps; several origins (OQ-51), public transport by timetable (OQ-52), traffic and parking (OQ-53) | §4.3, R11, R13, R13a | OQ-54 (zone layer) |
 | Access weight `w(T)` | implemented | Gaussian decay with cut-off `T₀` and the plain cut-off (`accessibility.weight`); not yet used by results | §4.3, R9, R10 | — |
-| `T₀` levels, car-access classes, staff-travel services | specified | — | R11, R12 | — |
+| `T₀` levels, car-access classes, staff-travel services | partly implemented | `T₀` by level (mode, group, service), class weights and the fastest staff mode for walking and car (`accessibility.classes`); not yet used by results. Not yet: public transport (#94) | R9, R11, R12 | — |
 | Accessibility indicator | specified | — | R14 | OQ-46 |
 | Estimated demand | specified | — | R5–R7 | — |
 | Physical and functional capacity | specified | — | R15–R18 | — |
-| 2SFCA allocation and supply | specified | — | R19, R20 | — |
-| Service gap and ratio | specified | — | R21, R22 | — |
-| Monte Carlo | partly implemented | every run keeps its draws; median and 90 % interval per cell; totals draw by draw. Not yet: joint sampling of the parameter set | R23, R24 | OQ-45 |
+| 2SFCA allocation and supply | partly implemented | all-residents competition over all package units, demand per car-access class, facilities no demand reaches reported (`capacity.allocation`); not yet used by results | R19, R20 | — |
+| Service gap and ratio | partly implemented | gap per class and origin summed to the unit, ratio (not computable when demand is 0), core units only (`service_gap.gap`); not yet used by results. Not yet: gap states (R25) | R13a, R21, R22 | — |
+| Monte Carlo | partly implemented | every run keeps its draws; median and 90 % interval per cell; totals draw by draw; joint draws of the parameter set, one random stream per row, the most specific row per cell (`uncertainty.sampling`), not yet used by results | R23, R24 | OQ-45 |
 | Low / Medium / High states, BBN | specified | — | R25, R26 | OQ-7 (engine), OQ-50 |
 | Sensitivity | specified | — | R27 | OQ-43 |
 | What-if scenarios | partly implemented | closures of edges (both ways or one way), capacity changes and new facilities are applied; other changes are recorded only | R28, R29 | OQ-30 (order), OQ-44 |
