@@ -158,5 +158,5 @@ What these rows say: older people walk up to about 20 minutes, everyone else abo
 - ADR 0013: schema 2.1 adds the `parameters/` layer (optional, so 2.0 packages still import); DP-002 and DP-006 gain the build of the layer (#61 for the demo, #121 for the hub assembly).
 - ADR 0014: Part A gains submissions of kind `parameters`; the override screen is #120 and its submission to the hub #122, after the first slice (#72 excludes the overrides UI).
 - ADR 0017: the run record gains `parameter_set_version` and `parameter_set_sha256` (#72).
-- Until OQ-45 is decided, every value is a placeholder or comes with its family chosen by the source rule of OQ-4; no real values are entered (#97 and OQ-45).
+- Until OQ-45 is decided, every value is a placeholder or comes with its family chosen by the source rule of OQ-4; no real values are entered (#97 and OQ-45). Since 2026-12-11 the mechanism of OQ-45 is decided (Spec 01 R34): rows gain the provisional or estimated width of their source level, the expert widening factor, and the common quantile of a group's and the `ALL` row (implemented with #234); real values stay with #98.
 - Revisit if hub defaults and local overrides diverge so much that runs of different municipalities are not comparable, or if OQ-45 decides dependent draws (a correlation column or group of rows would be added).
