@@ -13,6 +13,7 @@ Symbol     Meaning
 ``c``      scenario (counterfactual or disruption)
 ``t``      time
 ``l``      state of a discrete variable
+``κ``      car-access class, ``car`` or ``no_car`` (Paper 1, OQ-5; Spec 01 §3)
 =========  ====================================================
 
 ``k`` (intensity, OQ-24), ``p`` (need prevalence) and ``τ`` (take-up, OQ-8) are parameters,
@@ -41,6 +42,7 @@ class Dim(StrEnum):
     SCENARIO = "scenario"
     TIME = "time"
     STATE = "state"
+    CAR_ACCESS_CLASS = "class"
     # Not a paper index: the Monte Carlo sample axis used to carry uncertainty
     # (Paper 1 §11, Paper 2 §14, Paper 3 §22; AGENTS.md invariant 6).
     SAMPLE = "sample"
@@ -60,6 +62,7 @@ _SYMBOLS: dict[Dim, str] = {
     Dim.SCENARIO: "c",
     Dim.TIME: "t",
     Dim.STATE: "l",
+    Dim.CAR_ACCESS_CLASS: "κ",
     Dim.SAMPLE: "n",
 }
 
