@@ -61,7 +61,7 @@
 | OQ-51 | origin points of a spatial unit for travel times, §5 | decided (2026-12-09) |
 | OQ-52 | public transport access: timetables, outward and return, §5 | decided (2026-12-09) |
 | OQ-53 | traffic and parking in car travel times, §5 | decided (2026-12-09) |
-| OQ-54 | zone type layer (urban, peri-urban, rural): source and rules, §3, §5 | open |
+| OQ-54 | zone type layer (urban, peri-urban, rural): source and rules, §3, §5 | decided (2026-12-11) |
 
 Future-work notes (`N-…`): N-2a 3SFCA, N-2b constrained allocation for sensitivity, N-2c constrained allocation in Paper 4, N-8a intensity of hidden need, N-8b small area estimation, N-8c direct validation of hidden need, N-24a severity weighting, N-24b breadth as BN parent.
 
@@ -426,14 +426,31 @@ Future-work notes (`N-…`): N-2a 3SFCA, N-2b constrained allocation for sensiti
 - **Limitation.** One factor for the whole day: busy hours enter only through the range of the factor. Whether a person can go during opening hours is not modelled.
 - **Spec impact.** Spec 01 §4.2, R9, R11; Paper 1 §5; ADR 0021 parameter list; #204; demo zone layer (DP-001).
 
-**OQ-54 (zone type layer: source and rules, §3, §5; raised 2026-12-09 with OQ-53).** OQ-53 keys traffic and parking by zone type (urban, peri-urban, rural). Which source gives the zones and how they are drawn is not specified. The demo uses a synthetic layer. Status: open.
+**OQ-54 (zone type layer: source and rules, §3, §5; raised 2026-12-09 with OQ-53).** OQ-53 keys traffic and parking by zone type (urban, peri-urban, rural). Which source gives the zones and how they are drawn is not specified. The demo uses a synthetic layer. **Status: decided (2026-12-11).** (#207)
 
 - **Options for the source.**
-  1. **CORINE Land Cover** (Copernicus): land cover classes mapped to zone types, for example 1.1.1 continuous urban fabric as urban; 1.1.2 discontinuous urban fabric and 1.2.x industrial, commercial and transport units as peri-urban; 2.x to 5.x as rural. Covers every municipality; a minimum mapping unit of 25 ha, so small villages may not appear.
-  2. **ELSTAT** classification of settlements (urban, semi-urban, rural, by population), if a usable spatial layer exists.
-- **To decide.** The source; the mapping of its classes to zone types (for example whether industrial zones count as peri-urban for traffic); how edges and facilities get their zone (the split rule of OQ-53 is decided); how the layer enters a data package (ADR 0013).
+  1. **GHS-SMOD** (Global Human Settlement Layer, European Commission): degree of urbanisation on 1 km grid cells, from population density and cluster size ([GHSL Data Package 2023](references.md#ghsl2023)).
+  2. **CORINE Land Cover** (Copernicus): land cover classes; minimum mapping unit 25 ha.
+  3. **ELSTAT** urbanity of a municipal or local community (urban, semi-urban, rural), given by its most populous settlement.
+- **Decision.**
+  1. A data package carries the zone layer as **polygons with one of the three zone types**, whatever the source; the package records the source. The platform does not depend on one dataset.
+  2. The **default source is GHS-SMOD**, with **one class mapping for every area**:
+
+     | GHS-SMOD class | Zone type |
+     | --- | --- |
+     | 30 urban centre, 23 dense urban cluster | urban |
+     | 22 semi-dense urban cluster, 21 suburban or peri-urban | peri-urban |
+     | 13 rural cluster, 12 low density rural, 11 very low density rural, 10 water | rural |
+
+     So a dense town of at least 5 000 inhabitants is urban.
+  3. A **facility** and a **travel origin** take the type of the polygon they lie in; road edges are split at zone boundaries (OQ-53).
+  4. A zone layer **covers every network edge, facility and origin** of the package, or the import rejects it. A package without a layer keeps one value per parameter (OQ-53).
+  5. CORINE remains an accepted source for preparing the layer; its mapping belongs to the preparation guide.
+- **Rationale.** Traffic and parking follow how many people live and move in a place; GHS-SMOD classifies by population density and cluster size, is available for every area and gives the same rule everywhere. Zone types in the package keep the method independent of the source.
+- **Rejected.** CORINE as the default (it classifies land cover, not how many people a place holds); the ELSTAT community urbanity (one value for a whole community, its fields included); mappings per area (results would not be comparable).
+- **Limitation.** 1 km cells are coarse at the edge of a settlement. Classes follow residents, so an industrial or commercial area without residents can come out rural. A town under 5 000 inhabitants is not urban.
 - **Other uses, not decided here.** The zone type as a node in the Paper 1 BBN (OQ-50); zone type as a similarity criterion when observations are pooled across units in Paper 2 (OQ-8); `T₀` per zone type (OQ-3 levels).
-- **Spec impact.** Spec 01 §4.2, data needed; DP-003; ADR 0013; `docs/data-sources.md`.
+- **Spec impact.** Spec 01 §4.2, data needed; DP-003; ADR 0013; `docs/data-sources.md`; #208, #210.
 
 ## Paper 2 (hidden need)
 

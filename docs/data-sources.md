@@ -6,6 +6,7 @@ Every third-party dataset used by SolidarityNode is listed here with its licence
 | --- | --- | --- | --- | --- | --- |
 | Common passwords list (`backend/src/solidaritynode_backend/resources/common_passwords.txt`) | SecLists, `Passwords/Common-Credentials/100k-most-used-passwords-NCSC.txt` (https://github.com/danielmiessler/SecLists), downloaded 2026-11-25, filtered to 12+ characters | MIT (Copyright (c) 2018 Daniel Miessler) | MIT notice kept in the file header | Refusing common passwords (ADR 0015); not geodata, never shown to users | 2026-11-25 |
 | OpenStreetMap standard tile layer (basemap only, when `SOLIDARITYNODE_BASEMAP=osm`) | OpenStreetMap Foundation | Tiles: CC BY-SA 2.0; data: ODbL 1.0 | "© OpenStreetMap contributors", linked to https://www.openstreetmap.org/copyright (shown on every map) | Background tiles in the browser; no OSM data is stored or processed. Light interactive use within the OSMF tile usage policy; set `blank` for offline use or heavy traffic | 2026-11-25 |
+| GHS-SMOD R2023A, degree of urbanisation grid, 1 km (planned: not downloaded yet) | European Commission, Joint Research Centre (https://human-settlement.emergency.copernicus.eu/download.php) | CC BY 4.0 | "© European Union", citing the reference publication of the latest GHSL release (https://doi.org/10.1080/17538947.2024.2390454; https://human-settlement.emergency.copernicus.eu/GHSLhowToCite.php) | Default source of the zone type layer (urban, peri-urban, rural) for traffic and parking (OQ-54) | 2026-12-11 |
 
 ## Real open data stays local
 
