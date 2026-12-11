@@ -248,13 +248,25 @@ Future-work notes (`N-…`): N-2a 3SFCA, N-2b constrained allocation for sensiti
 - **Still open.** How much wider the uncertainty is at each level of the source ladder (with the Monte Carlo inputs of §11).
 - **Spec impact.** Paper 1 §3.2 (facility data and the source ladder), §7 (the bottleneck rule; `Availability` as typical-week availability, distinct from disruption), §11 (capacity uncertainty by source quality), §14 (actual throughput as a check). Platform: hub facility template explains `throughput` as units delivered in a typical week (a check) and gains staff hours per week, optional maximum capacity per week and the source per component; per-service configuration of components and productivity; a warning when actual throughput exceeds capacity; one data ticket per scraped source with its `DP-NNN` note.
 
-**OQ-43 (method of sensitivity analysis, §12; raised 2026-12-01 from reading the text).** §12 reports shares of influence per factor (for example demand 38 %, accessibility 27 %, capacity 21 %, staff 9 %, operating hours 5 %), which presupposes a method that apportions output variance (for example variance-based Sobol indices). The text does not name one. To decide before the sensitivity ticket: the method, the output it is applied to (gap, `P(High SG)`), and whether factors are grouped (for example staff and opening hours inside capacity, OQ-42). Status: open.
+**OQ-43 (method of sensitivity analysis, §12; raised 2026-12-01 from reading the text).** §12 reports shares of influence per factor (for example demand 38 %, accessibility 27 %, capacity 21 %, staff 9 %, operating hours 5 %), which presupposes a method that apportions output variance (for example variance-based Sobol indices). The text does not name one. To decide before the sensitivity ticket: the method, the output it is applied to (gap, `P(High SG)`), and whether factors are grouped (for example staff and opening hours inside capacity, OQ-42). **Status: decided (2026-12-11).** (#57)
+
+- **Options.** One factor at a time (simple; misses interactions and depends on the step); Morris screening ([Morris 1991](references.md#morris1991): a ranking without shares); full variance-based Sobol indices ([Sobol 2001](references.md#sobol2001), [Saltelli et al. 2010](references.md#saltelli2010)): first-order and total shares, at the cost of N(k + 2) model evaluations; first-order indices estimated from a run's own draws ([Plischke 2010](references.md#plischke2010)): no extra evaluations, interactions only as the remainder.
+- **Test (2026-12-11, synthetic data only).** First-order indices from the 4,000 draws of one run on a synthetic area of 50 units: home care, demand rate 71 %, staff car `T₀` 18 %, intensity 5 % (sum 96 %); social services desk, car-access share 34 %, demand rate 29 %, car `T₀` 12 % (sum 84 %). Factors that cannot act on an output came out below 0.5 %. One run of 2,000 draws took 0.2 s on the demo and 3.5 s on the synthetic area, so the full method costs seconds to minutes.
+- **Decision.**
+  1. **In every run:** first-order indices from the run's own draws, per parameter and per group of parameters, with the remainder (1 − their sum) shown as the part due to interactions. No extra evaluations.
+  2. **On request, in the platform and for the paper's results:** the full variance-based method (Saltelli design; first-order and total indices, optionally second-order for pairs), as a background job like a run; only the indices and their intervals are stored, not the design's draws. Implementation with SALib (MIT, [Herman & Usher 2017](references.md#herman2017)).
+  3. **Output:** the municipality's service gap ratio per service, for all residents and for each group; not the gap states, which lose information.
+  4. **Groups:** demand (demand rate, intensity), access (`T₀` levels, car-access share), capacity (productivity, availability; staff and opening hours inside capacity, §12); each parameter row is also shown on its own.
+  5. **Method alternatives are comparisons, not factors:** the plain cut-off (R10) and the service gap thresholds ±5 points (OQ-7) are shown as the difference between two runs.
+- **Rationale.** Variance-based indices give the shares §12 reports and do not depend on an arbitrary step ([Saltelli et al. 2007](references.md#saltelli2007)). The first-order estimate from the run's draws costs nothing and ranks the factors in every run; the full method adds the interactions at a cost of minutes, small enough to offer to municipalities, not only to the research.
+- **Limitation.** The indices depend on the ranges of the inputs: a factor with a narrow placeholder range looks unimportant (capacity in the test). The ranges come from OQ-45. When traffic varies by draw (OQ-53), travel times are recomputed per draw and the full method may take tens of minutes.
+- **Spec impact.** Spec 01 §2 (point 11), §4.5, R27; Paper 1 §12, §15.6.
 
 **OQ-45 (distributions of uncertain inputs for Monte Carlo, §11; raised 2026-12-01 with OQ-4).** §11 lists uncertain inputs (demand, capacity, accessibility, availability, demand rate) without their distributions. Principle decided in OQ-4 (each input's distribution from its best available source; Beta for shares, triangular or PERT for three-point judgements, lognormal for measured positive quantities; independent draws unless a dependence is known). To decide per input: the distribution and its source, how much wider each lower level of the source ladders is (OQ-3, OQ-5, OQ-42), the elicitation protocol (for example SHELF, [O'Hagan et al. 2006](references.md#ohagan2006)), and which dependences between inputs are modelled. Status: open.
 
 **OQ-44 (meaning of an accessibility change in a what-if scenario, §13; raised 2026-12-01 from reading the text).** Scenario D is "Accessibility −20 %". The scenario schema (ADR 0016) has only per-edge changes. To decide before that scenario ticket: whether −20 % means travel times +20 %, access weights −20 % or `T₀` −20 %; for all modes or one; for the whole area or part of it. Status: open.
 
-**OQ-46 (accessibility indicator on the maps, §5, §15.1; raised 2026-12-02 with Spec 01).** §5 turns travel times into access weights and maps `Accessibility^{g,m}` per group and per mode, but does not say which quantity is mapped. Facilities offer different services, so it is also unclear whether the indicator is per service. Status: open.
+**OQ-46 (accessibility indicator on the maps, §5, §15.1; raised 2026-12-02 with Spec 01).** §5 turns travel times into access weights and maps `Accessibility^{g,m}` per group and per mode, but does not say which quantity is mapped. Facilities offer different services, so it is also unclear whether the indicator is per service. **Status: decided (2026-12-11).** (#54)
 
 - **Options.**
   1. **2SFCA accessibility per mode**: `Σ_f R_{f,s} · w_if^{g,m}`, with `R_{f,s}` from the baseline competition step (OQ-2, OQ-6): service units per unit of demand that the group would receive if it used only mode `m`; per service.
@@ -262,7 +274,17 @@ Future-work notes (`N-…`): N-2a 3SFCA, N-2b constrained allocation for sensiti
   3. **Travel time to the nearest facility** offering the service: simple and close to Paper 2 access deterrence (OQ-11), but ignores capacity and alternatives.
   4. Capacity-weighted `Σ_f C_f · w_if^{g,m}`: not a measure of supply (OQ-2), because it counts a facility's capacity once for every unit that reaches it.
 - **Recommendation:** option 1 per service, since it is the standard 2SFCA accessibility and consistent with supply; option 3 shown next to it as an explanation ("nearest facility 78 min on foot").
-- **Spec impact.** Spec 01 §4.3, R14; Paper 1 §5, §15.1.
+- **Decision.**
+  1. **Indicator: demand coverage per mode** (option 1): `Σ_f R_{f,s} · w_if^{g,m}`, with `R_{f,s}` from the all-residents competition step of the run (R19). In words: if everyone in the unit travelled by this mode, the share of their demand that could be covered. Per service, group and mode (walking, car; public transport where timetables exist, OQ-52); for staff-travel services, one map with the staff's fastest mode (R12). Above 100 % means spare capacity.
+  2. **Next to it, as an explanation:** the travel time to the nearest facility offering the service (option 3), in the unit's details.
+  3. **Facility coverage:** each facility shows `R_{f,s}`, the share of the access-weighted demand reaching it that its functional capacity can cover (above 100 %: spare places; no demand reaching it: reported, R20).
+  4. **Several origins** (OQ-51): computed per origin; the unit takes the population-weighted mean.
+  5. **Uncertainty:** both carry their draws; the map colours the most likely category, the details give the median and the interval (R30).
+  6. **Categories and map design:** 90 % and above, 70–90 %, below 70 %, mirroring the provisional service gap thresholds of OQ-7 (10 % and 30 %) and changing with them. Colours green `#009E73`, orange `#E69F00`, red `#D55E00` (Okabe–Ito, readable with the common forms of colour blindness). Units: a light tint of the category. Facilities: a white circle with a thick ring in the category colour, a dark outline and a symbol (✓, !, ✕), so they stand out from units of the same colour and the category is never shown by colour alone.
+- **Rationale.** Coverage counts the places of the facilities and the people competing for them, as the allocation does; travel time alone rates a unit next to a full facility as well served and a unit with two facilities at 18 minutes as poorly served. Coverage per facility shows where a facility is overloaded. Mirroring the service gap thresholds keeps one meaning of red across the maps.
+- **Rejected.** Travel time as the main indicator (ignores places and alternatives); weighted count of reachable facilities (ignores places); capacity in reach (counts the same places for every unit that reaches them).
+- **Wording.** Greek «κάλυψη της ζήτησης», never bare «κάλυψη», which already means data coverage in the hub (glossary).
+- **Spec impact.** Spec 01 §4.3, §4.5, R14; Paper 1 §5, §15.1.
 
 **OQ-47 (maximum acceptable waiting time in the static weekly gap, §8; raised 2026-12-02 with Spec 01).** OQ-8 and OQ-26 define unmet expressed need as requests not fulfilled within the service's maximum acceptable waiting time, while the Paper 1 gap is a weekly balance `max(0, D − S)` without queues. With waiting times longer than a week (14 days for the demo desk), it is unclear whether the waiting time changes the Paper 1 gap. Status: open.
 
@@ -281,6 +303,28 @@ Future-work notes (`N-…`): N-2a 3SFCA, N-2b constrained allocation for sensiti
 - **Recommendation:** option 3; it needs a field for an all-residents change in the scenario schema (ADR 0016).
 - **Spec impact.** Spec 01 R28; ADR 0016.
 
+**OQ-55 (population of the analysis year: projecting the census by age; raised 2026-12-11 by the maintainer).** Population per unit comes from a census of a given year (2021), while an analysis describes a later year. Cohorts age in between: five years after the census, people aged 60–64 are 65–69, so a group defined by age (for example 65+ or 75+) is undercounted if census counts are used as they are. Status: open, to decide once the age detail of the population data is known (#205).
+
+- **Option under discussion.** Bring the census population to the analysis year in data preparation by the cohort-component method: shift each age group forward by the years elapsed, apply survival probabilities by sex and age, and optionally net migration by age; record the steps in a `DP-NNN` note. The projected counts then carry uncertainty that grows with the years elapsed (an uncertain input, OQ-45). The same method can also define a future-year scenario (OQ-48).
+- **Data needed.**
+  1. Population per spatial unit (postal code) **by sex and five-year age group**, up to 85+ (finer above 75 if 75+ groups are used), at the census reference date: from the census at building-block level aggregated to postal codes (#205), or another table that gives age per small area.
+  2. **Survival probabilities** by sex and age: life tables of ELSTAT, national or regional, for the years between the census and the analysis year.
+  3. **Net migration** by age, optional: annual population estimates by region, sex and age (ELSTAT), applied as rates; or municipal records where they describe residents.
+  4. **Births**, only if a group includes children: births or fertility rates by region.
+  5. Groups not defined by age (low income, mobility limitation): not projected by cohorts; kept at the census share, or from their own source, stated in the `DP` note.
+- **Spec impact.** Spec 01 §4.1 (population), DP notes, ADR 0013 (population date in the package); Paper 1 §3.3.
+
+**OQ-56 (all-residents demand composed from age groups; raised 2026-12-11 by the maintainer).** All-residents demand is `Pop × r^{all} × k^{all}` (R6), with one average rate. When the age structure changes (ageing, a projected population, OQ-55, or a population scenario, OQ-48), the average stays fixed, so the competition for capacity does not reflect that older residents request more. Example (invented): 1,000 residents of whom 300 older, rates 5 % (all) and 10 % (older); 100 residents turning 65 leave all-residents demand at 50 with the average, but raise it to 55 when the change in their own demand is added. Status: open.
+
+- **Option under discussion.** Compose all-residents demand from age groups, each with its own rate and intensity: `D^{all} = Σ_a Pop_a × r_a × k_a`, which follows the age structure of each unit and year. Groups defined otherwise (low income) remain lenses with their own rates.
+- **Data needed.**
+  1. Population per spatial unit **by age group** (the same table as OQ-55, item 1).
+  2. **Demand rate per age group** and service: the share of each age group that requests the service in a typical week, for example from the service's records (beneficiaries by age per year, divided by population by age), regional statistics or literature (OQ-6).
+  3. **Intensity per age group** and service (service units per person per week), from the same records.
+  4. A check: the composed demand against the service's recorded totals, where they exist (activity reports).
+- **Relation.** Changes the all-residents level of R6 and of OQ-6 (demand rates); the group level stays as it is. Until decided, scenarios use the rule decided in OQ-48.
+- **Spec impact.** Spec 01 §4.2 (demand rate), R6; ADR 0021 (`demand_rate` keyed by age group); Paper 1 §6.
+
 **OQ-49 (group gap from the two car-access classes, §8; raised 2026-12-02 with Spec 01).** OQ-5 splits each group into classes with and without car access and breaks the gap down by class. If one class receives more supply than its demand and the other less, the group gap differs depending on whether it is computed on the group totals or as the sum of the class gaps. Status: open.
 
 - **Options.**
@@ -294,11 +338,41 @@ Future-work notes (`N-…`): N-2a 3SFCA, N-2b constrained allocation for sensiti
 - **Example** (Spec 01 §9, KA-3b): group demand 6 with a car and 14 without; supply 6.48 and 8.09. Sum of class gaps 0 + 5.91 = 5.91; gap of totals would be 5.43.
 - **Spec impact.** Spec 01 R22, §4.3, §9; Paper 1 §8, §15.
 
-**OQ-50 (structure of the Paper 1 BBN, §2, §9; raised 2026-12-02 with Spec 01).** Which edges the Paper 1 BBN has: whether accessibility feeds effective supply, whether population group feeds demand only, and whether the uncertain inputs are nodes. Since the CPTs are learned from the Monte Carlo draws (OQ-4), the structure decides which explanation queries can be answered (§9: is a high gap due to low capacity, low accessibility or high demand?). Status: open (the maintainer asked for investigation before deciding).
+**OQ-50 (structure of the Paper 1 BBN, §2, §9; raised 2026-12-02 with Spec 01).** Which edges the Paper 1 BBN has: whether accessibility feeds effective supply, whether population group feeds demand only, and whether the uncertain inputs are nodes. Since the CPTs are learned from the Monte Carlo draws (OQ-4), the structure decides which explanation queries can be answered (§9: is a high gap due to low capacity, low accessibility or high demand?). **Status: decided, provisionally (2026-12-10).** (#53)
 
 - **To investigate.** Which parents Effective supply has (functional capacity, accessibility, competing demand of all residents, OQ-6); whether accessibility is one node or one per mode or car-access class (OQ-5); whether population group is a node or the network is built per group (as Paper 3 runs vulnerability per group); which uncertain inputs (Spec 01 §4.2) become nodes so that their per-draw states can be stored (OQ-4); CPT size for the chosen structure (with OQ-7); whether the zone type of a unit (OQ-54) is a node.
 - **Candidate.** Accessibility → Effective supply, as in §2 and in the 2SFCA computation, with the network built per group; to be checked on the demo draws (how much each structure explains, size of CPTs).
-- **Spec impact.** Spec 01 §4.4, R26; Paper 1 §2, §9, final diagram.
+- **Investigation (2026-12-10, synthetic data only).** Draws from the platform's own chain (T₀ by level, class weights, 2SFCA, service gap, joint draws from the parameter set; #66–#70) on the demo and on a random synthetic area of 50 units. Thirteen candidate structures, one network per group and service, nodes in three states (OQ-7). Each was judged on how well it predicts the service gap state from its causes on draws it did not see, and on whether its explanation queries ("given a High service gap, how often is access low?") match the frequencies in the draws.
+  - A network in which supply is the only path to the service gap keeps less information than its causes. With demand as an input of supply, as in the computation and in Paper 1's final diagram, it explained 30 % of the service gap's uncertainty and answered correctly about supply, but put low access at 69 % of High service gaps where the draws show 81 %. Without a supply node it explained 42 % and every explanation matched the draws within 2 points.
+  - Access and capacity in reach move together (correlation 0.98), because the second is computed with the first; a network that treats them as independent gives wrong explanations.
+  - Where residents travel, access **without a car** separates High service gaps from the others: low in 88 % of High service gaps and in none of the others. Access averaged over both classes shows it only weakly (37 % against 9 %).
+  - The physical → functional capacity step adds no information (availability varies by draw only).
+  - A structure-learning check (pgmpy hill climbing, BIC) found every edge of the chosen structure for a service residents travel to; its own structures differed between services and often reversed edges, so it serves as a check, not as the source of the structure.
+  - With the demo's placeholder values the service gap hardly varies (home care almost never above 10 %, the desk almost always High), so the demo needs other placeholders before a network can learn from it (#219).
+- **Decision (provisional).** One network per group and service, with five nodes:
+
+  ```mermaid
+  flowchart LR
+      D["Demand of the group"] --> G["Service gap state<br/>Low / Medium / High"]
+      AN["Access without a car"] --> G
+      AC["Access with a car"] --> G
+      AN --> AC
+      AN --> C["Capacity in reach"]
+      AC --> C
+      C --> G
+  ```
+
+  1. **Demand**: the group's estimated demand in service units per week.
+  2. **Access without a car** and **access with a car**: the sum of the class weights `w` over the facilities offering the service (OQ-3, OQ-5). For staff-travel services both equal the staff weight (R12).
+  3. **Capacity in reach**: the sum over facilities of functional capacity × the class weights averaged by the car-access share.
+  4. **Service gap state**: the states of OQ-7.
+  5. Inputs in terciles of their draws over all core units (OQ-7); each draw enters as hard evidence.
+  6. **Supply is not a node.** It stays explicit as a computed result of every run (R19, shown on the maps), next to every explanation; the network explains the service gap by its causes.
+- **Rationale.** Access is the interface between the supply of services and the abilities of the people who use them, and depends on supply and demand ([Lévesque et al. 2013](references.md#levesque2013), p. 2). The resources available with their capacity (here capacity in reach) are a dimension distinct from a person's ability to reach care, which depends on personal mobility and available transportation (p. 6); the dimensions are not independent (p. 6), which the edges from access to capacity in reach express. Availability and geographic accessibility are separate dimensions of access ([Penchansky & Thomas 1981](references.md#penchansky1981)); a car is an axis of transport-related exclusion ([Lucas 2012](references.md#lucas2012)), hence access per car-access class (OQ-5). On the synthetic draws this structure explained the most and gave correct explanations.
+- **Rejected for now.** Supply as the only path to the service gap, as in Paper 1 §2, §9 and the final diagram (keeps less information; its supply answers are right but its cause answers are not); supply as an extra node beside the service gap (supply answers less accurate, largest tables); one access node for both classes (hides the cause without a car); the capacity chain physical → functional as separate nodes (no added information); a structure learned from the draws (differs by service and reverses edges).
+- **Limitation.** The sources are about health care; using them for social services is our assumption. The gap state's table has 81 parent combinations, many of which never occur because access and capacity in reach move together; queries are about combinations that occur. Explanations depend on the discretisation (OQ-7).
+- **Provisional until** the other sources are read (Marcot et al. 2006, Chen & Pollino 2012, Neil et al. 2000; Penchansky & Thomas 1981) and the domain expert has commented; and checked again, with the structure-learning test, on the first real study area (v0.4).
+- **Spec impact.** Spec 01 §2 (point 10), §4.4, R26; Spec 00 §4.4 (Paper 1 BBN); Paper 1 §2, §9, final diagram.
 
 **OQ-51 (origin points of a spatial unit for travel times, §5; raised 2026-12-04).** Travel time `T_if^{g,m}` is measured from unit `i` to facility `f`, but the paper does not say from which place inside the unit. Today one network node per unit is used (the node given by the source, otherwise the node nearest to a point on the unit's surface; DP-003 step 6, `hub.base.centroid_rule`). A single point hides differences inside the unit (OQ-37) and can lie where nobody lives. **Status: decided (2026-12-09).** (#192)
 
