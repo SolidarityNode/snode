@@ -83,7 +83,8 @@
 | uvicorn | 0.54.0 | BSD-3-Clause | backend |
 | verspec | 0.2.1 | BSD-3-Clause OR Apache-2.0 | dev only: docs tooling |
 | watchdog | 7.1.1 | Apache-2.0 | dev only: docs tooling |
-| xarray | 2026.9.0 | Apache-2.0 | backend, core |
+| xarray | 2026.12.0 | Apache-2.0 | core |
+| xarray | 2026.9.0 | Apache-2.0 | backend |
 
 ## JavaScript packages
 
