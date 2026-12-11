@@ -23,7 +23,7 @@
 | colorama | 0.4.6 | BSD-3-Clause | dev only: docs tooling |
 | defusedxml | 0.7.1 | PSF-2.0 | backend |
 | et-xmlfile | 2.0.0 | MIT | backend |
-| fastapi | 0.165.0 | MIT | backend |
+| fastapi | 0.165.2 | MIT | backend |
 | ghp-import | 2.1.0 | Apache-2.0 | dev only: docs tooling |
 | h11 | 0.16.0 | MIT | backend |
 | httpcore | 1.0.9 | BSD-3-Clause | dev only: backend |
