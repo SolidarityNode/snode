@@ -240,8 +240,16 @@ def test_parameter_set_covers_every_cell_with_placeholders() -> None:
     general_t0 = {r["mode"] for r in values if r["parameter"] == "t0" and not r["group_id"]}
     assert general_t0 == {"walk", "car"}
     staff = {s for s, r in config.items() if r["who_travels"] == "staff"}
-    assert keys("t0_staff", "service_id") == {(s,) for s in staff}
+    # Staff T0 per mode: the staff use the fastest of walking and car (R12, OQ-52).
+    assert keys("t0_staff", "service_id", "mode") == {
+        (s, m) for s in staff for m in ("walk", "car")
+    }
+    assert all(float(r["visit_length_min"]) > 0 for r in config.values())
     assert ("ALL", "") in keys("car_access_share", "group_id", "area_id")
+    # Every group has a car-access share in the core municipality: a group without one would
+    # not be computed (ADR 0021, "Which row applies").
+    car_groups = {g for g, _ in keys("car_access_share", "group_id", "area_id")}
+    assert car_groups == groups
     used = {
         (s, c)
         for s, r in config.items()

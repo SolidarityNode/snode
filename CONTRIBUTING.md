@@ -221,6 +221,15 @@ The sign-off certifies the [Developer Certificate of Origin](https://developerce
 - CI runs only the workflows affected by your change (`core`, `backend`, `frontend`, `containers`, `licenses`, plus `dco`).
 - When an agent opens a PR at a maintainer's request, it assigns that maintainer (`gh pr create --assignee <login>`, or `@me` when `gh` runs as their account; step 5 of "Workflow for tickets" in [`AGENTS.md`](AGENTS.md)). Why: the PR then appears in their assigned list, ready for review and UAT. A bot account must name the maintainer's login, not `@me`.
 
+### Dependabot
+
+Dependabot (`.github/dependabot.yml`) opens weekly PRs for `core`, `backend`, `frontend` and the GitHub Actions. It updates the lock files but not what is generated from them, so two workflows complete its PRs:
+
+- `dependabot-report` (read-only, no secrets) runs `uv lock` in `backend/` (the backend lock records `core`'s dependencies through the path dependency) and `make deps-report`, and uploads the files that changed.
+- `dependabot-report-push` (write token, never runs code from the PR) checks that the artifacts hold only `backend/uv.lock` and `docs/architecture/dependencies.md`, and pushes one signed-off commit by `github-actions[bot]` to the PR. Review that commit like the rest of the PR.
+
+Pushes with the default `GITHUB_TOKEN` do not start CI on the new commit. Add a repository secret `DEPENDABOT_REPORT_TOKEN` (a fine-grained token with *Contents: read and write* on this repository only) to have CI run on it; without the secret, close and reopen the PR to run CI. Once the bot has pushed, Dependabot no longer rebases the PR on its own: comment `@dependabot rebase` (it drops the bot's commit, and the workflows add it again).
+
 ## Changing the rules
 
 Rules live only in `AGENTS.md` files (root and area folders). To add, change or remove one:
