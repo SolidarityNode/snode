@@ -8,6 +8,7 @@ Every pull request that changes behaviour adds a line under **Unreleased** (AGEN
 
 ### Added: for users
 
+- **Estimated demand in `core`** (#67; Spec 01 R5–R7): `estimate_demand` computes population × demand rate × intensity for all residents and for each group, in service units per week, labelled Estimated, with Monte Carlo draws; a group whose demand exceeds all residents' demand in a unit is reported on every draw, never clipped. Not yet used by results. The demo's all-residents home-care rate is raised from 0.3 % to 0.6 % per week (placeholder), so that no group exceeds all residents at the central values (DP-001). Upgrade note: the demo packages 1.0.0 and 1.1.0 changed, so an installation that imported them needs `make reset`.
 - **Bayesian network engine chosen** (#51, ADR 0004 accepted): pgmpy (MIT), after a benchmark of pgmpy, pyAgrum and pomegranate against an exact NumPy reference on synthetic draws: exact answers, CPT learning with BDeu or an expert CPT as prior, soft evidence and two-slice dynamic networks; about 0.4 s to learn a network from 2 million rows. Documentation only.
 - **Roadmap: all of Paper 1 on synthetic data first** (English and Greek): v0.3 now also covers several travel origins per area, GTFS import in the hub, uncertainty by source level, the buffer test and the accessibility scenario, and records two new open questions (public transport timetables, OQ-52; traffic and parking, OQ-53); v0.4 adds no functionality, only real data, values, expert review and results. Documentation only.
 

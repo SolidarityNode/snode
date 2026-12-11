@@ -159,7 +159,7 @@ _INTENSITY = "service units per person per week"
 PARAMETER_VALUES = [
     # Demand rate per week: all residents and each group, per service (OQ-6, OQ-25).
     _row(
-        "demand_rate", "beta", {"alpha": 3, "beta": 997}, _RATE, group_id="ALL", service_id="S-HC"
+        "demand_rate", "beta", {"alpha": 6, "beta": 994}, _RATE, group_id="ALL", service_id="S-HC"
     ),
     _row(
         "demand_rate", "pert", _pert(0.005, 0.012, 0.02), _RATE, group_id="G-OLD", service_id="S-HC"

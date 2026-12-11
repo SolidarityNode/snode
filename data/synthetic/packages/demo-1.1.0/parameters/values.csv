@@ -1,5 +1,5 @@
 parameter,group_id,service_id,mode,component,area_id,facility_id,family,low,most_likely,high,alpha,beta,median,gsd,value,unit,source,source_level,note
-demand_rate,ALL,S-HC,,,,,beta,,,,3,997,,,,share per week,SolidarityNode synthetic demo dataset,,placeholder
+demand_rate,ALL,S-HC,,,,,beta,,,,6,994,,,,share per week,SolidarityNode synthetic demo dataset,,placeholder
 demand_rate,G-OLD,S-HC,,,,,pert,0.005,0.012,0.02,,,,,,share per week,SolidarityNode synthetic demo dataset,,placeholder
 demand_rate,G-MOB,S-HC,,,,,pert,0.01,0.02,0.035,,,,,,share per week,SolidarityNode synthetic demo dataset,,placeholder
 demand_rate,G-LOW,S-HC,,,,,pert,0.002,0.004,0.007,,,,,,share per week,SolidarityNode synthetic demo dataset,,placeholder
