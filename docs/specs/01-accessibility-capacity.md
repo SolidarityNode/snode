@@ -285,7 +285,6 @@ All demo values stay synthetic and labelled as placeholders (DP-001). Each real 
 | OQ | What stays open | Blocks |
 | --- | --- | --- |
 | OQ-6 (open part) | group definitions and thresholds; demand rates per group and their sources | real-data runs; not the demo |
-| OQ-7 (engine) | BN engine (ADR 0004, #51) | CPT learning and explanation queries (R26) |
 | OQ-50 | structure of the BBN: decided provisionally (2026-12-10); to check against the remaining sources, the domain expert and the first real study area | CPT learning and explanation queries (R26) |
 | OQ-51 (data) | which origins a real study area uses | real origins (#164, v0.4) |
 | OQ-55 | population of the analysis year: projecting the census by age (cohorts) | population per group in the baseline (R5) |
@@ -330,7 +329,7 @@ Recorded in [`open-questions.md`](open-questions.md) with options and a recommen
 | `service_gap` | gap, ratio, class breakdown (R21, R22); discretiser and BBN builder after OQ-7 (R25, R26) | `ServiceGapCalculator`, `ServiceGapDiscretiser`, `ServiceGapNetworkBuilder` |
 | `uncertainty` | joint-draw sampler reading the parameter set; Monte Carlo runner; summaries (R23, R24) | `ParameterSampler`, `ParameterSetSampler`, `run_monte_carlo`, `summarise_*` |
 | `sensitivity` | ranking per OQ-43 (R27) | `SensitivityAnalyser` |
-| `bayes` | CPT learning from draws and explanation queries (R26) | after ADR 0004 / 0005 |
+| `bayes` | CPT learning from draws and explanation queries (R26), with pgmpy (ADR 0004) | after ADR 0005 |
 | `scenarios` | applying interventions to capacity, facilities, network and population (R28, R29; ADR 0016 placeholders become effective) | `apply_overlay` |
 | `validation` | known-answer and monotonicity helpers (Spec 01 §9) | — |
 | `model` | catalogue rows (Spec 00 §4.1) kept in sync; registry entry | `catalogue`, `registry` |
