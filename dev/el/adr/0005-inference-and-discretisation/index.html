@@ -2854,7 +2854,7 @@
 
 <h1 id="0005-inference-approach-cpt-size-and-discretisation">0005. Inference approach, CPT size and discretisation<a class="headerlink" href="#0005-inference-approach-cpt-size-and-discretisation" title="Permanent link">&para;</a></h1>
 <ul>
-<li>Status: Proposed (stub, needs a human decision)</li>
+<li>Status: Accepted (2026-12-09) for Paper 1; the Papers 2–3 variables stay open (OQ-11, OQ-15)</li>
 <li>Date: 2026-11-24</li>
 <li>Related: OQ-7, OQ-11, OQ-15, OQ-4</li>
 </ul>
@@ -2876,9 +2876,21 @@
 <li>Elicitation protocol: frequency format, number of experts, aggregation.</li>
 </ul>
 <h2 id="decision">Decision<a class="headerlink" href="#decision" title="Permanent link">&para;</a></h2>
-<p>Not decided.</p>
+<p>For Paper 1 (OQ-7, decided 2026-12-09; details and reasons in <a href="../../specs/open-questions/">OQ-7</a>):</p>
+<ol>
+<li><strong>Order with Monte Carlo:</strong> sample, compute, then classify each draw (OQ-4).</li>
+<li><strong>Service gap:</strong> fixed thresholds of the gap ratio, Low &lt; 10 % ≤ Medium ≤ 30 % &lt; High (option 1), provisional and versioned, recorded in each run; the sensitivity analysis moves them by ±5 points.</li>
+<li><strong>Other BN nodes:</strong> terciles of their draws over all core units of the run (option 3, applied to the draws rather than to the baseline).</li>
+<li><strong>Hard evidence</strong>, one state per node and draw (not option 2).</li>
+<li>Zero demand: no state, not used for learning.</li>
+</ol>
+<p>Not decided here: the inference engine (ADR 0004); CPT size, intermediate or ranked nodes and the elicitation protocol for Papers 2–3 (OQ-11, OQ-15).</p>
 <h2 id="consequences">Consequences<a class="headerlink" href="#consequences" title="Permanent link">&para;</a></h2>
-<p>To be written with the decision.</p>
+<ul>
+<li><code>P(SG)</code> and the BBN can be computed once the engine is chosen (#86, #89).</li>
+<li>Runs record the threshold version; results with different thresholds are never compared without saying so.</li>
+<li>The sensitivity analysis gains a threshold factor (#87).</li>
+</ul>
 
 
 

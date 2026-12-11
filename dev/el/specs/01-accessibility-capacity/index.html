@@ -1704,10 +1704,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#44-bn-nodes-oq-4-engine-and-discretisation-oq-7" class="md-nav__link">
+  <a href="#44-bn-nodes-oq-4-discretisation-oq-7-decided-engine-adr-0004" class="md-nav__link">
     <span class="md-ellipsis">
       
-        4.4 BN nodes (OQ-4; engine and discretisation OQ-7)
+        4.4 BN nodes (OQ-4; discretisation OQ-7, decided; engine ADR 0004)
       
     </span>
   </a>
@@ -3158,10 +3158,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#44-bn-nodes-oq-4-engine-and-discretisation-oq-7" class="md-nav__link">
+  <a href="#44-bn-nodes-oq-4-discretisation-oq-7-decided-engine-adr-0004" class="md-nav__link">
     <span class="md-ellipsis">
       
-        4.4 BN nodes (OQ-4; engine and discretisation OQ-7)
+        4.4 BN nodes (OQ-4; discretisation OQ-7, decided; engine ADR 0004)
       
     </span>
   </a>
@@ -3559,7 +3559,7 @@
 </tr>
 <tr>
 <td>Gap state</td>
-<td>Low / Medium / High from the gap ratio; thresholds open</td>
+<td>Low (&lt; 10 %), Medium (10–30 %), High (&gt; 30 %) of the gap ratio; provisional, versioned</td>
 <td>§8; OQ-7</td>
 </tr>
 <tr>
@@ -3856,7 +3856,7 @@
 <td>COMPUTED (discretised)</td>
 <td><code>i × g × s × n</code></td>
 <td>Low / Medium / High</td>
-<td>thresholds OQ-7</td>
+<td>10 % and 30 %, provisional (OQ-7)</td>
 <td>Service Gap</td>
 </tr>
 <tr>
@@ -3869,7 +3869,8 @@
 </tr>
 </tbody>
 </table>
-<h3 id="44-bn-nodes-oq-4-engine-and-discretisation-oq-7">4.4 BN nodes (OQ-4; engine and discretisation OQ-7)<a class="headerlink" href="#44-bn-nodes-oq-4-engine-and-discretisation-oq-7" title="Permanent link">&para;</a></h3>
+<h3 id="44-bn-nodes-oq-4-discretisation-oq-7-decided-engine-adr-0004">4.4 BN nodes (OQ-4; discretisation OQ-7, decided; engine ADR 0004)<a class="headerlink" href="#44-bn-nodes-oq-4-discretisation-oq-7-decided-engine-adr-0004" title="Permanent link">&para;</a></h3>
+<p>The gap has fixed states (OQ-7); every other node has three states, the terciles of its draws over all core units of the run.</p>
 <table>
 <thead>
 <tr>
@@ -4071,8 +4072,8 @@
 <ul>
 <li><strong>R23</strong> (OQ-4; ADR 0008). Monte Carlo with joint draws: draw <code>n</code> uses the same value of every shared parameter across all units, groups and services; randomness only from the run's seed. Every output keeps its draws (Parquet) and a summary (mean, median, interval). <em>First slice: continuous gap with its interval.</em></li>
 <li><strong>R24</strong> (OQ-4, OQ-45; ADR 0021). Input distributions are read from a versioned parameter set (family, parameters, source and source-ladder level per input), never hard-coded; the run records the parameter-set version. The demo parameter set is synthetic.</li>
-<li><strong>R25</strong> (OQ-4, OQ-7). Once thresholds are decided, each draw's gap ratio is classified and <code>P(SG = state)</code> is the frequency over draws.</li>
-<li><strong>R26</strong> (OQ-4, OQ-50). The run stores, per draw, the state of each uncertain input and the gap state, so that BBN CPTs can be learned from them; CPT learning, expert checking and explanation queries follow OQ-7 and ADR 0004 / 0005.</li>
+<li><strong>R25</strong> (OQ-4, OQ-7). Each draw's gap ratio is classified with the thresholds 10 % and 30 % (provisional, versioned, recorded in the run) and <code>P(SG = state)</code> is the frequency over draws; zero demand gives no state. The sensitivity analysis also moves the thresholds by ±5 points. A state is shown with the gap in service units per week.</li>
+<li><strong>R26</strong> (OQ-4, OQ-50). The run stores, per draw, the state of each uncertain input and the gap state, so that BBN CPTs can be learned from them; CPT learning, expert checking and explanation queries follow OQ-7 and ADR 0004 / 0005. Input nodes are discretised in terciles of their draws over all core units (per service, and per group when the network is per group); each draw enters as hard evidence (OQ-7).</li>
 <li><strong>R27</strong> (§12, OQ-43). Sensitivity ranks factors by influence on the gap using the method decided in OQ-43; it includes the plain cut-off alternative (R10).</li>
 </ul>
 <p><strong>Scenarios</strong></p>
@@ -4231,9 +4232,9 @@
 <td>real-data runs; not the demo</td>
 </tr>
 <tr>
-<td>OQ-7</td>
-<td>BN engine, discretisation thresholds, elicitation protocol (ADR 0004, ADR 0005)</td>
-<td>gap states, <code>P(SG)</code>, CPT learning (R25, R26)</td>
+<td>OQ-7 (engine)</td>
+<td>BN engine (ADR 0004, #51)</td>
+<td>CPT learning and explanation queries (R26)</td>
 </tr>
 <tr>
 <td>OQ-50</td>
