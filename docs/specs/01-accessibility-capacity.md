@@ -233,6 +233,7 @@ Each requirement cites its source. "First slice" marks what the first vertical s
 - **R20** (OQ-2). Conservation: for every facility reached by any demand, the all-residents shares sum to its functional capacity (to floating-point tolerance). A facility no demand reaches allocates nothing and is reported.
 - **R21** (§8, OQ-8). Service Gap `max(0, D − S)` per class (R22) and gap ratio `SG / D` per unit, group and service; a ratio with `D = 0` is reported as not computable. *First slice.*
 - **R22** (OQ-5, OQ-49). The gap is computed per car-access class and the group gap is the sum of the class gaps (a surplus of one class never offsets the other); the breakdown is shown. *First slice.*
+- **R33** (§8, OQ-47, OQ-26). Waiting time and random variation of requests: within each draw, requests per step for each unit, group, service and class are Poisson with the typical week's mean times the step's share; the draw's supply (R19), times the step's share, serves them first in, first out, and requests not served within the service's maximum acceptable waiting time are unmet. Step of a **day** (default): waiting time in calendar days, a day's supply in proportion to the facility's opening hours that day, requests on the opening days in equal shares unless the package gives shares by weekday. Step of a **week** (run setting): waiting time `W = max(1, ⌊days / 7⌋)` weeks. The step is recorded with the run. The draw's gap (R21, R22) is the mean weekly unmet demand over simulated weeks after a warm-up; the interval over draws stays input uncertainty. Seasonality waits for weekly request data.
 
 **Uncertainty, BBN, sensitivity**
 
@@ -306,7 +307,7 @@ All demo values stay synthetic and labelled as placeholders (DP-001). Each real 
 Recorded in [`open-questions.md`](open-questions.md) with options and a recommendation.
 
 - **OQ-46**: accessibility indicator. **Decided 2026-12-11**: demand coverage per service, group and mode, with the nearest travel time next to it; facility coverage on the facilities.
-- **OQ-47**: what role the maximum acceptable waiting time (OQ-26) has in the static weekly gap of Paper 1.
+- **OQ-47**: role of the maximum acceptable waiting time. **Decided 2026-12-11**: requests vary at random (Poisson) within each draw and a queue serves them within the waiting time, in steps of a day (default) or a week (R33).
 - **OQ-48**: whether a scenario's population change for a group also changes the all-residents population.
 - **OQ-49**: how the gaps of the two car-access classes combine into the group gap. **Decided 2026-12-02: sum of class gaps.**
 - **OQ-50**: structure of the BBN. **Decided provisionally 2026-12-10**: one network per group and service; demand, access without and with a car, and capacity in reach as causes of the service gap state; supply explicit as a computed result, not a node.
@@ -385,6 +386,8 @@ Known-answer cases use invented numbers, for tests only. `w(30; 45) = 0.49358`, 
 **KA-6, buffer (OQ-28).** KA-2 with U2 marked `buffer`: U1's values are unchanged (U2 still competes) and no result row exists for U2.
 
 **KA-7, Monte Carlo against a closed form (OQ-4).** KA-2 with availability drawn uniform on [0.5, 1.0] (test distribution only): U1 gap ratio `= 1 − 0.669534 · A`, so mean 0.49785, 5th percentile 0.34720, 95th percentile 0.64849; with a fixed seed and enough draws the sample statistics match within a stated tolerance, and the same seed gives identical draws.
+
+**KA-8, waiting time with random variation (OQ-47).** One unit, one facility, supply 100 service units per week, `k = 1`, week step, waiting time 7 days (`W = 1`), weekly requests Poisson: mean demand 100 gives a gap of 3.986 per week (ratio 0.0399), 90 gives 0.750, 110 gives 10.911 (`E[max(0, N − 100)]`); with enough simulated weeks the sample mean matches within a stated tolerance. A day step with the facility open on Mondays only, all requests on Mondays and a waiting time of 6 days gives the same values. Properties: for the same requests, a longer waiting time never gives a larger gap; with fixed requests, the gap equals the weekly balance `max(0, D − S)` when the waiting time is at least a week.
 
 **Demo known answers.** The first slice adds hand-computed values on the demo (DP-001, once it has all-residents population and a synthetic parameter set), in the style of the hand-check travel-time table, recomputed by a test.
 

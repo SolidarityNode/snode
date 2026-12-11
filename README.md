@@ -51,7 +51,7 @@ Then follow the [UAT guide](docs/uat/README.md) (setup on Windows with WSL2, Doc
 - [Domain model](docs/specs/00-domain-model.md) and the [specifications index](docs/specs/README.md)
 - [Open questions](docs/specs/open-questions.md):
   <!-- BEGIN GENERATED: oq-counts (scripts/docs_indexes.py) -->
-  55 questions: **25 decided**, 6 partly decided, 1 proposed, **23 open**.
+  55 questions: **26 decided**, 6 partly decided, 1 proposed, **22 open**.
   <!-- END GENERATED: oq-counts -->
 - [Paper revisions](docs/specs/paper-revisions.md): what the decisions change in the papers
 

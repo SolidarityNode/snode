@@ -75,7 +75,7 @@ Which steps the platform computes today: [method overview](specs/method-status.m
 The method has open questions; code never resolves them ([how they are handled](../CONTRIBUTING.md#how-open-questions-are-handled)). Counted from [`open-questions.md`](specs/open-questions.md):
 
 <!-- BEGIN GENERATED: oq-counts (scripts/docs_indexes.py) -->
-55 questions: **25 decided**, 6 partly decided, 1 proposed, **23 open**.
+55 questions: **26 decided**, 6 partly decided, 1 proposed, **22 open**.
 <!-- END GENERATED: oq-counts -->
 
 Sources behind the decisions: [references](specs/references.md).

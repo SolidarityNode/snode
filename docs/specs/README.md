@@ -10,7 +10,7 @@ The specification is the **source of truth for the science** (AGENTS.md). If cod
 | [`00-domain-model.md`](00-domain-model.md) | Domain model (v0 draft) | DRAFT for human review |
 | [`01-accessibility-capacity.md`](01-accessibility-capacity.md) | Spec 01: Accessibility and service capacity (Paper 1) | DRAFT for review |
 | [`method-status.md`](method-status.md) | Method overview: specified and implemented | living document, platform version 0.2 |
-| [`open-questions.md`](open-questions.md) | Open questions | 55 questions: **25 decided**, 6 partly decided, 1 proposed, **23 open**. |
+| [`open-questions.md`](open-questions.md) | Open questions | 55 questions: **26 decided**, 6 partly decided, 1 proposed, **22 open**. |
 | [`paper-revisions.md`](paper-revisions.md) | Paper revision notes | living document |
 | [`references.md`](references.md) | References | living document |
 | [`source/README.md`](source/README.md) | Original paper texts | living document |
@@ -18,7 +18,7 @@ The specification is the **source of truth for the science** (AGENTS.md). If cod
 
 Open questions ([`open-questions.md`](open-questions.md), its summary table is the single source):
 <!-- BEGIN GENERATED: oq-counts (scripts/docs_indexes.py) -->
-55 questions: **25 decided**, 6 partly decided, 1 proposed, **23 open**.
+55 questions: **26 decided**, 6 partly decided, 1 proposed, **22 open**.
 <!-- END GENERATED: oq-counts -->
 
 Per-paper specs: [`01-accessibility-capacity.md`](01-accessibility-capacity.md) (Paper 1, draft); not yet written: `02-hidden-need.md` (Paper 2), `03-vulnerability.md` (Paper 3), `04-resilience.md` (Paper 4). Paper 1 is tracked in the milestones [v0.3 Paper 1 Accessibility](https://github.com/SolidarityNode/snode/milestone/3) (method on synthetic data) and [v0.4 Paper 1 Application](https://github.com/SolidarityNode/snode/milestone/8) (first municipality); later papers get their milestones when they are planned ([roadmap](../roadmap.md)).
