@@ -1,6 +1,6 @@
 # 0021. Parameter sets for Paper 1 (uncertain inputs and service configuration)
 
-- Status: Accepted (principle, 2026-12-02; schema, 2026-12-02, #50; amended 2026-12-10, #66: `t0_staff` per mode and a visit length per service, after OQ-52)
+- Status: Accepted (principle, 2026-12-02; schema, 2026-12-02, #50; amended 2026-12-10, #66: `t0_staff` per mode and a visit length per service, after OQ-52; 2026-12-10, #70: a group without its own row is not computed, and one random stream per row)
 - Date: 2026-12-02
 - Deciders: maintainer
 - Related: OQ-3, OQ-4, OQ-5, OQ-52, OQ-6, OQ-24, OQ-25, OQ-42, OQ-45; ADR 0013, ADR 0014, ADR 0017; Spec 01 §4.2, §8.3, R9, R12, R15, R23, R24, R32
@@ -94,7 +94,7 @@ Screens show every row with its median and 90 % interval, computed from the dist
 
 Shares take values in `[0, 1]` (`pert`, `triangular` and `fixed` rows are checked against it); `lognormal` is refused for shares. Key columns not listed for a parameter must be empty.
 
-**Which row applies.** For a cell (unit, group, service, mode, facility), the row with the most specific matching key applies. Key columns are compared in the order `facility_id`, `area_id` (a spatial unit before a municipality), `service_id`, `group_id`. For `t0` this gives per mode, then per group, then per service, as R9 states. A cell with no matching row is an error that names the parameter and the cell. The fallback row is used as written: its range is already the range of its own level (R9), and no automatic widening is applied (widths: OQ-42 open part, OQ-45). Two rows with the same key are refused. A cell that falls back to a less specific row shares that row's draw with every other cell that uses it (R23).
+**Which row applies.** For a cell (unit, group, service, mode, facility), the row with the most specific matching key applies. Key columns are compared in the order `facility_id`, `area_id` (a spatial unit before a municipality), `service_id`, `group_id`. For `t0` this gives per mode, then per group, then per service, as R9 states. A cell with no matching row is an error that names the parameter and the cell. The fallback row is used as written: its range is already the range of its own level (R9), and no automatic widening is applied (widths: OQ-42 open part, OQ-45). Two rows with the same key are refused. A cell that falls back to a less specific row shares that row's draw with every other cell that uses it (R23). **`ALL` is never a fallback for a group** (maintainer, 2026-12-10): a group without a row of its own for a parameter it needs is **not computed**, and the run reports which group, parameter and area are missing. Example: the demo has a car-access share for older people only in M-A, so older people have no result in M-B. **One random stream per row:** a row's draws come from the run's seed and the row's key, so adding, removing or overriding one row never changes the draws of the others; two runs that differ by one override differ only through it.
 
 ### `parameters/services.csv`
 

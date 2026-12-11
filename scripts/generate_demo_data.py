@@ -227,7 +227,9 @@ PARAMETER_VALUES = [
     # Home-care staff walk or drive to clients, whichever is faster; T0 per mode (R12, OQ-52).
     _row("t0_staff", "pert", _pert(15, 20, 30), "minutes", mode="walk", service_id="S-HC"),
     _row("t0_staff", "pert", _pert(20, 30, 40), "minutes", mode="car", service_id="S-HC"),
-    # Car access: a national share for everyone, an area share for older people in M-A (OQ-5).
+    # Car access: a national share for everyone, an area share for older people in M-A, and a
+    # national share for the other two groups (OQ-5). A group without its own row is not
+    # computed (ADR 0021); older people therefore have no result in the buffer municipality M-B.
     _row(
         "car_access_share",
         "beta",
@@ -244,6 +246,22 @@ PARAMETER_VALUES = [
         group_id="G-OLD",
         area_id="M-A",
         level="area",
+    ),
+    _row(
+        "car_access_share",
+        "beta",
+        {"alpha": 120, "beta": 280},
+        "share",
+        group_id="G-MOB",
+        level="national",
+    ),
+    _row(
+        "car_access_share",
+        "beta",
+        {"alpha": 200, "beta": 200},
+        "share",
+        group_id="G-LOW",
+        level="national",
     ),
     # Productivity per capacity component (OQ-42).
     _row(
