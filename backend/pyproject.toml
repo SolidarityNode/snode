@@ -10,7 +10,7 @@ dependencies = [
   "solidaritynode-core",
   "fastapi==0.165.2",
   "pydantic==2.14.4",
-  "pydantic-settings==2.16.3",
+  "pydantic-settings==2.16.4",
   "sqlalchemy==2.1.9",
   "alembic==1.20.1",
   "psycopg[binary]==3.3.9",
