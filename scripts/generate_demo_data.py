@@ -224,9 +224,12 @@ PARAMETER_VALUES = [
         note="placeholder: group correction",
     ),
     _row("t0", "pert", _pert(20, 30, 45), "minutes", mode="car"),
-    # Home-care staff drive to clients (R12).
-    _row("t0_staff", "pert", _pert(20, 30, 40), "minutes", service_id="S-HC"),
-    # Car access: a national share for everyone, an area share for older people in M-A (OQ-5).
+    # Home-care staff walk or drive to clients, whichever is faster; T0 per mode (R12, OQ-52).
+    _row("t0_staff", "pert", _pert(15, 20, 30), "minutes", mode="walk", service_id="S-HC"),
+    _row("t0_staff", "pert", _pert(20, 30, 40), "minutes", mode="car", service_id="S-HC"),
+    # Car access: a national share for everyone, an area share for older people in M-A, and a
+    # national share for the other two groups (OQ-5). A group without its own row is not
+    # computed (ADR 0021); older people therefore have no result in the buffer municipality M-B.
     _row(
         "car_access_share",
         "beta",
@@ -243,6 +246,22 @@ PARAMETER_VALUES = [
         group_id="G-OLD",
         area_id="M-A",
         level="area",
+    ),
+    _row(
+        "car_access_share",
+        "beta",
+        {"alpha": 120, "beta": 280},
+        "share",
+        group_id="G-MOB",
+        level="national",
+    ),
+    _row(
+        "car_access_share",
+        "beta",
+        {"alpha": 200, "beta": 200},
+        "share",
+        group_id="G-LOW",
+        level="national",
     ),
     # Productivity per capacity component (OQ-42).
     _row(
@@ -284,18 +303,19 @@ PARAMETER_VALUES = [
     ),
 ]
 
-# Service configuration (R12, R15): who travels, the staff's mode, the capacity components.
+# Service configuration (R12, R15): who travels, the visit length in minutes (public transport
+# looks for a return after it, OQ-52), the capacity components.
 SERVICE_CONFIG_COLUMNS = (
     "service_id",
     "who_travels",
-    "staff_mode",
+    "visit_length_min",
     "uses_places",
     "uses_staff_hours",
     "uses_opening_hours",
 )
 SERVICE_CONFIG = [
-    ("S-HC", "staff", "car", "false", "true", "false"),
-    ("S-SD", "residents", "", "false", "true", "true"),
+    ("S-HC", "staff", "60", "false", "true", "false"),
+    ("S-SD", "residents", "30", "false", "true", "true"),
 ]
 
 FACILITIES = [

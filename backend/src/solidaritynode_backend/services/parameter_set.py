@@ -5,11 +5,13 @@ model per row, with its distribution, source and source-ladder level) and
 ``parameters/services.csv`` (the service configuration). This module checks the rules of the
 ADR 0021 schema: known parameter codes and units, the key columns each parameter needs or must
 leave empty, the columns of each distribution family and their ranges, sources named in the
-manifest, source-ladder levels, unique keys, one configuration row per service, and a
-productivity row for every capacity component a service uses.
+manifest, source-ladder levels, unique keys, one configuration row per service with a visit
+length, a staff ``T₀`` for every mode of a staff-travel service, and a productivity row for
+every capacity component a service uses.
 
 It does **not** resolve cells (which row applies to a unit, group, service and mode) or draw
-values: that is the sampler's job (#66, #72). A cell with no matching row is reported there.
+values: that is the job of ``solidaritynode_core.accessibility.resolve_t0`` and the sampler
+(#70, #72). A cell with no matching row is reported there.
 Values are never interpreted; widths of the ladder levels and dependences are OQ-45.
 """
 
@@ -45,12 +47,15 @@ VALUE_COLUMNS = (
 SERVICE_COLUMNS = (
     "service_id",
     "who_travels",
-    "staff_mode",
+    "visit_length_min",
     "uses_places",
     "uses_staff_hours",
     "uses_opening_hours",
 )
 MODES = frozenset({"walk", "car"})
+STAFF_MODES = ("walk", "car")
+"""Modes the staff of a staff-travel service may use, each with its ``t0_staff`` (R12, OQ-52);
+public transport joins with GTFS (#94)."""
 COMPONENTS = ("places", "staff_hours", "opening_hours")
 _THREE_POINT = frozenset({"pert", "triangular", "fixed"})
 
@@ -89,7 +94,7 @@ PARAMETERS: dict[str, _Parameter] = {
         frozenset(),
     ),
     "t0_staff": _Parameter(
-        ("service_id",),
+        ("service_id", "mode"),
         (),
         "minutes",
         frozenset({"lognormal", "pert", "triangular", "fixed"}),
@@ -183,6 +188,16 @@ def _check_family(where: str, row: Mapping[str, str], spec: _Parameter) -> None:
         raise ParameterSetError(f"{where}: {row['parameter']} is a share, values in [0, 1]")
 
 
+def _check_visit_length(where: str, text: str) -> None:
+    """Check the visit length of a service: minutes, greater than 0 and at most a day (R12)."""
+    try:
+        minutes = float(text)
+    except ValueError:
+        raise ParameterSetError(f"{where}: visit_length_min must be a number of minutes") from None
+    if not 0 < minutes <= 24 * 60:
+        raise ParameterSetError(f"{where}: visit_length_min must be > 0 and at most 1440")
+
+
 def check_parameter_set(
     values: Sequence[Mapping[str, str]],
     services: Sequence[Mapping[str, str]],
@@ -211,7 +226,7 @@ def check_parameter_set(
     Raises:
         ParameterSetError: On the first broken rule, naming the line and the rule.
 
-    Spec: ADR 0021 "Schema" (Spec 01 §4.2, R9, R12, R15, R16).
+    Spec: ADR 0021 "Schema" (Spec 01 §4.2, R9, R12, R15, R16; OQ-52).
     """
     if ALL in groups:
         raise ParameterSetError(f"tables/groups.csv: {ALL} is reserved for all residents")
@@ -225,7 +240,7 @@ def check_parameter_set(
     }
     keys: Counter[tuple[str, ...]] = Counter()
     productivity: set[tuple[str, str]] = set()
-    staff_t0: set[str] = set()
+    staff_t0: set[tuple[str, str]] = set()
     for n, row in enumerate(values, start=2):
         where = f"parameters/values.csv line {n}"
         parameter = row["parameter"]
@@ -268,7 +283,7 @@ def check_parameter_set(
         if parameter == "productivity":
             productivity.add((row["service_id"], row["component"]))
         if parameter == "t0_staff":
-            staff_t0.add(row["service_id"])
+            staff_t0.add((row["service_id"], row["mode"]))
 
     seen: set[str] = set()
     for n, row in enumerate(services, start=2):
@@ -279,15 +294,17 @@ def check_parameter_set(
         if sid in seen:
             raise ParameterSetError(f"{where}: service {sid} is configured twice")
         seen.add(sid)
-        who, staff_mode = row["who_travels"], row["staff_mode"].strip()
+        who = row["who_travels"]
         if who not in ("residents", "staff"):
             raise ParameterSetError(f"{where}: who_travels must be residents or staff")
-        if who == "staff" and staff_mode not in MODES:
-            raise ParameterSetError(f"{where}: staff travel needs staff_mode walk or car")
-        if who == "residents" and staff_mode:
-            raise ParameterSetError(f"{where}: staff_mode only when who_travels is staff")
-        if who == "staff" and sid not in staff_t0:
-            raise ParameterSetError(f"{where}: staff travel needs a t0_staff row for {sid}")
+        _check_visit_length(where, row["visit_length_min"])
+        if who == "staff" and (missing := [m for m in STAFF_MODES if (sid, m) not in staff_t0]):
+            raise ParameterSetError(
+                f"{where}: staff travel needs a t0_staff row for {sid} and mode "
+                f"{', '.join(missing)} (the staff use the fastest mode)"
+            )
+        if who == "residents" and any(s == sid for s, _ in staff_t0):
+            raise ParameterSetError(f"{where}: t0_staff rows only for staff-travel services")
         used = []
         for component in COMPONENTS:
             flag = row[f"uses_{component}"]

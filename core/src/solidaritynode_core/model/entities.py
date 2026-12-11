@@ -419,9 +419,9 @@ class EdgeQuantity(StrEnum):
 class EdgeChange:
     """What-if intervention: change the travel time or speed of one edge for one mode.
 
-    Paper 1 §13, §15.7 (accessibility interventions, for example −20 % travel time). A typed
-    placeholder only: it is checked against the study area and **recorded**, but not applied;
-    how it changes accessibility is a Paper 1 §5 method (OQ-3, OQ-5).
+    Paper 1 §13, §15.7: scenario D, "accessibility −20 %", is a relative travel-time increase on
+    the edges the user selects (OQ-44, decided). A typed placeholder only: it is checked against
+    the study area and **recorded**, but not applied until #79.
 
     Attributes:
         edge: Stable id of an existing edge (or of a :class:`NewEdge` of the same scenario).
@@ -488,8 +488,11 @@ class NewEdge:
 class PopulationChange:
     """What-if intervention: change the population of one group in one unit (Paper 1 §13, §15.7).
 
-    A typed placeholder only: checked and recorded, not applied. Groups may overlap (OQ-6), so a
-    change to one group does not change any other.
+    A typed placeholder only: checked and recorded, not applied (#80). Groups may overlap
+    (OQ-6), so a change to one group does not change any other group. How it changes all
+    residents is decided in OQ-48 (new residents, same residents or an explicit change;
+    all-residents demand changes by the demand of the people who changed); the field is
+    added with #80.
 
     Attributes:
         unit: Spatial unit.
