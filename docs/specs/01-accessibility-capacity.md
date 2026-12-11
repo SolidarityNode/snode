@@ -223,7 +223,7 @@ Each requirement cites its source. "First slice" marks what the first vertical s
 **Capacity**
 
 - **R15** (OQ-42). Physical capacity per facility and service is the minimum over the applicable components (configured per service) of input × productivity, in service units per week; the declared maximum is used where it is the best available source level.
-- **R16** (OQ-42). The source-ladder level is recorded per facility and component and shown in the platform; the uncertainty of a value grows as its level falls (widths: OQ-42 open part, OQ-45).
+- **R16** (OQ-42, OQ-45). The source-ladder level is recorded per facility and component and shown in the platform; the uncertainty of a value grows as its level falls (mechanism: R34; real widths: OQ-45, #98).
 - **R17** (OQ-42). Functional capacity is physical capacity × availability; availability is a typical-week share, separate from Paper 3 disruption severities.
 - **R18** (OQ-42). Actual throughput is never used as capacity; when it exceeds physical capacity, a warning names the facility and service.
 
@@ -237,6 +237,7 @@ Each requirement cites its source. "First slice" marks what the first vertical s
 **Uncertainty, BBN, sensitivity**
 
 - **R23** (OQ-4; ADR 0008). Monte Carlo with joint draws: draw `n` uses the same value of every shared parameter across all units, groups and services; randomness only from the run's seed. Every output keeps its draws (Parquet) and a summary (mean, median, interval). *First slice: continuous gap with its interval.*
+- **R34** (OQ-45). Widths and dependences: a value with a source level is drawn as the value times a lognormal factor (median 1, 90 % within the level's width), facility inputs independently per facility and component; a general value used for a group or service adds an extra width on the log scale. Level widths blend a provisional value (worth 10 pairs) with the log ratios of pairs of sources pooled by the hub, and show their source. Expert low and high values are moved from the most likely by a factor 2.4 (recorded with its source). `demand_rate` and `intensity` rows of a group and of `ALL` for the same service share their quantile; the import warns where a group exceeds all residents at the most likely values. The general availability row is one draw for all facilities.
 - **R24** (OQ-4, OQ-45; ADR 0021). Input distributions are read from a versioned parameter set (family, parameters, source and source-ladder level per input), never hard-coded; the run records the parameter-set version. The demo parameter set is synthetic.
 - **R25** (OQ-4, OQ-7). Each draw's gap ratio is classified with the thresholds 10 % and 30 % (provisional, versioned, recorded in the run) and `P(SG = state)` is the frequency over draws; zero demand gives no state. The sensitivity analysis also moves the thresholds by ±5 points. A state is shown with the gap in service units per week.
 - **R26** (OQ-4, OQ-50). The run stores, per draw and core cell, the values of the BBN nodes of §4.4 and the gap state, so that BBN CPTs can be learned from them; CPT learning, expert checking and explanation queries follow OQ-7 and ADR 0004 / 0005. Input nodes are discretised in terciles of their draws over all core units (per service, and per group when the network is per group); each draw enters as hard evidence (OQ-7).

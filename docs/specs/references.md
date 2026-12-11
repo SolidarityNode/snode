@@ -21,6 +21,14 @@ Status: **proposed** · Key: `campbell2019`
 - **OQ-36**: a slope–travel-rate function fitted to crowdsourced fitness-tracker records, offered as an alternative function for comparing runs. Where: *not yet located: find it when reading*
 - **docs/specs/01-accessibility-capacity.md**: the alternative slope function chosen in the run settings. Where: *not yet located: find it when reading*
 
+### Ciroth et al. (2013) { #ciroth2013 }
+
+Ciroth, A., Muller, S., Weidema, B., Lesage, P. (2013). Empirically based uncertainty factors for the pedigree matrix in ecoinvent. *The International Journal of Life Cycle Assessment*, 21(9), 1338–1348. <https://doi.org/10.1007/s11367-013-0670-5>
+
+Status: **proposed** · Key: `ciroth2013`
+
+- **OQ-45**: pedigree uncertainty factors derived from data by comparing samples of different quality. Where: *abstract*
+
 ### Dai (2010) { #dai2010 }
 
 Dai, D. (2010). Black residential segregation, disparities in spatial access to health care facilities, and late-stage breast cancer diagnosis in metropolitan Detroit. *Health & Place*, 16(5), 1038–1052. <https://doi.org/10.1016/j.healthplace.2010.06.012>
@@ -128,6 +136,14 @@ Status: **proposed** · DOI checked 2026-12-02 · Key: `luo2009`
 
 - **OQ-3**: the enhanced 2SFCA, with distance-decay weights by travel-time zones. Where: *not yet located: find it when reading*
 
+### McKenzie et al. (2008) { #mckenzie2008 }
+
+McKenzie, C.R.M., Liersch, M.J., Yaniv, I. (2008). Overconfidence in interval estimates: What does expertise buy you? *Organizational Behavior and Human Decision Processes*, 107(2), 179–191. <https://doi.org/10.1016/j.obhdp.2008.02.007>
+
+Status: **proposed** · DOI checked 2026-12-11 · Key: `mckenzie2008`
+
+- **OQ-45**: 90 % interval estimates contain the true value about half the time, experts no better than novices. Where: *p. 179–180*
+
 ### Morris (1991) { #morris1991 }
 
 Morris, M.D. (1991). Factorial Sampling Plans for Preliminary Computational Experiments. *Technometrics*, 33(2), 161–174. <https://doi.org/10.1080/00401706.1991.10484804>
@@ -224,3 +240,11 @@ Wang, F. (2012). Measurement, Optimization, and Impact of Health Care Accessibil
 Status: **proposed** · DOI checked 2026-12-02 · Key: `wang2012`
 
 - **OQ-3**: a review of floating catchment area methods and of distance-decay choices. Where: *not yet located: find it when reading*
+
+### Weidema & Wesn\aes (1996) { #weidema1996 }
+
+Weidema, B.P., Wesn\aes, M.S. (1996). Data quality management for life cycle inventories–-an example of using data quality indicators. *Journal of Cleaner Production*, 4(3–4), 167–174. <https://doi.org/10.1016/S0959-6526(96)00043-1>
+
+Status: **proposed** · DOI checked 2026-12-11 · Key: `weidema1996`
+
+- **OQ-45**: data quality indicators turned into additional uncertainty. Where: *abstract*

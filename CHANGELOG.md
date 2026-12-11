@@ -109,6 +109,7 @@ Every pull request that changes behaviour adds a line under **Unreleased** (AGEN
 
 ### Documentation
 
+- **How wide uncertain values are, decided** (OQ-45, #196): the width of a value will follow the quality of its source, provisional at first and then measured from facilities known from two sources across municipalities; expert ranges are widened because experts' ranges are usually too narrow; a group's demand and the demand of all residents are drawn together (implemented with #234). Documentation only.
 - **Shorter site pages** (#173): the home page, Concepts, For municipalities and the user guide say what the platform does now and does not do, with plans only on the [roadmap](docs/roadmap.md) and no decision history; about a fifth fewer words (English and Greek).
 
 ### Removed
