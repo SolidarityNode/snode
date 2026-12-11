@@ -61,7 +61,7 @@
 | pyarrow-stubs | 20.0.0.20260819 | BSD-2-Clause | dev only: backend |
 | pydantic | 2.14.4 | MIT | backend |
 | pydantic-core | 2.50.5 | MIT | backend |
-| pydantic-settings | 2.16.3 | MIT | backend |
+| pydantic-settings | 2.16.4 | MIT | backend |
 | pygments | 2.21.0 | BSD-2-Clause | dev only: backend, core, docs tooling |
 | pymdown-extensions | 13.1.2 | MIT | dev only: docs tooling |
 | pyparsing | 3.3.3 | MIT | dev only: docs tooling |
