@@ -278,6 +278,8 @@ All demo values stay synthetic and labelled as placeholders (DP-001). Each real 
 | OQ-50 | structure of the BBN | CPT learning and explanation queries (R26) |
 | OQ-51 (data) | which origins a real study area uses | real origins (#164, v0.4) |
 | OQ-54 | zone type layer: source and class mapping | real zone layer; the demo uses a synthetic one |
+| OQ-55 | population of the analysis year: projecting the census by age (cohorts) | population per group in the baseline (R5) |
+| OQ-56 | all-residents demand composed from age groups | all-residents demand and competition (R6, R19) |
 | OQ-22, OQ-23 | terminology; "digital twin" wording in §17 | wording only |
 | OQ-26 (values) | maximum acceptable waiting time per service; see OQ-47 for its role in Paper 1 | — |
 | OQ-28 (open parts) | edge-effect test; what to do when a neighbour has no facility data (warning only today) | edge-effect test tool and missing neighbour (#198) |

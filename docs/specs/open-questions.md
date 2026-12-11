@@ -271,6 +271,28 @@ Future-work notes (`N-…`): N-2a 3SFCA, N-2b constrained allocation for sensiti
 - **Recommendation:** option 3; it needs a field for an all-residents change in the scenario schema (ADR 0016).
 - **Spec impact.** Spec 01 R28; ADR 0016.
 
+**OQ-55 (population of the analysis year: projecting the census by age; raised 2026-12-11 by the maintainer).** Population per unit comes from a census of a given year (2021), while an analysis describes a later year. Cohorts age in between: five years after the census, people aged 60–64 are 65–69, so a group defined by age (for example 65+ or 75+) is undercounted if census counts are used as they are. Status: open, to decide once the age detail of the population data is known (#205).
+
+- **Option under discussion.** Bring the census population to the analysis year in data preparation by the cohort-component method: shift each age group forward by the years elapsed, apply survival probabilities by sex and age, and optionally net migration by age; record the steps in a `DP-NNN` note. The projected counts then carry uncertainty that grows with the years elapsed (an uncertain input, OQ-45). The same method can also define a future-year scenario (OQ-48).
+- **Data needed.**
+  1. Population per spatial unit (postal code) **by sex and five-year age group**, up to 85+ (finer above 75 if 75+ groups are used), at the census reference date: from the census at building-block level aggregated to postal codes (#205), or another table that gives age per small area.
+  2. **Survival probabilities** by sex and age: life tables of ELSTAT, national or regional, for the years between the census and the analysis year.
+  3. **Net migration** by age, optional: annual population estimates by region, sex and age (ELSTAT), applied as rates; or municipal records where they describe residents.
+  4. **Births**, only if a group includes children: births or fertility rates by region.
+  5. Groups not defined by age (low income, mobility limitation): not projected by cohorts; kept at the census share, or from their own source, stated in the `DP` note.
+- **Spec impact.** Spec 01 §4.1 (population), DP notes, ADR 0013 (population date in the package); Paper 1 §3.3.
+
+**OQ-56 (all-residents demand composed from age groups; raised 2026-12-11 by the maintainer).** All-residents demand is `Pop × r^{all} × k^{all}` (R6), with one average rate. When the age structure changes (ageing, a projected population, OQ-55, or a population scenario, OQ-48), the average stays fixed, so the competition for capacity does not reflect that older residents request more. Example (invented): 1,000 residents of whom 300 older, rates 5 % (all) and 10 % (older); 100 residents turning 65 leave all-residents demand at 50 with the average, but raise it to 55 when the change in their own demand is added. Status: open.
+
+- **Option under discussion.** Compose all-residents demand from age groups, each with its own rate and intensity: `D^{all} = Σ_a Pop_a × r_a × k_a`, which follows the age structure of each unit and year. Groups defined otherwise (low income) remain lenses with their own rates.
+- **Data needed.**
+  1. Population per spatial unit **by age group** (the same table as OQ-55, item 1).
+  2. **Demand rate per age group** and service: the share of each age group that requests the service in a typical week, for example from the service's records (beneficiaries by age per year, divided by population by age), regional statistics or literature (OQ-6).
+  3. **Intensity per age group** and service (service units per person per week), from the same records.
+  4. A check: the composed demand against the service's recorded totals, where they exist (activity reports).
+- **Relation.** Changes the all-residents level of R6 and of OQ-6 (demand rates); the group level stays as it is. Until decided, scenarios use the rule decided in OQ-48.
+- **Spec impact.** Spec 01 §4.2 (demand rate), R6; ADR 0021 (`demand_rate` keyed by age group); Paper 1 §6.
+
 **OQ-49 (group gap from the two car-access classes, §8; raised 2026-12-02 with Spec 01).** OQ-5 splits each group into classes with and without car access and breaks the gap down by class. If one class receives more supply than its demand and the other less, the group gap differs depending on whether it is computed on the group totals or as the sum of the class gaps. Status: open.
 
 - **Options.**
