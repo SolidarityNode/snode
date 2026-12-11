@@ -2979,7 +2979,7 @@
     NET --&gt; TT["Travel times per mode&lt;br/&gt;&lt;i&gt;partly implemented&lt;/i&gt;"]
     TT --&gt; W["Access weight w(T)&lt;br/&gt;&lt;i&gt;implemented&lt;/i&gt;"]
     W --&gt; CLS["Car-access classes&lt;br/&gt;&lt;i&gt;partly implemented&lt;/i&gt;"]
-    POP --&gt; D["Estimated demand&lt;br/&gt;&lt;i&gt;specified&lt;/i&gt;"]
+    POP --&gt; D["Estimated demand&lt;br/&gt;&lt;i&gt;partly implemented&lt;/i&gt;"]
     PAR --&gt; D
     FAC --&gt; CAP["Physical and functional capacity&lt;br/&gt;&lt;i&gt;specified&lt;/i&gt;"]
     PAR --&gt; CAP
@@ -2994,7 +2994,7 @@
     MC --&gt; SEN["Sensitivity&lt;br/&gt;&lt;i&gt;specified&lt;/i&gt;"]
     MC --&gt; RES["Results with intervals&lt;br/&gt;&lt;i&gt;implemented&lt;/i&gt;"]
     class POP,NET,FAC,W,RES done
-    class TT,MC,PAR,CLS,A2,S,SG partly
+    class TT,MC,PAR,CLS,A2,S,SG,D partly
     class BBN,SEN open
     classDef done fill:#d9f2d9,stroke:#2e7d32
     classDef partly fill:#fff4cc,stroke:#8a6d00
@@ -3075,8 +3075,8 @@
 </tr>
 <tr>
 <td>Estimated demand</td>
-<td>specified</td>
-<td>—</td>
+<td>partly implemented</td>
+<td><code>Pop × r × k</code> for all residents and per group, with draws; a group above all residents is reported, not clipped (<code>demand.estimate</code>); not yet used by results</td>
 <td>R5–R7</td>
 <td>—</td>
 </tr>
