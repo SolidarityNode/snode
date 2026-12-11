@@ -3282,6 +3282,16 @@
 <td>origin points of a spatial unit for travel times, §5</td>
 <td>open</td>
 </tr>
+<tr>
+<td>OQ-52</td>
+<td>public transport access: timetables, outward and return, §5</td>
+<td>open</td>
+</tr>
+<tr>
+<td>OQ-53</td>
+<td>traffic and parking in car travel times, §5</td>
+<td>open</td>
+</tr>
 </tbody>
 </table>
 <p>Future-work notes (<code>N-…</code>): N-2a 3SFCA, N-2b constrained allocation for sensitivity, N-2c constrained allocation in Paper 4, N-8a intensity of hidden need, N-8b small area estimation, N-8c direct validation of hidden need, N-24a severity weighting, N-24b breadth as BN parent.</p>
@@ -3503,9 +3513,27 @@
 <li><strong>Origins from building footprints</strong> or address points: the finest; needs data that is rarely open and raises small-number and privacy questions (OQ-21, OQ-35).</li>
 <li><strong>To decide.</strong> Which option the baseline uses; whether the weight <code>w(T)</code> is applied per origin and then averaged, or to the mean time (these differ because <code>w</code> is not linear); how the choice is stored in the package (layer of origins with population share, stable ids, method and version, <code>DP-NNN</code> note; ADR 0013 format change); and that the same origins serve every group (group travel times act through <code>T₀</code>, OQ-36).</li>
 <li><strong>Data needed for options 2–3</strong> (issue #164): land-use or settlement layer and a way to assign population to its parts, both with a processing note and a licence.</li>
-<li><strong>Recommendation:</strong> none until the open data of a first study area has been looked at (v0.4); keep option 1 for the demo and the synthetic baseline, behind a single point of definition (the package's unit-to-node table) so that options 2 and 3 only change what fills it.</li>
+<li><strong>When.</strong> The mechanism is decided and implemented on synthetic data in v0.3 (#192, #194; maintainer decision, 2026-12-07). Which origins a real study area uses is judged in v0.4 with its open data (#164).</li>
+<li><strong>Recommendation:</strong> none yet for the options. Keep option 1 as the behaviour of a package without extra origins, behind a single point of definition (the package's unit-to-node table) so that options 2 and 3 only change what fills it.</li>
 <li><strong>Already in place (#166, ADR 0024).</strong> The core travel-time functions (<code>travel_times</code>, <code>nearest_times</code>) take any mapping of origin id to network node, so several origins per unit pass as ordinary origins; what this question decides is only which origins, with what population shares, and how their times combine into the unit's value.</li>
 <li><strong>Spec impact.</strong> Spec 01 §4.3 (travel time), R13; Paper 1 §5; DP-003 step 6; ADR 0013.</li>
+</ul>
+<p><strong>OQ-52 (public transport access: timetables, outward and return, §5; raised 2026-12-07).</strong> OQ-5 gives people without a car the better of walking and public transport, without saying how a public transport travel time is obtained. Outward and return journeys differ, and with few services a day the return may not exist within the facility's opening hours. Status: open (#202).</p>
+<ul>
+<li><strong>Options.</strong></li>
+<li><strong>Timetables, both directions</strong>: for chosen departure times within the opening hours, the outward trip with its waiting and the first return trip; no pair of trips means not reachable by public transport. One method for towns and villages; needs timetables (for example GTFS).</li>
+<li><strong>Fixed time per direction plus waiting from the frequency</strong> (half the interval between services): simple; does not show a return that is hours later or missing.</li>
+<li><strong>To decide.</strong> The option; day and hours examined; assumed length of a visit; how the examined hours are summarised into the travel time.</li>
+<li><strong>Spec impact.</strong> Spec 01 §4.3, R11; Paper 1 §5; the format of #64 and the import of #195.</li>
+</ul>
+<p><strong>OQ-53 (traffic and parking in car travel times, §5; raised 2026-12-07).</strong> Car travel times come from the network alone. Traffic at busy hours and the time to park can move a facility across the cut-off <code>T₀</code>, mostly in town centres. Status: open (#203).</p>
+<ul>
+<li><strong>Options.</strong></li>
+<li><strong>Two uncertain parameters</strong>: a factor on car times (traffic) and extra minutes per car trip (parking), sampled in Monte Carlo and part of the sensitivity analysis.</li>
+<li><strong>Network times only</strong>, stated as a limitation.</li>
+<li><strong>To decide.</strong> The option; the keys of the parameters (area, resident or staff trips); distributions and the value used where nothing is known.</li>
+<li><strong>Limitation in either case.</strong> Whether a person can go during opening hours is not modelled.</li>
+<li><strong>Spec impact.</strong> Spec 01 §4.2, R9, R11; Paper 1 §5; ADR 0021 parameter list.</li>
 </ul>
 <h2 id="paper-2-hidden-need">Paper 2 (hidden need)<a class="headerlink" href="#paper-2-hidden-need" title="Permanent link">&para;</a></h2>
 <p><strong>OQ-8 (from probability to quantity, §12).</strong> <code>P(HN = Low/Medium/High)</code> must become <code>ExpectedHiddenNeed</code> in the same units as demand to compute <code>ETN = EstimatedDemand + ExpectedHiddenNeed</code>. The conversion is not defined. <strong>Status: decided (2026-11-23).</strong></p>
