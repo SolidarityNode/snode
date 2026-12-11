@@ -53,6 +53,14 @@ Status: **proposed** · DOI checked 2026-12-02 · Key: `foster1984`
 
 - **OQ-24**: the Foster–Greer–Thorbecke family of decomposable measures of breadth, depth and severity of shortfall. Where: *not yet located: find it when reading*
 
+### Herman & Usher (2017) { #herman2017 }
+
+Herman, J., Usher, W. (2017). SALib: An open-source Python library for Sensitivity Analysis. *Journal of Open Source Software*, 2(9), 97. <https://doi.org/10.21105/joss.00097>
+
+Status: **proposed** · DOI checked 2026-12-11 · Key: `herman2017`
+
+- **OQ-43**: an open-source Python implementation of variance-based (Sobol) sensitivity analysis with the Saltelli sampling design. Where: *not yet located: find it when reading*
+
 ### INSPIRE Thematic Working Group Transport Networks (2024) { #inspiretn }
 
 INSPIRE Thematic Working Group Transport Networks,  (2024). D2.8.I.7 INSPIRE Data Specification on Transport Networks – Technical Guidelines. European Commission, Joint Research Centre. <https://knowledge-base.inspire.ec.europa.eu/publications/inspire-data-specification-transport-networks-technical-guidelines_en>
@@ -103,6 +111,14 @@ Status: **proposed** · DOI checked 2026-12-02 · Key: `luo2009`
 
 - **OQ-3**: the enhanced 2SFCA, with distance-decay weights by travel-time zones. Where: *not yet located: find it when reading*
 
+### Morris (1991) { #morris1991 }
+
+Morris, M.D. (1991). Factorial Sampling Plans for Preliminary Computational Experiments. *Technometrics*, 33(2), 161–174. <https://doi.org/10.1080/00401706.1991.10484804>
+
+Status: **proposed** · DOI checked 2026-12-11 · Key: `morris1991`
+
+- **OQ-43**: a screening method that ranks factors with few model runs, without shares of variance (rejected option). Where: *not yet located: find it when reading*
+
 ### O'Hagan et al. (2006) { #ohagan2006 }
 
 O'Hagan, A., Buck, C.E., Daneshkhah, A., Eiser, J.R., Garthwaite, P.H., Jenkinson, D.J., Oakley, J.E., Rakow, T. (2006). Uncertain Judgements: Eliciting Experts' Probabilities. Wiley. <https://doi.org/10.1002/0470033312>
@@ -134,6 +150,38 @@ pgRouting contributors,  (n.d.). pgRouting Concepts. pgRouting Project. <https:/
 Status: **proposed** · Key: `pgrouting`
 
 - **ADR 0024**: cost and reverse_cost per edge; a negative value leaves that direction out of the graph. Where: *not yet located: find it when reading*
+
+### Plischke (2010) { #plischke2010 }
+
+Plischke, E. (2010). An effective algorithm for computing global sensitivity indices (EASI). *Reliability Engineering & System Safety*, 95(4), 354–360. <https://doi.org/10.1016/j.ress.2009.11.005>
+
+Status: **proposed** · DOI checked 2026-12-11 · Key: `plischke2010`
+
+- **OQ-43**: first-order variance-based sensitivity indices estimated from given data, without a dedicated sampling design. Where: *not yet located: find it when reading*
+
+### Saltelli et al. (2007) { #saltelli2007 }
+
+Saltelli, A., Ratto, M., Andres, T., Campolongo, F., Cariboni, J., Gatelli, D., Saisana, M., Tarantola, S. (2007). Global Sensitivity Analysis: The Primer. Wiley. <https://doi.org/10.1002/9780470725184>
+
+Status: **proposed** · DOI checked 2026-12-11 · Key: `saltelli2007`
+
+- **OQ-43**: variance-based sensitivity indices as the share of the output variance due to each factor, first-order and total, for groups of factors. Where: *not yet located: find it when reading*
+
+### Saltelli et al. (2010) { #saltelli2010 }
+
+Saltelli, A., Annoni, P., Azzini, I., Campolongo, F., Ratto, M., Tarantola, S. (2010). Variance based sensitivity analysis of model output. Design and estimator for the total sensitivity index. *Computer Physics Communications*, 181(2), 259–270. <https://doi.org/10.1016/j.cpc.2009.09.018>
+
+Status: **proposed** · DOI checked 2026-12-11 · Key: `saltelli2010`
+
+- **OQ-43**: a sampling design and estimators for first-order and total sensitivity indices, with a cost of N(k + 2) model runs. Where: *not yet located: find it when reading*
+
+### Sobol′ (2001) { #sobol2001 }
+
+Sobol′, I.M. (2001). Global sensitivity indices for nonlinear mathematical models and their Monte Carlo estimates. *Mathematics and Computers in Simulation*, 55(1–3), 271–280. <https://doi.org/10.1016/S0378-4754(00)00270-6>
+
+Status: **proposed** · DOI checked 2026-12-11 · Key: `sobol2001`
+
+- **OQ-43**: global sensitivity indices as shares of the output variance, and their Monte Carlo estimates. Where: *not yet located: find it when reading*
 
 ### Tobler (1993) { #tobler1993 }
 

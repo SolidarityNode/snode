@@ -56,7 +56,7 @@ flowchart LR
     D --> SG
     SG --> MC["Monte Carlo<br/><i>partly implemented</i>"]
     MC --> BBN["BBN<br/><i>specified; OQ-7, OQ-50</i>"]
-    MC --> SEN["Sensitivity<br/><i>OQ-43</i>"]
+    MC --> SEN["Sensitivity<br/><i>specified</i>"]
     MC --> RES["Results with intervals<br/><i>implemented</i>"]
     class POP,NET,FAC,W,RES done
     class TT,MC,PAR,CLS,A2,S,SG partly
@@ -83,7 +83,7 @@ flowchart LR
 | Service gap and ratio | partly implemented | gap per class and origin summed to the unit, ratio (not computable when demand is 0), core units only (`service_gap.gap`); not yet used by results. Not yet: gap states (R25) | R13a, R21, R22 | — |
 | Monte Carlo | partly implemented | every run keeps its draws; median and 90 % interval per cell; totals draw by draw; joint draws of the parameter set, one random stream per row, the most specific row per cell (`uncertainty.sampling`), not yet used by results | R23, R24 | OQ-45 |
 | Low / Medium / High states, BBN | specified | — | R25, R26 | OQ-7 (engine), OQ-50 |
-| Sensitivity | specified | — | R27 | OQ-43 |
+| Sensitivity | specified | — | R27 | — |
 | What-if scenarios | partly implemented | closures of edges (both ways or one way), capacity changes and new facilities are applied; other changes are recorded only | R28, R29 | OQ-30 (order), OQ-44 |
 | Reproducible runs | implemented | every run records scenario, data, code, model, seed and settings ([ADR 0017](../adr/0017-run-reproducibility-and-result-storage.md)) | R32 | — |
 
