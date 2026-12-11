@@ -488,8 +488,11 @@ class NewEdge:
 class PopulationChange:
     """What-if intervention: change the population of one group in one unit (Paper 1 §13, §15.7).
 
-    A typed placeholder only: checked and recorded, not applied. Groups may overlap (OQ-6), so a
-    change to one group does not change any other.
+    A typed placeholder only: checked and recorded, not applied (#80). Groups may overlap
+    (OQ-6), so a change to one group does not change any other group. How it changes all
+    residents is decided in OQ-48 (new residents, same residents or an explicit change;
+    all-residents demand changes by the demand of the people who changed); the field is
+    added with #80.
 
     Attributes:
         unit: Spatial unit.
