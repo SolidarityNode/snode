@@ -4349,7 +4349,7 @@
 <tr>
 <td><code>uncertainty</code></td>
 <td>joint-draw sampler reading the parameter set; Monte Carlo runner; summaries (R23, R24)</td>
-<td><code>ParameterSampler</code>, <code>MonteCarloRunner</code>, <code>summarise_*</code></td>
+<td><code>ParameterSampler</code>, <code>ParameterSetSampler</code>, <code>run_monte_carlo</code>, <code>summarise_*</code></td>
 </tr>
 <tr>
 <td><code>sensitivity</code></td>
@@ -4460,7 +4460,7 @@
 </tbody>
 </table>
 <p><strong>KA-3b, sum of class gaps (OQ-49).</strong> KA-3 with functional capacity 200: <code>R = 1.171172</code>. U2: supply <code>car</code> 6.478 (demand 6, surplus 0.478), <code>no_car</code> 8.093 (demand 14, gap 5.907). Group gap = 0 + 5.907 = <strong>5.907</strong>, not the 5.430 of the group totals.</p>
-<p><strong>KA-4, staff travels (OQ-5).</strong> Same as KA-3 for a service with "who travels = staff", mode car, <code>T₀ = 20</code>: every class and group uses the car weight (U1 1, U2 0.92181), so <code>a_g</code> has no effect. <em>To be revised with #66: since OQ-52 the staff use the fastest of their modes.</em></p>
+<p><strong>KA-4, staff travels (OQ-5, OQ-52).</strong> Same times as KA-3 for a service with "who travels = staff" and staff <code>T₀</code> 45 min on foot and 20 min by car. The staff use the fastest mode, the larger weight: U1 1; U2 max(0.49358, 0.92181) = 0.92181, for every group and class, so <code>a_g</code> has no effect. With no road to U2 (car time unreachable) the staff walk: U2 0.49358.</p>
 <p><strong>KA-5, bottleneck capacity (OQ-42, decision example).</strong> Home care, staff component only: 4 workers × 30 hours × 1 hour per staff hour = 120 hours per week; "Staff +1" gives 150 (+25 %). Declared actual throughput 160 &gt; 120 raises the throughput warning. Availability 0.8 gives functional capacity 96.</p>
 <p><strong>KA-6, buffer (OQ-28).</strong> KA-2 with U2 marked <code>buffer</code>: U1's values are unchanged (U2 still competes) and no result row exists for U2.</p>
 <p><strong>KA-7, Monte Carlo against a closed form (OQ-4).</strong> KA-2 with availability drawn uniform on [0.5, 1.0] (test distribution only): U1 gap ratio <code>= 1 − 0.669534 · A</code>, so mean 0.49785, 5th percentile 0.34720, 95th percentile 0.64849; with a fixed seed and enough draws the sample statistics match within a stated tolerance, and the same seed gives identical draws.</p>

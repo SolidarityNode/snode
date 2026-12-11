@@ -2948,10 +2948,10 @@
 
 <h1 id="0021-parameter-sets-for-paper-1-uncertain-inputs-and-service-configuration">0021. Parameter sets for Paper 1 (uncertain inputs and service configuration)<a class="headerlink" href="#0021-parameter-sets-for-paper-1-uncertain-inputs-and-service-configuration" title="Permanent link">&para;</a></h1>
 <ul>
-<li>Status: Accepted (principle, 2026-12-02; schema, 2026-12-02, #50)</li>
+<li>Status: Accepted (principle, 2026-12-02; schema, 2026-12-02, #50; amended 2026-12-10, #66: <code>t0_staff</code> per mode and a visit length per service, after OQ-52; 2026-12-10, #70: a group without its own row is not computed, and one random stream per row)</li>
 <li>Date: 2026-12-02</li>
 <li>Deciders: maintainer</li>
-<li>Related: OQ-3, OQ-4, OQ-5, OQ-6, OQ-24, OQ-25, OQ-42, OQ-45; ADR 0013, ADR 0014, ADR 0017; Spec 01 §4.2, §8.3, R9, R12, R15, R23, R24, R32</li>
+<li>Related: OQ-3, OQ-4, OQ-5, OQ-52, OQ-6, OQ-24, OQ-25, OQ-42, OQ-45; ADR 0013, ADR 0014, ADR 0017; Spec 01 §4.2, §8.3, R9, R12, R15, R23, R24, R32</li>
 </ul>
 <h2 id="context">Context<a class="headerlink" href="#context" title="Permanent link">&para;</a></h2>
 <p>The Paper 1 model (Spec 01) needs uncertain parameters with a distribution and a source: demand rates for all residents and per group, intensity <code>k</code>, cut-offs <code>T₀</code> per mode (optionally per group and service), car access share <code>a</code>, productivity per capacity component, availability. It also needs service configuration: "who travels" (with the staff's mode and <code>T₀</code>) and the capacity components that apply to each service (OQ-5, OQ-42). A run must record which values it used (ADR 0017, "model and parameter version"). Values come from national or regional sources and expert judgement (usually prepared in the hub), but a municipality may have better local figures (for example its own activity reports).</p>
@@ -3149,8 +3149,8 @@
 </tr>
 <tr>
 <td><code>t0_staff</code></td>
-<td><code>T₀</code> of staff (R12)</td>
-<td><code>service_id</code></td>
+<td><code>T₀</code> of staff (R12), one per mode the staff use</td>
+<td><code>service_id</code>, <code>mode</code></td>
 <td></td>
 <td>minutes</td>
 <td><code>lognormal</code>, <code>pert</code>, <code>triangular</code>, <code>fixed</code></td>
@@ -3195,7 +3195,7 @@
 </tbody>
 </table>
 <p>Shares take values in <code>[0, 1]</code> (<code>pert</code>, <code>triangular</code> and <code>fixed</code> rows are checked against it); <code>lognormal</code> is refused for shares. Key columns not listed for a parameter must be empty.</p>
-<p><strong>Which row applies.</strong> For a cell (unit, group, service, mode, facility), the row with the most specific matching key applies. Key columns are compared in the order <code>facility_id</code>, <code>area_id</code> (a spatial unit before a municipality), <code>service_id</code>, <code>group_id</code>. For <code>t0</code> this gives per mode, then per group, then per service, as R9 states. A cell with no matching row is an error that names the parameter and the cell. The fallback row is used as written: its range is already the range of its own level (R9), and no automatic widening is applied (widths: OQ-42 open part, OQ-45). Two rows with the same key are refused. A cell that falls back to a less specific row shares that row's draw with every other cell that uses it (R23).</p>
+<p><strong>Which row applies.</strong> For a cell (unit, group, service, mode, facility), the row with the most specific matching key applies. Key columns are compared in the order <code>facility_id</code>, <code>area_id</code> (a spatial unit before a municipality), <code>service_id</code>, <code>group_id</code>. For <code>t0</code> this gives per mode, then per group, then per service, as R9 states. A cell with no matching row is an error that names the parameter and the cell. The fallback row is used as written: its range is already the range of its own level (R9), and no automatic widening is applied (widths: OQ-42 open part, OQ-45). Two rows with the same key are refused. A cell that falls back to a less specific row shares that row's draw with every other cell that uses it (R23). <strong><code>ALL</code> is never a fallback for a group</strong> (maintainer, 2026-12-10): a group without a row of its own for a parameter it needs is <strong>not computed</strong>, and the run reports which group, parameter and area are missing. Example: the demo has a car-access share for older people only in M-A, so older people have no result in M-B. <strong>One random stream per row:</strong> a row's draws come from the run's seed and the row's key, so adding, removing or overriding one row never changes the draws of the others; two runs that differ by one override differ only through it.</p>
 <h3 id="parametersservicescsv"><code>parameters/services.csv</code><a class="headerlink" href="#parametersservicescsv" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
@@ -3217,9 +3217,9 @@
 <td>R12</td>
 </tr>
 <tr>
-<td><code>staff_mode</code></td>
-<td><code>walk</code>, <code>car</code></td>
-<td>required when <code>who_travels = staff</code>, else empty; its cut-off is the <code>t0_staff</code> row of the service</td>
+<td><code>visit_length_min</code></td>
+<td>minutes, <code>&gt; 0</code> and at most 1440</td>
+<td>required; public transport looks for the return trip after the visit (OQ-52). A staff-travel service needs a <code>t0_staff</code> row for each of <code>walk</code> and <code>car</code>, and the staff use the fastest (R12); a residents service has no <code>t0_staff</code> row</td>
 </tr>
 <tr>
 <td><code>uses_places</code>, <code>uses_staff_hours</code>, <code>uses_opening_hours</code></td>
@@ -3232,9 +3232,9 @@
 <h3 id="demo-example-synthetic-placeholders">Demo example (synthetic placeholders)<a class="headerlink" href="#demo-example-synthetic-placeholders" title="Permanent link">&para;</a></h3>
 <p>The demo has groups <code>G-OLD</code>, <code>G-MOB</code>, <code>G-LOW</code>, services <code>S-HC</code> (home care, hours) and <code>S-SD</code> (social services desk, appointments), and modes <code>walk</code> and <code>car</code> (DP-001). Every number below is invented for the example. The demo package files (#61, DP-001, DP-002) use these rows and add the rest, all marked <code>placeholder</code>; their <code>source</code> is the manifest source <code>SolidarityNode synthetic demo dataset</code>. The import checks the layer against this schema and the preview shows how many rows it has.</p>
 <p><code>parameters/services.csv</code>:</p>
-<div class="highlight"><pre><span></span><code>service_id,who_travels,staff_mode,uses_places,uses_staff_hours,uses_opening_hours
-S-HC,staff,car,false,true,false
-S-SD,residents,,false,true,true
+<div class="highlight"><pre><span></span><code>service_id,who_travels,visit_length_min,uses_places,uses_staff_hours,uses_opening_hours
+S-HC,staff,60,false,true,false
+S-SD,residents,30,false,true,true
 </code></pre></div>
 <p><code>parameters/values.csv</code> (an excerpt; the full set covers every cell):</p>
 <div class="highlight"><pre><span></span><code>parameter,group_id,service_id,mode,component,area_id,facility_id,family,low,most_likely,high,alpha,beta,median,gsd,value,unit,source,source_level,note
@@ -3244,14 +3244,15 @@ intensity,ALL,S-SD,,,,,fixed,,,,,,,,1,service units per person per week,Syntheti
 t0,,,walk,,,,pert,20,30,40,,,,,,minutes,Synthetic demo,,placeholder
 t0,G-OLD,,walk,,,,pert,15,20,30,,,,,,minutes,Synthetic demo,,placeholder: group correction
 t0,,,car,,,,pert,20,30,45,,,,,,minutes,Synthetic demo,,placeholder
-t0_staff,,S-HC,,,,,pert,20,30,40,,,,,,minutes,Synthetic demo,,placeholder
+t0_staff,,S-HC,walk,,,,pert,15,20,30,,,,,,minutes,Synthetic demo,,placeholder
+t0_staff,,S-HC,car,,,,pert,20,30,40,,,,,,minutes,Synthetic demo,,placeholder
 car_access_share,ALL,,,,,,beta,,,,280,120,,,,share,Synthetic demo,national,placeholder
 car_access_share,G-OLD,,,,M-A,,beta,,,,140,260,,,,share,Synthetic demo,area,placeholder
 productivity,,S-HC,,staff_hours,,,pert,0.7,0.8,0.9,,,,,,service units per staff hour,Synthetic demo,expert,placeholder
 productivity,,S-SD,,opening_hours,,,lognormal,,,,,,2,1.2,,service units per opening hour,Synthetic demo,regulatory,placeholder
 availability,,,,,,,pert,0.8,0.9,0.95,,,,,,share,Synthetic demo,expert,placeholder
 </code></pre></div>
-<p>What these rows say: older people walk up to about 20 minutes, everyone else about 30 (the <code>G-OLD</code> row is more specific than the per-mode row, R9); the home-care staff drive up to about 30 minutes; 70 % of all residents have a car (<code>ā</code>, a national figure), 35 % of older people in M-A (an area figure, more specific); every facility is available about 90 % of a typical week unless a facility row says otherwise.</p>
+<p>What these rows say: older people walk up to about 20 minutes, everyone else about 30 (the <code>G-OLD</code> row is more specific than the per-mode row, R9); the home-care staff walk up to about 20 minutes or drive up to about 30, whichever gives the larger weight; a home-care visit lasts 60 minutes and a desk appointment 30; 70 % of all residents have a car (<code>ā</code>, a national figure), 35 % of older people in M-A (an area figure, more specific); every facility is available about 90 % of a typical week unless a facility row says otherwise.</p>
 <h3 id="local-overrides-in-an-installation">Local overrides in an installation<a class="headerlink" href="#local-overrides-in-an-installation" title="Permanent link">&para;</a></h3>
 <ul>
 <li>An override is a row with the same columns and the same key rules as <code>values.csv</code> or <code>services.csv</code>; it replaces the package row with the same key, or adds a more specific one (for example a <code>t0</code> for one service). Its <code>source</code> is free text naming the local source, and <code>source_level</code> follows the same ladders.</li>

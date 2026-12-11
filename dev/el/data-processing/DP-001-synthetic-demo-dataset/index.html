@@ -3163,7 +3163,7 @@ same tooling is exercised. The grid origin (130000, 3880000) lies in open sea (a
 <tr>
 <td><code>parameters/values.csv</code>, <code>parameters/services.csv</code></td>
 <td>Paper 1 parameter set, all placeholders (ADR 0021 schema)</td>
-<td>35 rows, 2 rows</td>
+<td>38 rows, 2 rows</td>
 <td><code>parameter</code> + key columns, <code>service_id</code></td>
 </tr>
 <tr>
@@ -3200,7 +3200,7 @@ same tooling is exercised. The grid origin (130000, 3880000) lies in open sea (a
 <li>[x] Visual check: not applicable (open sea by design).</li>
 <li>[x] Spot checks: worked examples in <code>data/synthetic/demo/README.md</code>; <code>core/tests/test_demo_dataset.py</code> recomputes every hand-check time from the edge list and verifies the manifest checksums.</li>
 <li>[x] Total population: every unit has one, and it is at least each of its groups (Spec 01 R5; core test <code>test_total_population_covers_every_group_of_its_unit</code>).</li>
-<li>[x] Parameter set: every row noted <code>placeholder</code>; rows for every group (and <code>ALL</code>) and service, <code>T₀</code> per mode, staff <code>T₀</code> for the staff-travel service, productivity for each component a service uses (core test <code>test_parameter_set_covers_every_cell_with_placeholders</code>); accepted by the package check (backend <code>test_parameter_set.py</code>).</li>
+<li>[x] Parameter set: every row noted <code>placeholder</code>; rows for every group (and <code>ALL</code>) and service, <code>T₀</code> per mode, staff <code>T₀</code> per mode (walking and car) for the staff-travel service, a visit length per service, productivity for each component a service uses (core test <code>test_parameter_set_covers_every_cell_with_placeholders</code>); accepted by the package check (backend <code>test_parameter_set.py</code>).</li>
 <li>[x] Capacity fields (OQ-42): every facility and service has staff hours, opening hours and source levels; with the most likely productivities only F2 / S-SD delivers more than the bottleneck rule allows (min(30 h × 2, 25 h × 2) = 50 &lt; 100), the case for the R18 warning (core test <code>test_capacity_fields_and_one_facility_over_the_bottleneck_rule</code>).</li>
 <li>[x] Running the generator twice gives byte-identical files.</li>
 </ul>
