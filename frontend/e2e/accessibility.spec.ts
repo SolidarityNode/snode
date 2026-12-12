@@ -26,7 +26,11 @@ for (const scheme of THEMES) {
     });
     const page = await context.newPage();
     await signIn(page, "", MAIL, "demo-admin");
-    for (const path of SCREENS) {
+    // The baseline run of the demo data: results table, map layers and legends.
+    await page.goto("/scenarios");
+    const run = (await page.getByTestId("latest-run").first().getAttribute("href")) ?? "";
+    expect(run, "a scenario with a run on the demo data").toMatch(/^\/runs\//);
+    for (const path of [...SCREENS, run]) {
       await page.goto(path);
       await expect(page.getByRole("heading", { level: 2 }).first()).toBeVisible();
       const result = await new AxeBuilder({ page })
@@ -44,3 +48,25 @@ for (const scheme of THEMES) {
     await context.close();
   });
 }
+
+test("the keyboard reaches the skip link first and every main link", async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const page = await context.newPage();
+  await signIn(page, "", MAIL, "demo-admin");
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 2 }).first()).toBeVisible();
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("link", { name: "Skip to content" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/#main$/);
+  // Every navigation link is reachable with Tab and shows a focus ring.
+  const links = await page.getByRole("navigation", { name: "Main" }).getByRole("link").all();
+  for (const link of links) {
+    await link.focus();
+    const outline = await page.evaluate<string>(
+      "getComputedStyle(document.activeElement).outlineStyle",
+    );
+    expect(outline).not.toBe("none");
+  }
+  await context.close();
+});

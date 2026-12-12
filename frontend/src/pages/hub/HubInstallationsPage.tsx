@@ -106,6 +106,7 @@ export function HubInstallationsPage() {
           </button>
         </div>
       )}
+      {list.length === 0 && <p className="muted">{t("hub.empty.installations")}</p>}
       <div className="table-scroll" tabIndex={0}>
         <table data-testid="installations">
           <caption>{t("inst.registry")}</caption>
@@ -220,6 +221,7 @@ export function HubInstallationsPage() {
         }}
       />
 
+      {incoming.length === 0 && <p className="muted">{t("hub.empty.incoming")}</p>}
       <div className="table-scroll" tabIndex={0}>
         <table data-testid="incoming">
           <caption>{t("inst.incoming")}</caption>
