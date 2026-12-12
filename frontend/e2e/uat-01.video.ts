@@ -128,6 +128,15 @@ async function lookAt(target: Locator, seconds = 3.5): Promise<void> {
   await page.waitForTimeout(seconds * 1000);
 }
 
+/**
+ * Click unit A3 on the `index`-th map of the page. The units are the map's first layer, in the
+ * order of the package (A1 … A6, B1, B2), so A3 is the third interactive shape.
+ */
+async function clickUnitA3(page: Page, index: number): Promise<void> {
+  const map = page.locator(".leaflet-container").nth(index);
+  await map.locator("path.leaflet-interactive").nth(2).click();
+}
+
 async function show(page: Page, indicator: string): Promise<void> {
   await select(page, t("results.group")).selectOption("G-OLD");
   await select(page, t("results.service")).selectOption("S-HC");
@@ -170,7 +179,10 @@ test("UAT 01 video", async ({ browser }) => {
     await expect(
       page.locator(".leaflet-container .leaflet-overlay-pane path").first(),
     ).toBeAttached();
-    await page.waitForTimeout(3500);
+    await page.waitForTimeout(2500);
+    // Click unit A3: its details open next to the map.
+    await clickUnitA3(page, 0);
+    await page.waitForTimeout(4500);
   });
 
   await step("find", async () => {
@@ -178,7 +190,11 @@ test("UAT 01 video", async ({ browser }) => {
     await expect(page.getByRole("heading", { name: t("find.title") })).toBeVisible();
     await page.waitForTimeout(PAUSE);
     await select(page, t("results.service")).selectOption("S-HC");
+    // The starting place, chosen where it can be seen (focus ring on the list).
+    await select(page, t("find.start")).focus();
+    await page.waitForTimeout(1200);
     await select(page, t("find.start")).selectOption("A3");
+    await page.waitForTimeout(1500);
     await select(page, t("find.day")).selectOption("mo");
     await control(page, t("find.time"), "input").fill("10:00");
     await expect(page.getByTestId("find-summary")).toContainText(t("find.suggested"));
@@ -225,8 +241,13 @@ test("UAT 01 video", async ({ browser }) => {
       "66",
     );
     await lookAt(page.getByTestId("results-table"), 6);
-    await lookAt(page.locator(".leaflet-container").first(), 4);
-    await lookAt(page.getByTestId("value-legend"), 6);
+    // Click A3 on the map: its nearest facility and quickest route, in yellow (#254).
+    await lookAt(page.locator(".leaflet-container").first(), 2);
+    await clickUnitA3(page, 0);
+    await expect(page.getByTestId("route-sentence")).toContainText("66");
+    await page.waitForTimeout(4000);
+    await lookAt(page.getByTestId("unit-route"), 5);
+    await lookAt(page.getByTestId("value-legend"), 5);
   });
 
   await step("compare", async () => {
@@ -234,7 +255,16 @@ test("UAT 01 video", async ({ browser }) => {
     await expect(page.getByRole("heading", { name: t("compare.title") })).toBeVisible();
     await show(page, "travel_time_walk_min");
     await expect(page.getByTestId("compare-table")).toBeVisible();
-    await lookAt(page.getByTestId("shared-legend"), 6);
+    // A3 on map B (the current situation, light blue), then on map A (the scenario, orange):
+    // the route changes because the scenario closes road E02 (#254).
+    await lookAt(page.locator(".leaflet-container").first(), 2);
+    await clickUnitA3(page, 1);
+    await expect(page.getByTestId("route-sentence")).toContainText("66");
+    await page.waitForTimeout(4500);
+    await clickUnitA3(page, 0);
+    await page.waitForTimeout(4500);
+    await lookAt(page.getByTestId("unit-route"), 6);
+    await lookAt(page.getByTestId("shared-legend"), 5);
     await lookAt(page.getByTestId("compare-table"), 7);
   });
 

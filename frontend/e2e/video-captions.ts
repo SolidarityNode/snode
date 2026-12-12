@@ -31,7 +31,7 @@ export const CAPTIONS: Partial<Record<"en" | "el", Captions>> = {
       },
       study_area: {
         title: "Look at the study area",
-        text: "The map shows the units, the facilities and the road network. This is synthetic demo data.",
+        text: "The map shows the units, the facilities and the road network. Click a unit to see its details. This is synthetic demo data.",
       },
       find: {
         title: "Find a service",
@@ -47,11 +47,11 @@ export const CAPTIONS: Partial<Record<"en" | "el", Captions>> = {
       },
       results: {
         title: "Read the results",
-        text: "The table shows the walking time before and after the change. Colours on the map show the same.",
+        text: "Blue is a short walk, orange a long one. Click a unit to see its nearest facility and the quickest route to it.",
       },
       compare: {
         title: "Compare with the baseline",
-        text: "Compare the scenario with the situation without it. The page says where people are better or worse off.",
+        text: "Compare the scenario with the current situation. Map B shows the route today; map A shows the longer route with the road closed.",
       },
     },
   },
