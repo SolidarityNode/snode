@@ -61,7 +61,9 @@ Since the change of 2026-11-29 (PR #14), `operating_hours` is parsed with
 the facility's properties as `operating_hours_pattern` (JSON) and recomputed from the text when
 a package is assembled (DP-006), so facilities approved before the change get one too. Values
 that do not parse are kept as text with no pattern and reported as the warning
-`hub.import.hours_unreadable`. The demo files' `Mon-Fri 08:00-16:00` parses (three-letter day
+`hub.import.hours_unreadable`. A new facility (a row without `facility_id`) with no hours at all is
+reported as the warning `hub.import.hours_missing`: hours are asked for, not required (OQ-39),
+because "Find a service" needs them but a register may not have them. The demo files' `Mon-Fri 08:00-16:00` parses (three-letter day
 names are accepted), as do the Greek abbreviations `Δε…Κυ` / `Δευ…Κυρ` and `κλειστά` for a
 closed day (any case, with or without accents; the maintainer's decision of 2026-11-29).
 

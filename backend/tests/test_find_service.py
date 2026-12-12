@@ -129,3 +129,16 @@ def test_demo_hours_text_and_pattern_agree() -> None:
 
     for hours in build._OPENING.values():
         assert json.loads(build._pattern(hours)) == json.loads(parse_opening_hours(hours).to_json())
+
+
+def test_a_package_facility_without_hours_gets_a_warning_not_an_error() -> None:
+    from solidaritynode_backend.services.packages import _hours_warnings
+
+    facilities: dict[str, Any] = {
+        "F1": ({"operating_hours_pattern": '{"mo":[]}'}, None),
+        "F2": ({"operating_hours_pattern": None}, None),
+        "F3": ({}, None),
+    }
+    warnings = _hours_warnings(facilities)
+    assert [w.split(":")[0] for w in warnings] == ["facilities/F2", "facilities/F3"]
+    assert all("Find a service" in w for w in warnings)

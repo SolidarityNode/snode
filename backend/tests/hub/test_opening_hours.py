@@ -249,3 +249,19 @@ def test_greek_days_are_stored_exported_and_published_in_the_canonical_form(
     facilities = read_package(_package_dir(hub_settings, package)).features["facilities"]
     assert facilities["HF-000002"][0]["operating_hours"] == "Mo-Fr 08:00-14:00"
     assert facilities["HF-000001"][0]["operating_hours"] == "Mo-Fr 08:00-16:00; Sa 09:00-13:00"
+
+
+def test_a_new_facility_without_hours_gets_a_warning_that_does_not_block(
+    hub_db: Session, hub_settings: Any, hub_worker: Any, demo_sources: None, hub_users: Any
+) -> None:
+    from solidaritynode_backend.services.hub.facilities import changeset_detail
+
+    onboard(hub_db, hub_settings, hub_worker, "M-A")
+    detail = changeset_detail(hub_db, _import(hub_db, hub_settings, _file({"REG-F1": ""})))
+    missing = [e for e in detail["report"]["entries"] if e["code"] == "hub.import.hours_missing"]
+    assert {w["severity"] for w in missing} == {"warning"}
+    rows = [w["params"]["row"] for w in missing]
+    assert 2 in rows  # REG-F1, emptied here
+    assert len(rows) == len(set(rows))
+    assert "Mo-Fr 08:00-16:00; Sa 09:00-13:00" in missing[0]["message"]
+    assert detail["errors"] == 0

@@ -134,6 +134,10 @@ HUB_MESSAGES: Final[Mapping[str, str]] = MappingProxyType(
             "text but not used. Write them for example as {example} (days Mo Tu We Th Fr Sa "
             "Su or Δε Τρ Τε Πε Πα Σα Κυ, times HH:MM-HH:MM, rules separated by ;)"
         ),
+        "hub.import.hours_missing": (
+            "row {row}: no opening hours; Find a service cannot tell when this facility is "
+            "open. Write them for example as {example}"
+        ),
         "hub.import.required": "row {row}: {column} is required",
         "hub.import.other_municipality": (
             "row {row}: municipality {value} is not the municipality of this import "

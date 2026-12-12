@@ -1003,6 +1003,10 @@ def _validate_rows(
                         example=OPENING_HOURS_EXAMPLE,
                     )
                 )
+        elif not row.get("facility_id"):  # a new facility: it has no hours stored yet
+            report.append(
+                check("hub.import.hours_missing", "warning", row=n, example=OPENING_HOURS_EXAMPLE)
+            )
         phone = re.sub(r"[\s\-()./]", "", row.get("public_phone", ""))
         if phone and _MOBILE.match(phone):
             row["public_phone"] = ""
