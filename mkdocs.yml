@@ -156,6 +156,7 @@ nav:
       - user-guide/index.md
       - Signing in: user-guide/login.md
       - Study area: user-guide/study-area.md
+      - Find a service: user-guide/find-service.md
       - Scenarios list: user-guide/scenarios.md
       - Scenario editor: user-guide/scenario-editor.md
       - Run: user-guide/run.md

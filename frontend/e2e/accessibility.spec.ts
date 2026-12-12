@@ -8,6 +8,7 @@ import { MAIL, signIn } from "./signin";
 // scrolling. Demo account of `make seed` (docs/uat/README.md).
 const SCREENS = [
   "/",
+  "/find-service",
   "/scenarios",
   "/scenarios/new",
   "/method",
@@ -54,5 +55,22 @@ test("the keyboard reaches the skip link first and every main link", async ({ br
     );
     expect(outline).not.toBe("none");
   }
+  await context.close();
+});
+
+test("find a service shows the suggestion and respects the opening hours", async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const page = await context.newPage();
+  await signIn(page, "", MAIL, "demo-admin");
+  await page.goto("/find-service");
+  await page.getByLabel("Day").selectOption("mo");
+  await page.getByLabel("Time").fill("10:00");
+  const summary = page.getByTestId("find-summary");
+  // Demo data: from the first ΤΚ, the nearest facility offering the first service is open at 10:00.
+  await expect(summary).toContainText("Suggested:");
+  await expect(page.getByTestId("find-list").getByTestId("suggested")).toHaveCount(1);
+  // Sunday: every demo facility is closed.
+  await page.getByLabel("Day").selectOption("su");
+  await expect(summary).toContainText("is open at this time");
   await context.close();
 });

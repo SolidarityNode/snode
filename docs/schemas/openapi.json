@@ -696,6 +696,150 @@
         "title": "FieldChange",
         "type": "object"
       },
+      "FindServiceOut": {
+        "description": "The facilities for a service, a unit and a mode, and the one suggested.",
+        "properties": {
+          "day": {
+            "anyOf": [
+              {
+                "enum": [
+                  "mo",
+                  "tu",
+                  "we",
+                  "th",
+                  "fr",
+                  "sa",
+                  "su"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Day"
+          },
+          "facilities": {
+            "items": {
+              "$ref": "#/components/schemas/FoundFacilityOut"
+            },
+            "title": "Facilities",
+            "type": "array"
+          },
+          "mode": {
+            "enum": [
+              "walk",
+              "car"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "package_id": {
+            "title": "Package Id",
+            "type": "string"
+          },
+          "package_version": {
+            "title": "Package Version",
+            "type": "string"
+          },
+          "service": {
+            "title": "Service",
+            "type": "string"
+          },
+          "time": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          }
+        },
+        "required": [
+          "package_id",
+          "package_version",
+          "service",
+          "unit",
+          "mode",
+          "day",
+          "time",
+          "facilities"
+        ],
+        "title": "FindServiceOut",
+        "type": "object"
+      },
+      "FoundFacilityOut": {
+        "description": "A facility that offers the service, with its travel time from the chosen unit.",
+        "properties": {
+          "facility_id": {
+            "title": "Facility Id",
+            "type": "string"
+          },
+          "facility_type": {
+            "title": "Facility Type",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "open": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Open"
+          },
+          "opening_hours": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opening Hours"
+          },
+          "suggested": {
+            "title": "Suggested",
+            "type": "boolean"
+          },
+          "travel_time_min": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Travel Time Min"
+          }
+        },
+        "required": [
+          "facility_id",
+          "name",
+          "facility_type",
+          "travel_time_min",
+          "open",
+          "opening_hours",
+          "suggested"
+        ],
+        "title": "FoundFacilityOut",
+        "type": "object"
+      },
       "GroupOut": {
         "description": "A population group of a data version (never a measure of need; OQ-6).",
         "properties": {
@@ -4466,7 +4610,7 @@
     },
     "/config": {
       "get": {
-        "description": "Public configuration: deployment mode, basemap, build identity, model and user-guide address.",
+        "description": "Public configuration: deployment mode, basemap, build, model of new runs and user guide.",
         "operationId": "app_config_config_get",
         "responses": {
           "200": {
@@ -4720,6 +4864,117 @@
         "summary": "Layer Geojson",
         "tags": [
           "data"
+        ]
+      }
+    },
+    "/find-service": {
+      "get": {
+        "description": "Return the facilities offering ``service`` with travel times from ``unit`` by ``mode``.",
+        "operationId": "find_find_service_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "service",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "title": "Service",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "unit",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "title": "Unit",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "mode",
+            "required": true,
+            "schema": {
+              "enum": [
+                "walk",
+                "car"
+              ],
+              "title": "Mode",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "day",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "mo",
+                    "tu",
+                    "we",
+                    "th",
+                    "fr",
+                    "sa",
+                    "su"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Day"
+            }
+          },
+          {
+            "in": "query",
+            "name": "time",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Time"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FindServiceOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Find",
+        "tags": [
+          "find-service"
         ]
       }
     },

@@ -530,7 +530,7 @@ def read_package(directory: Path) -> PackageContent:
             )
 
     parameter_set = _parameter_set(manifest, listed, tables, features, municipalities)
-    reach_warnings = _reach_warnings(features)
+    reach_warnings = [*_reach_warnings(features), *_hours_warnings(features["facilities"])]
 
     coverage = [
         (mun, layer, str(entry["status"]), str(entry.get("version", manifest["version"])))
@@ -555,6 +555,20 @@ _REACH_TEXT = {
     "no_exit": "can be reached from the main network but has no way out",
     "disconnected": "is not connected to the main network",
 }
+
+
+def _hours_warnings(facilities: dict[str, tuple[dict[str, Any], Any]]) -> list[str]:
+    """Warn about each facility without weekly opening hours (OQ-39; a warning, not an error).
+
+    Without hours, "Find a service" cannot tell whether the facility is open: it lists it with
+    "opening hours not given" and does not treat it as closed.
+    """
+    return [
+        f"facilities/{fid}: no opening hours (operating_hours_pattern); Find a service cannot "
+        "tell when it is open"
+        for fid, (props, _) in facilities.items()
+        if not props.get("operating_hours_pattern")
+    ]
 
 
 def _reach_warnings(features: dict[str, dict[str, Any]]) -> list[str]:

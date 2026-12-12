@@ -33,6 +33,7 @@ concept's term the same everywhere; do not translate one concept two ways.
 | placeholder (value) | ενδεικτική τιμή | in use | package import preview, demo data |
 | spatial unit | χωρική μονάδα (short: μονάδα) | in use | study area, results |
 | facility | δομή | in use | everywhere |
+| find a service (page); suggested facility | Εύρεση υπηρεσίας· προτεινόμενη δομή | in use | Find a service page, user guide |
 | service | υπηρεσία | in use | results, scenarios |
 | network edge | τμήμα (δικτύου) | in use | study area, scenario editor, run page |
 | network node | κόμβος (δικτύου) | in use | scenario editor, run page |

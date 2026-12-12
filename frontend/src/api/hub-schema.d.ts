@@ -134,7 +134,7 @@ export interface paths {
     };
     /**
      * App Config
-     * @description Public configuration: deployment mode, basemap, build identity, model and user-guide address.
+     * @description Public configuration: deployment mode, basemap, build, model of new runs and user guide.
      */
     get: operations["app_config_config_get"];
     put?: never;

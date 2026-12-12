@@ -29,6 +29,7 @@ from solidaritynode_core.accessibility.classes import (
     resolve_t0,
     staff_weight,
 )
+from solidaritynode_core.accessibility.find_service import ServiceOption, suggest_facility
 from solidaritynode_core.accessibility.network import (
     ClosureDirection,
     ReachProblem,
@@ -57,6 +58,7 @@ __all__ = [
     "ClosureDirection",
     "MissingT0Error",
     "ReachProblem",
+    "ServiceOption",
     "ServiceTravel",
     "T0Key",
     "TravelDirection",
@@ -72,6 +74,7 @@ __all__ = [
     "resolve_t0",
     "staff_weight",
     "strong_components",
+    "suggest_facility",
     "travel_times",
 ]
 
