@@ -13,6 +13,7 @@ import { ResultSelectors } from "../components/ResultSelectors";
 import { ScaleLegend } from "../components/ScaleLegend";
 import { defaultSelection, type Selection } from "../components/selection";
 import {
+  differenceText,
   intervalLabel,
   intervalText,
   isProbability,
@@ -190,7 +191,8 @@ export function ComparePage() {
           r.difference_of_medians === null
             ? ""
             : differenceColour(r.difference_of_medians, maxAbs, indicator?.better),
-        (r) => `${t("compare.col_diff")}: ${num(r.difference_of_medians, lang)}`,
+        (r) =>
+          `${t("compare.col_diff")}: ${differenceText(t, lang, r.difference_of_medians, unit, indicator?.better)}`,
         new Set([...closedA, ...closedB]),
       ),
     };
@@ -354,8 +356,18 @@ export function ComparePage() {
           <thead>
             <tr>
               <th scope="col">{t("results.unit")}</th>
-              <th scope="col">{t("compare.col_a", { interval: intervalA })}</th>
-              <th scope="col">{t("compare.col_b", { interval: intervalB })}</th>
+              <th scope="col">
+                {t("compare.col_a", {
+                  interval: intervalA,
+                  name: platformText(t, data.run_a.scenario_name),
+                })}
+              </th>
+              <th scope="col">
+                {t("compare.col_b", {
+                  interval: intervalB,
+                  name: platformText(t, data.run_b.scenario_name),
+                })}
+              </th>
               <th scope="col">{t("compare.col_diff")}</th>
               <th scope="col">{t("results.warnings")}</th>
             </tr>
@@ -382,7 +394,8 @@ export function ComparePage() {
                     interval={intervalB}
                   />
                 </td>
-                <td>{num(r.difference_of_medians, lang)}</td>
+                {/* In words, as on the run page: "+36 min (worse)" (#252). */}
+                <td>{differenceText(t, lang, r.difference_of_medians, unit, indicator?.better)}</td>
                 <td>{r.edge_effect_warning ? `⚠ ${t("results.edge_effect")}` : ""}</td>
               </tr>
             ))}

@@ -108,7 +108,7 @@ administrator or viewer, so both stay logged in.
 | # | Do | Expected result | ✓ |
 | --- | --- | --- | --- |
 | 35 | Open the succeeded run of step 26 (Scenarios → status link) and click **Compare with baseline** | The **Compare runs** page shows the diagnostic banner, "Same data version 1.0.0", three maps (A: UAT close E02, B: Baseline (no changes), Difference A − B) and a legend. | ☐ |
-| 36 | Choose Home care and the walking indicator | Columns "A: median (90 % interval)", "B: median (90 % interval)" and "Difference of medians A − B". Row A3: A `66 min (deterministic, no uncertainty)`, B `30 min (…)`, difference `36`. Units without a change show difference `0`. | ☐ |
+| 36 | Choose Home care and the walking indicator | Columns "A, UAT close E02: most likely value (90 % interval)", "B, Baseline (no changes): most likely value (90 % interval)" and "Difference A − B: A compared with B". Row A3: A `66 min`, B `30 min`, difference `+36 min (worse)`. Units without a change show `no change`. | ☐ |
 | 36a | Look at maps A and B and the legend under them | **One** legend for both maps, titled "Walking time …, median (min): one colour scale for A and B". A unit with the same value has the **same colour** on A and B (for example A1). A3 on map A (66) is in the longest-time class, orange (worse). The legend under the difference map says which colour is better and which is worse. | ☐ |
 | 36b | Tick **Uncertainty**, then untick it | Maps A and B switch to greys for the interval width, with one legend "… width of the 90 % interval (min), one scale for A and B"; for the deterministic walking time every unit has the lightest grey. Unticking restores the value colours. | ☐ |
 

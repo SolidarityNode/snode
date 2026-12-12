@@ -79,13 +79,17 @@ describe("ComparePage", () => {
       // The table shows every median with its interval, and names the statistic.
       expect(screen.getAllByText("10 min (most likely 9–11)")).toHaveLength(1);
       expect(
-        screen.getByRole("columnheader", { name: "A: most likely value (90 % interval)" }),
+        screen.getByRole("columnheader", {
+          name: "A, Scenario a: most likely value (90 % interval)",
+        }),
       ).toBeVisible();
       expect(
-        screen.getByRole("columnheader", { name: "B: most likely value (90 % interval)" }),
+        screen.getByRole("columnheader", {
+          name: "B, Scenario b: most likely value (90 % interval)",
+        }),
       ).toBeVisible();
       expect(
-        screen.getByRole("columnheader", { name: "Difference A − B (of the most likely values)" }),
+        screen.getByRole("columnheader", { name: "Difference A − B: A compared with B" }),
       ).toBeVisible();
       const tooltip = maps.layers("A: Scenario a")[0]?.tooltip?.({
         type: "Feature",
