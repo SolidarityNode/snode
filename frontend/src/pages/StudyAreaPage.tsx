@@ -111,8 +111,32 @@ export function StudyAreaPage() {
         onSelect: select("facilities"),
       });
     }
+    // The selected feature, outlined along its own shape (not the browser's focus box) (#252).
+    if (selected) {
+      const one: FeatureCollection = { type: "FeatureCollection", features: [selected.feature] };
+      out.push(
+        selected.layer === "facilities"
+          ? {
+              id: "selected",
+              data: one,
+              point: () => ({ radius: 12, color: COLOURS.dark, weight: 3, fill: false }),
+              interactive: false,
+            }
+          : {
+              id: "selected",
+              data: one,
+              style: () => ({
+                color: COLOURS.dark,
+                weight: selected.layer === "network_edges" ? 7 : 4,
+                opacity: selected.layer === "network_edges" ? 0.5 : 1,
+                fill: false,
+              }),
+              interactive: false,
+            },
+      );
+    }
     return out;
-  }, [layers]);
+  }, [layers, selected]);
 
   if (!dv) {
     return (

@@ -505,3 +505,10 @@ textarea {
   flex: 1 1 24rem;
   min-width: 0;
 }
+
+/* A shape clicked on a map gets no browser focus box: the map draws the selection along the
+   shape itself (#252). Keyboard users move the map with the arrow keys and choose features in
+   the text lists, which keep their focus ring. */
+.leaflet-container path.leaflet-interactive:focus {
+  outline: none;
+}
