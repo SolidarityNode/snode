@@ -120,9 +120,9 @@ async function scrollTo(page: Page, top: number): Promise<void> {
 
 /** Scroll smoothly so that `target` is near the top of the picture, then give time to read. */
 async function lookAt(target: Locator, seconds = 3.5): Promise<void> {
-  const top = await target.evaluate<number>(
+  const top = (await target.evaluate(
     "el => Math.max(0, el.getBoundingClientRect().top + window.scrollY - 90)",
-  );
+  )) as number;
   await scrollTo(target.page(), top);
   await target.page().waitForTimeout(seconds * 1000);
 }
