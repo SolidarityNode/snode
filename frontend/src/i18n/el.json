@@ -530,7 +530,6 @@
   "legend.probability_title": "{indicator}: πιθανότητα, πιθανότερη τιμή (σταθερή κλίμακα 0–1)",
   "legend.route_facility": "Πλησιέστερη δομή που προσφέρει την υπηρεσία",
   "legend.route_line": "Συντομότερη διαδρομή ως την πλησιέστερη δομή",
-  "legend.route_title": "Διαδρομή της επιλεγμένης μονάδας",
   "legend.route_unit": "Επιλεγμένη μονάδα",
   "legend.scale_ends": "Κλίμακα: από {low} έως {high}",
   "legend.service_facility": "Δομή που προσφέρει την υπηρεσία",

@@ -383,6 +383,7 @@ export function ComparePage() {
             quality={options.quality}
             context={options.context}
             closedRoads={options.context && closedA.size + closedB.size > 0}
+            route={mode !== null && routeUnit !== ""}
             read={
               options.uncertainty
                 ? undefined

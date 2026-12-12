@@ -326,7 +326,12 @@ export function FindServicePage() {
                 label: t("legend.origin"),
               },
               { colour: NETWORK_COLOUR, shape: "line" as const, label: t("legend.network") },
-              { colour: ROUTE_STYLE.color, shape: "line" as const, label: t("legend.find_route") },
+              {
+                colour: ROUTE_STYLE.color,
+                casing: ROUTE_CASING.color,
+                shape: "line" as const,
+                label: t("legend.find_route"),
+              },
               {
                 colour: SUGGESTED_COLOUR,
                 outline: COLOURS.dark,

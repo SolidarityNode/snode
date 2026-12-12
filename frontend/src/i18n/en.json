@@ -530,7 +530,6 @@
   "legend.probability_title": "{indicator}: probability, most likely value (fixed scale 0–1)",
   "legend.route_facility": "Nearest facility that offers the service",
   "legend.route_line": "Quickest route to the nearest facility",
-  "legend.route_title": "Route of the selected unit",
   "legend.route_unit": "Selected unit",
   "legend.scale_ends": "Scale: from {low} to {high}",
   "legend.service_facility": "Facility that offers the service",

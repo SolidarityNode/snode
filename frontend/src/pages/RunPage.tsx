@@ -457,6 +457,7 @@ export function RunPage() {
                 quality={options.quality}
                 context={options.context}
                 closedRoads={options.context && closed.size > 0}
+                route={mode !== null && routeUnit !== ""}
                 read={readText(
                   t,
                   selection.indicator,

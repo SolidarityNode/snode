@@ -1,13 +1,10 @@
 import { useT } from "../i18n/context";
-import { ROUTE_STYLE, SUGGESTED_COLOUR } from "../map/contextLayers";
-import { COLOURS } from "../map/styles";
-import { Legend } from "./Legend";
 import { label } from "./labels";
 import type { Mode } from "./routes";
 
 /**
- * Under the maps: choose a unit (as clicking it on a map does), the legend of the route and the
- * sentence that says it in words (#254). Display only.
+ * Under the maps: choose a unit (as clicking it on a map does) and the sentence that says its
+ * route in words (#254); the map legend explains the symbols. Display only.
  */
 export function UnitRoutePanel({
   units,
@@ -55,19 +52,6 @@ export function UnitRoutePanel({
             {sentence}
           </p>
           <p className="muted">{note}</p>
-          <Legend
-            title={t("legend.route_title")}
-            items={[
-              { colour: "#ffffff", outline: COLOURS.dark, label: t("legend.route_unit") },
-              { colour: ROUTE_STYLE.color, shape: "line", label: t("legend.route_line") },
-              {
-                colour: SUGGESTED_COLOUR,
-                outline: COLOURS.dark,
-                shape: "dot",
-                label: t("legend.route_facility"),
-              },
-            ]}
-          />
         </>
       )}
     </div>

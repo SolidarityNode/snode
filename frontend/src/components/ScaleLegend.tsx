@@ -1,5 +1,12 @@
 import { useT } from "../i18n/context";
-import { CLOSED_STYLE, NETWORK_COLOUR, ORIGIN_COLOUR } from "../map/contextLayers";
+import {
+  CLOSED_STYLE,
+  NETWORK_COLOUR,
+  ORIGIN_COLOUR,
+  ROUTE_CASING,
+  ROUTE_STYLE,
+  SUGGESTED_COLOUR,
+} from "../map/contextLayers";
 import { COLOURS, NOT_REPORTED, scaleClasses, type ColourScale } from "../map/styles";
 import { num } from "./labels";
 import { Legend } from "./Legend";
@@ -20,6 +27,8 @@ interface Props {
   context?: boolean;
   /** Add the entry for roads closed by the scenario (when the map shows some). */
   closedRoads?: boolean;
+  /** Entries for the selected unit, its quickest route and nearest facility (#254). */
+  route?: boolean;
 }
 
 /** Legend of a classed colour scale, with every class in words. */
@@ -33,6 +42,7 @@ export function ScaleLegend({
   ends,
   context = false,
   closedRoads = false,
+  route = false,
 }: Props) {
   const { t, lang } = useT();
   const { breaks } = scale;
@@ -87,6 +97,23 @@ export function ScaleLegend({
                   outline: ORIGIN_COLOUR,
                   shape: "dot" as const,
                   label: t("legend.origin"),
+                },
+              ]
+            : []),
+          ...(route
+            ? [
+                { colour: "#ffffff", outline: COLOURS.dark, label: t("legend.route_unit") },
+                {
+                  colour: ROUTE_STYLE.color,
+                  casing: ROUTE_CASING.color,
+                  shape: "line" as const,
+                  label: t("legend.route_line"),
+                },
+                {
+                  colour: SUGGESTED_COLOUR,
+                  outline: COLOURS.dark,
+                  shape: "dot" as const,
+                  label: t("legend.route_facility"),
                 },
               ]
             : []),

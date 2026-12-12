@@ -203,8 +203,11 @@ describe("ComparePage", () => {
     for (const label of ["A: Scenario a", "B: Scenario b"]) {
       expect(maps.layers(label).map((l) => l.id)).toContain("route-unit");
     }
-    // The legend explains the route; no colour of the better-to-worse scale is used for it.
-    expect(screen.getByText("Quickest route to the nearest facility")).toBeVisible();
+    // The map legend explains the route; no colour of the better-to-worse scale is used for it.
+    const legend = screen.getByTestId("shared-legend");
+    expect(within(legend).getByText("Quickest route to the nearest facility")).toBeVisible();
+    expect(within(legend).getByText("Nearest facility that offers the service")).toBeVisible();
+    expect(within(legend).getByText("Selected unit")).toBeVisible();
     // Choosing "none" clears the selection.
     await userEvent.selectOptions(screen.getByLabelText("Unit"), "");
     expect(screen.queryByTestId("route-sentence")).toBeNull();
