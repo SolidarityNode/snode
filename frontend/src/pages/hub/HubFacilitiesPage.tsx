@@ -203,37 +203,39 @@ export function HubFacilitiesPage() {
           )}
 
           <h3>{t("hub.facilities.list")}</h3>
-          <table data-testid="facility-list">
-            <caption className="sr-only">{t("hub.facilities.list")}</caption>
-            <thead>
-              <tr>
-                <th scope="col">{t("hub.facility")}</th>
-                <th scope="col">{t("hub.name")}</th>
-                <th scope="col">{t("attr.facility_type")}</th>
-                <th scope="col">{t("hub.quality")}</th>
-                <th scope="col">{t("hub.facilities.valid")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {facilities.map((f) => (
-                <tr key={f.facility_id} data-facility={f.facility_id}>
-                  <th scope="row">
-                    <Link to={`/facilities/${f.facility_id}`}>{f.facility_id}</Link>
-                  </th>
-                  <td>{text(f.properties.name)}</td>
-                  <td>{text(f.properties.facility_type)}</td>
-                  <td className={`quality quality--${f.quality}`}>
-                    {label(t, "quality", f.quality)}
-                  </td>
-                  <td>
-                    {f.valid_to
-                      ? t("hub.facilities.closed_on", { date: formatDate(lang, f.valid_to) })
-                      : t("hub.facilities.open_since", { date: formatDate(lang, f.valid_from) })}
-                  </td>
+          <div className="table-scroll" tabIndex={0}>
+            <table data-testid="facility-list">
+              <caption className="sr-only">{t("hub.facilities.list")}</caption>
+              <thead>
+                <tr>
+                  <th scope="col">{t("hub.facility")}</th>
+                  <th scope="col">{t("hub.name")}</th>
+                  <th scope="col">{t("attr.facility_type")}</th>
+                  <th scope="col">{t("hub.quality")}</th>
+                  <th scope="col">{t("hub.facilities.valid")}</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {facilities.map((f) => (
+                  <tr key={f.facility_id} data-facility={f.facility_id}>
+                    <th scope="row">
+                      <Link to={`/facilities/${f.facility_id}`}>{f.facility_id}</Link>
+                    </th>
+                    <td>{text(f.properties.name)}</td>
+                    <td>{text(f.properties.facility_type)}</td>
+                    <td className={`quality quality--${f.quality}`}>
+                      {label(t, "quality", f.quality)}
+                    </td>
+                    <td>
+                      {f.valid_to
+                        ? t("hub.facilities.closed_on", { date: formatDate(lang, f.valid_to) })
+                        : t("hub.facilities.open_since", { date: formatDate(lang, f.valid_from) })}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
           {canUpload && (
             <p>
               <Link to={`/facilities/new?municipality=${municipality}`}>

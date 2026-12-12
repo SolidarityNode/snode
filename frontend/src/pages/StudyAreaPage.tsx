@@ -187,37 +187,39 @@ export function StudyAreaPage() {
         ]}
       />
       <h3>{t("study.coverage_title")}</h3>
-      <table>
-        <caption className="sr-only">{t("study.coverage_title")}</caption>
-        <thead>
-          <tr>
-            <th scope="col">{t("study.municipality")}</th>
-            <th scope="col">{t("study.role")}</th>
-            {layerNames.map((l) => (
-              <th scope="col" key={l}>
-                {label(t, "layer", l)}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {municipalities.map(([m, role]) => (
-            <tr key={m}>
-              <th scope="row">{m}</th>
-              <td>{label(t, "role", role)}</td>
-              {layerNames.map((l) => {
-                const c = dv.coverage.find((x) => x.municipality_id === m && x.layer === l);
-                return (
-                  <td key={l} className={`coverage coverage--${c?.status ?? "missing"}`}>
-                    {label(t, "coverage", c?.status ?? "missing")}
-                    {c && <span className="muted"> ({platformText(t, c.layer_version)})</span>}
-                  </td>
-                );
-              })}
+      <div className="table-scroll" tabIndex={0}>
+        <table>
+          <caption className="sr-only">{t("study.coverage_title")}</caption>
+          <thead>
+            <tr>
+              <th scope="col">{t("study.municipality")}</th>
+              <th scope="col">{t("study.role")}</th>
+              {layerNames.map((l) => (
+                <th scope="col" key={l}>
+                  {label(t, "layer", l)}
+                </th>
+              ))}
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {municipalities.map(([m, role]) => (
+              <tr key={m}>
+                <th scope="row">{m}</th>
+                <td>{label(t, "role", role)}</td>
+                {layerNames.map((l) => {
+                  const c = dv.coverage.find((x) => x.municipality_id === m && x.layer === l);
+                  return (
+                    <td key={l} className={`coverage coverage--${c?.status ?? "missing"}`}>
+                      {label(t, "coverage", c?.status ?? "missing")}
+                      {c && <span className="muted"> ({platformText(t, c.layer_version)})</span>}
+                    </td>
+                  );
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
       <h3>{t("study.features_title")}</h3>
       {(["spatial_units", "facilities", "network_edges"] as const).map((l) => (
         <details key={l}>
@@ -253,25 +255,27 @@ export function StudyAreaPage() {
         {t("study.processing_notes", { notes: dv.processing_notes.join(", ") })}
       </p>
       {dv.layer_licences && dv.layer_licences.length > 0 && (
-        <table data-testid="layer-licences">
-          <caption>{t("study.licences_title")}</caption>
-          <thead>
-            <tr>
-              <th scope="col">{t("study.layer")}</th>
-              <th scope="col">{t("study.licence")}</th>
-              <th scope="col">{t("study.attribution")}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {dv.layer_licences.map((l) => (
-              <tr key={l.layer}>
-                <th scope="row">{label(t, "layer", l.layer)}</th>
-                <td>{l.licence}</td>
-                <td>{l.attribution}</td>
+        <div className="table-scroll" tabIndex={0}>
+          <table data-testid="layer-licences">
+            <caption>{t("study.licences_title")}</caption>
+            <thead>
+              <tr>
+                <th scope="col">{t("study.layer")}</th>
+                <th scope="col">{t("study.licence")}</th>
+                <th scope="col">{t("study.attribution")}</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {dv.layer_licences.map((l) => (
+                <tr key={l.layer}>
+                  <th scope="row">{label(t, "layer", l.layer)}</th>
+                  <td>{l.licence}</td>
+                  <td>{l.attribution}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </section>
   );

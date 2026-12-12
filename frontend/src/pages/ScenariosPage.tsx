@@ -48,96 +48,100 @@ export function ScenariosPage() {
   function table(rows: Item[], caption: string, empty: string) {
     if (rows.length === 0) return <p>{empty}</p>;
     return (
-      <table>
-        <caption>{caption}</caption>
-        <thead>
-          <tr>
-            <th scope="col">{t("scenarios.name")}</th>
-            <th scope="col">{t("scenarios.version")}</th>
-            <th scope="col">{t("scenarios.data_version")}</th>
-            <th scope="col">{t("scenarios.visibility")}</th>
-            <th scope="col">{t("scenarios.owner")}</th>
-            <th scope="col">{t("scenarios.latest_run")}</th>
-            <th scope="col">{t("scenarios.actions")}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((s) => (
-            <tr key={s.id}>
-              <th scope="row">
-                <Link to={`/scenarios/${s.id}`}>{platformText(t, s.name)}</Link>
-                {s.problems.length > 0 && (
-                  <p className="warning" role="note">
-                    {t("scenarios.needs_attention", {
-                      problems: s.problems.map((p) => serverText(t, p)).join("; "),
-                    })}
-                  </p>
-                )}
-              </th>
-              <td>{s.latest_version}</td>
-              <td>{s.data_version.version}</td>
-              <td>{visibility(s)}</td>
-              <td>{s.owner ?? t("scenarios.system")}</td>
-              <td>
-                <LatestRun item={s} user={user} />
-              </td>
-              <td className="actions">
-                {(s.can_edit || (s.is_baseline && canEdit(user))) && s.problems.length === 0 && (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      void act(async () => {
-                        const run = await unwrap(
-                          api.POST("/runs", { body: { scenario_id: s.id, seed: 1, force: false } }),
-                        );
-                        void navigate(`/runs/${run.id}`);
-                      })
-                    }
-                  >
-                    {t("scenarios.run")}
-                  </button>
-                )}
-                {canEdit(user) && !s.is_baseline && (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      void act(() =>
-                        unwrap(
-                          api.POST("/scenarios/{scenario_id}/duplicate", {
-                            params: { path: { scenario_id: s.id } },
-                          }),
-                        ),
-                      )
-                    }
-                  >
-                    {t("scenarios.duplicate")}
-                  </button>
-                )}
-                {s.can_edit && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (
-                        window.confirm(
-                          t("scenarios.confirm_delete", { name: platformText(t, s.name) }),
-                        )
-                      ) {
-                        void act(() =>
-                          api.DELETE("/scenarios/{scenario_id}", {
-                            params: { path: { scenario_id: s.id } },
-                          }),
-                        );
-                      }
-                    }}
-                  >
-                    {t("scenarios.delete")}
-                  </button>
-                )}
-              </td>
+      <div className="table-scroll" tabIndex={0}>
+        <table>
+          <caption>{caption}</caption>
+          <thead>
+            <tr>
+              <th scope="col">{t("scenarios.name")}</th>
+              <th scope="col">{t("scenarios.version")}</th>
+              <th scope="col">{t("scenarios.data_version")}</th>
+              <th scope="col">{t("scenarios.visibility")}</th>
+              <th scope="col">{t("scenarios.owner")}</th>
+              <th scope="col">{t("scenarios.latest_run")}</th>
+              <th scope="col">{t("scenarios.actions")}</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {rows.map((s) => (
+              <tr key={s.id}>
+                <th scope="row">
+                  <Link to={`/scenarios/${s.id}`}>{platformText(t, s.name)}</Link>
+                  {s.problems.length > 0 && (
+                    <p className="warning" role="note">
+                      {t("scenarios.needs_attention", {
+                        problems: s.problems.map((p) => serverText(t, p)).join("; "),
+                      })}
+                    </p>
+                  )}
+                </th>
+                <td>{s.latest_version}</td>
+                <td>{s.data_version.version}</td>
+                <td>{visibility(s)}</td>
+                <td>{s.owner ?? t("scenarios.system")}</td>
+                <td>
+                  <LatestRun item={s} user={user} />
+                </td>
+                <td className="actions">
+                  {(s.can_edit || (s.is_baseline && canEdit(user))) && s.problems.length === 0 && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void act(async () => {
+                          const run = await unwrap(
+                            api.POST("/runs", {
+                              body: { scenario_id: s.id, seed: 1, force: false },
+                            }),
+                          );
+                          void navigate(`/runs/${run.id}`);
+                        })
+                      }
+                    >
+                      {t("scenarios.run")}
+                    </button>
+                  )}
+                  {canEdit(user) && !s.is_baseline && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void act(() =>
+                          unwrap(
+                            api.POST("/scenarios/{scenario_id}/duplicate", {
+                              params: { path: { scenario_id: s.id } },
+                            }),
+                          ),
+                        )
+                      }
+                    >
+                      {t("scenarios.duplicate")}
+                    </button>
+                  )}
+                  {s.can_edit && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (
+                          window.confirm(
+                            t("scenarios.confirm_delete", { name: platformText(t, s.name) }),
+                          )
+                        ) {
+                          void act(() =>
+                            api.DELETE("/scenarios/{scenario_id}", {
+                              params: { path: { scenario_id: s.id } },
+                            }),
+                          );
+                        }
+                      }}
+                    >
+                      {t("scenarios.delete")}
+                    </button>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     );
   }
 

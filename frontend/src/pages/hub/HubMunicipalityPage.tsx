@@ -153,29 +153,31 @@ export function HubMunicipalityPage() {
       )}
 
       <h3>{t("hub.municipality.history")}</h3>
-      <table data-testid="status-history">
-        <caption className="sr-only">{t("hub.municipality.history")}</caption>
-        <thead>
-          <tr>
-            <th scope="col">{t("hub.history.when")}</th>
-            <th scope="col">{t("hub.history.from")}</th>
-            <th scope="col">{t("hub.history.to")}</th>
-            <th scope="col">{t("hub.history.by")}</th>
-            <th scope="col">{t("hub.history.note")}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {detail.events.map((e) => (
-            <tr key={`${e.at}-${e.to_status}`}>
-              <td>{when(e.at)}</td>
-              <td>{label(t, "hub.status", e.from_status)}</td>
-              <td>{label(t, "hub.status", e.to_status)}</td>
-              <td>{e.by ?? t("hub.history.system")}</td>
-              <td>{e.note}</td>
+      <div className="table-scroll" tabIndex={0}>
+        <table data-testid="status-history">
+          <caption className="sr-only">{t("hub.municipality.history")}</caption>
+          <thead>
+            <tr>
+              <th scope="col">{t("hub.history.when")}</th>
+              <th scope="col">{t("hub.history.from")}</th>
+              <th scope="col">{t("hub.history.to")}</th>
+              <th scope="col">{t("hub.history.by")}</th>
+              <th scope="col">{t("hub.history.note")}</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {detail.events.map((e) => (
+              <tr key={`${e.at}-${e.to_status}`}>
+                <td>{when(e.at)}</td>
+                <td>{label(t, "hub.status", e.from_status)}</td>
+                <td>{label(t, "hub.status", e.to_status)}</td>
+                <td>{e.by ?? t("hub.history.system")}</td>
+                <td>{e.note}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
 
       <h3>{t("hub.municipality.records")}</h3>
       <ul>

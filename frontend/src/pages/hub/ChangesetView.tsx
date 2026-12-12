@@ -262,29 +262,31 @@ function ConflictBox({
       <p>
         <strong>{t("hub.conflict.title")}</strong>
       </p>
-      <table>
-        <caption className="sr-only">{t("hub.conflict.title")}</caption>
-        <thead>
-          <tr>
-            <th scope="col">{t("hub.conflict.field")}</th>
-            <th scope="col">{t("hub.conflict.in_package")}</th>
-            <th scope="col">{t("hub.conflict.in_hub")}</th>
-            <th scope="col">{t("hub.conflict.proposed")}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {conflict.fields.map((f) => (
-            <tr key={f}>
-              <th scope="row">
-                <code>{f}</code>
-              </th>
-              <td>{fieldValue(conflict.municipality, f)}</td>
-              <td>{fieldValue(conflict.hub, f)}</td>
-              <td>{fieldValue(conflict.proposed, f)}</td>
+      <div className="table-scroll" tabIndex={0}>
+        <table>
+          <caption className="sr-only">{t("hub.conflict.title")}</caption>
+          <thead>
+            <tr>
+              <th scope="col">{t("hub.conflict.field")}</th>
+              <th scope="col">{t("hub.conflict.in_package")}</th>
+              <th scope="col">{t("hub.conflict.in_hub")}</th>
+              <th scope="col">{t("hub.conflict.proposed")}</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {conflict.fields.map((f) => (
+              <tr key={f}>
+                <th scope="row">
+                  <code>{f}</code>
+                </th>
+                <td>{fieldValue(conflict.municipality, f)}</td>
+                <td>{fieldValue(conflict.hub, f)}</td>
+                <td>{fieldValue(conflict.proposed, f)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
       {editable ? (
         <fieldset>
           <legend>{t("hub.conflict.choose")}</legend>

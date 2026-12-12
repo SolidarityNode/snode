@@ -199,61 +199,63 @@ function SubmissionsList() {
         <Link to="/submissions/edit">{t("sub.new_form")}</Link>
       </p>
 
-      <table data-testid="submission-list">
-        <caption>{t("sub.list")}</caption>
-        <thead>
-          <tr>
-            <th scope="col">{t("sub.created")}</th>
-            <th scope="col">{t("hub.municipality")}</th>
-            <th scope="col">{t("sub.what")}</th>
-            <th scope="col">{t("admin.status")}</th>
-            <th scope="col">{t("sub.hub_comment")}</th>
-            <th scope="col">{t("sub.package")}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {list.map((s) => (
-            <tr key={s.id} data-submission={s.id} data-status={s.status}>
-              <td>
-                <Link to={`/submissions/${s.id}`}>{when(lang, s.created_at)}</Link>
-                <br />
-                <span className="muted">{s.created_by_name ?? ""}</span>
-              </td>
-              <td>{s.municipality_id}</td>
-              <td>
-                {s.file_name ?? label(t, "hub.changeset_kind", s.kind)}
-                {s.summary && (
-                  <>
-                    <br />
-                    <span className="muted">
-                      {t("sub.counts", {
-                        add: s.summary.add ?? 0,
-                        update: s.summary.update ?? 0,
-                        close: s.summary.close ?? 0,
-                      })}
-                    </span>
-                  </>
-                )}
-              </td>
-              <td>
-                <span className={`badge badge--sub-${s.status}`}>
-                  {label(t, "sub.status", s.status)}
-                </span>
-                {s.status === "sent" && s.last_error && (
-                  <>
-                    <br />
-                    <span className="warning">
-                      {t("sub.next_try", { when: when(lang, s.next_attempt_at) })}
-                    </span>
-                  </>
-                )}
-              </td>
-              <td>{s.hub_comment ? serverText(t, s.hub_comment) : "—"}</td>
-              <td>{s.imported_in ?? s.published_in ?? "—"}</td>
+      <div className="table-scroll" tabIndex={0}>
+        <table data-testid="submission-list">
+          <caption>{t("sub.list")}</caption>
+          <thead>
+            <tr>
+              <th scope="col">{t("sub.created")}</th>
+              <th scope="col">{t("hub.municipality")}</th>
+              <th scope="col">{t("sub.what")}</th>
+              <th scope="col">{t("admin.status")}</th>
+              <th scope="col">{t("sub.hub_comment")}</th>
+              <th scope="col">{t("sub.package")}</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {list.map((s) => (
+              <tr key={s.id} data-submission={s.id} data-status={s.status}>
+                <td>
+                  <Link to={`/submissions/${s.id}`}>{when(lang, s.created_at)}</Link>
+                  <br />
+                  <span className="muted">{s.created_by_name ?? ""}</span>
+                </td>
+                <td>{s.municipality_id}</td>
+                <td>
+                  {s.file_name ?? label(t, "hub.changeset_kind", s.kind)}
+                  {s.summary && (
+                    <>
+                      <br />
+                      <span className="muted">
+                        {t("sub.counts", {
+                          add: s.summary.add ?? 0,
+                          update: s.summary.update ?? 0,
+                          close: s.summary.close ?? 0,
+                        })}
+                      </span>
+                    </>
+                  )}
+                </td>
+                <td>
+                  <span className={`badge badge--sub-${s.status}`}>
+                    {label(t, "sub.status", s.status)}
+                  </span>
+                  {s.status === "sent" && s.last_error && (
+                    <>
+                      <br />
+                      <span className="warning">
+                        {t("sub.next_try", { when: when(lang, s.next_attempt_at) })}
+                      </span>
+                    </>
+                  )}
+                </td>
+                <td>{s.hub_comment ? serverText(t, s.hub_comment) : "—"}</td>
+                <td>{s.imported_in ?? s.published_in ?? "—"}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </section>
   );
 }
@@ -459,36 +461,38 @@ export function SubmissionPage() {
       </div>
 
       <h3>{t("hub.municipality.history")}</h3>
-      <table data-testid="submission-history">
-        <caption className="sr-only">{t("hub.municipality.history")}</caption>
-        <thead>
-          <tr>
-            <th scope="col">{t("hub.history.when")}</th>
-            <th scope="col">{t("hub.history.from")}</th>
-            <th scope="col">{t("hub.history.to")}</th>
-            <th scope="col">{t("hub.history.by")}</th>
-            <th scope="col">{t("hub.history.note")}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {sub.events.map((e) => (
-            <tr key={`${e.at}-${e.to_status}`}>
-              <td>{when(lang, e.at)}</td>
-              <td>{label(t, "sub.status", e.from_status)}</td>
-              <td>{label(t, "sub.status", e.to_status)}</td>
-              <td>
-                {e.by_user ??
-                  (e.by_hub === "hub"
-                    ? t("sub.by_hub_system")
-                    : e.by_hub
-                      ? t("sub.by_hub", { who: e.by_hub })
-                      : "—")}
-              </td>
-              <td>{e.note ? serverText(t, e.note) : ""}</td>
+      <div className="table-scroll" tabIndex={0}>
+        <table data-testid="submission-history">
+          <caption className="sr-only">{t("hub.municipality.history")}</caption>
+          <thead>
+            <tr>
+              <th scope="col">{t("hub.history.when")}</th>
+              <th scope="col">{t("hub.history.from")}</th>
+              <th scope="col">{t("hub.history.to")}</th>
+              <th scope="col">{t("hub.history.by")}</th>
+              <th scope="col">{t("hub.history.note")}</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {sub.events.map((e) => (
+              <tr key={`${e.at}-${e.to_status}`}>
+                <td>{when(lang, e.at)}</td>
+                <td>{label(t, "sub.status", e.from_status)}</td>
+                <td>{label(t, "sub.status", e.to_status)}</td>
+                <td>
+                  {e.by_user ??
+                    (e.by_hub === "hub"
+                      ? t("sub.by_hub_system")
+                      : e.by_hub
+                        ? t("sub.by_hub", { who: e.by_hub })
+                        : "—")}
+                </td>
+                <td>{e.note ? serverText(t, e.note) : ""}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </section>
   );
 }

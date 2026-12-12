@@ -106,78 +106,80 @@ export function HubInstallationsPage() {
           </button>
         </div>
       )}
-      <table data-testid="installations">
-        <caption>{t("inst.registry")}</caption>
-        <thead>
-          <tr>
-            <th scope="col">{t("hub.name")}</th>
-            <th scope="col">{t("inst.study_area")}</th>
-            <th scope="col">{t("inst.token")}</th>
-            <th scope="col">{t("inst.last_contact")}</th>
-            <th scope="col">{t("admin.action")}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {list.map((i) => (
-            <tr key={i.id} data-installation={i.name}>
-              <th scope="row">{i.name}</th>
-              <td>
-                {i.study_area_id}
-                {!i.study_area_registered && (
-                  <span className="warning"> · {t("inst.study_area_missing")}</span>
-                )}
-              </td>
-              <td>
-                {i.active
-                  ? t("inst.token_active", { when: when(i.token_issued_at) })
-                  : t("inst.token_revoked", { when: when(i.revoked_at) })}
-              </td>
-              <td>
-                {when(i.last_contact_at)}
-                {i.last_contact_address && (
-                  <span className="muted"> · {i.last_contact_address}</span>
-                )}
-              </td>
-              <td>
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() =>
-                    void act(async () => {
-                      setToken(
-                        await unwrap(
-                          hubApi.POST("/hub/installations/{installation_id}/token", {
-                            params: { path: { installation_id: i.id } },
-                          }),
-                        ),
-                      );
-                    })
-                  }
-                >
-                  {t("inst.issue")}
-                </button>{" "}
-                {i.active && (
+      <div className="table-scroll" tabIndex={0}>
+        <table data-testid="installations">
+          <caption>{t("inst.registry")}</caption>
+          <thead>
+            <tr>
+              <th scope="col">{t("hub.name")}</th>
+              <th scope="col">{t("inst.study_area")}</th>
+              <th scope="col">{t("inst.token")}</th>
+              <th scope="col">{t("inst.last_contact")}</th>
+              <th scope="col">{t("admin.action")}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {list.map((i) => (
+              <tr key={i.id} data-installation={i.name}>
+                <th scope="row">{i.name}</th>
+                <td>
+                  {i.study_area_id}
+                  {!i.study_area_registered && (
+                    <span className="warning"> · {t("inst.study_area_missing")}</span>
+                  )}
+                </td>
+                <td>
+                  {i.active
+                    ? t("inst.token_active", { when: when(i.token_issued_at) })
+                    : t("inst.token_revoked", { when: when(i.revoked_at) })}
+                </td>
+                <td>
+                  {when(i.last_contact_at)}
+                  {i.last_contact_address && (
+                    <span className="muted"> · {i.last_contact_address}</span>
+                  )}
+                </td>
+                <td>
                   <button
                     type="button"
                     disabled={busy}
                     onClick={() =>
-                      void act(() =>
-                        unwrap(
-                          hubApi.POST("/hub/installations/{installation_id}/revoke", {
-                            params: { path: { installation_id: i.id } },
-                          }),
-                        ),
-                      )
+                      void act(async () => {
+                        setToken(
+                          await unwrap(
+                            hubApi.POST("/hub/installations/{installation_id}/token", {
+                              params: { path: { installation_id: i.id } },
+                            }),
+                          ),
+                        );
+                      })
                     }
                   >
-                    {t("inst.revoke")}
-                  </button>
-                )}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+                    {t("inst.issue")}
+                  </button>{" "}
+                  {i.active && (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() =>
+                        void act(() =>
+                          unwrap(
+                            hubApi.POST("/hub/installations/{installation_id}/revoke", {
+                              params: { path: { installation_id: i.id } },
+                            }),
+                          ),
+                        )
+                      }
+                    >
+                      {t("inst.revoke")}
+                    </button>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
 
       <form className="subform" onSubmit={(e) => void register(e)} aria-labelledby="register-title">
         <h3 id="register-title">{t("inst.register")}</h3>
@@ -218,35 +220,37 @@ export function HubInstallationsPage() {
         }}
       />
 
-      <table data-testid="incoming">
-        <caption>{t("inst.incoming")}</caption>
-        <thead>
-          <tr>
-            <th scope="col">{t("inst.changeset")}</th>
-            <th scope="col">{t("hub.municipality")}</th>
-            <th scope="col">{t("inst.source")}</th>
-            <th scope="col">{t("admin.status")}</th>
-            <th scope="col">{t("sub.created")}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {incoming.map((c) => (
-            <tr key={c.id} data-changeset={c.id} data-status={c.status}>
-              <td>
-                <Link to={`/changesets/${String(c.id)}`}>{c.id}</Link>
-              </td>
-              <td>{municipalityLabel(c.municipality_id, c.municipality_name)}</td>
-              <td>
-                {serverText(t, c.source, {
-                  [c.municipality_id]: municipalityLabel(c.municipality_id, c.municipality_name),
-                })}
-              </td>
-              <td>{label(t, "hub.changeset_status", c.status)}</td>
-              <td>{when(c.created_at)}</td>
+      <div className="table-scroll" tabIndex={0}>
+        <table data-testid="incoming">
+          <caption>{t("inst.incoming")}</caption>
+          <thead>
+            <tr>
+              <th scope="col">{t("inst.changeset")}</th>
+              <th scope="col">{t("hub.municipality")}</th>
+              <th scope="col">{t("inst.source")}</th>
+              <th scope="col">{t("admin.status")}</th>
+              <th scope="col">{t("sub.created")}</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {incoming.map((c) => (
+              <tr key={c.id} data-changeset={c.id} data-status={c.status}>
+                <td>
+                  <Link to={`/changesets/${String(c.id)}`}>{c.id}</Link>
+                </td>
+                <td>{municipalityLabel(c.municipality_id, c.municipality_name)}</td>
+                <td>
+                  {serverText(t, c.source, {
+                    [c.municipality_id]: municipalityLabel(c.municipality_id, c.municipality_name),
+                  })}
+                </td>
+                <td>{label(t, "hub.changeset_status", c.status)}</td>
+                <td>{when(c.created_at)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </section>
   );
 }

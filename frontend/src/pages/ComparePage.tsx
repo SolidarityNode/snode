@@ -253,55 +253,57 @@ export function ComparePage() {
           { colour: "#ffffff", outline: COLOURS.orange, label: t("legend.edge_effect") },
         ]}
       />
-      <table data-testid="compare-table">
-        <caption>
-          {t("results.table_caption", {
-            indicator: label(t, "indicator", selection.indicator),
-            group:
-              catalog.groups.find((g) => g.group_id === selection.group)?.name ?? selection.group,
-            service:
-              catalog.services.find((s) => s.service_id === selection.service)?.name ??
-              selection.service,
-            unit_plural: label(t, "unit_type", `${data.run_a.unit_type}_plural`),
-          })}
-        </caption>
-        <thead>
-          <tr>
-            <th scope="col">{t("results.unit")}</th>
-            <th scope="col">{t("compare.col_a", { interval: intervalA })}</th>
-            <th scope="col">{t("compare.col_b", { interval: intervalB })}</th>
-            <th scope="col">{t("compare.col_diff")}</th>
-            <th scope="col">{t("results.warnings")}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r) => (
-            <tr key={r.unit_id}>
-              <th scope="row">{r.unit_name}</th>
-              <td>
-                <IntervalValue
-                  value={r.a.median}
-                  low={r.a.low}
-                  high={r.a.high}
-                  unit={unit}
-                  interval={intervalA}
-                />
-              </td>
-              <td>
-                <IntervalValue
-                  value={r.b.median}
-                  low={r.b.low}
-                  high={r.b.high}
-                  unit={unit}
-                  interval={intervalB}
-                />
-              </td>
-              <td>{num(r.difference_of_medians, lang)}</td>
-              <td>{r.edge_effect_warning ? `⚠ ${t("results.edge_effect")}` : ""}</td>
+      <div className="table-scroll" tabIndex={0}>
+        <table data-testid="compare-table">
+          <caption>
+            {t("results.table_caption", {
+              indicator: label(t, "indicator", selection.indicator),
+              group:
+                catalog.groups.find((g) => g.group_id === selection.group)?.name ?? selection.group,
+              service:
+                catalog.services.find((s) => s.service_id === selection.service)?.name ??
+                selection.service,
+              unit_plural: label(t, "unit_type", `${data.run_a.unit_type}_plural`),
+            })}
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">{t("results.unit")}</th>
+              <th scope="col">{t("compare.col_a", { interval: intervalA })}</th>
+              <th scope="col">{t("compare.col_b", { interval: intervalB })}</th>
+              <th scope="col">{t("compare.col_diff")}</th>
+              <th scope="col">{t("results.warnings")}</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.unit_id}>
+                <th scope="row">{r.unit_name}</th>
+                <td>
+                  <IntervalValue
+                    value={r.a.median}
+                    low={r.a.low}
+                    high={r.a.high}
+                    unit={unit}
+                    interval={intervalA}
+                  />
+                </td>
+                <td>
+                  <IntervalValue
+                    value={r.b.median}
+                    low={r.b.low}
+                    high={r.b.high}
+                    unit={unit}
+                    interval={intervalB}
+                  />
+                </td>
+                <td>{num(r.difference_of_medians, lang)}</td>
+                <td>{r.edge_effect_warning ? `⚠ ${t("results.edge_effect")}` : ""}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
       <p className="muted">{t("compare.difference_note")}</p>
     </section>
   );

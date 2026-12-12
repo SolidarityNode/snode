@@ -187,27 +187,29 @@ export function HubLinkPanel({ onPreview }: { onPreview: (p: Schemas["PreviewOut
       >
         <summary>{t("link.pseudonyms")}</summary>
         <p className="muted">{t("link.pseudonyms_note")}</p>
-        <table data-testid="pseudonyms">
-          <caption className="sr-only">{t("link.pseudonyms")}</caption>
-          <thead>
-            <tr>
-              <th scope="col">{t("link.pseudonym")}</th>
-              <th scope="col">{t("admin.name")}</th>
-              <th scope="col">{t("admin.role")}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {(names ?? []).map((n) => (
-              <tr key={n.pseudonym}>
-                <td>
-                  <code>{n.pseudonym}</code>
-                </td>
-                <td>{n.name}</td>
-                <td>{label(t, "role", n.role)}</td>
+        <div className="table-scroll" tabIndex={0}>
+          <table data-testid="pseudonyms">
+            <caption className="sr-only">{t("link.pseudonyms")}</caption>
+            <thead>
+              <tr>
+                <th scope="col">{t("link.pseudonym")}</th>
+                <th scope="col">{t("admin.name")}</th>
+                <th scope="col">{t("admin.role")}</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {(names ?? []).map((n) => (
+                <tr key={n.pseudonym}>
+                  <td>
+                    <code>{n.pseudonym}</code>
+                  </td>
+                  <td>{n.name}</td>
+                  <td>{label(t, "role", n.role)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </details>
     </div>
   );
