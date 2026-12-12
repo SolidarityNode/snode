@@ -103,9 +103,16 @@ function stamp(seconds: number): string {
   return `${pad(h)}:${pad(m)}:${pad(s)}.${pad(ms % 1000, 3)}`;
 }
 
+// Subtitles end above the step title (the bottom 84 px of 720, about 12 %), so neither hides
+// the other (#250).
+const CUE_SETTINGS = "line:86%,end";
+
 function vtt(cues: Cue[]): string {
   const body = cues
-    .map((c, i) => `${String(i + 1)}\n${stamp(c.start)} --> ${stamp(c.end)}\n${c.text}\n`)
+    .map(
+      (c, i) =>
+        `${String(i + 1)}\n${stamp(c.start)} --> ${stamp(c.end)} ${CUE_SETTINGS}\n${c.text}\n`,
+    )
     .join("\n");
   return `WEBVTT\n\n${body}`;
 }
