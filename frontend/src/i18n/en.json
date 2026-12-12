@@ -697,6 +697,7 @@
   "results.no": "no",
   "results.no_uncertainty": "This indicator has no uncertainty: its range has no width.",
   "results.not_reported": "not reported",
+  "results.note_closed_road": "With the scenario, {unit} needs more time to reach the facility: the scenario closes road {roads}.",
   "results.quality_hidden": "{count} of these use estimated or open data. Turn on “Data quality” to mark them on the map; the table always marks them.",
   "results.quality_mark": "data quality: {quality}",
   "results.quality_tooltip": "Data quality of this unit: {quality}, not verified by the municipality.",

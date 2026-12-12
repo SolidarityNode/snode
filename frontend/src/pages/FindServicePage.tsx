@@ -8,7 +8,14 @@ import { Legend } from "../components/Legend";
 import { label, measure, num } from "../components/labels";
 import { useT, type MessageKey } from "../i18n/context";
 import { MapView, type MapLayer } from "../map/MapView";
-import { NETWORK_COLOUR, ORIGIN_COLOUR, ROUTE_STYLE, originLayer } from "../map/contextLayers";
+import {
+  NETWORK_COLOUR,
+  ORIGIN_COLOUR,
+  ROUTE_CASING,
+  ROUTE_STYLE,
+  SUGGESTED_COLOUR,
+  originLayer,
+} from "../map/contextLayers";
 import { COLOURS, facilityPoint, unitStyle } from "../map/styles";
 
 type Found = Schemas["FoundFacilityOut"];
@@ -142,6 +149,15 @@ export function FindServicePage() {
       ...(edges && route.length > 0
         ? [
             {
+              id: "route-casing",
+              data: {
+                type: "FeatureCollection" as const,
+                features: edges.features.filter((f) => route.includes(String(f.id ?? ""))),
+              },
+              style: () => ROUTE_CASING,
+              interactive: false,
+            },
+            {
               id: "route",
               data: {
                 type: "FeatureCollection" as const,
@@ -157,10 +173,12 @@ export function FindServicePage() {
         id: "offered",
         data: offered,
         point: (f) => {
-          // Green is the suggested facility, not a colour of the better-to-worse scale (#252).
+          // Yellow is the suggested facility, not a colour of the better-to-worse scale (#252).
           const suggested = byId.get(String(f.id ?? ""))?.suggested === true;
           const base = facilityPoint(f, suggested);
-          return suggested ? { ...base, color: COLOURS.green, fillColor: COLOURS.green } : base;
+          return suggested
+            ? { ...base, color: COLOURS.dark, fillColor: SUGGESTED_COLOUR, fillOpacity: 1 }
+            : base;
         },
         tooltip: (f) => byId.get(String(f.id ?? ""))?.name ?? String(f.id ?? ""),
       },
@@ -309,7 +327,12 @@ export function FindServicePage() {
               },
               { colour: NETWORK_COLOUR, shape: "line" as const, label: t("legend.network") },
               { colour: ROUTE_STYLE.color, shape: "line" as const, label: t("legend.find_route") },
-              { colour: COLOURS.green, label: t("legend.find_suggested") },
+              {
+                colour: SUGGESTED_COLOUR,
+                outline: COLOURS.dark,
+                shape: "dot" as const,
+                label: t("legend.find_suggested"),
+              },
               { colour: COLOURS.blue, label: t("legend.find_open") },
               {
                 colour: "#ffffff",

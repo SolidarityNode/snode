@@ -473,3 +473,30 @@ textarea {
     line-height: 1.3;
   }
 }
+
+/* A map colour next to a value in a table (#252). */
+.colour-mark {
+  display: inline-block;
+  width: 0.8em;
+  height: 0.8em;
+  margin-right: 0.35em;
+  border: 1px solid var(--text);
+  vertical-align: baseline;
+}
+
+.note {
+  margin: 0 0 0.25rem;
+}
+
+/* Legends under the maps, in two columns where there is room (#252). */
+.legend-columns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 2rem;
+  align-items: flex-start;
+}
+
+.legend-columns > * {
+  flex: 1 1 24rem;
+  min-width: 0;
+}

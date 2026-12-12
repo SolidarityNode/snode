@@ -111,7 +111,12 @@ describe("RunPage legend (#252)", () => {
       "GET /data-versions/1/catalog": () => CATALOG,
       "GET /runs/r2/results": () => [
         { ...result("U1", 30, 30, 30), indicator: "travel_time_walk_min" },
-        { ...result("U2", 66, 66, 66), indicator: "travel_time_walk_min" },
+        {
+          ...result("U2", 66, 66, 66),
+          indicator: "travel_time_walk_min",
+          baseline: 30,
+          difference: 36,
+        },
       ],
       "GET /runs/r2/tables/unit_changes": () => [],
       "GET /data-versions/1/layers/network_edges": () => ({
@@ -132,6 +137,11 @@ describe("RunPage legend (#252)", () => {
     expect(legend).toHaveTextContent("At the municipality's edge (purple outline)");
     // The roads the scenario closes are drawn, and the legend says so.
     expect(legend).toHaveTextContent("Road closed in the scenario (dashed)");
+    // In the table the changed value is bold with its map colour, and the note names the road.
+    expect(screen.getByTestId("scenario-value")).toHaveTextContent("66 min");
+    expect(screen.getByTestId("closed-note")).toHaveTextContent(
+      "With the scenario, Unit U2 needs more time to reach the facility: the scenario closes road E02.",
+    );
   });
 });
 

@@ -76,9 +76,11 @@ describe("server message catalogue", () => {
   });
 
   it("translates the texts of issue #13: names, compare labels, coverage and health", () => {
-    expect(platformText(greek, "Baseline (no changes)")).toBe("Βάση (χωρίς αλλαγές)");
+    expect(platformText(greek, "Baseline (no changes)")).toBe(
+      "Υφιστάμενη κατάσταση (χωρίς αλλαγές)",
+    );
     expect(platformText(greek, "Copy of Copy of Baseline (no changes)")).toBe(
-      "Αντίγραφο: Αντίγραφο: Βάση (χωρίς αλλαγές)",
+      "Αντίγραφο: Αντίγραφο: Υφιστάμενη κατάσταση (χωρίς αλλαγές)",
     );
     expect(platformText(greek, "Copy of Close E02")).toBe("Αντίγραφο: Close E02");
     expect(platformText(greek, "Empty overlay on data demo-area 1.0.0.")).toBe(

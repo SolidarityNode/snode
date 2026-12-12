@@ -25,6 +25,7 @@ import {
 } from "../components/labels";
 import { useT } from "../i18n/context";
 import { closedRoads } from "../components/closedRoads";
+import { ColourMark } from "../components/ColourMark";
 import { contextLayers } from "../map/contextLayers";
 import { MapView, type MapLayer } from "../map/MapView";
 import {
@@ -305,41 +306,47 @@ export function ComparePage() {
           {directional && <p className="muted">{t("compare.map_diff_note")}</p>}
         </div>
       </div>
-      <ScaleLegend
-        testId="shared-legend"
-        title={
-          options.uncertainty
-            ? t("compare.legend_shared_width", { indicator: indicatorName, unit, interval })
-            : probability
-              ? t("compare.legend_shared_probability", { indicator: indicatorName })
-              : t("compare.legend_shared", { indicator: indicatorName, unit })
-        }
-        scale={options.uncertainty ? wScale : scale}
-        quality={options.quality}
-        context={options.context}
-        closedRoads={options.context && closedA.size + closedB.size > 0}
-        read={
-          options.uncertainty
-            ? undefined
-            : readText(t, selection.indicator, indicator?.better, serviceName)
-        }
-        ends={options.uncertainty ? undefined : ends}
-      />
-      {!options.uncertainty && (
-        <p className="muted">{t("legend.central_value_note", { interval })}</p>
-      )}
-      <Legend
-        title={t("compare.legend_diff", { unit })}
-        items={[
-          { colour: differenceColours(indicator?.better)[0] ?? MIDDLE, label: diffEnd(true) },
-          { colour: MIDDLE, label: t("compare.no_difference") },
-          { colour: differenceColours(indicator?.better)[6] ?? MIDDLE, label: diffEnd(false) },
-          { colour: "#ffffff", outline: COLOURS.purple, label: t("legend.edge_effect") },
-        ]}
-      />
-      {indicator?.better !== "lower" && indicator?.better !== "higher" && (
-        <p className="legend__read">{t("legend.diff_size")}</p>
-      )}
+      <div className="legend-columns">
+        <div>
+          <ScaleLegend
+            testId="shared-legend"
+            title={
+              options.uncertainty
+                ? t("compare.legend_shared_width", { indicator: indicatorName, unit, interval })
+                : probability
+                  ? t("compare.legend_shared_probability", { indicator: indicatorName })
+                  : t("compare.legend_shared", { indicator: indicatorName, unit })
+            }
+            scale={options.uncertainty ? wScale : scale}
+            quality={options.quality}
+            context={options.context}
+            closedRoads={options.context && closedA.size + closedB.size > 0}
+            read={
+              options.uncertainty
+                ? undefined
+                : readText(t, selection.indicator, indicator?.better, serviceName)
+            }
+            ends={options.uncertainty ? undefined : ends}
+          />
+          {!options.uncertainty && (
+            <p className="muted">{t("legend.central_value_note", { interval })}</p>
+          )}
+        </div>
+        <div>
+          <Legend
+            title={t("compare.legend_diff", { unit })}
+            items={[
+              { colour: differenceColours(indicator?.better)[0] ?? MIDDLE, label: diffEnd(true) },
+              { colour: MIDDLE, label: t("compare.no_difference") },
+              { colour: differenceColours(indicator?.better)[6] ?? MIDDLE, label: diffEnd(false) },
+              { colour: "#ffffff", outline: COLOURS.purple, label: t("legend.edge_effect") },
+            ]}
+          />
+          {indicator?.better !== "lower" && indicator?.better !== "higher" && (
+            <p className="legend__read">{t("legend.diff_size")}</p>
+          )}
+        </div>
+      </div>
       <div className="table-scroll" tabIndex={0}>
         <table data-testid="compare-table">
           <caption>
@@ -377,13 +384,32 @@ export function ComparePage() {
               <tr key={r.unit_id}>
                 <th scope="row">{r.unit_name}</th>
                 <td>
-                  <IntervalValue
-                    value={r.a.median}
-                    low={r.a.low}
-                    high={r.a.high}
-                    unit={unit}
-                    interval={intervalA}
-                  />
+                  {(r.difference_of_medians ?? 0) !== 0 ? (
+                    <strong data-testid="scenario-value">
+                      <ColourMark
+                        colour={differenceColour(
+                          r.difference_of_medians ?? 0,
+                          maxAbs,
+                          indicator?.better,
+                        )}
+                      />
+                      <IntervalValue
+                        value={r.a.median}
+                        low={r.a.low}
+                        high={r.a.high}
+                        unit={unit}
+                        interval={intervalA}
+                      />
+                    </strong>
+                  ) : (
+                    <IntervalValue
+                      value={r.a.median}
+                      low={r.a.low}
+                      high={r.a.high}
+                      unit={unit}
+                      interval={intervalA}
+                    />
+                  )}
                 </td>
                 <td>
                   <IntervalValue
@@ -396,7 +422,19 @@ export function ComparePage() {
                 </td>
                 {/* In words, as on the run page: "+36 min (worse)" (#252). */}
                 <td>{differenceText(t, lang, r.difference_of_medians, unit, indicator?.better)}</td>
-                <td>{r.edge_effect_warning ? `⚠ ${t("results.edge_effect")}` : ""}</td>
+                <td>
+                  {closedA.size > 0 &&
+                    selection.indicator.startsWith("travel_time") &&
+                    (r.difference_of_medians ?? 0) > 1e-9 && (
+                      <p className="note" data-testid="closed-note">
+                        {t("results.note_closed_road", {
+                          unit: r.unit_name,
+                          roads: [...closedA].sort().join(", "),
+                        })}
+                      </p>
+                    )}
+                  {r.edge_effect_warning ? `⚠ ${t("results.edge_effect")}` : ""}
+                </td>
               </tr>
             ))}
           </tbody>

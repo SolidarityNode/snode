@@ -22,7 +22,7 @@ concept's term the same everywhere; do not translate one concept two ways.
 | open question (OQ-n) | ανοιχτό ζήτημα | in use | scenario editor notes |
 | estimated | εκτίμηση | in use | data quality and coverage |
 | verified by the municipality | επαληθευμένη από τον δήμο (data quality, agrees with «ποιότητα»); επαληθευμένο από τον δήμο (coverage of a layer) | in use | data quality and coverage |
-| baseline | βάση (baseline run: εκτέλεση βάσης; the baseline scenario: «Βάση (χωρίς αλλαγές)»; a duplicate: «Αντίγραφο: …») | in use | scenarios, runs, comparison |
+| baseline | υφιστάμενη κατάσταση (baseline run: εκτέλεση της υφιστάμενης κατάστασης; the baseline scenario: «Υφιστάμενη κατάσταση (χωρίς αλλαγές)»; a duplicate: «Αντίγραφο: …»); not «βάση» | decided (2026-12-12, maintainer) | scenarios, runs, comparison |
 | reference scenario (OQ-16) | σενάριο αναφοράς (never for "baseline") | in use | scenario editor |
 | social group / population group | ομάδα (πληθυσμού) | in use | results, scenarios |
 | all residents (population of a unit, OQ-6) | σύνολο κατοίκων | in use | study area |
@@ -100,7 +100,7 @@ concept's term the same everywhere; do not translate one concept two ways.
 | recorded only | καταγράφεται μόνο | in use | run page, scenario editor |
 | private / shared | ιδιωτικό / κοινόχρηστο | in use | scenarios |
 | viewer / analyst / administrator | θεατής / αναλυτής / διαχειριστής | in use | roles |
-| database | βάση δεδομένων (never just "βάση", which is the baseline) | in use | Admin storage note |
+| database | βάση δεδομένων (never just "βάση") | in use | Admin storage note |
 | results volume | τόμος αποτελεσμάτων | in use | Admin storage |
 | active data (version) | ενεργά δεδομένα / ενεργή έκδοση δεδομένων | in use | Admin, scenario editor, run page |
 | data quality / data coverage / layer | ποιότητα δεδομένων / κάλυψη δεδομένων / επίπεδο | in use | study area, results |
@@ -173,7 +173,7 @@ Terms of the Greek pages of the documentation site (`docs/**/*.el.md`) that are 
 | latest release / latest version | τελευταία έκδοση | decided | version banners of the documentation site |
 | older release | παλαιότερη έκδοση | decided | version banners of the documentation site |
 | released (platform) | που έχει κυκλοφορήσει | decided | version banners of the documentation site |
-| platform foundation (v0.1) | θεμέλια της πλατφόρμας (not βάση, which is the baseline) | decided | Greek docs (home, roadmap) |
+| platform foundation (v0.1) | θεμέλια της πλατφόρμας (not βάση) | decided | Greek docs (home, roadmap) |
 | milestone / GitHub issue | ορόσημο / θέμα (issue) | proposed | Greek docs (roadmap, FAQ) |
 | user acceptance testing (UAT) | δοκιμές αποδοχής (UAT) | proposed | Greek docs navigation, home |
 

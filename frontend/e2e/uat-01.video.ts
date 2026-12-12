@@ -199,7 +199,7 @@ test("UAT 01 video", async ({ browser }) => {
     await page.getByRole("link", { name: t("scenarios.new") }).click();
     await page
       .getByRole("textbox", { name: t("editor.name"), exact: true })
-      .pressSequentially("Close road E02", { delay: 70 });
+      .pressSequentially(captions.scenario_name, { delay: 70 });
     await page.getByText(t("editor.facilities_and_edges")).click();
     await page.getByRole("button", { name: t("editor.close_edge", { id: "E02" }) }).click();
     await select(page, t("editor.rationing")).selectOption("uniform");

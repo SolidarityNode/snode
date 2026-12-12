@@ -36,6 +36,7 @@ import {
 import { useT, type Translate } from "../i18n/context";
 import { platformText, serverText } from "../i18n/server";
 import { closedRoads } from "../components/closedRoads";
+import { ColourMark } from "../components/ColourMark";
 import { contextLayers } from "../map/contextLayers";
 import { MapView, type MapLayer } from "../map/MapView";
 import {
@@ -498,6 +499,8 @@ export function RunPage() {
                     better={indicator?.better}
                     indicator={selection.indicator}
                     service={serviceName ?? selection.service}
+                    colour={scaleColour(scale, r.median)}
+                    closedNote={[...closed].sort().join(", ")}
                   />
                 ))}
               </tbody>
@@ -736,6 +739,8 @@ function ResultTableRow({
   better,
   indicator,
   service,
+  colour,
+  closedNote,
 }: {
   row: Row;
   quality: string;
@@ -744,6 +749,10 @@ function ResultTableRow({
   better: "lower" | "higher" | null | undefined;
   indicator: string;
   service: string;
+  /** The unit's colour on the map. */
+  colour: string;
+  /** Roads the scenario closes, named in the notes of a unit that needs more time (#252). */
+  closedNote: string;
 }) {
   const { t, lang } = useT();
   const diff = differenceText(t, lang, r.difference, unit, better);
@@ -756,7 +765,26 @@ function ResultTableRow({
         {r.unit_name} <span className="muted">{t("results.code", { code: r.unit_id })}</span>
       </th>
       <td>
-        <IntervalValue value={r.median} low={r.low} high={r.high} unit={unit} interval={interval} />
+        {changed ? (
+          <strong data-testid="scenario-value">
+            <ColourMark colour={colour} />
+            <IntervalValue
+              value={r.median}
+              low={r.low}
+              high={r.high}
+              unit={unit}
+              interval={interval}
+            />
+          </strong>
+        ) : (
+          <IntervalValue
+            value={r.median}
+            low={r.low}
+            high={r.high}
+            unit={unit}
+            interval={interval}
+          />
+        )}
       </td>
       <td>
         {r.baseline === null
@@ -775,6 +803,11 @@ function ResultTableRow({
         )}
       </td>
       <td>
+        {closedNote && indicator.startsWith("travel_time") && (r.difference ?? 0) > 1e-9 && (
+          <p className="note" data-testid="closed-note">
+            {t("results.note_closed_road", { unit: r.unit_name, roads: closedNote })}
+          </p>
+        )}
         {r.edge_effect_warning && (
           <span title={t("results.edge_effect_tooltip")}>
             ⚠ {t("results.edge_effect")}

@@ -10,12 +10,15 @@ export interface StepCaption {
 }
 
 export interface Captions {
+  /** Name of the scenario the walk writes, in the video's language. */
+  scenario_name: string;
   card: { name: string; project: string; version: string };
   steps: Record<StepKey, StepCaption>;
 }
 
 export const CAPTIONS: Partial<Record<"en" | "el", Captions>> = {
   en: {
+    scenario_name: "Close road E02",
     card: {
       name: "SN Kintsugi",
       project: "a SolidarityNode project",

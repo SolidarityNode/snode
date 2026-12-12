@@ -8,8 +8,11 @@ export const NETWORK_COLOUR = "#4a5568";
 /** A road the scenario closes: thick, dark and dashed, so it is never read as a value colour. */
 /** The starting point of a unit: the network node its travel times are measured from. */
 export const ORIGIN_COLOUR = "#1d2433";
-/** The quickest route to the suggested facility (Find a service): green, as that facility. */
-export const ROUTE_STYLE = { color: COLOURS.green, weight: 6, opacity: 0.9, dashArray: "" };
+/** The suggested facility (Find a service): Okabe–Ito yellow with a dark edge, readable on light maps. */
+export const SUGGESTED_COLOUR = "#F0E442";
+/** The quickest route to the suggested facility: yellow over a dark casing, as that facility. */
+export const ROUTE_STYLE = { color: SUGGESTED_COLOUR, weight: 5, opacity: 1, dashArray: "" };
+export const ROUTE_CASING = { color: COLOURS.dark, weight: 9, opacity: 0.9, dashArray: "" };
 export const CLOSED_STYLE = { color: "#1d2433", weight: 5, opacity: 0.95, dashArray: "6 5" };
 
 /**
