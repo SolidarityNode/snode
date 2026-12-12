@@ -134,7 +134,7 @@ export interface paths {
     };
     /**
      * App Config
-     * @description Public configuration: deployment mode, basemap, build identity, model and user-guide address.
+     * @description Public configuration: deployment mode, basemap, build, model of new runs and user guide.
      */
     get: operations["app_config_config_get"];
     put?: never;
@@ -262,6 +262,26 @@ export interface paths {
      *     ``closed``; spatial units also carry ``edge_effect_warning`` and its details (OQ-28).
      */
     get: operations["layer_geojson_data_versions__data_version_id__layers__layer__get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/find-service": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Find
+     * @description Return the facilities offering ``service`` with travel times from ``unit`` by ``mode``.
+     */
+    get: operations["find_find_service_get"];
     put?: never;
     post?: never;
     delete?: never;
@@ -1449,6 +1469,51 @@ export interface components {
       fields: string[];
       /** Id */
       id: string;
+    };
+    /**
+     * FindServiceOut
+     * @description The facilities for a service, a unit and a mode, and the one suggested.
+     */
+    FindServiceOut: {
+      /** Day */
+      day: ("mo" | "tu" | "we" | "th" | "fr" | "sa" | "su") | null;
+      /** Facilities */
+      facilities: components["schemas"]["FoundFacilityOut"][];
+      /**
+       * Mode
+       * @enum {string}
+       */
+      mode: "walk" | "car";
+      /** Package Id */
+      package_id: string;
+      /** Package Version */
+      package_version: string;
+      /** Service */
+      service: string;
+      /** Time */
+      time: string | null;
+      /** Unit */
+      unit: string;
+    };
+    /**
+     * FoundFacilityOut
+     * @description A facility that offers the service, with its travel time from the chosen unit.
+     */
+    FoundFacilityOut: {
+      /** Facility Id */
+      facility_id: string;
+      /** Facility Type */
+      facility_type: string;
+      /** Name */
+      name: string;
+      /** Open */
+      open: boolean | null;
+      /** Opening Hours */
+      opening_hours: string | null;
+      /** Suggested */
+      suggested: boolean;
+      /** Travel Time Min */
+      travel_time_min: number | null;
     };
     /**
      * GroupOut
@@ -3223,6 +3288,41 @@ export interface operations {
           "application/json": {
             [key: string]: unknown;
           };
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  find_find_service_get: {
+    parameters: {
+      query: {
+        service: string;
+        unit: string;
+        mode: "walk" | "car";
+        day?: ("mo" | "tu" | "we" | "th" | "fr" | "sa" | "su") | null;
+        time?: string | null;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["FindServiceOut"];
         };
       };
       /** @description Validation Error */

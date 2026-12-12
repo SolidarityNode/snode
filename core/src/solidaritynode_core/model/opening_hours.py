@@ -181,6 +181,25 @@ class WeeklyHours:
             parts.append(f"{days} {','.join(f'{s}-{e}' for s, e in intervals)}")
         return "; ".join(parts)
 
+    def is_open_at(self, day: str, at: str) -> bool:
+        """Return whether the facility is open on ``day`` at the wall-clock time ``at``.
+
+        An interval is open at its start and closed at its end: ``08:00-16:00`` is open at
+        ``08:00`` and ``15:59``, closed at ``16:00`` (ADR 0025, finding a service).
+
+        Args:
+            day: A :data:`WEEKDAYS` key.
+            at: Local time as ``"HH:MM"``.
+
+        Returns:
+            ``True`` when ``at`` is inside an interval of ``day``.
+
+        Raises:
+            ValueError: If ``at`` is not ``HH:MM``.
+        """
+        minute = _minutes(_time(at, at))
+        return any(_minutes(s) <= minute < _minutes(e) for s, e in self.days[day])
+
     def minutes_open(self, day: str) -> int:
         """Return how many minutes the facility is open on ``day`` (a :data:`WEEKDAYS` key)."""
         return sum(_minutes(e) - _minutes(s) for s, e in self.days[day])

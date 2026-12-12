@@ -36,23 +36,29 @@ obsolete `crs` member, which RFC 7946 does not allow; schema 2.0 replaced it.)
    `verified_by_municipality`), `valid_from` (2026-01-01), `valid_to`, `processing_note`
    (`DP-002`). Invented labels: units of M-A `open_data`, units of M-B `estimated`, facilities
    `verified_by_municipality`, network `open_data`.
-3. **Assign facilities and nodes to spatial units** by point-in-square on the synthetic grid
+3. **Opening hours** (find a service, #239): each facility gets `operating_hours` in the
+   documented format of OQ-39 and the same hours as a weekly pattern in
+   `operating_hours_pattern` (F1 `Mo-Fr 08:00-16:00; Sa 09:00-13:00`, F2 `Mo-Fr 08:00-16:00`,
+   F3 `Mo-Fr 12:00-20:00`, F4 `Mo-Sa 08:00-20:00`; invented placeholders, with F1 closing before
+   F3 so that in the evening the suggested facility from A3 is F3). The backend test
+   `test_demo_hours_text_and_pattern_agree` checks that the pattern equals the text.
+4. **Assign facilities and nodes to spatial units** by point-in-square on the synthetic grid
    (F1 → A2, F2 → A6, F3 → A1, F4 → B1); network edges take the municipality of their start node.
-4. **Edges**: one feature per stable `edge_id` with `travel_time_walk_min` and
+5. **Edges**: one feature per stable `edge_id` with `travel_time_walk_min` and
    `travel_time_car_min` (12 and 2 minutes per km, DP-001) and a straight `LineString` between
    its nodes for display; `length_m` stays authoritative (E13 is a winding road).
-5. **Version 1.0.0**: facilities F1, F2, F3; F4 (in M-B) left out. Coverage M-A: boundaries,
+6. **Version 1.0.0**: facilities F1, F2, F3; F4 (in M-B) left out. Coverage M-A: boundaries,
    population, network `open_data`, facilities `verified_by_municipality`, transit `missing`; M-B: boundaries
    and network `open_data`, population `estimated`, facilities and transit `missing`.
-6. **Version 1.1.0**: add F4 (`verified_by_municipality`); F2 / S-SD throughput 100 → 90
+7. **Version 1.1.0**: add F4 (`verified_by_municipality`); F2 / S-SD throughput 100 → 90
    (correction); F3 `valid_to = 2026-12-01` (closed, kept). Coverage: facilities
    `verified_by_municipality` for both
    municipalities, layer version `1.1.0`.
-7. **Hand-check table**: copy `data/synthetic/demo/hand_check_travel_times.csv`, keep only rows
+8. **Hand-check table**: copy `data/synthetic/demo/hand_check_travel_times.csv`, keep only rows
    whose facility is open in the version, and replace `scenario_id` by the set of closed edges
    (`""` for the baseline, `E02` for `C-DEMO-REF`); keep `direction` (`to_facility`,
    `from_facility`; ADR 0024). The times are not recomputed.
-8. **Write** `layers.gpkg` with the shared standard-library GeoPackage writer
+9. **Write** `layers.gpkg` with the shared standard-library GeoPackage writer
    (`backend/src/solidaritynode_backend/gpkg.py`; one table per layer, typed columns, BOOLEAN
    as 0/1, the SQLite version field of the header fixed so the bytes do not depend on the SQLite
    version), the CSV files (UTF-8, comma, dot decimals, header row), then `manifest.json`

@@ -339,6 +339,10 @@ BACKEND_MESSAGES: Final[Mapping[str, str]] = MappingProxyType(
             "({active}); type the package id {package} to confirm the import"
         ),
         # Scenarios
+        "find.no_data": "No data version is active, so no service can be searched.",
+        "find.unknown_service": "Service {service} is not in the active data version.",
+        "find.unknown_unit": "Spatial unit {unit} is not in the active data version.",
+        "find.bad_time": "Give both the weekday and the time (HH:MM), or neither.",
         "error.scenario_not_found": "scenario not found",
         "error.version_not_found": "version not found",
         "error.scenario_version_not_found": "scenario version not found",

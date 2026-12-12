@@ -1,0 +1,287 @@
+import type { Feature, FeatureCollection } from "geojson";
+import { useEffect, useMemo, useState } from "react";
+
+import { api, getCatalog, getLayer, unwrap, type Schemas } from "../api/client";
+import { useSession } from "../app/session";
+import { ErrorMessage } from "../components/ErrorMessage";
+import { label, measure, num } from "../components/labels";
+import { useT, type MessageKey } from "../i18n/context";
+import { MapView, type MapLayer } from "../map/MapView";
+import { facilityPoint } from "../map/styles";
+
+type Found = Schemas["FoundFacilityOut"];
+type Mode = "walk" | "car";
+type Day = Schemas["FindServiceOut"]["day"] & string;
+const DAYS: Day[] = ["mo", "tu", "we", "th", "fr", "sa", "su"];
+
+/** The weekday key and the time of now, on the user's clock. */
+function nowParts(): { day: Day; time: string } {
+  const d = new Date();
+  const day = DAYS[(d.getDay() + 6) % 7] ?? "mo";
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return { day, time: `${pad(d.getHours())}:${pad(d.getMinutes())}` };
+}
+
+/**
+ * Find a service (ADR 0025, stage 1): the facilities that offer a service, the travel time to
+ * each from a chosen spatial unit by a chosen mode, whether each is open at a chosen day and
+ * time, and the nearest open one. Display only: the times and the suggestion come from the
+ * backend. No address is asked for or sent.
+ */
+export function FindServicePage() {
+  const { t, lang } = useT();
+  const { activeDataVersion: dv, config } = useSession();
+  const [catalog, setCatalog] = useState<Schemas["CatalogOut"] | null>(null);
+  const [units, setUnits] = useState<{ id: string; name: string }[]>([]);
+  const [facilities, setFacilities] = useState<FeatureCollection | null>(null);
+  const [service, setService] = useState("");
+  const [unit, setUnit] = useState("");
+  const [mode, setMode] = useState<Mode>("walk");
+  const [when, setWhen] = useState(nowParts);
+  const [found, setFound] = useState<Found[] | null>(null);
+  const [error, setError] = useState<unknown>(null);
+
+  useEffect(() => {
+    if (!dv) return;
+    Promise.all([
+      getCatalog(dv.id),
+      getLayer(dv.id, "spatial_units"),
+      getLayer(dv.id, "facilities"),
+    ])
+      .then(([c, u, f]) => {
+        setCatalog(c);
+        setFacilities(f);
+        const core = u.features
+          .filter((x) => (x.properties as { role?: string } | null)?.role === "core")
+          .map((x) => ({
+            id: String(x.id ?? ""),
+            name: String((x.properties as { name?: string } | null)?.name ?? x.id ?? ""),
+          }));
+        setUnits(core);
+        setService((s) => s || (c.services[0]?.service_id ?? ""));
+        setUnit((s) => s || (core[0]?.id ?? ""));
+      })
+      .catch(setError);
+  }, [dv]);
+
+  useEffect(() => {
+    if (!service || !unit) return;
+    let current = true;
+    unwrap(
+      api.GET("/find-service", {
+        params: { query: { service, unit, mode, day: when.day, time: when.time } },
+      }),
+    )
+      .then((r) => {
+        if (current) {
+          setFound(r.facilities);
+          setError(null);
+        }
+      })
+      .catch((e: unknown) => {
+        if (current) setError(e);
+      });
+    return () => {
+      current = false;
+    };
+  }, [service, unit, mode, when]);
+
+  const byId = useMemo(() => new Map((found ?? []).map((f) => [f.facility_id, f])), [found]);
+  const mapLayers = useMemo<MapLayer[]>(() => {
+    if (!facilities || !found) return [];
+    const offered: FeatureCollection = {
+      type: "FeatureCollection",
+      features: facilities.features
+        .filter((f) => byId.has(String(f.id ?? "")))
+        .map((f): Feature => {
+          const row = byId.get(String(f.id ?? ""));
+          return {
+            ...f,
+            properties: { ...(f.properties ?? {}), closed: row?.open === false },
+          };
+        }),
+    };
+    return [
+      {
+        id: "offered",
+        data: offered,
+        point: (f) => facilityPoint(f, byId.get(String(f.id ?? ""))?.suggested === true),
+        tooltip: (f) => byId.get(String(f.id ?? ""))?.name ?? String(f.id ?? ""),
+      },
+    ];
+  }, [facilities, found, byId]);
+
+  if (!dv) {
+    return (
+      <section>
+        <h2>{t("find.title")}</h2>
+        <p role="status">{t("study.no_data")}</p>
+      </section>
+    );
+  }
+
+  const serviceName = catalog?.services.find((s) => s.service_id === service)?.name ?? service;
+  const unitName = units.find((u) => u.id === unit)?.name ?? unit;
+  const minutes = (f: Found): string =>
+    f.travel_time_min === null
+      ? t("find.unreachable")
+      : `${num(f.travel_time_min, lang)} ${measure(t, "min")}`;
+  const suggested = found?.find((f) => f.suggested);
+
+  return (
+    <section aria-labelledby="find-title">
+      <h2 id="find-title">{t("find.title")}</h2>
+      <p>{t("find.intro")}</p>
+      <ErrorMessage error={error} />
+      <fieldset className="selectors">
+        <legend>{t("find.choose")}</legend>
+        <label>
+          {t("results.service")}
+          <select
+            value={service}
+            onChange={(e) => {
+              setService(e.target.value);
+            }}
+          >
+            {(catalog?.services ?? []).map((s) => (
+              <option key={s.service_id} value={s.service_id}>
+                {s.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          {t("find.start")}
+          <select
+            value={unit}
+            onChange={(e) => {
+              setUnit(e.target.value);
+            }}
+          >
+            {units.map((u) => (
+              <option key={u.id} value={u.id}>
+                {u.name} ({u.id})
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          {t("find.mode")}
+          <select
+            value={mode}
+            onChange={(e) => {
+              setMode(e.target.value as Mode);
+            }}
+          >
+            {(["walk", "car"] as const).map((m) => (
+              <option key={m} value={m}>
+                {label(t, "mode", m)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          {t("find.day")}
+          <select
+            value={when.day}
+            onChange={(e) => {
+              setWhen({ ...when, day: e.target.value as Day });
+            }}
+          >
+            {DAYS.map((d) => (
+              <option key={d} value={d}>
+                {t(`find.day.${d}` as MessageKey)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          {t("find.time")}
+          <input
+            type="time"
+            required
+            value={when.time}
+            onChange={(e) => {
+              if (e.target.value) setWhen({ ...when, time: e.target.value });
+            }}
+          />
+        </label>
+        <button
+          type="button"
+          onClick={() => {
+            setWhen(nowParts());
+          }}
+        >
+          {t("find.now")}
+        </button>
+      </fieldset>
+
+      {found && (
+        <p role="status" data-testid="find-summary" className="panel">
+          {suggested
+            ? t("find.suggested_is", {
+                name: suggested.name,
+                time: minutes(suggested),
+                mode: label(t, "mode", mode),
+              })
+            : found.length === 0
+              ? t("find.none_offer", { service: serviceName })
+              : t("find.none_open", { service: serviceName, unit: unitName })}
+        </p>
+      )}
+
+      <div className="map-grid">
+        <MapView
+          label={t("find.map_label")}
+          layers={mapLayers}
+          basemap={config?.basemap ?? "blank"}
+        />
+        <aside className="panel">
+          <p className="muted">{t("find.note")}</p>
+        </aside>
+      </div>
+
+      {found && found.length > 0 && (
+        <div className="table-scroll" tabIndex={0}>
+          <table data-testid="find-list">
+            <caption>{t("find.list", { service: serviceName })}</caption>
+            <thead>
+              <tr>
+                <th scope="col">{t("find.col_facility")}</th>
+                <th scope="col">{t("find.col_time")}</th>
+                <th scope="col">{t("find.col_state")}</th>
+                <th scope="col">{t("find.col_hours")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {found.map((f) => (
+                <tr key={f.facility_id} data-facility={f.facility_id}>
+                  <th scope="row">
+                    {f.name}
+                    {f.suggested && (
+                      <>
+                        {" "}
+                        <span className="badge badge--succeeded" data-testid="suggested">
+                          {t("find.suggested")}
+                        </span>
+                      </>
+                    )}
+                  </th>
+                  <td>{minutes(f)}</td>
+                  <td>
+                    {f.open === null
+                      ? t("find.hours_unknown")
+                      : f.open
+                        ? t("find.open")
+                        : t("find.closed")}
+                  </td>
+                  <td>{f.opening_hours ?? "—"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  );
+}

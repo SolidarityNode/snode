@@ -13,7 +13,7 @@ Your installation has an address given by your administrator. On a test machine,
 
 1. Open the address and [sign in](login.md).
 2. The **Study area** page opens: the map of your data ([Study area](study-area.md)).
-3. Use the menu at the top: **Study area**, **Scenarios**, **Admin** (administrators only), **Health**.
+3. Use the menu at the top: **Study area**, **Find a service** ([guide](find-service.md)), **Scenarios**, **Admin** (administrators only), **Health**.
 4. Switch the **Language** between English and Ελληνικά at any time; Greek terms follow the [glossary](../i18n/glossary.md).
 
 The footer of every page names the build you are using: licence, the active data version, the backend version with its git commit and environment, and the frontend commit. Quote it when you report a problem.
