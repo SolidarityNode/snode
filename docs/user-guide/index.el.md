@@ -1,5 +1,5 @@
 ---
-translated_from_sha256: 538c9e2176885f7fcf3b4ee0b3e81400351557d3d67efbcd2f8fa1ac6dfa8ed0
+translated_from_sha256: 38b8b8c28c4cd45e007a8d79ae3eb501c40129cd8d0b8767b09a68df1a96ad0b
 ---
 
 # Οδηγός χρήσης: τα πρώτα βήματα { #user-guide-getting-started }
@@ -10,6 +10,16 @@ translated_from_sha256: 538c9e2176885f7fcf3b4ee0b3e81400351557d3d67efbcd2f8fa1ac
 
 !!! warning "Δεν υπάρχουν ακόμη ερευνητικά αποτελέσματα"
     Όλα τα αποτελέσματα της έκδοσης 0.1.0 προέρχονται από το **διαγνωστικό μοντέλο**, το οποίο ελέγχει μόνο ότι η πλατφόρμα λειτουργεί. Κάθε σελίδα με αποτελέσματα το γράφει σε κίτρινο πλαίσιο. Δείτε τις [Συχνές ερωτήσεις](faq.md#why-does-every-result-say-diagnostic-model).
+
+## Δείτε πρώτα { #watch-first }
+
+Το βίντεο δείχνει την πλατφόρμα με τα συνθετικά δεδομένα επίδειξης: σύνδεση, περιοχή μελέτης, εύρεση υπηρεσίας, σενάριο, εκτέλεση, αποτελέσματα και σύγκριση. Οι υπότιτλοι είναι ανοιχτοί. Τους κλείνετε από το πρόγραμμα αναπαραγωγής.
+
+<video controls preload="metadata" width="100%">
+  <source src="../assets/video/walkthrough-el.webm" type="video/webm">
+  <track kind="subtitles" src="../assets/video/walkthrough-el.vtt" srclang="el" label="Ελληνικά" default>
+  Ο φυλλομετρητής σας δεν μπορεί να παίξει το βίντεο. <a href="../assets/video/walkthrough-el.webm">Κατεβάστε το</a>.
+</video>
 
 ## Άνοιγμα της πλατφόρμας { #open-the-platform }
 
