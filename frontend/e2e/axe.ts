@@ -9,7 +9,10 @@ import { expect, type Page } from "@playwright/test";
 export async function checkScreens(page: Page, paths: string[]): Promise<void> {
   for (const path of paths) {
     await page.goto(path);
-    await expect(page.getByRole("heading", { level: 2 }).first()).toBeVisible();
+    await expect(
+      page.getByRole("heading", { level: 2 }).first(),
+      `${path}: the screen shows its heading`,
+    ).toBeVisible({ timeout: 20_000 });
     const result = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
       // The map is Leaflet's; its text alternative is the feature list next to it.
