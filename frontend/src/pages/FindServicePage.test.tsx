@@ -86,7 +86,7 @@ describe("find a service", () => {
     expect(screen.getByText("Closed at this time (dashed)")).toBeInTheDocument();
     expect(screen.getByText("Quickest route to the suggested facility")).toBeInTheDocument();
     expect(
-      screen.getByText("Starting point of each unit (travel times are measured from here)"),
+      screen.getByText("Starting point of each spatial unit (travel times are measured from here)"),
     ).toBeInTheDocument();
     // Only core units are offered as a starting place.
     expect(screen.queryByRole("option", { name: /Unit B1/ })).toBeNull();

@@ -259,7 +259,8 @@ export interface paths {
      * @description Return one layer as GeoJSON in EPSG:4326 for the map.
      *
      *     Every feature keeps its stable id and metadata (role, quality, valid_from/valid_to) plus
-     *     ``closed``; spatial units also carry ``edge_effect_warning`` and its details (OQ-28).
+     *     ``closed``; spatial units also carry ``edge_effect_warning`` and
+     *     ``edge_effect_neighbours``, the neighbouring municipalities without facility data (OQ-28).
      */
     get: operations["layer_geojson_data_versions__data_version_id__layers__layer__get"];
     put?: never;

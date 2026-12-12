@@ -274,7 +274,7 @@ def test_placeholder_references_are_checked_and_recorded_on_runs(
         },
     }
     assert as_analyst.post("/scenarios/validate", json=bad).json()["problems"] == [
-        "unit Z9: missing in data 1.0.0"
+        "spatial unit Z9: missing in data 1.0.0"
     ]
     created = as_analyst.post("/scenarios", json=PLACEHOLDERS)
     assert created.status_code == 201, created.text
@@ -285,7 +285,7 @@ def test_placeholder_references_are_checked_and_recorded_on_runs(
     assert done["diagnostics"]["recorded_only"] == [
         "edge E01 walk travel_time -20 % (recorded only)",
         "new edge E-NEW N-A1-N-A5 (walk 10 min) (recorded only)",
-        "unit A1 group G-OLD population +10 persons (recorded only)",
+        "spatial unit A1 group G-OLD population +10 persons (recorded only)",
     ]
 
 

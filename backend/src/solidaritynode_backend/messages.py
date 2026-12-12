@@ -95,8 +95,8 @@ HUB_MESSAGES: Final[Mapping[str, str]] = MappingProxyType(
         ),
         "hub.base.population_unknown_group": "population line {line}: unknown group {group}",
         "hub.base.population_not_count": ("population line {line}: {value} is not a whole number"),
-        "hub.base.population_duplicate": "population: unit {unit} has group {group} twice",
-        "hub.base.population_missing": "population: unit {unit} has no value for {groups}",
+        "hub.base.population_duplicate": "population: spatial unit {unit} has group {group} twice",
+        "hub.base.population_missing": "population: spatial unit {unit} has no value for {groups}",
         "hub.base.population_total": "population of {municipality}: {total} (all groups summed)",
         "hub.base.population_mismatch": (
             "population of {municipality}: {stored} stored but {source} in the source"

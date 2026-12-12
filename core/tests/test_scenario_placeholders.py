@@ -52,7 +52,7 @@ def test_placeholders_are_checked_recorded_in_order_and_not_applied() -> None:
     assert overlay.recorded == (
         "edge E01 walk travel_time -20 % (recorded only)",
         "new edge E-NEW N-A1-N-A5 (walk 10 min) (recorded only)",
-        "unit A1 group G-OLD population +10 persons (recorded only)",
+        "spatial unit A1 group G-OLD population +10 persons (recorded only)",
         "new edge E-NEW is closed by the same scenario: added, then closed, so no net effect "
         "(OQ-30)",
     )

@@ -30,8 +30,8 @@ The **Status** goes **queued** → **running** (with a progress bar and "… % d
 
 1. The yellow banner: **Diagnostic model: not a research result.** Its link **What the platform computes** opens [the method page](method.md).
 2. Under **Show**, choose the **Group**, **Service** and **Indicator**.
-3. The **map** colours the core units; buffer units are grey ("Not reported"). The road network, the roads the scenario closes (thick and dashed), the starting point of each unit (the dot from which its travel times are measured) and the facilities that offer the chosen service are drawn over the map (switch them off in **Map layers**). In the table, a value that changes with the scenario is **bold** with a small square in its map colour, and the notes name the road the scenario closes when the trip gets longer. Purple outlines mark the [edge effect](faq.md#what-is-the-edge-effect). A sentence above the legend says what the colours mean and which way is better: **blue is better, orange is worse**, and the two ends of the scale are named in words (for a walking time, "shorter time (better)" and "longer time (worse)"). An indicator without a better or a worse (a count, the diagnostic noise) is drawn in greys, and its sentence says so.
-4. **Route of a unit** (travel-time indicators): click a unit on the map, or choose it under **Route of a unit**. The map outlines the unit and draws, in yellow, its nearest facility that offers the service and the quickest route to it with the scenario; the legend names all three. A sentence says it in words, with and without the scenario, for example "Unit A3: with the scenario, the nearest facility that offers Home care is Community centre 1, 66 min; without it, the same facility, 30 min (walking)." The minutes are the run's travel times.
+3. The **map** colours the spatial units of the municipality; those of a neighbouring municipality are grey ("Not reported"). The road network, the roads the scenario closes (thick and dashed), the starting point of each spatial unit (the dot from which its travel times are measured) and the facilities that offer the chosen service are drawn over the map (switch them off in **Map layers**). In the table, a value that changes with the scenario is **bold** with a small square in its map colour, and the notes name the road the scenario closes when the trip gets longer. Purple outlines mark the [edge effect](faq.md#what-is-the-edge-effect). A sentence above the legend says what the colours mean and which way is better: **blue is better, orange is worse**, and the two ends of the scale are named in words (for a walking time, "shorter time (better)" and "longer time (worse)"). An indicator without a better or a worse (a count, the diagnostic noise) is drawn in greys, and its sentence says so.
+4. **Route of a spatial unit** (travel-time indicators): click a spatial unit on the map, or choose it under **Route of a spatial unit**. The map outlines the spatial unit and draws, in yellow, its nearest facility that offers the service and the quickest route to it with the scenario; the legend names all three. A sentence says it in words, with and without the scenario, for example "Unit A3: with the scenario, the nearest facility that offers Home care is Community centre 1, 66 min; without it, the same facility, 30 min (walking)." The minutes are the run's travel times.
 
     ![The route of A3 on the run map](../uat/screenshots/01-platform/21-run-route.png)
 
@@ -59,8 +59,8 @@ The **Reproducibility** section lists what is needed to repeat the run: scenario
 
 ## Export
 
-- **Export CSV**: a zip with `results.csv` (median, interval, mean), travel times, per-unit changes and `metadata.json` with every reproducibility field.
-- **Export GeoPackage**: a `results` layer of unit polygons, for QGIS or other GIS software.
+- **Export CSV**: a zip with `results.csv` (median, interval, mean), travel times, changes per spatial unit and `metadata.json` with every reproducibility field.
+- **Export GeoPackage**: a `results` layer of spatial unit polygons, for QGIS or other GIS software.
 - **Download samples (Parquet)**: the same zip as Export CSV, plus `samples.parquet` with every Monte Carlo draw of the run, for your own analysis (other intervals, totals draw by draw).
 
 ### Samples are kept 30 days

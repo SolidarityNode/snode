@@ -4928,7 +4928,7 @@
     },
     "/data-versions/{data_version_id}/layers/{layer}": {
       "get": {
-        "description": "Return one layer as GeoJSON in EPSG:4326 for the map.\n\nEvery feature keeps its stable id and metadata (role, quality, valid_from/valid_to) plus\n``closed``; spatial units also carry ``edge_effect_warning`` and its details (OQ-28).",
+        "description": "Return one layer as GeoJSON in EPSG:4326 for the map.\n\nEvery feature keeps its stable id and metadata (role, quality, valid_from/valid_to) plus\n``closed``; spatial units also carry ``edge_effect_warning`` and\n``edge_effect_neighbours``, the neighbouring municipalities without facility data (OQ-28).",
         "operationId": "layer_geojson_data_versions__data_version_id__layers__layer__get",
         "parameters": [
           {

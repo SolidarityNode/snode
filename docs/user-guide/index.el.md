@@ -1,5 +1,5 @@
 ---
-translated_from_sha256: 38b8b8c28c4cd45e007a8d79ae3eb501c40129cd8d0b8767b09a68df1a96ad0b
+translated_from_sha256: f87da333e4b1a6f647955734a4e2a9a812c7284ede04c800e5191225fda1f725
 ---
 
 # Οδηγός χρήσης: τα πρώτα βήματα { #user-guide-getting-started }

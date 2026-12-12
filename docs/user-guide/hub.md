@@ -48,7 +48,7 @@ make hub-register-source FILE=/path/boundaries.gpkg NAME="National boundaries" L
 
 ![Municipality page with the base-step report](../uat/screenshots/02-hub-onboarding/02-municipality-base-report.png)
 
-The municipality page shows the **validation report** (errors, warnings, information), the sources used, the status history and the buttons **ready for review** and back. The report lists, among others, one-way edges and network parts per mode, and units that reach the network but cannot come back, or the reverse: check the one-way edges there. The buffer rule is configurable; its definition is open (OQ-28).
+The municipality page shows the **validation report** (errors, warnings, information), the sources used, the status history and the buttons **ready for review** and back. The report lists, among others, one-way edges and network parts per mode, and spatial units that reach the network but cannot come back, or the reverse: check the one-way edges there. The buffer rule is configurable; its definition is open (OQ-28).
 
 ## Facilities
 

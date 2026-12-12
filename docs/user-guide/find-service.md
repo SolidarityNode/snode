@@ -15,7 +15,7 @@
 ![Find a service: the map, the suggested facility and the table](../uat/screenshots/01-platform/20-find-service.png)
 
 - **A sentence** with the suggested facility and its travel time, for example "Suggested: Community centre 1, 30 min (walking)." When no facility qualifies, the sentence says so.
-- **The map**: the units, the road network, the starting place outlined with its starting point (the dot from which travel times are measured), the **quickest route** to the suggested facility in yellow (the suggested facility is yellow too), and the facilities that offer the service. The suggested one is highlighted; a closed one is grey.
+- **The map**: the spatial units, the road network, the starting place outlined with its starting point (the dot from which travel times are measured), the **quickest route** to the suggested facility in yellow (the suggested facility is yellow too), and the facilities that offer the service. The suggested one is highlighted; a closed one is grey.
 - **The table**: each facility with its travel time, whether it is open at the chosen time ("open", "closed" or "opening hours not given") and its opening hours. A facility that cannot be reached on the network says so.
 
 ## What the numbers mean

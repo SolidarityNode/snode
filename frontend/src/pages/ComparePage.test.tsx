@@ -207,9 +207,9 @@ describe("ComparePage", () => {
     const legend = screen.getByTestId("shared-legend");
     expect(within(legend).getByText("Quickest route to the nearest facility")).toBeVisible();
     expect(within(legend).getByText("Nearest facility that offers the service")).toBeVisible();
-    expect(within(legend).getByText("Selected unit")).toBeVisible();
+    expect(within(legend).getByText("Selected spatial unit")).toBeVisible();
     // Choosing "none" clears the selection.
-    await userEvent.selectOptions(screen.getByLabelText("Unit"), "");
+    await userEvent.selectOptions(screen.getByLabelText("Spatial unit"), "");
     expect(screen.queryByTestId("route-sentence")).toBeNull();
   });
 });
