@@ -226,6 +226,7 @@ test("UAT 01 video", async ({ browser }) => {
     );
     await lookAt(page.getByTestId("results-table"), 6);
     await lookAt(page.locator(".leaflet-container").first(), 4);
+    await lookAt(page.getByTestId("value-legend"), 6);
   });
 
   await step("compare", async () => {
@@ -233,16 +234,17 @@ test("UAT 01 video", async ({ browser }) => {
     await expect(page.getByRole("heading", { name: t("compare.title") })).toBeVisible();
     await show(page, "travel_time_walk_min");
     await expect(page.getByTestId("compare-table")).toBeVisible();
+    await lookAt(page.getByTestId("shared-legend"), 6);
     await lookAt(page.getByTestId("compare-table"), 7);
   });
 
   const end = now();
-  const cues: Cue[] = starts.map((s, i) => {
-    const next = starts[i + 1]?.at ?? end;
-    // A subtitle stays as long as it takes to read it, but never into the next step.
-    const reading = Math.max(5, s.text.length * 0.08);
-    return { start: s.at, end: Math.min(next - 0.2, s.at + reading), text: s.text };
-  });
+  // A subtitle stays on screen to the end of its step (the next one starts 0.2 s later).
+  const cues: Cue[] = starts.map((s, i) => ({
+    start: s.at,
+    end: (starts[i + 1]?.at ?? end) - 0.2,
+    text: s.text,
+  }));
   const video = page.video();
   await page.context().close();
   await video?.saveAs(join(OUT, `walkthrough-${LANG}.raw.webm`));

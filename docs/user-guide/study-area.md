@@ -14,7 +14,7 @@ The **Study area** page shows the **active data version** (ενεργή έκδο
     - **buffer units** (grey, dashed) belong to neighbouring municipalities; they are there so that people served across the boundary are counted, and no results are reported for them;
     - **facilities** (dots) and **network edges** (lines);
     - **quality patterns**: hatched = estimated, dotted = open data, plain = verified by the municipality;
-    - **orange outline**: edge-effect warning ([FAQ](faq.md#what-is-the-edge-effect));
+    - **purple outline**: edge-effect warning ([FAQ](faq.md#what-is-the-edge-effect));
     - a closed facility stays on the map, white with a dashed ring, for history.
 - **Selected feature**: click a unit, facility or edge on the map (or in **Features (text list)**) to see its details: municipality, role (core or buffer), quality, valid from and to, for units the number of residents (all residents and per group; groups may overlap), and for facilities the services with their capacity inputs: places, staff, staff hours per week, opening hours (with the hours per week), the declared maximum per week where there is one, and the services delivered per week; each input says where it comes from (declared by the municipality, facility data, regulatory data or an expert estimate). The services delivered per week are a check, not capacity.
 - **Legend**: every symbol in words.

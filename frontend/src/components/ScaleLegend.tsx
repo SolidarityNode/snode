@@ -11,25 +11,41 @@ interface Props {
   /** Data-quality entries, shown only while the quality layer is on. */
   quality?: boolean;
   testId?: string;
+  /** The sentence that says how to read the colours (value maps). */
+  read?: string | undefined;
+  /** The two ends of the scale in words, shown on the first and the last class. */
+  ends?: { low: string; high: string } | undefined;
 }
 
 /** Legend of a classed colour scale, with every class in words. */
-export function ScaleLegend({ title, scale, unitMarks = true, quality = false, testId }: Props) {
+export function ScaleLegend({
+  title,
+  scale,
+  unitMarks = true,
+  quality = false,
+  testId,
+  read,
+  ends,
+}: Props) {
   const { t, lang } = useT();
   const { breaks } = scale;
-  const classes = scale.colours.slice(0, scaleClasses(scale)).map((colour, i) => ({
-    colour,
-    label:
+  const count = scaleClasses(scale);
+  const classes = scale.colours.slice(0, count).map((colour, i) => {
+    const range =
       breaks.length === 0
         ? t("legend.no_values")
         : i === 0
           ? `≤ ${num(breaks[0], lang)}`
           : i >= breaks.length
             ? `> ${num(breaks[breaks.length - 1], lang)}`
-            : `${num(breaks[i - 1], lang)} – ${num(breaks[i], lang)}`,
-  }));
+            : `${num(breaks[i - 1], lang)} – ${num(breaks[i], lang)}`;
+    // The ends say in words what the numbers mean (#252).
+    const words = count > 1 && i === 0 ? ends?.low : count > 1 && i === count - 1 ? ends?.high : "";
+    return { colour, label: words ? `${range}: ${words}` : range };
+  });
   return (
     <div data-testid={testId}>
+      {read && <p className="legend__read">{read}</p>}
       <Legend
         title={title}
         items={[
@@ -37,7 +53,7 @@ export function ScaleLegend({ title, scale, unitMarks = true, quality = false, t
           ...(unitMarks
             ? [
                 { colour: NOT_REPORTED, dashed: true, label: t("legend.not_reported") },
-                { colour: "#ffffff", outline: COLOURS.orange, label: t("legend.edge_effect") },
+                { colour: "#ffffff", outline: COLOURS.purple, label: t("legend.edge_effect") },
               ]
             : []),
           ...(quality

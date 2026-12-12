@@ -459,3 +459,9 @@ textarea {
     margin-bottom: 0.25rem;
   }
 }
+
+/* The sentence above a map legend that says how to read its colours (#252). */
+.legend__read {
+  margin: 0.25rem 0 0.5rem;
+  max-width: 48rem;
+}

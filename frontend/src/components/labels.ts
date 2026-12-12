@@ -106,3 +106,43 @@ export function phraseText(
   const amount = `${num(Math.abs(difference), lang)}${words ? ` ${words}` : ""}`;
   return t(key as MessageKey, { amount, service });
 }
+
+/**
+ * The sentence above a value map that says how to read its colours (#252, docs/i18n/phrasebook.md):
+ * what the colour shows and which way is better. Each indicator has its own (`read.<indicator>`,
+ * with the service by name); an indicator without one gets the general sentence for its direction.
+ */
+export function readText(
+  t: Translate,
+  indicator: string,
+  better: "lower" | "higher" | null | undefined,
+  service: string,
+): string {
+  const key = `read.${indicator}`;
+  if (key in en) return t(key as MessageKey, { service });
+  const general = `read.generic.${better ?? "none"}`;
+  return t(general as MessageKey);
+}
+
+/**
+ * The two ends of a value scale in words, with "(better)" or "(worse)" where the indicator has a
+ * direction: `{ low: "shorter time (better)", high: "longer time (worse)" }`.
+ */
+export function scaleEnds(
+  t: Translate,
+  indicator: string,
+  better: "lower" | "higher" | null | undefined,
+): { low: string; high: string; lowWords: string; highWords: string } {
+  const own = `scale.${indicator}.low` in en;
+  const lowWords = t((own ? `scale.${indicator}.low` : "scale.generic.low") as MessageKey);
+  const highWords = t((own ? `scale.${indicator}.high` : "scale.generic.high") as MessageKey);
+  const qualify = (words: string, good: boolean) =>
+    t(good ? "legend.end_better" : "legend.end_worse", { words });
+  if (better === "lower") {
+    return { low: qualify(lowWords, true), high: qualify(highWords, false), lowWords, highWords };
+  }
+  if (better === "higher") {
+    return { low: qualify(lowWords, false), high: qualify(highWords, true), lowWords, highWords };
+  }
+  return { low: lowWords, high: highWords, lowWords, highWords };
+}

@@ -30,6 +30,8 @@ import {
   isProbability,
   label,
   num,
+  readText,
+  scaleEnds,
 } from "../components/labels";
 import { useT, type Translate } from "../i18n/context";
 import { platformText, serverText } from "../i18n/server";
@@ -166,8 +168,9 @@ export function RunPage() {
       valueScale(
         visible.map((r) => r.median).filter((v): v is number => v !== null),
         probability,
+        indicator?.better,
       ),
-    [visible, probability],
+    [visible, probability, indicator?.better],
   );
   const widths = useMemo(
     () => visible.map((r) => intervalWidth(r.low, r.high)).filter((w): w is number => w !== null),
@@ -370,6 +373,13 @@ export function RunPage() {
                 }
                 scale={scale}
                 quality={options.quality}
+                read={readText(
+                  t,
+                  selection.indicator,
+                  indicator?.better,
+                  serviceName ?? selection.service,
+                )}
+                ends={scaleEnds(t, selection.indicator, indicator?.better)}
               />
             </div>
             {options.uncertainty && (

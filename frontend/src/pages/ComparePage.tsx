@@ -12,13 +12,23 @@ import { MapOptions, type MapOptionsValue } from "../components/MapOptions";
 import { ResultSelectors } from "../components/ResultSelectors";
 import { ScaleLegend } from "../components/ScaleLegend";
 import { defaultSelection, type Selection } from "../components/selection";
-import { intervalLabel, intervalText, isProbability, label, num } from "../components/labels";
+import {
+  intervalLabel,
+  intervalText,
+  isProbability,
+  label,
+  measure,
+  num,
+  readText,
+  scaleEnds,
+} from "../components/labels";
 import { useT } from "../i18n/context";
 import { MapView, type MapLayer } from "../map/MapView";
 import {
   COLOURS,
-  DIVERGING,
-  divergingColour,
+  MIDDLE,
+  differenceColour,
+  differenceColours,
   intervalWidth,
   qualityOverlay,
   resultStyle,
@@ -96,8 +106,9 @@ export function ComparePage() {
       valueScale(
         rows.flatMap((r) => [r.a.median, r.b.median]).filter((v): v is number => v !== null),
         probability,
+        indicator?.better,
       ),
-    [rows, probability],
+    [rows, probability, indicator?.better],
   );
   const wScale = useMemo(
     () =>
@@ -146,11 +157,13 @@ export function ComparePage() {
       diff: make(
         "diff",
         (r) =>
-          r.difference_of_medians === null ? "" : divergingColour(r.difference_of_medians, maxAbs),
+          r.difference_of_medians === null
+            ? ""
+            : differenceColour(r.difference_of_medians, maxAbs, indicator?.better),
         (r) => `${t("compare.col_diff")}: ${num(r.difference_of_medians, lang)}`,
       ),
     };
-  }, [units, rows, scale, wScale, maxAbs, options, unit, lang, t]);
+  }, [units, rows, scale, wScale, maxAbs, options, unit, lang, t, indicator?.better]);
 
   if (!data || !catalog || !selection) {
     return (
@@ -164,6 +177,21 @@ export function ComparePage() {
   }
 
   const indicatorName = label(t, "indicator", selection.indicator);
+  const serviceName =
+    catalog.services.find((s) => s.service_id === selection.service)?.name ?? selection.service;
+  // The ends of the difference legend in words: "shorter time in A than in B (by up to 6 min)
+  // (better)"; no better or worse for an indicator without a direction (#252).
+  const ends = scaleEnds(t, selection.indicator, indicator?.better);
+  const diffEnd = (negative: boolean): string => {
+    const words = t("legend.diff_end", {
+      words: negative ? ends.lowWords : ends.highWords,
+      value: `${num(maxAbs, lang)} ${measure(t, unit)}`.trim(),
+    });
+    const better = indicator?.better;
+    if (better !== "lower" && better !== "higher") return words;
+    const good = negative === (better === "lower");
+    return t(good ? "legend.end_better" : "legend.end_worse", { words });
+  };
   const basemap = config?.basemap ?? "blank";
 
   return (
@@ -234,6 +262,12 @@ export function ComparePage() {
         }
         scale={options.uncertainty ? wScale : scale}
         quality={options.quality}
+        read={
+          options.uncertainty
+            ? undefined
+            : readText(t, selection.indicator, indicator?.better, serviceName)
+        }
+        ends={options.uncertainty ? undefined : ends}
       />
       {!options.uncertainty && (
         <p className="muted">{t("legend.central_value_note", { interval })}</p>
@@ -241,18 +275,15 @@ export function ComparePage() {
       <Legend
         title={t("compare.legend_diff", { unit })}
         items={[
-          {
-            colour: DIVERGING[0] ?? "#f7f7f7",
-            label: t("compare.lower", { value: num(-maxAbs, lang) }),
-          },
-          { colour: DIVERGING[3] ?? "#f7f7f7", label: t("compare.no_difference") },
-          {
-            colour: DIVERGING[6] ?? "#f7f7f7",
-            label: t("compare.higher", { value: num(maxAbs, lang) }),
-          },
-          { colour: "#ffffff", outline: COLOURS.orange, label: t("legend.edge_effect") },
+          { colour: differenceColours(indicator?.better)[0] ?? MIDDLE, label: diffEnd(true) },
+          { colour: MIDDLE, label: t("compare.no_difference") },
+          { colour: differenceColours(indicator?.better)[6] ?? MIDDLE, label: diffEnd(false) },
+          { colour: "#ffffff", outline: COLOURS.purple, label: t("legend.edge_effect") },
         ]}
       />
+      {indicator?.better !== "lower" && indicator?.better !== "higher" && (
+        <p className="legend__read">{t("legend.diff_size")}</p>
+      )}
       <div className="table-scroll" tabIndex={0}>
         <table data-testid="compare-table">
           <caption>

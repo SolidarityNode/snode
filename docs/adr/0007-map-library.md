@@ -33,8 +33,8 @@ licence (Hippocratic-2.1) is not compatible with AGPL-3.0.
   (no tiles, for offline use and tests).
 - The backend reprojects layers to EPSG:4326 with PostGIS; the frontend only displays.
 - Styling: core units solid, buffer units grey and dashed; quality shown with SVG patterns
-  (hatching = estimated, dots = open data); edge-effect units with an orange outline; results in
-  viridis (sequential) and PuOr (diverging), both readable with common colour-vision deficiencies.
+  (hatching = estimated, dots = open data); edge-effect units with an outline; results in colours that say
+  better or worse (amended by ADR 0026: it replaces the original viridis and PuOr scales and the orange outline).
 - **Uncertainty on maps** (AGENTS.md invariant 6). Results maps and per-unit tables show the
   **median** and its interval (ADR 0017); the mean is stored and exported, not mapped. **Every
   displayed value names its statistic**: column headings "Median (90 % interval)", tooltips

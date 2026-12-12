@@ -81,6 +81,9 @@ describe("find a service", () => {
     expect(within(table).getByRole("row", { name: /Far office/ })).toHaveTextContent(
       "cannot be reached on the network",
     );
+    // The map has a legend for its markers (#252).
+    expect(screen.getByText("Suggested facility (nearest that is not closed)")).toBeInTheDocument();
+    expect(screen.getByText("Closed at this time (dashed)")).toBeInTheDocument();
     // Only core units are offered as a starting place.
     expect(screen.queryByRole("option", { name: /Unit B1/ })).toBeNull();
     await userEvent.selectOptions(screen.getByLabelText("How you travel"), "car");

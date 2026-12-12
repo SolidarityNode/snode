@@ -9,9 +9,10 @@ On a succeeded run, **Compare with baseline** opens the **Compare runs** page: r
 ## What you see
 
 - Three maps: **A**, **B** and **Difference A − B**.
-- **One colour scale for A and B**: a unit with the same value has the same colour on both maps.
+- **One colour scale for A and B**: a unit with the same value has the same colour on both maps. Blue is better and orange is worse; a sentence above the legend says what the colours mean.
+- **The difference map** uses the same colours: blue where A is better than B, orange where it is worse, a light neutral where nothing changes. Its legend names both ends in words, for example "shorter time in A than in B (by up to 6 min) (better)". An indicator without a better or a worse is drawn in greys by the size of the difference.
 - The table gives "A: most likely value (90 % interval)", "B: most likely value (90 % interval)" and the **Difference A − B (of the most likely values)**, that is the difference of the medians. Its own uncertainty is not computed.
-- **Uncertainty** switches maps A and B to the width of their intervals, again with one scale.
+- **Uncertainty** switches maps A and B to the width of their intervals, again with one scale, in greys.
 
 ## Which runs can be compared
 

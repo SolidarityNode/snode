@@ -2,7 +2,7 @@ import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { SEQUENTIAL, UNCERTAINTY } from "../map/styles";
+import { UNCERTAINTY, valueColours } from "../map/styles";
 import { CATALOG, MapRecorder, UNITS, indicator, run } from "../test/results";
 import { renderWithSession, stubApi } from "../test/utils";
 import { ComparePage } from "./ComparePage";
@@ -71,9 +71,11 @@ describe("ComparePage", () => {
       // Equal values: equal colours on A and B. The scale spans both runs (1 … 10), so B's 10 is
       // the darkest class and A's 1 the lightest.
       expect(maps.fill("A: Scenario a", "U1")).toBe(maps.fill("B: Scenario b", "U1"));
-      expect(maps.fill("A: Scenario a", "U2")).toBe(SEQUENTIAL[0]);
-      expect(maps.fill("B: Scenario b", "U2")).toBe(SEQUENTIAL[4]);
-      expect(within(legends[0] as HTMLElement).getByText("> 8.2")).toBeInTheDocument();
+      expect(maps.fill("A: Scenario a", "U2")).toBe(valueColours(null)[0]);
+      expect(maps.fill("B: Scenario b", "U2")).toBe(valueColours(null)[4]);
+      expect(
+        within(legends[0] as HTMLElement).getByText("> 8.2: higher value"),
+      ).toBeInTheDocument();
       // The table shows every median with its interval, and names the statistic.
       expect(screen.getAllByText("10 min (most likely 9–11)")).toHaveLength(1);
       expect(
@@ -109,8 +111,10 @@ describe("ComparePage", () => {
     show();
     const legend = await screen.findByTestId("shared-legend");
     expect(legend).toHaveTextContent("probability, most likely value (fixed scale 0–1)");
-    expect(within(legend).getByText("≤ 0.2")).toBeInTheDocument();
-    expect(within(legend).getByText("> 0.8")).toBeInTheDocument();
+    expect(within(legend).getByText("≤ 0.2: lower value")).toBeInTheDocument();
+    expect(within(legend).getByText("> 0.8: higher value")).toBeInTheDocument();
+    // The legend says how to read the colours (#252): this indicator has no direction.
+    expect(within(legend).getByText(/Colour shows the value: the darker the grey/)).toBeVisible();
   });
 
   it("switches both maps to the shared interval-width scale", async () => {

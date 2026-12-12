@@ -4,10 +4,11 @@ import { useEffect, useMemo, useState } from "react";
 import { api, getCatalog, getLayer, unwrap, type Schemas } from "../api/client";
 import { useSession } from "../app/session";
 import { ErrorMessage } from "../components/ErrorMessage";
+import { Legend } from "../components/Legend";
 import { label, measure, num } from "../components/labels";
 import { useT, type MessageKey } from "../i18n/context";
 import { MapView, type MapLayer } from "../map/MapView";
-import { facilityPoint } from "../map/styles";
+import { COLOURS, facilityPoint } from "../map/styles";
 
 type Found = Schemas["FoundFacilityOut"];
 type Mode = "walk" | "car";
@@ -237,6 +238,19 @@ export function FindServicePage() {
           basemap={config?.basemap ?? "blank"}
         />
         <aside className="panel">
+          <Legend
+            title={t("legend.map_find_title")}
+            items={[
+              { colour: COLOURS.vermillion, label: t("legend.find_suggested") },
+              { colour: COLOURS.blue, label: t("legend.find_open") },
+              {
+                colour: "#ffffff",
+                outline: COLOURS.grey,
+                dashed: true,
+                label: t("legend.find_closed"),
+              },
+            ]}
+          />
           <p className="muted">{t("find.note")}</p>
         </aside>
       </div>
