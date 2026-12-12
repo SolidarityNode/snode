@@ -134,7 +134,10 @@ async function lookAt(target: Locator, seconds = 3.5): Promise<void> {
  */
 async function clickUnitA3(page: Page, index: number): Promise<void> {
   const map = page.locator(".leaflet-container").nth(index);
-  await map.locator("path.leaflet-interactive").nth(2).click();
+  const box = await map.locator("path.leaflet-interactive").nth(2).boundingBox();
+  if (!box) throw new Error("unit A3 is not on the map");
+  // A point inside the square, away from its centre where the roads meet at the unit's node.
+  await page.mouse.click(box.x + box.width * 0.3, box.y + box.height * 0.3);
 }
 
 async function show(page: Page, indicator: string): Promise<void> {
