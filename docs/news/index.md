@@ -3,6 +3,7 @@
 What changed in SolidarityNode and what you can do now, in a few lines. Details are in the [changelog](../../CHANGELOG.md) and the user guide. This page is also in Greek: choose **Ελληνικά** in the language menu.
 
 <!-- BEGIN GENERATED: news-index (scripts/docs_indexes.py; do not edit by hand) -->
+- **12 Dec 2026** · [Maps that explain their colours](2026-12-12-map-legends.md): Maps now say what their colours mean: blue is better, orange is worse, and the legend names both ends.
 - **12 Dec 2026** · [Find a service](2026-12-12-find-a-service.md): A new page, Find a service, shows which facilities offer a service, how long it takes to reach each and which nearest one is open.
 - **6 Dec 2026** · [Sign in by e-mail, without a password](2026-12-06-sign-in-by-email.md): Sign in with a link or a code sent to your e-mail: there are no passwords any more.
 - **4 Dec 2026** · [Results you can read at a glance](2026-12-04-readable-results.md): Run results now say in plain words what changes with a scenario, local community by local community.

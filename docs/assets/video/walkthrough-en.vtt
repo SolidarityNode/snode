@@ -1,29 +1,29 @@
 WEBVTT
 
 1
-00:00:04.694 --> 00:00:08.948
+00:00:04.707 --> 00:00:08.947
 Type your e-mail address. The platform sends you a code. Type it to sign in.
 
 2
-00:00:09.148 --> 00:00:14.463
+00:00:09.147 --> 00:00:14.464
 The map shows the units, the facilities and the road network. This is synthetic demo data.
 
 3
-00:00:14.663 --> 00:00:26.183
+00:00:14.664 --> 00:00:44.242
 Choose a service, a starting place, how you travel and a time. The page shows the travel time to each facility and the nearest one that is open.
 
 4
-00:00:44.463 --> 00:00:51.823
+00:00:44.442 --> 00:00:55.619
 A scenario asks a what-if question. Here one road is closed. Every save makes a new version.
 
 5
-00:00:55.840 --> 00:01:01.600
+00:00:55.819 --> 00:01:05.067
 The platform runs the scenario in the background and shows its progress.
 
 6
-00:01:05.289 --> 00:01:12.889
+00:01:05.267 --> 00:01:25.309
 The table shows the walking time before and after the change. Colours on the map show the same.
 
 7
-00:01:18.812 --> 00:01:27.052
+00:01:25.509 --> 00:01:41.953
 Compare the scenario with the situation without it. The page says where people are better or worse off.
