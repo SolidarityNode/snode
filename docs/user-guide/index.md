@@ -7,6 +7,16 @@ This guide is for the people who use SolidarityNode in a municipality: **analyst
 !!! warning "No research results yet"
     Every result in version 0.1.0 comes from the **diagnostic model** (διαγνωστικό μοντέλο), which only checks that the platform works. Every page that shows results says so in a yellow banner. See the [FAQ](faq.md#why-does-every-result-say-diagnostic-model).
 
+## Watch first
+
+This video walks through the platform on the synthetic demo data: signing in, the study area, finding a service, a scenario, a run, the results and the comparison. Subtitles are on; turn them off in the player.
+
+<video controls preload="metadata" width="100%">
+  <source src="../assets/video/walkthrough-en.webm" type="video/webm">
+  <track kind="subtitles" src="../assets/video/walkthrough-en.vtt" srclang="en" label="English" default>
+  Your browser cannot play the video. <a href="../assets/video/walkthrough-en.webm">Download it</a>.
+</video>
+
 ## Open the platform
 
 Your installation has an address given by your administrator. On a test machine, after `make uat`, it is <http://127.0.0.1:8080> ([UAT guide](../uat/README.md)).

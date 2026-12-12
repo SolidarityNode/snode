@@ -13,6 +13,16 @@
 !!! warning "Diagnostic model only"
     Version **{{ platform_version }}** works end to end on **synthetic data**. Its only model is the *diagnostic model* `diagnostic-v0`, which checks the platform's mechanics: **there are no research results**. What comes next: [roadmap](roadmap.md).
 
+## See it work
+
+A short video of the platform on the synthetic demo data, with subtitles you can turn on or off:
+
+<video controls preload="metadata" width="100%">
+  <source src="assets/video/walkthrough-en.webm" type="video/webm">
+  <track kind="subtitles" src="assets/video/walkthrough-en.vtt" srclang="en" label="English" default>
+  Your browser cannot play the video. <a href="assets/video/walkthrough-en.webm">Download it</a>.
+</video>
+
 ## Who it is for
 
 | You are | Start with |
