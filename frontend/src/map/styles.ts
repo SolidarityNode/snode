@@ -22,7 +22,7 @@ export const COLOURS = {
  * that stay apart under protanopia and deuteranopia).
  */
 export const BETTER_ARM = ["#7DB0D8", "#3D8CC4", "#0072B2"] as const; // light → dark, mild → best
-export const WORSE_ARM = ["#E5A53A", "#C56A00", "#8F3600"] as const; // light → dark, mild → worst
+export const WORSE_ARM = ["#E5A53A", "#D46B00", "#B03F00"] as const; // light → dark, mild → worst
 export const MIDDLE = "#F0F0F0";
 /** Grey ramp, light to dark: indicators without a direction and the uncertainty map. */
 export const NEUTRAL_RAMP = ["#ABABAB", "#898989", "#676767", "#464646", "#262626"] as const;

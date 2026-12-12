@@ -23,7 +23,7 @@ The colours (Okabe-Ito based) were checked with the validator of the `dataviz` s
 | --- | --- |
 | Better (blue) | `#7DB0D8`, `#3D8CC4`, `#0072B2` |
 | Neutral middle | `#F0F0F0` |
-| Worse (orange) | `#E5A53A`, `#C56A00`, `#8F3600` |
+| Worse (orange) | `#E5A53A`, `#D46B00`, `#B03F00` |
 | Grey ramp | `#ABABAB`, `#898989`, `#676767`, `#464646`, `#262626` |
 | Edge effect outline | `#CC79A7` |
 
