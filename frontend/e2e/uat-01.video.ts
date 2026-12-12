@@ -103,9 +103,10 @@ function stamp(seconds: number): string {
   return `${pad(h)}:${pad(m)}:${pad(s)}.${pad(ms % 1000, 3)}`;
 }
 
-// Subtitles end above the step title (the bottom 84 px of 720, about 12 %), so neither hides
-// the other (#250).
-const CUE_SETTINGS = "line:86%,end";
+// Subtitles sit above the step title (the bottom 84 px of 720), so neither hides the other
+// (#250): five lines up from the bottom, which leaves room for a cue of three lines. A position
+// in per cent (line:86%) stops browsers from wrapping the cue, so it is cut at the edges.
+const CUE_SETTINGS = "line:-5";
 
 function vtt(cues: Cue[]): string {
   const body = cues
