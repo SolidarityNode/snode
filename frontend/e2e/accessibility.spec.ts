@@ -1,6 +1,6 @@
-import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
+import { checkScreens } from "./axe";
 import { MAIL, signIn } from "./signin";
 
 // Interface review (#238): every screen of the municipal installation is checked with axe
@@ -30,21 +30,7 @@ for (const scheme of THEMES) {
     await page.goto("/scenarios");
     const run = (await page.getByTestId("latest-run").first().getAttribute("href")) ?? "";
     expect(run, "a scenario with a run on the demo data").toMatch(/^\/runs\//);
-    for (const path of [...SCREENS, run]) {
-      await page.goto(path);
-      await expect(page.getByRole("heading", { level: 2 }).first()).toBeVisible();
-      const result = await new AxeBuilder({ page })
-        .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
-        // The map is Leaflet's; its text alternative is the feature list next to it.
-        .exclude(".leaflet-container")
-        .analyze();
-      const found = result.violations.map((v) => `${v.id} (${String(v.nodes.length)}): ${v.help}`);
-      expect(found, `${path}: accessibility violations`).toEqual([]);
-      const overflow = await page.evaluate<number>(
-        "document.documentElement.scrollWidth - document.documentElement.clientWidth",
-      );
-      expect(overflow, `${path}: horizontal scrolling`).toBeLessThanOrEqual(0);
-    }
+    await checkScreens(page, [...SCREENS, run]);
     await context.close();
   });
 }
