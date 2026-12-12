@@ -228,6 +228,8 @@ export function ComparePage() {
   }
 
   const indicatorName = label(t, "indicator", selection.indicator);
+  // The unit of measure in words («λεπτά», not "min"; docs/i18n/phrasebook.md).
+  const unitWords = measure(t, unit) || unit;
   const serviceName =
     catalog.services.find((s) => s.service_id === selection.service)?.name ?? selection.service;
   // The ends of the difference legend in words: "shorter time in A than in B (by up to 6 min)
@@ -312,10 +314,14 @@ export function ComparePage() {
             testId="shared-legend"
             title={
               options.uncertainty
-                ? t("compare.legend_shared_width", { indicator: indicatorName, unit, interval })
+                ? t("compare.legend_shared_width", {
+                    indicator: indicatorName,
+                    unit: unitWords,
+                    interval,
+                  })
                 : probability
                   ? t("compare.legend_shared_probability", { indicator: indicatorName })
-                  : t("compare.legend_shared", { indicator: indicatorName, unit })
+                  : t("compare.legend_shared", { indicator: indicatorName, unit: unitWords })
             }
             scale={options.uncertainty ? wScale : scale}
             quality={options.quality}
@@ -334,7 +340,7 @@ export function ComparePage() {
         </div>
         <div>
           <Legend
-            title={t("compare.legend_diff", { unit })}
+            title={t("compare.legend_diff", { unit: unitWords })}
             items={[
               { colour: differenceColours(indicator?.better)[0] ?? MIDDLE, label: diffEnd(true) },
               { colour: MIDDLE, label: t("compare.no_difference") },
