@@ -336,6 +336,15 @@ describe("installation registry", () => {
   });
 });
 
+describe("empty lists", () => {
+  it("says so when no installation is registered and no submission has arrived", async () => {
+    stubApi({ "GET /hub/installations": () => [], "GET /hub/changesets": () => [] });
+    renderWithSession(<HubInstallationsPage />, { session: { config: HUB_CONFIG, user: ADMIN } });
+    expect(await screen.findByText("No installation is registered yet.")).toBeInTheDocument();
+    expect(screen.getByText("No submission has been received yet.")).toBeInTheDocument();
+  });
+});
+
 describe("propagation list", () => {
   it("lists study areas with an update available and offers to publish the next version", async () => {
     stubApi({

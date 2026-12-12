@@ -203,6 +203,7 @@ export function HubFacilitiesPage() {
           )}
 
           <h3>{t("hub.facilities.list")}</h3>
+          {facilities.length === 0 && <p className="muted">{t("hub.empty.facilities")}</p>}
           <div className="table-scroll" tabIndex={0}>
             <table data-testid="facility-list">
               <caption className="sr-only">{t("hub.facilities.list")}</caption>
@@ -245,6 +246,7 @@ export function HubFacilitiesPage() {
           )}
 
           <h3>{t("hub.changesets.title")}</h3>
+          {changesets.length === 0 && <p className="muted">{t("hub.empty.changesets")}</p>}
           <ul data-testid="changeset-list">
             {changesets.map((c) => (
               <li key={c.id}>
