@@ -465,3 +465,10 @@ textarea {
   margin: 0.25rem 0 0.5rem;
   max-width: 48rem;
 }
+
+/* The three comparison maps line up even when a title takes two lines (Greek). */
+@media (min-width: 50rem) {
+  .compare-grid h3 {
+    min-height: 2.6em;
+  }
+}
