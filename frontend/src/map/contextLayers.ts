@@ -6,13 +6,17 @@ import { COLOURS, facilityPoint } from "./styles";
 /** Thin line of the road network, drawn over the coloured units (#252). */
 export const NETWORK_COLOUR = "#4a5568";
 /** A road the scenario closes: thick, dark and dashed, so it is never read as a value colour. */
+/** The starting point of a unit: the network node its travel times are measured from. */
+export const ORIGIN_COLOUR = "#1d2433";
+/** The quickest route to the suggested facility (Find a service): green, as that facility. */
+export const ROUTE_STYLE = { color: COLOURS.green, weight: 6, opacity: 0.9, dashArray: "" };
 export const CLOSED_STYLE = { color: "#1d2433", weight: 5, opacity: 0.95, dashArray: "6 5" };
 
 /**
  * The road network and the facilities that offer a service, drawn over a results map so that a
  * colour can be read against the places and roads behind it. They are context only: not
  * clickable, never coloured by the better-to-worse scale. Roads the scenario closes (`closed`,
- * edge ids) are drawn thick and dashed.
+ * edge ids) are drawn thick and dashed, and each unit's starting point (`nodes`) as a small dot.
  */
 export function contextLayers(
   edges: FeatureCollection | null,
@@ -20,6 +24,7 @@ export function contextLayers(
   serviceId: string,
   on: boolean,
   closed: ReadonlySet<string> = new Set(),
+  nodes: FeatureCollection | null = null,
 ): MapLayer[] {
   if (!on) return [];
   const out: MapLayer[] = [];
@@ -34,6 +39,8 @@ export function contextLayers(
       interactive: false,
     });
   }
+  const origins = originLayer(nodes);
+  if (origins) out.push(origins);
   if (facilities) {
     const offered: FeatureCollection = {
       type: "FeatureCollection",
@@ -56,4 +63,31 @@ export function contextLayers(
     });
   }
   return out;
+}
+
+/**
+ * The starting point of every unit: its node on the network (`kind` unit_centroid), from which
+ * travel times are measured. `start` is drawn larger (Find a service).
+ */
+export function originLayer(nodes: FeatureCollection | null, start = ""): MapLayer | null {
+  if (!nodes) return null;
+  const data: FeatureCollection = {
+    type: "FeatureCollection",
+    features: nodes.features.filter(
+      (f) => (f.properties as { kind?: string } | null)?.kind === "unit_centroid",
+    ),
+  };
+  const unitOf = (f: Feature) => (f.properties as { unit_id?: string } | null)?.unit_id ?? "";
+  return {
+    id: "origins",
+    data,
+    point: (f) => ({
+      radius: unitOf(f) === start ? 7 : 4,
+      color: "#ffffff",
+      weight: 1.5,
+      fillColor: ORIGIN_COLOUR,
+      fillOpacity: 1,
+    }),
+    interactive: false,
+  };
 }

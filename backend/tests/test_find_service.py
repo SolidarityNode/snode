@@ -48,6 +48,14 @@ def test_times_equal_the_baseline_run_and_the_hand_check(  # type: ignore[no-unt
     ).json()
     a3 = next(r for r in rows if r["unit_id"] == "A3")
     assert a3["baseline"] == min(f["travel_time_min"] for f in found.values())
+    # The route to the suggested facility takes the minutes shown (edge times of the package).
+    route = _find(as_analyst).json()["route_edge_ids"]
+    assert route
+    edges = {
+        e["properties"]["edge_id"]: e["properties"]
+        for e in as_analyst.get("/data-versions/1/layers/network_edges").json()["features"]
+    }
+    assert sum(edges[e]["travel_time_walk_min"] for e in route) == found["F1"]["travel_time_min"]
     car = _by_id(_find(as_analyst, mode="car"))
     assert car["F1"]["travel_time_min"] < found["F1"]["travel_time_min"]
 

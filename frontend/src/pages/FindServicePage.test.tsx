@@ -84,6 +84,10 @@ describe("find a service", () => {
     // The map has a legend for its markers (#252).
     expect(screen.getByText("Suggested facility (nearest that is not closed)")).toBeInTheDocument();
     expect(screen.getByText("Closed at this time (dashed)")).toBeInTheDocument();
+    expect(screen.getByText("Quickest route to the suggested facility")).toBeInTheDocument();
+    expect(
+      screen.getByText("Starting point of each unit (travel times are measured from here)"),
+    ).toBeInTheDocument();
     // Only core units are offered as a starting place.
     expect(screen.queryByRole("option", { name: /Unit B1/ })).toBeNull();
     await userEvent.selectOptions(screen.getByLabelText("How you travel"), "car");
@@ -108,6 +112,7 @@ describe("find a service", () => {
         mode: "walk",
         day: "su",
         time: "10:00",
+        route_edge_ids: [],
         facilities: [facility("F1", "Centre 1", 30, false)],
       }),
     });

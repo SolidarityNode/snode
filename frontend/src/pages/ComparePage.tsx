@@ -53,6 +53,7 @@ export function ComparePage() {
   const [facilityLayer, setFacilityLayer] = useState<FeatureCollection | null>(null);
   const [closedA, setClosedA] = useState<Set<string>>(new Set());
   const [closedB, setClosedB] = useState<Set<string>>(new Set());
+  const [nodes, setNodes] = useState<FeatureCollection | null>(null);
   const [units, setUnits] = useState<FeatureCollection | null>(null);
   const [catalog, setCatalog] = useState<Schemas["CatalogOut"] | null>(null);
   const [selection, setSelection] = useState<Selection | null>(null);
@@ -70,14 +71,16 @@ export function ComparePage() {
       }),
     )
       .then(async (c) => {
-        const [u, cat, e, f, ca, cb] = await Promise.all([
+        const [u, cat, e, f, ca, cb, n] = await Promise.all([
           getLayer(c.run_a.data_version_id, "spatial_units"),
           getCatalog(c.run_a.data_version_id),
           getLayer(c.run_a.data_version_id, "network_edges").catch(() => null),
           getLayer(c.run_a.data_version_id, "facilities").catch(() => null),
           closedRoads(c.run_a.scenario_id, c.run_a.scenario_version),
           closedRoads(c.run_b.scenario_id, c.run_b.scenario_version),
+          getLayer(c.run_a.data_version_id, "network_nodes").catch(() => null),
         ]);
+        setNodes(n);
         setEdges(e);
         setFacilityLayer(f);
         setClosedA(ca);
@@ -147,7 +150,7 @@ export function ComparePage() {
       : [];
     // Each map shows the roads its own run closes; the difference map shows those of both.
     const context = (closed: ReadonlySet<string>) =>
-      contextLayers(edges, facilityLayer, selection?.service ?? "", options.context, closed);
+      contextLayers(edges, facilityLayer, selection?.service ?? "", options.context, closed, nodes);
     const make = (
       id: string,
       fill: (r: Row) => string,
@@ -202,6 +205,7 @@ export function ComparePage() {
     facilityLayer,
     closedA,
     closedB,
+    nodes,
     selection?.service,
     unit,
     lang,

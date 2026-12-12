@@ -13,6 +13,7 @@ graph, so one search per facility gives the time from every node.
 
 from __future__ import annotations
 
+import itertools
 from collections.abc import Hashable, Iterable, Mapping
 from typing import Literal
 
@@ -28,6 +29,7 @@ __all__ = [
     "directed_graph",
     "nearest_times",
     "reach_problems",
+    "shortest_route",
     "strong_components",
     "travel_times",
 ]
@@ -63,8 +65,8 @@ def directed_graph(
 
     Returns:
         A ``networkx.DiGraph`` holding every edge end node, with an arc per direction that can
-        be travelled by ``mode`` and attribute ``weight`` (minutes). Parallel edges keep the
-        shorter time.
+        be travelled by ``mode``, attributes ``weight`` (minutes) and ``edge_id`` (the network
+        edge it comes from). Parallel edges keep the shorter time.
     """
     closures = closed or {}
     graph: nx.DiGraph[NodeId] = nx.DiGraph()
@@ -83,9 +85,9 @@ def directed_graph(
         for start, end, minutes, is_closed in arcs:
             if minutes is None or is_closed:
                 continue
-            if graph.has_edge(start, end):
-                minutes = min(minutes, graph.edges[start, end]["weight"])
-            graph.add_edge(start, end, weight=minutes)
+            if graph.has_edge(start, end) and graph.edges[start, end]["weight"] <= minutes:
+                continue  # a parallel edge that is at least as quick stays
+            graph.add_edge(start, end, weight=minutes, edge_id=edge.id)
     return graph
 
 
@@ -129,6 +131,31 @@ def travel_times[O: Hashable, F: Hashable](
             if start in reached:
                 times[(origin, facility)] = float(reached[start])
     return times
+
+
+def shortest_route(graph: nx.DiGraph[NodeId], start: NodeId, end: NodeId) -> tuple[str, ...] | None:
+    """Return the network edges of the quickest route from ``start`` to ``end``, in order.
+
+    Spec 01 §4.3 (the path behind ``T_if^{g,m}``), ADR 0024: the same weights as
+    :func:`travel_times`, so the minutes along the route equal the travel time. Shown on maps
+    (Find a service, ADR 0025); ties between equally quick routes are broken by networkx.
+
+    Args:
+        graph: Directed graph of one mode (:func:`directed_graph`).
+        start: Node the route leaves from.
+        end: Node the route arrives at.
+
+    Returns:
+        Edge ids along the route (empty when ``start`` is ``end``), or ``None`` when ``end``
+        cannot be reached from ``start``.
+    """
+    if start not in graph or end not in graph:
+        return None
+    try:
+        nodes = nx.dijkstra_path(graph, start, end, weight="weight")
+    except nx.NetworkXNoPath:
+        return None
+    return tuple(str(graph.edges[a, b]["edge_id"]) for a, b in itertools.pairwise(nodes))
 
 
 def nearest_times[O: Hashable](

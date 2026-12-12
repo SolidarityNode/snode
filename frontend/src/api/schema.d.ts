@@ -1488,6 +1488,8 @@ export interface components {
       package_id: string;
       /** Package Version */
       package_version: string;
+      /** Route Edge Ids */
+      route_edge_ids: string[];
       /** Service */
       service: string;
       /** Time */

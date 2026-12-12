@@ -4,7 +4,8 @@ Implements Paper 1 §5 and (later) the disrupted network of Paper 3 §7–10 (Sp
 Implemented: the access weight ``w(T)``, Gaussian with cut-off ``T₀`` and the plain cut-off for
 sensitivity analysis (:func:`gaussian_weight`, :func:`cutoff_weight`; OQ-3, Spec 01 R9, R10),
 and the directed network with travel times in a stated direction and its connectivity check
-(:func:`directed_graph`, :func:`travel_times`, :func:`nearest_times`, :func:`reach_problems`;
+(:func:`directed_graph`, :func:`travel_times`, :func:`shortest_route`, :func:`nearest_times`,
+:func:`reach_problems`;
 ADR 0024, Spec 01 R13), ``T₀`` by level, car-access classes and staff-travel services
 (:func:`resolve_t0`, :func:`class_weights`, :func:`staff_weight`, :func:`access_weights`; OQ-3,
 OQ-5, OQ-52, Spec 01 R9, R11, R12). Interfaces only for the rest. Decided: group travel time
@@ -37,6 +38,7 @@ from solidaritynode_core.accessibility.network import (
     directed_graph,
     nearest_times,
     reach_problems,
+    shortest_route,
     strong_components,
     travel_times,
 )
@@ -72,6 +74,7 @@ __all__ = [
     "nearest_times",
     "reach_problems",
     "resolve_t0",
+    "shortest_route",
     "staff_weight",
     "strong_components",
     "suggest_facility",

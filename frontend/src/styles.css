@@ -470,5 +470,6 @@ textarea {
 @media (min-width: 50rem) {
   .compare-grid h3 {
     min-height: 2.6em;
+    line-height: 1.3;
   }
 }

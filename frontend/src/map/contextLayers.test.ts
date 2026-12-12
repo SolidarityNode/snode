@@ -1,7 +1,7 @@
 import type { Feature, FeatureCollection } from "geojson";
 import { describe, expect, it } from "vitest";
 
-import { CLOSED_STYLE, contextLayers } from "./contextLayers";
+import { CLOSED_STYLE, contextLayers, originLayer } from "./contextLayers";
 
 const collection = (features: Feature[]): FeatureCollection => ({
   type: "FeatureCollection",
@@ -42,6 +42,28 @@ describe("network and facilities over a results map", () => {
     )[0];
     expect(network?.style?.(line("E02"))).toEqual(CLOSED_STYLE);
     expect(network?.style?.(line("E01"))).not.toEqual(CLOSED_STYLE);
+  });
+
+  it("draws the starting point of every unit, larger for the chosen one", () => {
+    const node = (id: string, kind: string, unit: string): Feature => ({
+      type: "Feature",
+      id,
+      properties: { kind, unit_id: unit },
+      geometry: { type: "Point", coordinates: [0, 0] },
+    });
+    const nodes = collection([
+      node("N-A1", "unit_centroid", "A1"),
+      node("N-F1", "facility_access", "A2"),
+      node("N-A3", "unit_centroid", "A3"),
+    ]);
+    const layer = originLayer(nodes, "A3");
+    expect(layer?.data.features.map((f) => f.id)).toEqual(["N-A1", "N-A3"]);
+    const radius = (id: string) =>
+      layer?.point?.(layer.data.features.find((f) => f.id === id) as Feature).radius;
+    expect(radius("N-A3")).toBeGreaterThan(radius("N-A1") ?? 0);
+    expect(contextLayers(null, null, "S", true, new Set(), nodes).map((l) => l.id)).toEqual([
+      "origins",
+    ]);
   });
 
   it("draws nothing when it is switched off, and skips what is missing", () => {

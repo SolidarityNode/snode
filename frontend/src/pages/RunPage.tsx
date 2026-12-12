@@ -65,6 +65,7 @@ export function RunPage() {
   const [facilities, setFacilities] = useState<FeatureCollection | null>(null);
   const [edges, setEdges] = useState<FeatureCollection | null>(null);
   const [closed, setClosed] = useState<Set<string>>(new Set());
+  const [nodes, setNodes] = useState<FeatureCollection | null>(null);
   const [catalog, setCatalog] = useState<Schemas["CatalogOut"] | null>(null);
   const [rows, setRows] = useState<Row[]>([]);
   const [changes, setChanges] = useState<Record<string, unknown>[]>([]);
@@ -112,6 +113,7 @@ export function RunPage() {
       getLayer(run.data_version_id, "facilities").catch(() => null),
       getLayer(run.data_version_id, "network_edges").catch(() => null),
       closedRoads(run.scenario_id, run.scenario_version),
+      getLayer(run.data_version_id, "network_nodes").catch(() => null),
       unwrap(api.GET("/runs/{run_id}/results", { params: { path: { run_id: run.id } } })),
       unwrap(
         api.GET("/runs/{run_id}/tables/{name}", {
@@ -119,7 +121,8 @@ export function RunPage() {
         }),
       ),
     ])
-      .then(([u, c, f, e, cl, r, ch]) => {
+      .then(([u, c, f, e, cl, n, r, ch]) => {
+        setNodes(n);
         setUnits(u);
         setFacilities(f);
         setEdges(e);
@@ -228,6 +231,7 @@ export function RunPage() {
       selection?.service ?? "",
       options.context,
       closed,
+      nodes,
     );
     return {
       values: [layer("results", (r) => scaleColour(scale, r.median)), ...qualityLayer, ...context],
@@ -256,6 +260,7 @@ export function RunPage() {
     options.context,
     edges,
     closed,
+    nodes,
     facilities,
     selection?.service,
     unitOfMeasure,

@@ -23,6 +23,7 @@ from solidaritynode_backend.services.find_service import (
     UnknownServiceError,
     UnknownUnitError,
     find_service,
+    route_to,
 )
 from solidaritynode_backend.services.study_area import load_study_area
 
@@ -55,6 +56,8 @@ class FindServiceOut(BaseModel):
     day: Weekday | None
     time: str | None
     facilities: list[FoundFacilityOut]
+    #: Network edges of the quickest route to the suggested facility, in travel order.
+    route_edge_ids: list[str]
 
 
 @router.get("", response_model=FindServiceOut)
@@ -93,4 +96,12 @@ def find(
         day=day,
         time=time,
         facilities=[FoundFacilityOut(**asdict(f)) for f in found],
+        route_edge_ids=next(
+            (
+                route_to(area, unit, f.facility_id, TransportMode(mode))
+                for f in found
+                if f.suggested
+            ),
+            [],
+        ),
     )

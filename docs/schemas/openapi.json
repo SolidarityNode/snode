@@ -742,6 +742,13 @@
             "title": "Package Version",
             "type": "string"
           },
+          "route_edge_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Route Edge Ids",
+            "type": "array"
+          },
           "service": {
             "title": "Service",
             "type": "string"
@@ -770,7 +777,8 @@
           "mode",
           "day",
           "time",
-          "facilities"
+          "facilities",
+          "route_edge_ids"
         ],
         "title": "FindServiceOut",
         "type": "object"

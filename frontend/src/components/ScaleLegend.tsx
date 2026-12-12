@@ -1,5 +1,5 @@
 import { useT } from "../i18n/context";
-import { CLOSED_STYLE, NETWORK_COLOUR } from "../map/contextLayers";
+import { CLOSED_STYLE, NETWORK_COLOUR, ORIGIN_COLOUR } from "../map/contextLayers";
 import { COLOURS, NOT_REPORTED, scaleClasses, type ColourScale } from "../map/styles";
 import { num } from "./labels";
 import { Legend } from "./Legend";
@@ -81,6 +81,12 @@ export function ScaleLegend({
                   outline: COLOURS.dark,
                   shape: "dot" as const,
                   label: t("legend.service_facility"),
+                },
+                {
+                  colour: ORIGIN_COLOUR,
+                  outline: ORIGIN_COLOUR,
+                  shape: "dot" as const,
+                  label: t("legend.origin"),
                 },
               ]
             : []),

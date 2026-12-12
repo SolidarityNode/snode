@@ -10,6 +10,7 @@ from solidaritynode_core.accessibility import (
     directed_graph,
     nearest_times,
     reach_problems,
+    shortest_route,
     strong_components,
     travel_times,
 )
@@ -153,3 +154,23 @@ def test_on_the_demo_the_one_way_edge_keeps_every_node_in_the_main_network() -> 
     named = {u.id: area.unit_nodes[u.id] for u in area.units}
     for mode in (WALK, CAR):
         assert reach_problems(directed_graph(area.edges, mode), named) == {}
+
+
+def test_the_quickest_route_lists_its_edges_and_takes_the_travel_time() -> None:
+    walk = directed_graph(EDGES, WALK)
+    # On foot U → M → F takes 5 + 10 = 15 min, quicker than the 30 min detour E3.
+    assert shortest_route(walk, "U", "F") == ("E1", "E2")
+    assert travel_times(walk, ORIGINS, FACILITIES, "to_facility") == {("unit", "facility"): 15}
+    # Back from F the slope is easier (4 min) and the same two edges are used.
+    assert shortest_route(walk, "F", "U") == ("E2", "E1")
+    assert shortest_route(walk, "U", "U") == ()
+
+
+def test_a_closed_or_one_way_edge_changes_the_route_or_leaves_none() -> None:
+    walk = directed_graph(EDGES, WALK, {"E1": "bothDirections"})
+    assert shortest_route(walk, "U", "F") == ("E3",)
+    car = directed_graph(EDGES, CAR)
+    # By car E3 runs only from F to U, and E1 only from U to M: F cannot be left towards U via M.
+    assert shortest_route(car, "U", "F") == ("E1", "E2")
+    assert shortest_route(car, "F", "U") == ("E3",)
+    assert shortest_route(car, "U", "nowhere") is None
