@@ -16,20 +16,27 @@ export default defineConfig({
   projects: [
     {
       name: "platform",
-      testIgnore: /(hub-onboarding|accessibility)\.spec\.ts/,
+      testIgnore: /(hub-onboarding|accessibility|accessibility-hub)\.spec\.ts/,
       use: { ...devices["Desktop Chrome"] },
     },
     {
-      // Signs in as demo-admin, like the throttling test: runs after the platform tests.
+      // Signs in as demo-admin, like the throttling test, and the hub test changes the same
+      // installation (it imports a package): runs after both.
       name: "accessibility",
-      testMatch: /accessibility\.spec\.ts/,
-      dependencies: ["platform"],
+      testMatch: /accessibility\.spec\.ts$/,
+      dependencies: ["platform", "hub"],
       use: { ...devices["Desktop Chrome"] },
     },
     {
       name: "hub",
       testMatch: /hub-onboarding\.spec\.ts/,
       dependencies: ["platform"],
+      use: { ...devices["Desktop Chrome"] },
+    },
+    {
+      name: "hub-accessibility",
+      testMatch: /accessibility-hub\.spec\.ts$/,
+      dependencies: ["hub"],
       use: { ...devices["Desktop Chrome"] },
     },
   ],
