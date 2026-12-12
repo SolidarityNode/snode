@@ -5756,7 +5756,7 @@
     },
     "/config": {
       "get": {
-        "description": "Public configuration: deployment mode, basemap, build identity, model and user-guide address.",
+        "description": "Public configuration: deployment mode, basemap, build, model of new runs and user guide.",
         "operationId": "app_config_config_get",
         "responses": {
           "200": {

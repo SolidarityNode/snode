@@ -50,6 +50,33 @@ OUT = ROOT / "data" / "synthetic" / "packages"
 PACKAGE_ID = "demo-study-area-a"
 SCHEMA_VERSION = "2.1"
 NOTE = "DP-002"
+# Opening hours of the fictional facilities (placeholders; the format of OQ-39). F1 is the nearest
+# facility for home care from unit A3 and closes at 16:00, so in the evening F3 is suggested
+# (find a service, #239, UAT).
+_OPENING = {
+    "F1": "Mo-Fr 08:00-16:00; Sa 09:00-13:00",
+    "F2": "Mo-Fr 08:00-16:00",
+    "F3": "Mo-Fr 12:00-20:00",
+    "F4": "Mo-Sa 08:00-20:00",
+}
+
+
+def _pattern(text: str) -> str:
+    """Return the weekly pattern JSON of the simple hours above (as ``WeeklyHours.to_json``).
+
+    The backend checks the pattern when it imports the package, and ``tests/test_find_service.py``
+    checks that it equals the text.
+    """
+    days = ("mo", "tu", "we", "th", "fr", "sa", "su")
+    names = ("Mo", "Tu", "We", "Th", "Fr", "Sa", "Su")
+    week: dict[str, list[list[str]]] = {d: [] for d in days}
+    for rule in text.split("; "):
+        span, interval = rule.split(" ")
+        first, _, last = span.partition("-")
+        start, end = interval.split("-")
+        for i in range(names.index(first), names.index(last or first) + 1):
+            week[days[i]] = [[start, end]]
+    return json.dumps(week, separators=(",", ":"))
 LAYERS = ("boundaries", "population", "network", "facilities", "transit")
 VERIFIED = "verified_by_municipality"
 LICENCE = {
@@ -79,6 +106,8 @@ LAYER_SPECS: dict[str, tuple[str, tuple[tuple[str, str], ...]]] = {
             ("facility_type", "TEXT"),
             ("node_id", "TEXT"),
             ("unit_id", "TEXT"),
+            ("operating_hours", "TEXT"),
+            ("operating_hours_pattern", "TEXT"),
             *_META_COLUMNS,
         ),
     ),
@@ -253,6 +282,8 @@ def build_layers(v: Version) -> dict[str, Any]:
             "facility_type": ftype,
             "node_id": node,
             "unit_id": _unit_of_point(x, y),
+            "operating_hours": _OPENING[fid],
+            "operating_hours_pattern": _pattern(_OPENING[fid]),
             **_meta(mun, role, VERIFIED, v.closed.get(fid)),
         }
         facilities.append(_feature(fid, props, {"type": "Point", "coordinates": _xy(x, y)}))

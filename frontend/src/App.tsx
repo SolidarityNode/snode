@@ -7,6 +7,7 @@ import { Layout } from "./components/Layout";
 import { RequireAuth } from "./components/RequireAuth";
 import { AdminPage } from "./pages/AdminPage";
 import { ComparePage } from "./pages/ComparePage";
+import { FindServicePage } from "./pages/FindServicePage";
 import { HealthPage } from "./pages/HealthPage";
 import { LoginPage } from "./pages/LoginPage";
 import { MethodPage } from "./pages/MethodPage";
@@ -70,6 +71,16 @@ export function App() {
             element={
               <RequireAuth>
                 <StudyAreaPage />
+              </RequireAuth>
+            }
+          />
+        )}
+        {!hub && (
+          <Route
+            path="find-service"
+            element={
+              <RequireAuth>
+                <FindServicePage />
               </RequireAuth>
             }
           />
