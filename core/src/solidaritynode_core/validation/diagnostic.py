@@ -36,14 +36,17 @@ directions; ``closed_directions`` in the diagnostics.
 from __future__ import annotations
 
 from collections.abc import Mapping
+from dataclasses import dataclass
 from typing import Any
 
+import networkx as nx
 import numpy as np
 
 from solidaritynode_core.accessibility.network import (
     ClosureDirection,
     TravelDirection,
     directed_graph,
+    shortest_route,
     travel_times,
 )
 from solidaritynode_core.model.entities import Scenario, ScenarioKind, TransportMode
@@ -58,7 +61,7 @@ from solidaritynode_core.model.registry import (
     ProgressFn,
     ResultCell,
 )
-from solidaritynode_core.model.study_area import NetworkEdge, StudyArea
+from solidaritynode_core.model.study_area import NetworkEdge, NodeId, StudyArea
 from solidaritynode_core.scenarios.overlay import apply_overlay
 
 __all__ = [
@@ -67,6 +70,9 @@ __all__ = [
     "DIAGNOSTIC_MODEL_VERSION",
     "DIAGNOSTIC_V0",
     "EMPTY_SCENARIO",
+    "NearestRoute",
+    "UnitRoutes",
+    "nearest_routes",
     "run_diagnostic",
     "shortest_travel_times",
 ]
@@ -135,14 +141,105 @@ def shortest_travel_times(
     Returns:
         Minutes per ``(unit, facility)``; unreachable pairs are absent.
     """
+    graph = _graph(area, mode, closed_edges, closed_directions)
+    origins = {unit.id: area.unit_nodes[unit.id] for unit in area.units}
+    facilities = {f.id: area.facility_nodes[f.id] for f in area.facilities}
+    return travel_times(graph, origins, facilities, direction)
+
+
+def _graph(
+    area: StudyArea,
+    mode: TransportMode,
+    closed_edges: frozenset[str],
+    closed_directions: Mapping[str, ClosureDirection] | None,
+) -> nx.DiGraph[NodeId]:
+    """The directed graph of ``mode`` without ``closed_edges`` (ADR 0024)."""
     directions = closed_directions or {}
     closed: dict[str, ClosureDirection] = {
         eid: directions.get(eid, "bothDirections") for eid in closed_edges
     }
-    graph = directed_graph(area.edges, mode, closed)
-    origins = {unit.id: area.unit_nodes[unit.id] for unit in area.units}
-    facilities = {f.id: area.facility_nodes[f.id] for f in area.facilities}
-    return travel_times(graph, origins, facilities, direction)
+    return directed_graph(area.edges, mode, closed)
+
+
+@dataclass(frozen=True, slots=True)
+class NearestRoute:
+    """The nearest facility offering a service from one unit, and the quickest route to it.
+
+    Attributes:
+        facility_id: The nearest facility (ties: the smallest id).
+        facility_name: Its name (a facility the scenario adds has the scenario's name).
+        travel_time_min: Minutes, equal to the run's ``travel_time_<mode>_min`` value.
+        edge_ids: Network edges of the route, in travel order (empty when the facility stands
+            at the unit's own node).
+    """
+
+    facility_id: FacilityId
+    facility_name: str
+    travel_time_min: float
+    edge_ids: tuple[str, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class UnitRoutes:
+    """A unit's nearest facility and route without the scenario and with it.
+
+    ``None`` when no facility offering the service can be reached.
+    """
+
+    unit_id: UnitId
+    baseline: NearestRoute | None
+    scenario: NearestRoute | None
+
+
+def nearest_routes(
+    area: StudyArea,
+    scenario: Scenario | None,
+    service: ServiceId,
+    mode: TransportMode,
+) -> list[UnitRoutes]:
+    """Return, per core unit, the nearest facility offering ``service`` and the route to it.
+
+    Spec: ADR 0024 (shortest paths on the directed network), ADR 0025 (the route on a map);
+    the same network, closures and facilities as :func:`run_diagnostic`, so the minutes equal
+    the run's ``travel_time_<mode>_min`` values (``baseline`` and median). Shown on the run
+    and comparison maps (#254); nothing is stored. Diagnostic, not a research result.
+
+    Args:
+        area: Study area of the run's data version.
+        scenario: The run's scenario; ``None`` for the baseline.
+        service: Service the facilities must offer.
+        mode: Transport mode of the times and the route.
+
+    Returns:
+        One entry per core unit, sorted by unit id.
+    """
+    overlay = apply_overlay(area, scenario or EMPTY_SCENARIO)
+    closed = overlay.closed_edges if mode in overlay.closed_modes else frozenset()
+    sides = (
+        (area, frozenset[str](), None),
+        (overlay.area, closed, overlay.closed_directions),
+    )
+    found: list[dict[UnitId, NearestRoute | None]] = []
+    units = sorted(area.core_units, key=lambda u: u.id)
+    for side_area, side_closed, side_directions in sides:
+        graph = _graph(side_area, mode, side_closed, side_directions)
+        times = shortest_travel_times(side_area, mode, side_closed, side_directions)
+        names = {f.id: f.name for f in side_area.facilities}
+        offering = sorted(f.id for f in side_area.facilities if service in f.services)
+        routes: dict[UnitId, NearestRoute | None] = {}
+        for unit in units:
+            reachable = [(times[(unit.id, f)], f) for f in offering if (unit.id, f) in times]
+            if not reachable:
+                routes[unit.id] = None
+                continue
+            minutes, facility = min(reachable)
+            edges = shortest_route(
+                graph, side_area.unit_nodes[unit.id], side_area.facility_nodes[facility]
+            )
+            routes[unit.id] = NearestRoute(facility, names[facility], minutes, edges or ())
+        found.append(routes)
+    before, after = found
+    return [UnitRoutes(u.id, before[u.id], after[u.id]) for u in units]
 
 
 _DIRECTIONS: tuple[TravelDirection, ...] = ("to_facility", "from_facility")

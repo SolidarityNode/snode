@@ -38,6 +38,8 @@ concept's term the same everywhere; do not translate one concept two ways.
 | network edge | τμήμα (δικτύου) | in use | study area, scenario editor, run page |
 | network node | κόμβος (δικτύου) | in use | scenario editor, run page |
 | travel time | χρόνος διαδρομής | in use | scenario placeholders, run page |
+| nearest facility (offering a service) | πλησιέστερη δομή (που προσφέρει την υπηρεσία) | in use | Find a service, run and comparison maps |
+| quickest route | συντομότερη διαδρομή | in use | Find a service, run and comparison maps |
 | walking / car (modes) | πεζή / αυτοκίνητο | in use | everywhere |
 | staff / places | προσωπικό / θέσεις | decided (UAT 02) | capacity inputs, hub facility import, XLSX instructions |
 | throughput (services delivered per week; a check, not capacity, OQ-42) | αριθμός εξυπηρετήσεων (την εβδομάδα) | decided (2026-12-03, #62; replaces «δυναμικότητα εξυπηρέτησης») | capacity inputs, hub facility import, XLSX instructions |
