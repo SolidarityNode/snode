@@ -21,7 +21,7 @@ export function HubCoveragePage() {
       <p className="muted">{t("hub.coverage.intro")}</p>
       <FilterSelect value={filter} onChange={setFilter} />
       <ErrorMessage error={error} />
-      <div className="table-scroll">
+      <div className="table-scroll" tabIndex={0}>
         <table data-testid="coverage-matrix" className="matrix">
           <caption>{t("hub.coverage.caption")}</caption>
           <thead>

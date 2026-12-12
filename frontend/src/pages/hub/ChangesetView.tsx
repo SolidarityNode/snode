@@ -262,7 +262,7 @@ function ConflictBox({
       <p>
         <strong>{t("hub.conflict.title")}</strong>
       </p>
-      <div className="table-scroll">
+      <div className="table-scroll" tabIndex={0}>
         <table>
           <caption className="sr-only">{t("hub.conflict.title")}</caption>
           <thead>

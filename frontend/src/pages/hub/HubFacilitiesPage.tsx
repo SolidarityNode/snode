@@ -203,7 +203,7 @@ export function HubFacilitiesPage() {
           )}
 
           <h3>{t("hub.facilities.list")}</h3>
-          <div className="table-scroll">
+          <div className="table-scroll" tabIndex={0}>
             <table data-testid="facility-list">
               <caption className="sr-only">{t("hub.facilities.list")}</caption>
               <thead>

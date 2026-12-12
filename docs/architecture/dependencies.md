@@ -91,6 +91,7 @@
 | Package | Version | Licence | Used by |
 | --- | --- | --- | --- |
 | @adobe/css-tools | 4.5.0 | MIT | dev only: frontend |
+| @axe-core/playwright | 4.14.1 | MPL-2.0 | dev only: frontend |
 | @babel/code-frame | 7.29.7 | MIT | dev only: frontend |
 | @babel/compat-data | 7.29.7 | MIT | dev only: frontend |
 | @babel/core | 7.29.13 | MIT | dev only: frontend |
@@ -179,6 +180,7 @@
 | aria-query | 5.3.0 | Apache-2.0 | dev only: frontend |
 | aria-query | 5.3.2 | Apache-2.0 | dev only: frontend |
 | assertion-error | 2.0.1 | MIT | dev only: frontend |
+| axe-core | 4.14.1 | MPL-2.0 | dev only: frontend |
 | balanced-match | 1.0.2 | MIT | dev only: frontend |
 | balanced-match | 4.0.4 | MIT | dev only: frontend |
 | baseline-browser-mapping | 2.11.39 | Apache-2.0 | dev only: frontend |

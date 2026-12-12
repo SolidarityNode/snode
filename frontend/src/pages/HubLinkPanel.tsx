@@ -187,7 +187,7 @@ export function HubLinkPanel({ onPreview }: { onPreview: (p: Schemas["PreviewOut
       >
         <summary>{t("link.pseudonyms")}</summary>
         <p className="muted">{t("link.pseudonyms_note")}</p>
-        <div className="table-scroll">
+        <div className="table-scroll" tabIndex={0}>
           <table data-testid="pseudonyms">
             <caption className="sr-only">{t("link.pseudonyms")}</caption>
             <thead>

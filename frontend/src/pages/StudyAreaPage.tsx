@@ -187,7 +187,7 @@ export function StudyAreaPage() {
         ]}
       />
       <h3>{t("study.coverage_title")}</h3>
-      <div className="table-scroll">
+      <div className="table-scroll" tabIndex={0}>
         <table>
           <caption className="sr-only">{t("study.coverage_title")}</caption>
           <thead>
@@ -255,7 +255,7 @@ export function StudyAreaPage() {
         {t("study.processing_notes", { notes: dv.processing_notes.join(", ") })}
       </p>
       {dv.layer_licences && dv.layer_licences.length > 0 && (
-        <div className="table-scroll">
+        <div className="table-scroll" tabIndex={0}>
           <table data-testid="layer-licences">
             <caption>{t("study.licences_title")}</caption>
             <thead>

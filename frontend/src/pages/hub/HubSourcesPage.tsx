@@ -83,7 +83,7 @@ export function HubSourcesPage() {
       <h2 id="sources-title">{t("hub.sources.title")}</h2>
       <p className="muted">{t("hub.sources.intro")}</p>
       <ErrorMessage error={error} />
-      <div className="table-scroll">
+      <div className="table-scroll" tabIndex={0}>
         <table data-testid="source-list">
           <caption className="sr-only">{t("hub.sources.title")}</caption>
           <thead>

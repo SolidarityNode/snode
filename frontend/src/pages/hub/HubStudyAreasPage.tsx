@@ -135,7 +135,7 @@ export function HubStudyAreasPage() {
               }}
             />
           )}
-          <div className="table-scroll">
+          <div className="table-scroll" tabIndex={0}>
             <table data-testid="package-list">
               <caption>{t("hub.areas.packages")}</caption>
               <thead>

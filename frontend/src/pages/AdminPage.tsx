@@ -70,7 +70,7 @@ function Storage() {
         </p>
       )}
       {storage?.runs && storage.runs.length > 0 && (
-        <div className="table-scroll">
+        <div className="table-scroll" tabIndex={0}>
           <table data-testid="storage-runs">
             <caption>{t("admin.storage_runs")}</caption>
             <thead>
@@ -183,7 +183,7 @@ function Users() {
       <h3 id="users-title">{t("admin.users")}</h3>
       <ErrorMessage error={error} />
       {notice && <p role="status">{notice}</p>}
-      <div className="table-scroll">
+      <div className="table-scroll" tabIndex={0}>
         <table>
           <caption className="sr-only">{t("admin.users")}</caption>
           <thead>
@@ -432,7 +432,7 @@ function Packages() {
           setPreview(p);
         }}
       />
-      <div className="table-scroll">
+      <div className="table-scroll" tabIndex={0}>
         <table>
           <caption>{t("admin.imported_versions")}</caption>
           <thead>
@@ -616,7 +616,7 @@ function PreviewView({
           : t("admin.first_import")}{" "}
         · {t("admin.schema", { version: preview.schema_version })}
       </p>
-      <div className="table-scroll">
+      <div className="table-scroll" tabIndex={0}>
         <table>
           <caption>{t("admin.changes_per_layer")}</caption>
           <thead>

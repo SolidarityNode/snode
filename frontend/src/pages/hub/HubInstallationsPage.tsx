@@ -106,7 +106,7 @@ export function HubInstallationsPage() {
           </button>
         </div>
       )}
-      <div className="table-scroll">
+      <div className="table-scroll" tabIndex={0}>
         <table data-testid="installations">
           <caption>{t("inst.registry")}</caption>
           <thead>
@@ -220,7 +220,7 @@ export function HubInstallationsPage() {
         }}
       />
 
-      <div className="table-scroll">
+      <div className="table-scroll" tabIndex={0}>
         <table data-testid="incoming">
           <caption>{t("inst.incoming")}</caption>
           <thead>

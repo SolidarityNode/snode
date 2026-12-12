@@ -48,7 +48,7 @@ export function ScenariosPage() {
   function table(rows: Item[], caption: string, empty: string) {
     if (rows.length === 0) return <p>{empty}</p>;
     return (
-      <div className="table-scroll">
+      <div className="table-scroll" tabIndex={0}>
         <table>
           <caption>{caption}</caption>
           <thead>

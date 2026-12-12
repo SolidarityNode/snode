@@ -199,7 +199,7 @@ function SubmissionsList() {
         <Link to="/submissions/edit">{t("sub.new_form")}</Link>
       </p>
 
-      <div className="table-scroll">
+      <div className="table-scroll" tabIndex={0}>
         <table data-testid="submission-list">
           <caption>{t("sub.list")}</caption>
           <thead>
@@ -461,7 +461,7 @@ export function SubmissionPage() {
       </div>
 
       <h3>{t("hub.municipality.history")}</h3>
-      <div className="table-scroll">
+      <div className="table-scroll" tabIndex={0}>
         <table data-testid="submission-history">
           <caption className="sr-only">{t("hub.municipality.history")}</caption>
           <thead>

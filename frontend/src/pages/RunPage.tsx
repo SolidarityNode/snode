@@ -415,7 +415,7 @@ export function RunPage() {
               {t("results.exact_note")}
             </p>
           )}
-          <div className="table-scroll">
+          <div className="table-scroll" tabIndex={0}>
             <table data-testid="results-table">
               <caption>
                 {t("results.table_caption", {

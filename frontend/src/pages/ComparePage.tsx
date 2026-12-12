@@ -253,7 +253,7 @@ export function ComparePage() {
           { colour: "#ffffff", outline: COLOURS.orange, label: t("legend.edge_effect") },
         ]}
       />
-      <div className="table-scroll">
+      <div className="table-scroll" tabIndex={0}>
         <table data-testid="compare-table">
           <caption>
             {t("results.table_caption", {

@@ -39,7 +39,7 @@ export function ChangesetPreview({
   const { t } = useT();
   if (items.length === 0) return <p>{t("hub.preview.nothing")}</p>;
   return (
-    <div className="table-scroll">
+    <div className="table-scroll" tabIndex={0}>
       <table data-testid="changeset-preview">
         <caption className="sr-only">{t("hub.preview.title")}</caption>
         <thead>

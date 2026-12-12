@@ -70,7 +70,7 @@ export function HubOnboardingPage() {
           <Link to={`/onboarding/${started}`}>{t("hub.onboarding.follow")}</Link>
         </p>
       )}
-      <div className="table-scroll">
+      <div className="table-scroll" tabIndex={0}>
         <table data-testid="onboarding-list">
           <caption>{t("hub.onboarding.caption")}</caption>
           <thead>
