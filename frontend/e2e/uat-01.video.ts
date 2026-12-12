@@ -100,11 +100,30 @@ function vtt(cues: Cue[]): string {
   return `WEBVTT\n\n${body}`;
 }
 
+// Smooth scrolling by hand: the browser's own smooth scroll does not run in a headless recording.
+const ANIMATE_SCROLL = `(to) => new Promise((resolve) => {
+  const from = window.scrollY;
+  const start = performance.now();
+  const duration = 700;
+  const frame = (now) => {
+    const p = Math.min(1, (now - start) / duration);
+    const eased = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+    window.scrollTo(0, from + (to - from) * eased);
+    if (p < 1) requestAnimationFrame(frame); else resolve(undefined);
+  };
+  requestAnimationFrame(frame);
+})`;
+
+async function scrollTo(page: Page, top: number): Promise<void> {
+  await page.evaluate(`(${ANIMATE_SCROLL})(${String(top)})`);
+}
+
 /** Scroll smoothly so that `target` is near the top of the picture, then give time to read. */
 async function lookAt(target: Locator, seconds = 3.5): Promise<void> {
-  await target.evaluate(
-    "el => window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 90, behavior: 'smooth' })",
+  const top = await target.evaluate<number>(
+    "el => Math.max(0, el.getBoundingClientRect().top + window.scrollY - 90)",
   );
+  await scrollTo(target.page(), top);
   await target.page().waitForTimeout(seconds * 1000);
 }
 
@@ -165,7 +184,7 @@ test("UAT 01 video", async ({ browser }) => {
     await page.waitForTimeout(4000);
     await lookAt(page.locator(".leaflet-container").first(), 4);
     // The nearest facility closes at 16:00: in the evening another one is suggested.
-    await page.evaluate("window.scrollTo({ top: 0, behavior: 'smooth' })");
+    await scrollTo(page, 0);
     await page.waitForTimeout(1200);
     await control(page, t("find.time"), "input").fill("17:00");
     await expect(page.getByTestId("find-summary")).toContainText(t("find.suggested"));
