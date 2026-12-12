@@ -23,6 +23,7 @@ import {
   scaleEnds,
 } from "../components/labels";
 import { useT } from "../i18n/context";
+import { contextLayers } from "../map/contextLayers";
 import { MapView, type MapLayer } from "../map/MapView";
 import {
   COLOURS,
@@ -47,11 +48,17 @@ export function ComparePage() {
   const other = search.get("with");
   const { config } = useSession();
   const [data, setData] = useState<Schemas["CompareOut"] | null>(null);
+  const [edges, setEdges] = useState<FeatureCollection | null>(null);
+  const [facilityLayer, setFacilityLayer] = useState<FeatureCollection | null>(null);
   const [units, setUnits] = useState<FeatureCollection | null>(null);
   const [catalog, setCatalog] = useState<Schemas["CatalogOut"] | null>(null);
   const [selection, setSelection] = useState<Selection | null>(null);
   const [error, setError] = useState<unknown>(null);
-  const [options, setOptions] = useState<MapOptionsValue>({ uncertainty: false, quality: false });
+  const [options, setOptions] = useState<MapOptionsValue>({
+    uncertainty: false,
+    quality: false,
+    context: true,
+  });
 
   useEffect(() => {
     unwrap(
@@ -60,10 +67,14 @@ export function ComparePage() {
       }),
     )
       .then(async (c) => {
-        const [u, cat] = await Promise.all([
+        const [u, cat, e, f] = await Promise.all([
           getLayer(c.run_a.data_version_id, "spatial_units"),
           getCatalog(c.run_a.data_version_id),
+          getLayer(c.run_a.data_version_id, "network_edges").catch(() => null),
+          getLayer(c.run_a.data_version_id, "facilities").catch(() => null),
         ]);
+        setEdges(e);
+        setFacilityLayer(f);
         setData(c);
         setUnits(u);
         setCatalog(cat);
@@ -127,6 +138,7 @@ export function ComparePage() {
     const quality: MapLayer[] = options.quality
       ? [{ id: "quality", data: units, style: qualityOverlay, interactive: false }]
       : [];
+    const context = contextLayers(edges, facilityLayer, selection?.service ?? "", options.context);
     const make = (id: string, fill: (r: Row) => string, tip: (r: Row) => string): MapLayer[] => [
       {
         id,
@@ -141,6 +153,7 @@ export function ComparePage() {
         },
       },
       ...quality,
+      ...context,
     ];
     const side = (pick: (r: Row) => Row["a"]) => ({
       fill: (r: Row) =>
@@ -163,7 +176,21 @@ export function ComparePage() {
         (r) => `${t("compare.col_diff")}: ${num(r.difference_of_medians, lang)}`,
       ),
     };
-  }, [units, rows, scale, wScale, maxAbs, options, unit, lang, t, indicator?.better]);
+  }, [
+    units,
+    rows,
+    scale,
+    wScale,
+    maxAbs,
+    options,
+    edges,
+    facilityLayer,
+    selection?.service,
+    unit,
+    lang,
+    t,
+    indicator?.better,
+  ]);
 
   if (!data || !catalog || !selection) {
     return (
@@ -262,6 +289,7 @@ export function ComparePage() {
         }
         scale={options.uncertainty ? wScale : scale}
         quality={options.quality}
+        context={options.context}
         read={
           options.uncertainty
             ? undefined

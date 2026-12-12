@@ -35,6 +35,7 @@ import {
 } from "../components/labels";
 import { useT, type Translate } from "../i18n/context";
 import { platformText, serverText } from "../i18n/server";
+import { contextLayers } from "../map/contextLayers";
 import { MapView, type MapLayer } from "../map/MapView";
 import {
   intervalWidth,
@@ -61,12 +62,17 @@ export function RunPage() {
   const [cancelling, setCancelling] = useState(false);
   const [units, setUnits] = useState<FeatureCollection | null>(null);
   const [facilities, setFacilities] = useState<FeatureCollection | null>(null);
+  const [edges, setEdges] = useState<FeatureCollection | null>(null);
   const [catalog, setCatalog] = useState<Schemas["CatalogOut"] | null>(null);
   const [rows, setRows] = useState<Row[]>([]);
   const [changes, setChanges] = useState<Record<string, unknown>[]>([]);
   const [selection, setSelection] = useState<Selection | null>(null);
   const [siblings, setSiblings] = useState<Run[]>([]);
-  const [options, setOptions] = useState<MapOptionsValue>({ uncertainty: false, quality: false });
+  const [options, setOptions] = useState<MapOptionsValue>({
+    uncertainty: false,
+    quality: false,
+    context: true,
+  });
 
   const load = useCallback(() => {
     unwrap(api.GET("/runs/{run_id}", { params: { path: { run_id: runId } } }))
@@ -102,6 +108,7 @@ export function RunPage() {
       getCatalog(run.data_version_id),
       // Facility names only make the list of changes readable; it works without them.
       getLayer(run.data_version_id, "facilities").catch(() => null),
+      getLayer(run.data_version_id, "network_edges").catch(() => null),
       unwrap(api.GET("/runs/{run_id}/results", { params: { path: { run_id: run.id } } })),
       unwrap(
         api.GET("/runs/{run_id}/tables/{name}", {
@@ -109,9 +116,10 @@ export function RunPage() {
         }),
       ),
     ])
-      .then(([u, c, f, r, ch]) => {
+      .then(([u, c, f, e, r, ch]) => {
         setUnits(u);
         setFacilities(f);
+        setEdges(e);
         setCatalog(c);
         setRows(r);
         setChanges(ch);
@@ -210,8 +218,9 @@ export function RunPage() {
     const qualityLayer: MapLayer[] = options.quality
       ? [{ id: "quality", data: units, style: qualityOverlay, interactive: false }]
       : [];
+    const context = contextLayers(edges, facilities, selection?.service ?? "", options.context);
     return {
-      values: [layer("results", (r) => scaleColour(scale, r.median)), ...qualityLayer],
+      values: [layer("results", (r) => scaleColour(scale, r.median)), ...qualityLayer, ...context],
       widths: [
         layer(
           "widths",
@@ -225,9 +234,24 @@ export function RunPage() {
           },
         ),
         ...qualityLayer,
+        ...context,
       ],
     };
-  }, [units, visible, scale, wScale, options.quality, unitOfMeasure, interval, lang, t]);
+  }, [
+    units,
+    visible,
+    scale,
+    wScale,
+    options.quality,
+    options.context,
+    edges,
+    facilities,
+    selection?.service,
+    unitOfMeasure,
+    interval,
+    lang,
+    t,
+  ]);
 
   if (!run && error instanceof ApiError && error.status === 404) {
     return (
@@ -373,6 +397,7 @@ export function RunPage() {
                 }
                 scale={scale}
                 quality={options.quality}
+                context={options.context}
                 read={readText(
                   t,
                   selection.indicator,
@@ -399,6 +424,7 @@ export function RunPage() {
                   })}
                   scale={wScale}
                   quality={options.quality}
+                  context={options.context}
                 />
                 {widths.every((w) => w === 0) && (
                   <p className="muted">{t("results.no_uncertainty")}</p>

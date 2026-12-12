@@ -1,4 +1,5 @@
 import { useT } from "../i18n/context";
+import { NETWORK_COLOUR } from "../map/contextLayers";
 import { COLOURS, NOT_REPORTED, scaleClasses, type ColourScale } from "../map/styles";
 import { num } from "./labels";
 import { Legend } from "./Legend";
@@ -15,6 +16,8 @@ interface Props {
   read?: string | undefined;
   /** The two ends of the scale in words, shown on the first and the last class. */
   ends?: { low: string; high: string } | undefined;
+  /** Entries for the road network and the facilities of the service (shown with them). */
+  context?: boolean;
 }
 
 /** Legend of a classed colour scale, with every class in words. */
@@ -26,6 +29,7 @@ export function ScaleLegend({
   testId,
   read,
   ends,
+  context = false,
 }: Props) {
   const { t, lang } = useT();
   const { breaks } = scale;
@@ -54,6 +58,17 @@ export function ScaleLegend({
             ? [
                 { colour: NOT_REPORTED, dashed: true, label: t("legend.not_reported") },
                 { colour: "#ffffff", outline: COLOURS.purple, label: t("legend.edge_effect") },
+              ]
+            : []),
+          ...(context
+            ? [
+                { colour: NETWORK_COLOUR, shape: "line" as const, label: t("legend.network") },
+                {
+                  colour: "#ffffff",
+                  outline: COLOURS.dark,
+                  shape: "dot" as const,
+                  label: t("legend.service_facility"),
+                },
               ]
             : []),
           ...(quality

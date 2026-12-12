@@ -8,7 +8,8 @@ import { Legend } from "../components/Legend";
 import { label, measure, num } from "../components/labels";
 import { useT, type MessageKey } from "../i18n/context";
 import { MapView, type MapLayer } from "../map/MapView";
-import { COLOURS, facilityPoint } from "../map/styles";
+import { NETWORK_COLOUR } from "../map/contextLayers";
+import { COLOURS, facilityPoint, unitStyle } from "../map/styles";
 
 type Found = Schemas["FoundFacilityOut"];
 type Mode = "walk" | "car";
@@ -35,6 +36,8 @@ export function FindServicePage() {
   const [catalog, setCatalog] = useState<Schemas["CatalogOut"] | null>(null);
   const [units, setUnits] = useState<{ id: string; name: string }[]>([]);
   const [facilities, setFacilities] = useState<FeatureCollection | null>(null);
+  const [edges, setEdges] = useState<FeatureCollection | null>(null);
+  const [unitLayer, setUnitLayer] = useState<FeatureCollection | null>(null);
   const [service, setService] = useState("");
   const [unit, setUnit] = useState("");
   const [mode, setMode] = useState<Mode>("walk");
@@ -48,10 +51,13 @@ export function FindServicePage() {
       getCatalog(dv.id),
       getLayer(dv.id, "spatial_units"),
       getLayer(dv.id, "facilities"),
+      getLayer(dv.id, "network_edges").catch(() => null),
     ])
-      .then(([c, u, f]) => {
+      .then(([c, u, f, e]) => {
         setCatalog(c);
         setFacilities(f);
+        setEdges(e);
+        setUnitLayer(u);
         const core = u.features
           .filter((x) => (x.properties as { role?: string } | null)?.role === "core")
           .map((x) => ({
@@ -102,7 +108,32 @@ export function FindServicePage() {
           };
         }),
     };
+    const start: FeatureCollection = {
+      type: "FeatureCollection",
+      features: (unitLayer?.features ?? []).filter((f) => String(f.id ?? "") === unit),
+    };
     return [
+      // The units for orientation, the starting place outlined, the road network, and then the
+      // facilities that offer the service (#252).
+      ...(unitLayer
+        ? [{ id: "units", data: unitLayer, style: unitStyle, interactive: false }]
+        : []),
+      {
+        id: "start",
+        data: start,
+        style: () => ({ color: COLOURS.vermillion, weight: 4, fill: false }),
+        interactive: false,
+      },
+      ...(edges
+        ? [
+            {
+              id: "network",
+              data: edges,
+              style: () => ({ color: NETWORK_COLOUR, weight: 1.5, opacity: 0.75, dashArray: "" }),
+              interactive: false,
+            },
+          ]
+        : []),
       {
         id: "offered",
         data: offered,
@@ -110,7 +141,7 @@ export function FindServicePage() {
         tooltip: (f) => byId.get(String(f.id ?? ""))?.name ?? String(f.id ?? ""),
       },
     ];
-  }, [facilities, found, byId]);
+  }, [facilities, found, byId, unitLayer, edges, unit]);
 
   if (!dv) {
     return (
@@ -241,6 +272,12 @@ export function FindServicePage() {
           <Legend
             title={t("legend.map_find_title")}
             items={[
+              {
+                colour: "#ffffff",
+                outline: COLOURS.vermillion,
+                label: t("legend.find_start"),
+              },
+              { colour: NETWORK_COLOUR, shape: "line" as const, label: t("legend.network") },
               { colour: COLOURS.vermillion, label: t("legend.find_suggested") },
               { colour: COLOURS.blue, label: t("legend.find_open") },
               {
