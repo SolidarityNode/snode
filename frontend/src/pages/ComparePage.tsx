@@ -290,13 +290,13 @@ export function ComparePage() {
         </div>
         <div>
           <h3>{diffTitle}</h3>
-          {directional && <p className="muted">{t("compare.map_diff_note")}</p>}
           <MapView
             label={`${diffTitle}: ${t("compare.map_diff")}`}
             layers={layers.diff}
             basemap={basemap}
             height={300}
           />
+          {directional && <p className="muted">{t("compare.map_diff_note")}</p>}
         </div>
       </div>
       <ScaleLegend
