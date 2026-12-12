@@ -135,38 +135,42 @@ export function HubStudyAreasPage() {
               }}
             />
           )}
-          <table data-testid="package-list">
-            <caption>{t("hub.areas.packages")}</caption>
-            <thead>
-              <tr>
-                <th scope="col">{t("admin.version")}</th>
-                <th scope="col">{t("admin.status")}</th>
-                <th scope="col">{t("hub.areas.published")}</th>
-                <th scope="col">SHA-256</th>
-                <th scope="col">{t("admin.action")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {a.packages.map((p) => (
-                <tr key={p.id}>
-                  <th scope="row">{p.version}</th>
-                  <td>
-                    {label(t, "hub.package_status", p.status)}
-                    {p.error && <span className="error"> {serverText(t, p.error)}</span>}
-                  </td>
-                  <td>{formatDateTime(lang, p.published_at)}</td>
-                  <td>{p.archive_sha256 ? <code>{p.archive_sha256.slice(0, 12)}…</code> : "—"}</td>
-                  <td>
-                    {p.status === "published" && (
-                      <a href={hubUrl(`/hub/study-areas/${a.id}/packages/${p.version}/download`)}>
-                        {t("hub.areas.download", { version: p.version })}
-                      </a>
-                    )}
-                  </td>
+          <div className="table-scroll">
+            <table data-testid="package-list">
+              <caption>{t("hub.areas.packages")}</caption>
+              <thead>
+                <tr>
+                  <th scope="col">{t("admin.version")}</th>
+                  <th scope="col">{t("admin.status")}</th>
+                  <th scope="col">{t("hub.areas.published")}</th>
+                  <th scope="col">SHA-256</th>
+                  <th scope="col">{t("admin.action")}</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {a.packages.map((p) => (
+                  <tr key={p.id}>
+                    <th scope="row">{p.version}</th>
+                    <td>
+                      {label(t, "hub.package_status", p.status)}
+                      {p.error && <span className="error"> {serverText(t, p.error)}</span>}
+                    </td>
+                    <td>{formatDateTime(lang, p.published_at)}</td>
+                    <td>
+                      {p.archive_sha256 ? <code>{p.archive_sha256.slice(0, 12)}…</code> : "—"}
+                    </td>
+                    <td>
+                      {p.status === "published" && (
+                        <a href={hubUrl(`/hub/study-areas/${a.id}/packages/${p.version}/download`)}>
+                          {t("hub.areas.download", { version: p.version })}
+                        </a>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </section>
       ))}
       {isAdmin && <NewStudyArea onCreated={load} />}

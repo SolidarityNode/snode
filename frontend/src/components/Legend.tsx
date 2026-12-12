@@ -21,7 +21,7 @@ export function Legend({ title, items }: { title: string; items: Item[] }) {
                 width="20"
                 height="12"
                 fill={item.pattern ? `url(#sn-${item.pattern})` : (item.colour ?? "none")}
-                stroke={item.outline ?? "#1d2433"}
+                stroke={item.outline ?? "currentColor"}
                 strokeWidth={item.outline ? 3 : 1}
                 strokeDasharray={item.dashed ? "4 2" : undefined}
               />

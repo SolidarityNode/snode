@@ -70,39 +70,41 @@ export function HubOnboardingPage() {
           <Link to={`/onboarding/${started}`}>{t("hub.onboarding.follow")}</Link>
         </p>
       )}
-      <table data-testid="onboarding-list">
-        <caption>{t("hub.onboarding.caption")}</caption>
-        <thead>
-          <tr>
-            <th scope="col">{t("hub.municipality")}</th>
-            <th scope="col">{t("hub.name")}</th>
-            <th scope="col">{t("hub.onboarding.status")}</th>
-            <th scope="col">{t("admin.action")}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r) => (
-            <tr key={r.municipality_id} data-municipality={r.municipality_id}>
-              <th scope="row">
-                <Link to={`/onboarding/${r.municipality_id}`}>{r.municipality_id}</Link>
-              </th>
-              <td>{r.name}</td>
-              <td>
-                <span className={`badge badge--onboarding-${r.status}`}>
-                  {label(t, "hub.status", r.status)}
-                </span>
-              </td>
-              <td>
-                {user?.role === "admin" && r.status === "not_started" && (
-                  <button type="button" onClick={() => void start(r.municipality_id)}>
-                    {t("hub.onboarding.start", { municipality: r.municipality_id })}
-                  </button>
-                )}
-              </td>
+      <div className="table-scroll">
+        <table data-testid="onboarding-list">
+          <caption>{t("hub.onboarding.caption")}</caption>
+          <thead>
+            <tr>
+              <th scope="col">{t("hub.municipality")}</th>
+              <th scope="col">{t("hub.name")}</th>
+              <th scope="col">{t("hub.onboarding.status")}</th>
+              <th scope="col">{t("admin.action")}</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.municipality_id} data-municipality={r.municipality_id}>
+                <th scope="row">
+                  <Link to={`/onboarding/${r.municipality_id}`}>{r.municipality_id}</Link>
+                </th>
+                <td>{r.name}</td>
+                <td>
+                  <span className={`badge badge--onboarding-${r.status}`}>
+                    {label(t, "hub.status", r.status)}
+                  </span>
+                </td>
+                <td>
+                  {user?.role === "admin" && r.status === "not_started" && (
+                    <button type="button" onClick={() => void start(r.municipality_id)}>
+                      {t("hub.onboarding.start", { municipality: r.municipality_id })}
+                    </button>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </section>
   );
 }

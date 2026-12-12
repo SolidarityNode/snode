@@ -1,7 +1,54 @@
+/* Colours are variables so the dark theme (the system setting, prefers-color-scheme) changes one
+   place. Map colours live in src/map/styles.ts and stay the same in both themes. */
+:root {
+  color-scheme: light dark;
+  --text: #1d2433;
+  --text-muted: #5b6475;
+  --page: #f7f8fa;
+  --surface: #fff;
+  --border: #cdd3de;
+  --border-soft: #dde1e8;
+  --focus: #0072b2;
+  --error: #a1260d;
+  --warning: #8a4b00;
+  --ok: #00634a;
+  --info: #00507d;
+  --banner-diagnostic-bg: #fff3cd;
+  --banner-diagnostic-line: #b35806;
+  --banner-warning-bg: #fdf0e1;
+  --banner-warning-line: #e69f00;
+  --link: #0b5cad;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --text: #e6e9f0;
+    --text-muted: #aab2c2;
+    --page: #14181f;
+    --surface: #1d232e;
+    --border: #465066;
+    --border-soft: #333c4d;
+    --focus: #66b8f0;
+    --error: #ff8a73;
+    --warning: #f0b45c;
+    --ok: #4cd3a6;
+    --info: #7cc4f0;
+    --banner-diagnostic-bg: #3a3012;
+    --banner-diagnostic-line: #e69f00;
+    --banner-warning-bg: #35291a;
+    --banner-warning-line: #e69f00;
+    --link: #8cc4f5;
+  }
+}
+
 :root {
   font-family: system-ui, sans-serif;
-  color: #1d2433;
-  background: #f7f8fa;
+  color: var(--text);
+  background: var(--page);
+}
+
+a {
+  color: var(--link);
 }
 
 body {
@@ -41,7 +88,7 @@ body {
 .layout__footer {
   margin-top: 2rem;
   font-size: 0.85rem;
-  color: #5b6475;
+  color: var(--text-muted);
 }
 
 /* --- Platform screens ------------------------------------------------------------------ */
@@ -65,7 +112,7 @@ body {
 .skip-link:focus {
   left: 1rem;
   top: 1rem;
-  background: #fff;
+  background: var(--surface);
   padding: 0.5rem;
   z-index: 2000;
 }
@@ -79,12 +126,12 @@ body {
 }
 
 :focus-visible {
-  outline: 3px solid #0072b2;
+  outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
 
 .muted {
-  color: #5b6475;
+  color: var(--text-muted);
 }
 
 .narrow {
@@ -110,10 +157,10 @@ button,
 .button {
   display: inline-block;
   padding: 0.35rem 0.8rem;
-  border: 1px solid #1d2433;
+  border: 1px solid var(--text);
   border-radius: 4px;
-  background: #fff;
-  color: #1d2433;
+  background: var(--surface);
+  color: var(--text);
   cursor: pointer;
   text-decoration: none;
   margin-right: 0.5rem;
@@ -125,7 +172,7 @@ button:disabled {
 }
 
 fieldset {
-  border: 1px solid #cdd3de;
+  border: 1px solid var(--border);
   border-radius: 4px;
   margin: 0 0 1rem;
 }
@@ -151,7 +198,7 @@ table {
 th,
 td {
   text-align: left;
-  border-bottom: 1px solid #dde1e8;
+  border-bottom: 1px solid var(--border-soft);
   padding: 0.35rem 0.5rem;
   vertical-align: top;
 }
@@ -164,7 +211,7 @@ caption {
 
 .map {
   width: 100%;
-  border: 1px solid #cdd3de;
+  border: 1px solid var(--border);
   border-radius: 4px;
 }
 
@@ -187,10 +234,10 @@ caption {
 }
 
 .panel {
-  border: 1px solid #cdd3de;
+  border: 1px solid var(--border);
   border-radius: 4px;
   padding: 0.75rem;
-  background: #fff;
+  background: var(--surface);
   margin-bottom: 1rem;
 }
 
@@ -205,21 +252,21 @@ caption {
 }
 
 .banner--diagnostic {
-  background: #fff3cd;
-  border: 2px solid #b35806;
+  background: var(--banner-diagnostic-bg);
+  border: 2px solid var(--banner-diagnostic-line);
 }
 
 .banner--warning {
-  background: #fdf0e1;
-  border-left: 6px solid #e69f00;
+  background: var(--banner-warning-bg);
+  border-left: 6px solid var(--banner-warning-line);
 }
 
 .warning {
-  color: #8a4b00;
+  color: var(--warning);
 }
 
 .error {
-  color: #a1260d;
+  color: var(--error);
 }
 
 .badge {
@@ -231,20 +278,20 @@ caption {
 }
 
 .badge--succeeded {
-  color: #00634a;
+  color: var(--ok);
 }
 
 .badge--failed {
-  color: #a1260d;
+  color: var(--error);
 }
 
 .badge--running,
 .badge--queued {
-  color: #00507d;
+  color: var(--info);
 }
 
 .badge--cancelled {
-  color: #5b6475;
+  color: var(--text-muted);
 }
 
 progress {
@@ -253,12 +300,12 @@ progress {
 }
 
 .coverage--missing {
-  color: #a1260d;
+  color: var(--error);
   font-weight: 600;
 }
 
 .coverage--verified {
-  color: #00634a;
+  color: var(--ok);
 }
 
 .legend ul {
@@ -322,7 +369,7 @@ progress {
 }
 
 .file-input input:focus-visible + .button {
-  outline: 3px solid #0072b2;
+  outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
 
@@ -335,4 +382,80 @@ progress {
 .button--locked {
   opacity: 0.7;
   cursor: help;
+}
+
+/* --- Phone, tablet and touch ----------------------------------------------------------- */
+
+.layout__header nav {
+  flex-wrap: wrap;
+}
+
+.layout__header nav a {
+  padding: 0.25rem 0;
+}
+
+.table-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+input,
+select,
+textarea {
+  max-width: 100%;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 0.3rem 0.4rem;
+}
+
+.badge--hub {
+  color: var(--info);
+}
+
+.map {
+  /* Leaflet draws its own controls; the map must not push the page wider than the screen. */
+  max-width: 100%;
+}
+
+@media (max-width: 50rem) {
+  .layout {
+    padding: 0.75rem;
+  }
+
+  .layout__header nav {
+    gap: 0.25rem 1rem;
+  }
+
+  .dl-row {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+
+  label {
+    margin-right: 0;
+  }
+}
+
+/* Tap targets of at least 44 px on touch screens. */
+@media (pointer: coarse) {
+  button,
+  .button,
+  select,
+  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+  .layout__header nav a {
+    min-height: 2.75rem;
+    box-sizing: border-box;
+  }
+
+  .layout__header nav a {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  button,
+  .button {
+    margin-bottom: 0.25rem;
+  }
 }

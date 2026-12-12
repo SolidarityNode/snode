@@ -70,50 +70,54 @@ function Storage() {
         </p>
       )}
       {storage?.runs && storage.runs.length > 0 && (
-        <table data-testid="storage-runs">
-          <caption>{t("admin.storage_runs")}</caption>
-          <thead>
-            <tr>
-              <th scope="col">{t("admin.storage_scenario")}</th>
-              <th scope="col">{t("admin.storage_data")}</th>
-              <th scope="col">{t("admin.storage_size")}</th>
-              <th scope="col">{t("admin.storage_samples")}</th>
-              <th scope="col">{t("admin.storage_keep")}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {storage.runs.map((r) => (
-              <tr key={r.run_id}>
-                <th scope="row">
-                  <Link to={`/runs/${r.run_id}`}>{platformText(t, r.scenario_name)}</Link>{" "}
-                  <span className="muted">{formatDateTime(lang, r.created_at)}</span>
-                </th>
-                <td>{r.package_version}</td>
-                <td>{mb(r.samples_bytes)}</td>
-                <td>
-                  {r.samples_state === "deleted"
-                    ? t("run.samples_deleted", { date: formatDate(lang, r.samples_deleted_at) })
-                    : r.samples_state === "recomputing"
-                      ? t("run.samples_recomputing")
-                      : r.samples_keep
-                        ? t("run.samples_kept")
-                        : t("run.samples_until", { date: formatDate(lang, r.samples_expires_at) })}
-                </td>
-                <td>
-                  <input
-                    type="checkbox"
-                    checked={r.samples_keep}
-                    aria-label={t("admin.storage_keep_label", {
-                      scenario: platformText(t, r.scenario_name),
-                      date: formatDateTime(lang, r.created_at),
-                    })}
-                    onChange={(e) => void keep(r.run_id, e.target.checked)}
-                  />
-                </td>
+        <div className="table-scroll">
+          <table data-testid="storage-runs">
+            <caption>{t("admin.storage_runs")}</caption>
+            <thead>
+              <tr>
+                <th scope="col">{t("admin.storage_scenario")}</th>
+                <th scope="col">{t("admin.storage_data")}</th>
+                <th scope="col">{t("admin.storage_size")}</th>
+                <th scope="col">{t("admin.storage_samples")}</th>
+                <th scope="col">{t("admin.storage_keep")}</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {storage.runs.map((r) => (
+                <tr key={r.run_id}>
+                  <th scope="row">
+                    <Link to={`/runs/${r.run_id}`}>{platformText(t, r.scenario_name)}</Link>{" "}
+                    <span className="muted">{formatDateTime(lang, r.created_at)}</span>
+                  </th>
+                  <td>{r.package_version}</td>
+                  <td>{mb(r.samples_bytes)}</td>
+                  <td>
+                    {r.samples_state === "deleted"
+                      ? t("run.samples_deleted", { date: formatDate(lang, r.samples_deleted_at) })
+                      : r.samples_state === "recomputing"
+                        ? t("run.samples_recomputing")
+                        : r.samples_keep
+                          ? t("run.samples_kept")
+                          : t("run.samples_until", {
+                              date: formatDate(lang, r.samples_expires_at),
+                            })}
+                  </td>
+                  <td>
+                    <input
+                      type="checkbox"
+                      checked={r.samples_keep}
+                      aria-label={t("admin.storage_keep_label", {
+                        scenario: platformText(t, r.scenario_name),
+                        date: formatDateTime(lang, r.created_at),
+                      })}
+                      onChange={(e) => void keep(r.run_id, e.target.checked)}
+                    />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
       <p className="muted">
         {t("admin.storage_note", { days: String(storage?.retention_days ?? 30) })}
@@ -179,63 +183,65 @@ function Users() {
       <h3 id="users-title">{t("admin.users")}</h3>
       <ErrorMessage error={error} />
       {notice && <p role="status">{notice}</p>}
-      <table>
-        <caption className="sr-only">{t("admin.users")}</caption>
-        <thead>
-          <tr>
-            <th scope="col">{t("admin.name")}</th>
-            <th scope="col">{t("admin.email")}</th>
-            <th scope="col">{t("admin.role")}</th>
-            <th scope="col">{t("admin.status")}</th>
-            <th scope="col">{t("admin.actions")}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {users.map((u) => (
-            <tr key={u.id}>
-              <th scope="row">{u.name}</th>
-              <td>{u.email ?? "—"}</td>
-              <td>
-                <select
-                  aria-label={t("admin.role_of", { user: u.name })}
-                  value={u.role}
-                  disabled={u.id === me?.id}
-                  onChange={(e) => void change(u.id, { role: e.target.value as Role })}
-                >
-                  {(["admin", "analyst", "viewer"] as const).map((r) => (
-                    <option key={r} value={r}>
-                      {label(t, "role", r)}
-                    </option>
-                  ))}
-                </select>
-              </td>
-              <td>{u.active ? t("admin.status_active") : t("admin.status_blocked")}</td>
-              <td>
-                {u.id !== me?.id && (
+      <div className="table-scroll">
+        <table>
+          <caption className="sr-only">{t("admin.users")}</caption>
+          <thead>
+            <tr>
+              <th scope="col">{t("admin.name")}</th>
+              <th scope="col">{t("admin.email")}</th>
+              <th scope="col">{t("admin.role")}</th>
+              <th scope="col">{t("admin.status")}</th>
+              <th scope="col">{t("admin.actions")}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {users.map((u) => (
+              <tr key={u.id}>
+                <th scope="row">{u.name}</th>
+                <td>{u.email ?? "—"}</td>
+                <td>
+                  <select
+                    aria-label={t("admin.role_of", { user: u.name })}
+                    value={u.role}
+                    disabled={u.id === me?.id}
+                    onChange={(e) => void change(u.id, { role: e.target.value as Role })}
+                  >
+                    {(["admin", "analyst", "viewer"] as const).map((r) => (
+                      <option key={r} value={r}>
+                        {label(t, "role", r)}
+                      </option>
+                    ))}
+                  </select>
+                </td>
+                <td>{u.active ? t("admin.status_active") : t("admin.status_blocked")}</td>
+                <td>
+                  {u.id !== me?.id && (
+                    <button
+                      type="button"
+                      aria-label={t(u.active ? "admin.block_of" : "admin.unblock_of", {
+                        user: u.name,
+                      })}
+                      onClick={() => void change(u.id, { active: !u.active })}
+                    >
+                      {u.active ? t("admin.block") : t("admin.unblock")}
+                    </button>
+                  )}
                   <button
                     type="button"
-                    aria-label={t(u.active ? "admin.block_of" : "admin.unblock_of", {
-                      user: u.name,
-                    })}
-                    onClick={() => void change(u.id, { active: !u.active })}
+                    aria-label={t("admin.edit_of", { user: u.name })}
+                    onClick={() => {
+                      setEditing({ id: u.id, email: u.email ?? "", name: u.name });
+                    }}
                   >
-                    {u.active ? t("admin.block") : t("admin.unblock")}
+                    {t("admin.edit")}
                   </button>
-                )}
-                <button
-                  type="button"
-                  aria-label={t("admin.edit_of", { user: u.name })}
-                  onClick={() => {
-                    setEditing({ id: u.id, email: u.email ?? "", name: u.name });
-                  }}
-                >
-                  {t("admin.edit")}
-                </button>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
       {editing && (
         <form
           onSubmit={(e) => void saveEdit(e)}
@@ -426,42 +432,44 @@ function Packages() {
           setPreview(p);
         }}
       />
-      <table>
-        <caption>{t("admin.imported_versions")}</caption>
-        <thead>
-          <tr>
-            <th scope="col">{t("admin.version")}</th>
-            <th scope="col">{t("admin.imported_at")}</th>
-            <th scope="col">{t("admin.status")}</th>
-            <th scope="col">{t("admin.action")}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {versions.map((v) => (
-            <tr key={v.id}>
-              <th scope="row">
-                {v.package_id} {v.version}
-              </th>
-              <td>{formatDateTime(lang, v.imported_at)}</td>
-              <td>{v.active ? t("admin.is_active") : t("admin.kept")}</td>
-              <td>
-                {!v.active && (
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() => {
-                      setOutcome(null);
-                      setToActivate(v);
-                    }}
-                  >
-                    {t("admin.activate", { version: v.version })}
-                  </button>
-                )}
-              </td>
+      <div className="table-scroll">
+        <table>
+          <caption>{t("admin.imported_versions")}</caption>
+          <thead>
+            <tr>
+              <th scope="col">{t("admin.version")}</th>
+              <th scope="col">{t("admin.imported_at")}</th>
+              <th scope="col">{t("admin.status")}</th>
+              <th scope="col">{t("admin.action")}</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {versions.map((v) => (
+              <tr key={v.id}>
+                <th scope="row">
+                  {v.package_id} {v.version}
+                </th>
+                <td>{formatDateTime(lang, v.imported_at)}</td>
+                <td>{v.active ? t("admin.is_active") : t("admin.kept")}</td>
+                <td>
+                  {!v.active && (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => {
+                        setOutcome(null);
+                        setToActivate(v);
+                      }}
+                    >
+                      {t("admin.activate", { version: v.version })}
+                    </button>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
       {toActivate && (
         <div role="alertdialog" className="panel" aria-labelledby="activate-question">
           <p id="activate-question">
@@ -608,33 +616,35 @@ function PreviewView({
           : t("admin.first_import")}{" "}
         · {t("admin.schema", { version: preview.schema_version })}
       </p>
-      <table>
-        <caption>{t("admin.changes_per_layer")}</caption>
-        <thead>
-          <tr>
-            <th scope="col">{t("admin.layer")}</th>
-            <th scope="col">{t("admin.added")}</th>
-            <th scope="col">{t("admin.changed")}</th>
-            <th scope="col">{t("admin.closed")}</th>
-            <th scope="col">{t("admin.unchanged")}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {Object.entries(preview.layers).map(([layer, d]) => (
-            <tr key={layer}>
-              <th scope="row">{label(t, "layer", layer)}</th>
-              <td>{d.added.join(", ") || "—"}</td>
-              <td>
-                {d.changed
-                  .map((c) => `${c.id} (${c.fields.map((f) => label(t, "attr", f)).join(", ")})`)
-                  .join("; ") || "—"}
-              </td>
-              <td>{d.closed.join(", ") || "—"}</td>
-              <td>{d.unchanged}</td>
+      <div className="table-scroll">
+        <table>
+          <caption>{t("admin.changes_per_layer")}</caption>
+          <thead>
+            <tr>
+              <th scope="col">{t("admin.layer")}</th>
+              <th scope="col">{t("admin.added")}</th>
+              <th scope="col">{t("admin.changed")}</th>
+              <th scope="col">{t("admin.closed")}</th>
+              <th scope="col">{t("admin.unchanged")}</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {Object.entries(preview.layers).map(([layer, d]) => (
+              <tr key={layer}>
+                <th scope="row">{label(t, "layer", layer)}</th>
+                <td>{d.added.join(", ") || "—"}</td>
+                <td>
+                  {d.changed
+                    .map((c) => `${c.id} (${c.fields.map((f) => label(t, "attr", f)).join(", ")})`)
+                    .join("; ") || "—"}
+                </td>
+                <td>{d.closed.join(", ") || "—"}</td>
+                <td>{d.unchanged}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
       {preview.coverage_changes.length > 0 && (
         <>
           <p>{t("admin.coverage_changes")}</p>

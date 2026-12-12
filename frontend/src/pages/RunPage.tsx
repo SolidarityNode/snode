@@ -415,39 +415,41 @@ export function RunPage() {
               {t("results.exact_note")}
             </p>
           )}
-          <table data-testid="results-table">
-            <caption>
-              {t("results.table_caption", {
-                indicator: label(t, "indicator", selection.indicator),
-                group: groupName ?? selection.group,
-                service: serviceName ?? selection.service,
-                unit_plural: label(t, "unit_type", `${run.unit_type}_plural`),
-              })}
-            </caption>
-            <thead>
-              <tr>
-                <th scope="col">{label(t, "unit_type", run.unit_type)}</th>
-                <th scope="col">{t("results.value")}</th>
-                <th scope="col">{t("results.before")}</th>
-                <th scope="col">{t("results.changed")}</th>
-                <th scope="col">{t("results.warnings")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {visible.map((r) => (
-                <ResultTableRow
-                  key={r.unit_id}
-                  row={r}
-                  quality={quality.get(r.unit_id) ?? ""}
-                  unit={unitOfMeasure}
-                  interval={interval}
-                  better={indicator?.better}
-                  indicator={selection.indicator}
-                  service={serviceName ?? selection.service}
-                />
-              ))}
-            </tbody>
-          </table>
+          <div className="table-scroll">
+            <table data-testid="results-table">
+              <caption>
+                {t("results.table_caption", {
+                  indicator: label(t, "indicator", selection.indicator),
+                  group: groupName ?? selection.group,
+                  service: serviceName ?? selection.service,
+                  unit_plural: label(t, "unit_type", `${run.unit_type}_plural`),
+                })}
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">{label(t, "unit_type", run.unit_type)}</th>
+                  <th scope="col">{t("results.value")}</th>
+                  <th scope="col">{t("results.before")}</th>
+                  <th scope="col">{t("results.changed")}</th>
+                  <th scope="col">{t("results.warnings")}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {visible.map((r) => (
+                  <ResultTableRow
+                    key={r.unit_id}
+                    row={r}
+                    quality={quality.get(r.unit_id) ?? ""}
+                    unit={unitOfMeasure}
+                    interval={interval}
+                    better={indicator?.better}
+                    indicator={selection.indicator}
+                    service={serviceName ?? selection.service}
+                  />
+                ))}
+              </tbody>
+            </table>
+          </div>
           {indicator && !indicator.group_dependent && (
             <p className="muted">{t("results.group_independent")}</p>
           )}
