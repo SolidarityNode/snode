@@ -87,8 +87,8 @@ export function ScaleLegend({
                     ]
                   : []),
                 {
-                  colour: "#ffffff",
-                  outline: COLOURS.dark,
+                  colour: COLOURS.blue,
+                  outline: COLOURS.blue,
                   shape: "dot" as const,
                   label: t("legend.service_facility"),
                 },

@@ -55,11 +55,12 @@ export function contextLayers(
     out.push({
       id: "context-facilities",
       data: offered,
+      // Blue filled, as an open facility on every map; white is kept for a closed one.
       point: (f) => ({
         ...facilityPoint(f),
-        color: COLOURS.dark,
-        weight: 2,
-        fillColor: "#ffffff",
+        color: "#ffffff",
+        weight: 1.5,
+        fillColor: COLOURS.blue,
         fillOpacity: 1,
       }),
       tooltip: (f) => String((f.properties as { name?: string } | null)?.name ?? f.id ?? ""),
