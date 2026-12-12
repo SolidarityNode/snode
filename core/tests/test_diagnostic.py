@@ -27,6 +27,7 @@ from solidaritynode_core.model import (
 from solidaritynode_core.scenarios import ScenarioReferenceError, apply_overlay, check_references
 from solidaritynode_core.validation import (
     DIAGNOSTIC_LABEL,
+    nearest_routes,
     run_diagnostic,
     shortest_travel_times,
 )
@@ -271,3 +272,53 @@ def test_hand_check_says_which_modes_were_not_checked() -> None:
     check = result.diagnostics["hand_check"]["scenario"]
     assert check["by_mode"] == {"walk": 0, "car": 48}
     assert (check["checked"], check["passed"]) == (48, 48)
+
+
+def _route_minutes(area, mode: TransportMode, start: str, edge_ids: tuple[str, ...]) -> float:
+    """Minutes along a route from ``start``, edge by edge, each in its direction of travel."""
+    edges = {e.id: e for e in area.edges}
+    node, total = start, 0.0
+    for eid in edge_ids:
+        e = edges[eid]
+        if node == e.from_node:
+            total += e.travel_time_min[mode]
+            node = e.to_node
+        else:
+            assert node == e.to_node
+            back = (e.reverse_travel_time_min or {}).get(mode, e.travel_time_min[mode])
+            assert back is not None
+            total += back
+            node = e.from_node
+    return total
+
+
+def test_nearest_routes_match_the_run_times() -> None:
+    """#254: the nearest facility and the route of every unit take the run's minutes."""
+    area = packages.load("1.0.0")
+    result = run_diagnostic(area, close_e02(), {"n_samples": 5}, 1, _noop)
+    for mode in (WALK, CAR):
+        routes = nearest_routes(area, close_e02(), ServiceId("S-HC"), mode)
+        assert [r.unit_id for r in routes] == [f"A{i}" for i in range(1, 7)]
+        for r in routes:
+            cell = _cell(result, r.unit_id, "S-HC", f"travel_time_{mode.value}_min")
+            assert r.baseline is not None
+            assert r.scenario is not None
+            assert r.baseline.travel_time_min == cell.baseline
+            assert r.scenario.travel_time_min == cell.value
+            start = area.unit_nodes[r.unit_id]
+            # The minutes along each route equal the run's time (hand-check, DP-002).
+            assert _route_minutes(area, mode, start, r.baseline.edge_ids) == cell.baseline
+            assert _route_minutes(area, mode, start, r.scenario.edge_ids) == cell.value
+    a3 = {r.unit_id: r for r in nearest_routes(area, close_e02(), ServiceId("S-HC"), WALK)}["A3"]
+    assert a3.baseline is not None
+    assert a3.scenario is not None
+    assert (a3.baseline.facility_id, a3.baseline.travel_time_min) == ("F1", 30)
+    assert a3.scenario.travel_time_min == 66
+    assert "E02" in a3.baseline.edge_ids
+    assert "E02" not in a3.scenario.edge_ids
+
+
+def test_nearest_routes_without_a_scenario_are_the_same_on_both_sides() -> None:
+    area = packages.load("1.0.0")
+    for r in nearest_routes(area, None, ServiceId("S-HC"), WALK):
+        assert r.baseline == r.scenario

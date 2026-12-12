@@ -183,6 +183,7 @@
   "recorded.population_absolute": "unit {unit} group {group} population {amount} persons (recorded only)",
   "recorded.population_relative": "unit {unit} group {group} population {amount} % (recorded only)",
   "recorded.travel_time": "{mode} {minutes:g} min",
+  "route.unknown_service": "Service {service} is not in the data version of this run.",
   "run.cancelled_queued": "Cancelled before it started.",
   "run.cancelled_running": "Cancelled by a user while running.",
   "run.failed_exception": "{type}: {detail}",

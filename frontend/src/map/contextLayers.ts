@@ -94,3 +94,64 @@ export function originLayer(nodes: FeatureCollection | null, start = ""): MapLay
     interactive: false,
   };
 }
+
+/** The nearest facility and the quickest route of one unit (#254), as the map draws them. */
+export interface UnitRouteShape {
+  facility_id: string;
+  edge_ids: string[];
+}
+
+/**
+ * The selected unit outlined, its quickest route in yellow over a dark casing and its nearest
+ * facility in yellow, as in Find a service (#254). Drawn last, over the context layers; never a
+ * colour of the better-to-worse scale (ADR 0026). `route` null: only the outline.
+ */
+export function routeLayers(
+  units: FeatureCollection | null,
+  edges: FeatureCollection | null,
+  facilities: FeatureCollection | null,
+  unitId: string,
+  route: UnitRouteShape | null,
+): MapLayer[] {
+  if (!unitId) return [];
+  const out: MapLayer[] = [];
+  if (units) {
+    out.push({
+      id: "route-unit",
+      data: {
+        type: "FeatureCollection",
+        features: units.features.filter((f) => String(f.id ?? "") === unitId),
+      },
+      style: () => ({ color: COLOURS.dark, weight: 4, fill: false, dashArray: "" }),
+      interactive: false,
+    });
+  }
+  if (!route) return out;
+  if (edges && route.edge_ids.length > 0) {
+    const onRoute: FeatureCollection = {
+      type: "FeatureCollection",
+      features: edges.features.filter((f) => route.edge_ids.includes(String(f.id ?? ""))),
+    };
+    out.push(
+      { id: "route-casing", data: onRoute, style: () => ROUTE_CASING, interactive: false },
+      { id: "route", data: onRoute, style: () => ROUTE_STYLE, interactive: false },
+    );
+  }
+  if (facilities) {
+    out.push({
+      id: "route-facility",
+      data: {
+        type: "FeatureCollection",
+        features: facilities.features.filter((f) => String(f.id ?? "") === route.facility_id),
+      },
+      point: (f) => ({
+        ...facilityPoint(f, true),
+        color: COLOURS.dark,
+        fillColor: SUGGESTED_COLOUR,
+        fillOpacity: 1,
+      }),
+      tooltip: (f) => String((f.properties as { name?: string } | null)?.name ?? f.id ?? ""),
+    });
+  }
+  return out;
+}

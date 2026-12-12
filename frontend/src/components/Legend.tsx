@@ -5,6 +5,8 @@ interface Item {
   dashed?: boolean;
   /** A line (the road network) or a dot (a facility) instead of a filled box. */
   shape?: "line" | "dot";
+  /** A wider line under a `line`, as the dark casing under the yellow route on the map. */
+  casing?: string;
   label: string;
 }
 
@@ -17,6 +19,9 @@ export function Legend({ title, items }: { title: string; items: Item[] }) {
         {items.map((item) => (
           <li key={item.label}>
             <svg width="22" height="14" aria-hidden="true">
+              {item.shape === "line" && item.casing && (
+                <line x1="1" y1="7" x2="21" y2="7" stroke={item.casing} strokeWidth={6} />
+              )}
               {item.shape === "line" && (
                 <line
                   x1="1"
@@ -24,7 +29,7 @@ export function Legend({ title, items }: { title: string; items: Item[] }) {
                   x2="21"
                   y2="7"
                   stroke={item.colour}
-                  strokeWidth={item.dashed ? 3 : 2}
+                  strokeWidth={item.casing ? 3 : item.dashed ? 3 : 2}
                   strokeDasharray={item.dashed ? "4 3" : undefined}
                 />
               )}

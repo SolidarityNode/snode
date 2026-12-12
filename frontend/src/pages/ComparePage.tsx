@@ -26,7 +26,9 @@ import {
 import { useT } from "../i18n/context";
 import { closedRoads } from "../components/closedRoads";
 import { ColourMark } from "../components/ColourMark";
-import { contextLayers } from "../map/contextLayers";
+import { contextLayers, routeLayers } from "../map/contextLayers";
+import { UnitRoutePanel } from "../components/UnitRoute";
+import { routeMode, usePlace, useUnitRoutes } from "../components/routes";
 import { MapView, type MapLayer } from "../map/MapView";
 import {
   COLOURS,
@@ -59,6 +61,8 @@ export function ComparePage() {
   const [units, setUnits] = useState<FeatureCollection | null>(null);
   const [catalog, setCatalog] = useState<Schemas["CatalogOut"] | null>(null);
   const [selection, setSelection] = useState<Selection | null>(null);
+  // The unit whose nearest facility and route are shown on maps A and B (#254); "" for none.
+  const [routeUnit, setRouteUnit] = useState("");
   const [error, setError] = useState<unknown>(null);
   const [options, setOptions] = useState<MapOptionsValue>({
     uncertainty: false,
@@ -142,6 +146,11 @@ export function ComparePage() {
       ),
     [rows],
   );
+  // Each map with its own run: A with run A's scenario, B with run B's (#254).
+  const mode = routeMode(selection?.indicator ?? "");
+  const routesA = useUnitRoutes(data?.run_a.id, selection?.service ?? "", mode);
+  const routesB = useUnitRoutes(data?.run_b.id, selection?.service ?? "", mode);
+  const place = usePlace();
   const maxAbs = Math.max(0, ...rows.map((r) => Math.abs(r.difference_of_medians ?? 0)));
 
   const layers = useMemo(() => {
@@ -158,6 +167,7 @@ export function ComparePage() {
       fill: (r: Row) => string,
       tip: (r: Row) => string,
       closed: ReadonlySet<string>,
+      route: MapLayer[] = [],
     ): MapLayer[] => [
       {
         id,
@@ -170,10 +180,24 @@ export function ComparePage() {
           const r = byUnit.get(String(f.id));
           return r ? `${r.unit_name}, ${tip(r)}` : `${String(f.id)}: ${t("results.not_reported")}`;
         },
+        onSelect: (f: Feature) => {
+          if (byUnit.has(String(f.id))) setRouteUnit(String(f.id));
+        },
       },
       ...quality,
       ...context(closed),
+      ...route,
     ];
+    const routeOf = (routes: typeof routesA): MapLayer[] =>
+      mode
+        ? routeLayers(
+            units,
+            edges,
+            facilityLayer,
+            routeUnit,
+            routes?.get(routeUnit)?.scenario ?? null,
+          )
+        : [];
     const side = (pick: (r: Row) => Row["a"]) => ({
       fill: (r: Row) =>
         options.uncertainty
@@ -184,8 +208,8 @@ export function ComparePage() {
     const a = side((r) => r.a);
     const b = side((r) => r.b);
     return {
-      a: make("a", a.fill, a.tip, closedA),
-      b: make("b", b.fill, b.tip, closedB),
+      a: make("a", a.fill, a.tip, closedA, routeOf(routesA)),
+      b: make("b", b.fill, b.tip, closedB, routeOf(routesB)),
       diff: make(
         "diff",
         (r) =>
@@ -195,6 +219,8 @@ export function ComparePage() {
         (r) =>
           `${t("compare.col_diff")}: ${differenceText(t, lang, r.difference_of_medians, unit, indicator?.better)}`,
         new Set([...closedA, ...closedB]),
+        // The difference map outlines the unit only: its route differs between A and B.
+        routeLayers(units, null, null, routeUnit, null),
       ),
     };
   }, [
@@ -214,6 +240,10 @@ export function ComparePage() {
     lang,
     t,
     indicator?.better,
+    mode,
+    routesA,
+    routesB,
+    routeUnit,
   ]);
 
   if (!data || !catalog || !selection) {
@@ -249,6 +279,21 @@ export function ComparePage() {
     return t(good ? "legend.end_better" : "legend.end_worse", { words });
   };
   const basemap = config?.basemap ?? "blank";
+  // The selected unit's nearest facility in B and in A, in words (#254).
+  const routeSentence = (): string | null => {
+    const a = routesA?.get(routeUnit);
+    const b = routesB?.get(routeUnit);
+    if (!a || !b || !mode) return null;
+    return t("route.compare", {
+      unit: rows.find((r) => r.unit_id === routeUnit)?.unit_name ?? routeUnit,
+      service: serviceName,
+      nameA: platformText(t, data.run_a.scenario_name),
+      nameB: platformText(t, data.run_b.scenario_name),
+      b: place(b.scenario),
+      a: place(a.scenario, b.scenario),
+      mode: label(t, "mode", mode),
+    });
+  };
 
   return (
     <section aria-labelledby="compare-title">
@@ -308,6 +353,17 @@ export function ComparePage() {
           {directional && <p className="muted">{t("compare.map_diff_note")}</p>}
         </div>
       </div>
+      {mode && (
+        <UnitRoutePanel
+          units={rows.map((r) => ({ id: r.unit_id, name: r.unit_name }))}
+          value={routeUnit}
+          onChange={setRouteUnit}
+          serviceName={serviceName}
+          mode={mode}
+          sentence={routeSentence()}
+          note={t("route.compare_note")}
+        />
+      )}
       <div className="legend-columns">
         <div>
           <ScaleLegend
@@ -327,6 +383,7 @@ export function ComparePage() {
             quality={options.quality}
             context={options.context}
             closedRoads={options.context && closedA.size + closedB.size > 0}
+            route={mode !== null && routeUnit !== ""}
             read={
               options.uncertainty
                 ? undefined

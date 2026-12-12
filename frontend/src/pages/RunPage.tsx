@@ -37,7 +37,9 @@ import { useT, type Translate } from "../i18n/context";
 import { platformText, serverText } from "../i18n/server";
 import { closedRoads } from "../components/closedRoads";
 import { ColourMark } from "../components/ColourMark";
-import { contextLayers } from "../map/contextLayers";
+import { contextLayers, routeLayers } from "../map/contextLayers";
+import { UnitRoutePanel } from "../components/UnitRoute";
+import { routeMode, usePlace, useUnitRoutes } from "../components/routes";
 import { MapView, type MapLayer } from "../map/MapView";
 import {
   intervalWidth,
@@ -72,6 +74,8 @@ export function RunPage() {
   const [changes, setChanges] = useState<Record<string, unknown>[]>([]);
   const [selection, setSelection] = useState<Selection | null>(null);
   const [siblings, setSiblings] = useState<Run[]>([]);
+  // The unit whose nearest facility and route are shown (#254); "" for none.
+  const [routeUnit, setRouteUnit] = useState("");
   const [options, setOptions] = useState<MapOptionsValue>({
     uncertainty: false,
     quality: false,
@@ -204,6 +208,10 @@ export function RunPage() {
     ["estimated", "open_data"].includes(quality.get(r.unit_id) ?? ""),
   ).length;
 
+  const mode = routeMode(selection?.indicator ?? "");
+  const routes = useUnitRoutes(succeeded ? run.id : undefined, selection?.service ?? "", mode);
+  const place = usePlace();
+
   const mapLayers = useMemo(() => {
     if (!units) return { values: [] as MapLayer[], widths: [] as MapLayer[] };
     const byUnit = new Map(visible.map((r) => [r.unit_id, r]));
@@ -222,6 +230,9 @@ export function RunPage() {
         return resultStyle(!!row, row?.edge_effect_warning === true, row ? fill(row) : "");
       },
       tooltip: tip,
+      onSelect: (f: Feature) => {
+        if (byUnit.has(String(f.id))) setRouteUnit(String(f.id));
+      },
     });
     const qualityLayer: MapLayer[] = options.quality
       ? [{ id: "quality", data: units, style: qualityOverlay, interactive: false }]
@@ -234,8 +245,17 @@ export function RunPage() {
       closed,
       nodes,
     );
+    // The map shows the run with its scenario, so the route with the scenario (#254).
+    const route = mode
+      ? routeLayers(units, edges, facilities, routeUnit, routes?.get(routeUnit)?.scenario ?? null)
+      : [];
     return {
-      values: [layer("results", (r) => scaleColour(scale, r.median)), ...qualityLayer, ...context],
+      values: [
+        layer("results", (r) => scaleColour(scale, r.median)),
+        ...qualityLayer,
+        ...context,
+        ...route,
+      ],
       widths: [
         layer(
           "widths",
@@ -250,6 +270,7 @@ export function RunPage() {
         ),
         ...qualityLayer,
         ...context,
+        ...route,
       ],
     };
   }, [
@@ -268,6 +289,9 @@ export function RunPage() {
     interval,
     lang,
     t,
+    mode,
+    routes,
+    routeUnit,
   ]);
 
   if (!run && error instanceof ApiError && error.status === 404) {
@@ -322,6 +346,23 @@ export function RunPage() {
 
   const groupName = catalog?.groups.find((g) => g.group_id === selection?.group)?.name;
   const serviceName = catalog?.services.find((s) => s.service_id === selection?.service)?.name;
+  // The selected unit's nearest facility in words, with and without the scenario (#254).
+  const routeSentence = (): string | null => {
+    const r = routes?.get(routeUnit);
+    if (!r || !mode) return null;
+    const words = {
+      unit: names[routeUnit] ?? routeUnit,
+      service: serviceName ?? selection?.service ?? "",
+      mode: label(t, "mode", mode),
+    };
+    return run.is_baseline
+      ? t("route.single", { ...words, place: place(r.scenario) })
+      : t("route.run", {
+          ...words,
+          after: place(r.scenario),
+          before: place(r.baseline, r.scenario),
+        });
+  };
 
   return (
     <section aria-labelledby="run-title">
@@ -416,6 +457,7 @@ export function RunPage() {
                 quality={options.quality}
                 context={options.context}
                 closedRoads={options.context && closed.size > 0}
+                route={mode !== null && routeUnit !== ""}
                 read={readText(
                   t,
                   selection.indicator,
@@ -451,6 +493,17 @@ export function RunPage() {
             )}
           </div>
           <p className="muted">{t("legend.central_value_note", { interval })}</p>
+          {mode && (
+            <UnitRoutePanel
+              units={visible.map((r) => ({ id: r.unit_id, name: r.unit_name }))}
+              value={routeUnit}
+              onChange={setRouteUnit}
+              serviceName={serviceName ?? selection.service}
+              mode={mode}
+              sentence={routeSentence()}
+              note={t("route.run_note")}
+            />
+          )}
           {!options.quality && lowQuality > 0 && (
             <p className="muted" data-testid="quality-hidden">
               {t("results.quality_hidden", { count: lowQuality })}

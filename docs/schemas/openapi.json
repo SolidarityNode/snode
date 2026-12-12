@@ -1323,6 +1323,38 @@
         "title": "LayerLicenceOut",
         "type": "object"
       },
+      "NearestRouteOut": {
+        "description": "The nearest facility offering the service and the quickest route to it (#254).",
+        "properties": {
+          "edge_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Edge Ids",
+            "type": "array"
+          },
+          "facility_id": {
+            "title": "Facility Id",
+            "type": "string"
+          },
+          "facility_name": {
+            "title": "Facility Name",
+            "type": "string"
+          },
+          "travel_time_min": {
+            "title": "Travel Time Min",
+            "type": "number"
+          }
+        },
+        "required": [
+          "facility_id",
+          "facility_name",
+          "travel_time_min",
+          "edge_ids"
+        ],
+        "title": "NearestRouteOut",
+        "type": "object"
+      },
       "NetworkChangesIn": {
         "additionalProperties": false,
         "description": "Network interventions: edge changes and new edges (placeholders, recorded only).",
@@ -4071,6 +4103,79 @@
         "title": "SyncStateOut",
         "type": "object"
       },
+      "UnitRouteOut": {
+        "description": "A unit's nearest facility and route without the scenario and with it.\n\n``None`` when no facility offering the service can be reached.",
+        "properties": {
+          "baseline": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NearestRouteOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "scenario": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NearestRouteOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "unit_id": {
+            "title": "Unit Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "unit_id",
+          "baseline",
+          "scenario"
+        ],
+        "title": "UnitRouteOut",
+        "type": "object"
+      },
+      "UnitRoutesOut": {
+        "description": "Per core unit, the nearest facility and route of a run, for one service and mode.",
+        "properties": {
+          "mode": {
+            "enum": [
+              "walk",
+              "car"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "run_id": {
+            "format": "uuid",
+            "title": "Run Id",
+            "type": "string"
+          },
+          "service_id": {
+            "title": "Service Id",
+            "type": "string"
+          },
+          "units": {
+            "items": {
+              "$ref": "#/components/schemas/UnitRouteOut"
+            },
+            "title": "Units",
+            "type": "array"
+          }
+        },
+        "required": [
+          "run_id",
+          "service_id",
+          "mode",
+          "units"
+        ],
+        "title": "UnitRoutesOut",
+        "type": "object"
+      },
       "UserIn": {
         "additionalProperties": false,
         "description": "New user; a welcome email with a sign-in link and code is sent.",
@@ -5818,6 +5923,74 @@
           }
         },
         "summary": "Run Results",
+        "tags": [
+          "runs"
+        ]
+      }
+    },
+    "/runs/{run_id}/routes": {
+      "get": {
+        "description": "Per core unit, the nearest facility offering ``service`` and the quickest route by ``mode``.\n\nWith and without the run's scenario, on the run's network, closures and facilities, so the\nminutes equal the run's travel times (#254). Computed on request; nothing is stored.",
+        "operationId": "run_routes_runs__run_id__routes_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Run Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "service",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "title": "Service",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "mode",
+            "required": true,
+            "schema": {
+              "enum": [
+                "walk",
+                "car"
+              ],
+              "title": "Mode",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnitRoutesOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Run Routes",
         "tags": [
           "runs"
         ]

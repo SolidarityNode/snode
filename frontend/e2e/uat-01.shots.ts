@@ -157,6 +157,10 @@ test("UAT 01 screenshots", async ({ browser }) => {
   await show(page, "travel_time_walk_min");
   await expect(page.getByTestId("results-table").locator('tr[data-unit="A3"]')).toContainText("66");
   await shot(page, "06-run-results");
+  // The nearest facility and route of A3, with the scenario (#254).
+  await page.getByTestId("unit-route").getByLabel(t("route.choose")).selectOption("A3");
+  await expect(page.getByTestId("route-sentence")).toContainText("66");
+  await shot(page, "21-run-route");
   await show(page, "diagnostic_noise");
   await shot(page, "07-run-noise-intervals");
 
@@ -172,6 +176,10 @@ test("UAT 01 screenshots", async ({ browser }) => {
   await show(page, "travel_time_walk_min");
   await expect(page.getByTestId("compare-table")).toBeVisible();
   await shot(page, "10-compare-baseline");
+  // A3 selected: on map B (the current situation) and on map A (the scenario) (#254).
+  await page.getByTestId("unit-route").getByLabel(t("route.choose")).selectOption("A3");
+  await expect(page.getByTestId("route-sentence")).toContainText("66");
+  await shot(page, "22-compare-route");
 
   // J. Administration: a viewer, then preview and import demo package 1.1.0.
   const admin = await newPage(browser);
