@@ -236,7 +236,7 @@ export function StudyAreaPage() {
             {municipalities.map(([m, role]) => (
               <tr key={m}>
                 <th scope="row">{m}</th>
-                <td>{label(t, "role", role)}</td>
+                <td>{label(t, "place.municipality", role)}</td>
                 {layerNames.map((l) => {
                   const c = dv.coverage.find((x) => x.municipality_id === m && x.layer === l);
                   return (
@@ -325,7 +325,7 @@ function FeatureAttributes({ layer, feature }: { layer: LayerName; feature: Feat
   return (
     <div data-testid="feature-attributes">
       <p>
-        <strong>{label(t, "layer", layer)}</strong> {String(feature.id)}
+        <strong>{label(t, "layer_one", layer)}</strong> {String(feature.id)}
       </p>
       {props.edge_effect_warning === true && (
         <p className="banner banner--warning">
@@ -344,9 +344,15 @@ function FeatureAttributes({ layer, feature }: { layer: LayerName; feature: Feat
               <dd>
                 {v === null
                   ? "—"
-                  : k === "role" || k === "quality"
-                    ? label(t, k, show(v))
-                    : show(v)}
+                  : k === "role"
+                    ? label(
+                        t,
+                        layer === "municipalities" ? "place.municipality" : "place.feature",
+                        show(v),
+                      )
+                    : k === "quality"
+                      ? label(t, k, show(v))
+                      : show(v)}
               </dd>
             </div>
           ))}
