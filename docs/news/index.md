@@ -3,6 +3,7 @@
 What changed in SolidarityNode and what you can do now, in a few lines. Details are in the [changelog](../../CHANGELOG.md) and the user guide. This page is also in Greek: choose **Ελληνικά** in the language menu.
 
 <!-- BEGIN GENERATED: news-index (scripts/docs_indexes.py; do not edit by hand) -->
+- **13 Dec 2026** · [Version 0.2 is released](2026-12-13-release-0-2.md): The hub prepares data for municipalities, sign-in by e-mail, Find a service and results in words.
 - **13 Dec 2026** · [Opening hours in your language, spatial units by their full name](2026-12-13-clearer-words.md): Opening hours are written in the language of the interface, and every screen calls a spatial unit by its full name.
 - **12 Dec 2026** · [The route of a unit on the results maps](2026-12-12-unit-route.md): Click a unit on a results or comparison map to see its nearest facility and the quickest route to it.
 - **12 Dec 2026** · [A video of the platform](2026-12-12-platform-video.md): A short video shows the platform at work on the demo data, in English and in Greek, with subtitles.

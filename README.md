@@ -1,7 +1,7 @@
 <p align="center">
   <img src="docs/assets/brand/logo.svg" alt="SN Kintsugi logo: a teal bowl repaired with gold seams" width="280"><br>
   <!-- BEGIN GENERATED: platform-version (from VERSION; scripts/docs_indexes.py) -->
-  <strong>SN Kintsugi</strong> · version 0.1.0
+  <strong>SN Kintsugi</strong> · version 0.2.0
   <!-- END GENERATED: platform-version -->
 </p>
 
