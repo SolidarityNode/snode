@@ -333,11 +333,17 @@ export function FindServicePage() {
                 shape: "dot" as const,
                 label: t("legend.find_suggested"),
               },
-              { colour: COLOURS.blue, label: t("legend.find_open") },
+              {
+                colour: COLOURS.blue,
+                outline: COLOURS.blue,
+                shape: "dot" as const,
+                label: t("legend.find_open"),
+              },
               {
                 colour: "#ffffff",
                 outline: COLOURS.grey,
                 dashed: true,
+                shape: "dot" as const,
                 label: t("legend.find_closed"),
               },
             ]}

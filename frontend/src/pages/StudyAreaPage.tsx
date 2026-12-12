@@ -176,12 +176,18 @@ export function StudyAreaPage() {
           },
           { pattern: "hatch", label: t("legend.estimated") },
           { pattern: "dots", label: t("legend.open_data") },
-          { colour: "#cfe3f1", outline: COLOURS.orange, label: t("legend.edge_effect") },
-          { colour: COLOURS.blue, label: t("legend.facility_verified") },
+          { colour: "#cfe3f1", outline: COLOURS.purple, label: t("legend.edge_effect") },
+          {
+            colour: COLOURS.blue,
+            outline: COLOURS.blue,
+            shape: "dot",
+            label: t("legend.facility_verified"),
+          },
           {
             colour: "#ffffff",
             outline: COLOURS.grey,
             dashed: true,
+            shape: "dot",
             label: t("legend.facility_closed"),
           },
         ]}

@@ -36,6 +36,7 @@ export function Legend({ title, items }: { title: string; items: Item[] }) {
                   fill={item.colour ?? "none"}
                   stroke={item.outline ?? "currentColor"}
                   strokeWidth="2"
+                  strokeDasharray={item.dashed ? "2 2" : undefined}
                 />
               )}
               {!item.shape && (
