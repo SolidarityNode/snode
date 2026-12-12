@@ -141,7 +141,7 @@ Second version: **hub onboarding**. A hub prepares study areas and data packages
 - **Find a service** suggests the nearest open facility; coverage is not used in the suggestion yet (OQ-57).
 - Disruption severities, network and population changes in scenarios are recorded only, with no effect on results.
 - No request tickets are stored until the privacy rules are decided (OQ-21, ADR 0010).
-- No DOI for this release unless the Zenodo link is in place when it is tagged.
+- No DOI for this release: the Zenodo link is not in place yet.
 
 ### Upgrade notes
 
