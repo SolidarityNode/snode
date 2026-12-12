@@ -3,7 +3,17 @@ import { join } from "node:path";
 
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
-import { ANALYST, LANG, control, logIn, newPage, select, t } from "./shots-helpers";
+import {
+  ANALYST,
+  LANG,
+  checkEnglish,
+  control,
+  expectNoEnglishLeft,
+  logIn,
+  newPage,
+  select,
+  t,
+} from "./shots-helpers";
 import { CAPTIONS, type Captions, type StepKey } from "./video-captions";
 
 // The platform video (#143): a short story of the platform on the demo data, recorded from a
@@ -148,7 +158,6 @@ async function show(page: Page, indicator: string): Promise<void> {
 
 test("UAT 01 video", async ({ browser }) => {
   const captions = CAPTIONS[LANG];
-  if (!captions) throw new Error(`no captions for language ${LANG} yet (video-captions.ts)`);
   mkdirSync(OUT, { recursive: true });
   const page = await newPage(browser, { viewport: SIZE, recordVideo: { dir: OUT, size: SIZE } });
   const started = Date.now();
@@ -157,17 +166,19 @@ test("UAT 01 video", async ({ browser }) => {
   await page.addInitScript({ content: TITLE_SCRIPT });
 
   async function step(key: StepKey, body: () => Promise<void>): Promise<void> {
-    const caption = captions?.steps[key];
-    if (!caption) throw new Error(`no caption for ${key}`);
+    const caption = captions.steps[key];
     await setTitle(page, caption.title);
     starts.push({ at: now(), text: caption.text });
     await body();
+    // A Greek video shows no English UI text (#250); the step's title and subtitle are ours.
+    await checkEnglish(page, `video ${key}`);
     await page.waitForTimeout(PAUSE);
   }
 
   // Opening card, a few seconds, on the sign-in page behind it.
   await page.goto("/login");
   await expect(page.getByRole("heading", { name: t("login.title") })).toBeVisible();
+  await checkEnglish(page, "video login");
   await openingCard(page, captions.card);
   await page.waitForTimeout(4500);
   await page.evaluate(`document.getElementById("sn-video-card")?.remove()`);
@@ -282,4 +293,5 @@ test("UAT 01 video", async ({ browser }) => {
   await page.context().close();
   await video?.saveAs(join(OUT, `walkthrough-${LANG}.raw.webm`));
   writeFileSync(join(OUT, `walkthrough-${LANG}.vtt`), vtt(cues));
+  expectNoEnglishLeft();
 });
