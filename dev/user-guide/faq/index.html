@@ -1279,10 +1279,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#why-is-a-result-not-reported-for-some-units" class="md-nav__link">
+  <a href="#why-is-a-result-not-reported-for-some-spatial-units" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Why is a result "Not reported" for some units?
+        Why is a result "Not reported" for some spatial units?
       
     </span>
   </a>
@@ -3001,10 +3001,10 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#why-is-a-result-not-reported-for-some-units" class="md-nav__link">
+  <a href="#why-is-a-result-not-reported-for-some-spatial-units" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Why is a result "Not reported" for some units?
+        Why is a result "Not reported" for some spatial units?
       
     </span>
   </a>
@@ -3095,9 +3095,9 @@
 <p>The platform found a run with exactly the same inputs: the same scenario version, data version, code, model, seed and settings. A run never changes, so the existing one is the answer: it opens instead of computing again. A failed or cancelled run is never reused, and a run whose results file fails its integrity check is not reused either (the page says why).</p>
 <p>To get a new run, change something that matters: a new scenario version, another seed, or new data.</p>
 <h2 id="what-is-the-edge-effect">What is the edge effect?<a class="headerlink" href="#what-is-the-edge-effect" title="Permanent link">&para;</a></h2>
-<p>People near a municipal boundary often use facilities on the other side. The study area includes a <strong>buffer</strong> of neighbouring units for this reason. If a neighbouring municipality has <strong>no facility data</strong>, results for the units next to it may be biased (for example travel times that are too long). Those units get an orange outline and the warning "⚠ edge effect (OQ-28)" (φαινόμενο ορίου). The warning disappears when the hub adds the neighbour's facilities.</p>
-<h2 id="why-is-a-result-not-reported-for-some-units">Why is a result "Not reported" for some units?<a class="headerlink" href="#why-is-a-result-not-reported-for-some-units" title="Permanent link">&para;</a></h2>
-<p>They are buffer units: they belong to a neighbouring municipality and are in the data only so that cross-boundary use is counted. Results are reported for your own (core) units only.</p>
+<p>People near a municipal boundary often use facilities on the other side. The study area includes a <strong>buffer</strong> of spatial units of neighbouring municipalities for this reason. If a neighbouring municipality has <strong>no facility data</strong>, results for the spatial units next to it may be biased (for example travel times that are too long). Those spatial units get an orange outline and the warning "⚠ edge effect (OQ-28)" (φαινόμενο ορίου). The warning disappears when the hub adds the neighbour's facilities.</p>
+<h2 id="why-is-a-result-not-reported-for-some-spatial-units">Why is a result "Not reported" for some spatial units?<a class="headerlink" href="#why-is-a-result-not-reported-for-some-spatial-units" title="Permanent link">&para;</a></h2>
+<p>They are spatial units of a neighbouring municipality and are in the data only so that cross-boundary use is counted. Results are reported only for the spatial units of your municipality.</p>
 <h2 id="why-are-some-changes-recorded-only">Why are some changes "recorded only"?<a class="headerlink" href="#why-are-some-changes-recorded-only" title="Permanent link">&para;</a></h2>
 <p>The scenario format holds changes that no method uses (disruption severities, travel-time changes, new roads, population changes). They are saved and shown, so nothing is lost, but they do not change results (<a href="../scenario-editor/#what-has-an-effect-today">Scenario editor</a>).</p>
 <h2 id="can-i-upload-my-own-data">Can I upload my own data?<a class="headerlink" href="#can-i-upload-my-own-data" title="Permanent link">&para;</a></h2>
