@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import shutil
 from pathlib import Path
 from typing import Annotated, Any
@@ -157,12 +158,23 @@ def catalog(data_version_id: int, _: CurrentUser, db: Db) -> CatalogOut:
     return CatalogOut.model_validate(out)
 
 
+# Data imported before #250 stored the edge-effect warning as an English sentence.
+_OLD_EDGE_DETAIL = re.compile(r"^Neighbouring municipality (\S+) has no facility data")
+
+
+def _neighbour(detail: str) -> str:
+    """The neighbouring municipality of an edge-effect warning (OQ-28)."""
+    old = _OLD_EDGE_DETAIL.match(detail)
+    return old.group(1) if old else detail
+
+
 @router.get("/data-versions/{data_version_id}/layers/{layer}")
 def layer_geojson(data_version_id: int, layer: str, _: CurrentUser, db: Db) -> dict[str, Any]:
     """Return one layer as GeoJSON in EPSG:4326 for the map.
 
     Every feature keeps its stable id and metadata (role, quality, valid_from/valid_to) plus
-    ``closed``; spatial units also carry ``edge_effect_warning`` and its details (OQ-28).
+    ``closed``; spatial units also carry ``edge_effect_warning`` and
+    ``edge_effect_neighbours``, the neighbouring municipalities without facility data (OQ-28).
     """
     if layer not in FEATURE_LAYERS:
         raise HTTPException(status.HTTP_404_NOT_FOUND, msg("error.unknown_layer", layer=layer))
@@ -172,7 +184,7 @@ def layer_geojson(data_version_id: int, layer: str, _: CurrentUser, db: Db) -> d
         text("SELECT unit_id, detail FROM data_warnings WHERE data_version_id = :dv"),
         {"dv": dv.id},
     ):
-        warnings.setdefault(unit, []).append(detail)
+        warnings.setdefault(unit, []).append(_neighbour(detail))
     features = []
     for fid, props, geometry in db.execute(
         text(
@@ -186,7 +198,7 @@ def layer_geojson(data_version_id: int, layer: str, _: CurrentUser, db: Db) -> d
         props["closed"] = not is_open(props, dv.created)
         if layer == "spatial_units":
             props["edge_effect_warning"] = fid in warnings
-            props["edge_effect_details"] = warnings.get(fid, [])
+            props["edge_effect_neighbours"] = sorted(warnings.get(fid, []))
         features.append(
             {"type": "Feature", "id": fid, "properties": props, "geometry": json.loads(geometry)}
         )

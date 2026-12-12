@@ -117,11 +117,18 @@ export async function shot(page: Page, name: string, part?: Locator): Promise<vo
   } as const;
   if (part) await part.screenshot(options);
   else await page.screenshot({ ...options, fullPage: true });
-  if (LANG === "el") {
-    const text = await (part ?? page.locator("body")).innerText();
-    for (const fragment of ENGLISH_FRAGMENTS) {
-      if (text.includes(fragment)) englishLeft.push(`${name}: "${fragment}"`);
-    }
+  await checkEnglish(page, name, part);
+}
+
+/**
+ * On a Greek walk, note any English UI text on the page (or in `part`) under `name`;
+ * `expectNoEnglishLeft` fails the walk at the end. Used by the screenshots and the video.
+ */
+export async function checkEnglish(page: Page, name: string, part?: Locator): Promise<void> {
+  if (LANG !== "el") return;
+  const text = await (part ?? page.locator("body")).innerText();
+  for (const fragment of ENGLISH_FRAGMENTS) {
+    if (text.includes(fragment)) englishLeft.push(`${name}: "${fragment}"`);
   }
 }
 

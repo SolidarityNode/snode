@@ -325,9 +325,9 @@ uat-screenshots-01: check-engine ## Regenerate the UAT 01 (platform) screenshots
 # package 1.0.0, recorded by Playwright, then re-encoded (VP9, with the ffmpeg build that ships
 # with Playwright) to docs/assets/video/walkthrough-<lang>.webm; its subtitles are the WebVTT
 # file next to it. The opening card shows VERSION and the date-released of CITATION.cff.
-# VIDEO_LANGS=el regenerates one language only. The raw recording goes to .video-out (ignored by
-# git, overwritten on every run).
-VIDEO_LANGS ?= en
+# English and Greek by default (#250); VIDEO_LANGS=el regenerates one language only. The raw
+# recording goes to .video-out (ignored by git, overwritten on every run).
+VIDEO_LANGS ?= en el
 VIDEO_DIR := docs/assets/video
 VIDEO_TMP := $(CURDIR)/.video-out
 VIDEO_VERSION := $(shell cat VERSION 2>/dev/null)

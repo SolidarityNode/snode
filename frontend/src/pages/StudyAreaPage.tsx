@@ -19,7 +19,7 @@ const HIDDEN = new Set([
   "population",
   "population_total",
   "services",
-  "edge_effect_details",
+  "edge_effect_neighbours",
   "processing_note",
 ]);
 /** Display order of attributes; others follow alphabetically. */
@@ -320,14 +320,18 @@ function show(value: unknown): string {
 function FeatureAttributes({ layer, feature }: { layer: LayerName; feature: Feature }) {
   const { t } = useT();
   const props = (feature.properties ?? {}) as Record<string, unknown>;
-  const details = props.edge_effect_details as string[] | undefined;
+  const neighbours = (props.edge_effect_neighbours as string[] | undefined) ?? [];
   return (
     <div data-testid="feature-attributes">
       <p>
         <strong>{label(t, "layer", layer)}</strong> {String(feature.id)}
       </p>
       {props.edge_effect_warning === true && (
-        <p className="banner banner--warning">{details?.join(" ")}</p>
+        <p className="banner banner--warning">
+          {neighbours
+            .map((municipality) => t("study.edge_effect_unit", { municipality }))
+            .join(" ")}
+        </p>
       )}
       <dl>
         {Object.entries(props)

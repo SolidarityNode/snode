@@ -1,6 +1,6 @@
 // Captions of the walk-through video (#143): for each step a short title burned into the image
-// and one or two sentences as a subtitle (WebVTT). Plain, short sentences; no narration. A
-// language without captions yet (Greek, #250) makes the video walk stop with a clear message.
+// and one or two sentences as a subtitle (WebVTT). Plain, short sentences; no narration. The
+// Greek captions (#250) follow the glossary (docs/i18n/glossary.md) and the Greek UI labels.
 export type StepKey =
   "sign_in" | "study_area" | "find" | "scenario" | "run" | "results" | "compare";
 
@@ -16,7 +16,7 @@ export interface Captions {
   steps: Record<StepKey, StepCaption>;
 }
 
-export const CAPTIONS: Partial<Record<"en" | "el", Captions>> = {
+export const CAPTIONS: Record<"en" | "el", Captions> = {
   en: {
     scenario_name: "Close road E02",
     card: {
@@ -52,6 +52,44 @@ export const CAPTIONS: Partial<Record<"en" | "el", Captions>> = {
       compare: {
         title: "Compare with the baseline",
         text: "Compare the scenario with the current situation. Map B shows the route today; map A shows the longer route with the road closed.",
+      },
+    },
+  },
+  el: {
+    scenario_name: "Κλείσιμο δρόμου E02",
+    card: {
+      name: "SN Kintsugi",
+      project: "ένα έργο SolidarityNode",
+      version: "Έκδοση {version}",
+    },
+    steps: {
+      sign_in: {
+        title: "Σύνδεση",
+        text: "Γράψτε τη διεύθυνση e-mail σας. Η πλατφόρμα σάς στέλνει έναν κωδικό. Γράψτε τον για να συνδεθείτε.",
+      },
+      study_area: {
+        title: "Δείτε την περιοχή μελέτης",
+        text: "Ο χάρτης δείχνει τις χωρικές μονάδες, τις δομές και το οδικό δίκτυο. Πατήστε μια χωρική μονάδα για να δείτε τα στοιχεία της. Τα δεδομένα είναι συνθετικά, για επίδειξη.",
+      },
+      find: {
+        title: "Βρείτε μια υπηρεσία",
+        text: "Επιλέξτε υπηρεσία, αφετηρία, τρόπο μετακίνησης και ώρα. Η σελίδα δείχνει τον χρόνο διαδρομής ως κάθε δομή και την πλησιέστερη δομή που είναι ανοιχτή.",
+      },
+      scenario: {
+        title: "Γράψτε ένα σενάριο",
+        text: "Ένα σενάριο ρωτά «τι θα γινόταν αν». Εδώ κλείνει ένας δρόμος. Κάθε αποθήκευση φτιάχνει μια νέα έκδοση.",
+      },
+      run: {
+        title: "Εκτελέστε το",
+        text: "Η πλατφόρμα εκτελεί το σενάριο στο παρασκήνιο και δείχνει την πρόοδο.",
+      },
+      results: {
+        title: "Διαβάστε τα αποτελέσματα",
+        text: "Μπλε σημαίνει λίγα λεπτά με τα πόδια, πορτοκαλί πολλά. Πατήστε μια χωρική μονάδα για να δείτε την πλησιέστερη δομή της και τη συντομότερη διαδρομή ως εκεί.",
+      },
+      compare: {
+        title: "Σύγκριση με την υφιστάμενη κατάσταση",
+        text: "Συγκρίνετε το σενάριο με την υφιστάμενη κατάσταση. Ο χάρτης Β δείχνει τη διαδρομή σήμερα. Ο χάρτης Α δείχνει τη μεγαλύτερη διαδρομή με τον δρόμο κλειστό.",
       },
     },
   },

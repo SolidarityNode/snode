@@ -1063,6 +1063,7 @@
   "study.changelog": "Package changelog",
   "study.coverage_title": "Data coverage per municipality and layer",
   "study.edge_effect": "Edge-effect warning for units {units}: a neighbouring municipality has no facility data, so results near that boundary may be biased (OQ-28).",
+  "study.edge_effect_unit": "Neighbouring municipality {municipality} has no facility data, so results near this boundary may be biased (OQ-28).",
   "study.features_title": "Features (text list)",
   "study.layer": "Layer",
   "study.licence": "Licence",

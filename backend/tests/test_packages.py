@@ -361,11 +361,21 @@ def test_edge_effect_warnings_follow_coverage(as_admin) -> None:  # type: ignore
     assert as_admin.get("/data-versions/active").json()["edge_effect_units"] == []
 
 
+def test_edge_effect_neighbour_of_older_imports() -> None:
+    from solidaritynode_backend.routers.data import _neighbour
+
+    # Imported before #250: an English sentence; since then the neighbour's code only.
+    old = "Neighbouring municipality M-B has no facility data (facilities: missing); results ..."
+    assert (_neighbour(old), _neighbour("M-B")) == ("M-B", "M-B")
+
+
 def test_layers_are_served_in_wgs84_with_metadata(as_admin) -> None:  # type: ignore[no-untyped-def]
     dv = import_version(as_admin, "1.0.0")["data_version_id"]
     units = as_admin.get(f"/data-versions/{dv}/layers/spatial_units").json()
     a3 = next(f for f in units["features"] if f["id"] == "A3")
     assert a3["properties"]["edge_effect_warning"] is True
+    # The neighbour's code only: the interface writes the sentence in its language (#250).
+    assert a3["properties"]["edge_effect_neighbours"] == ["M-B"]
     assert a3["properties"]["role"] == "core"
     lon, lat = a3["geometry"]["coordinates"][0][0]
     assert 19 < lon < 21

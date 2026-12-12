@@ -1000,13 +1000,13 @@ def import_package(
         ),
         [{"dv": dv.id, "m": m, "l": layer, "s": s, "v": v} for m, layer, s, v in content.coverage],
     )
+    # Edge-effect warnings (OQ-28): `detail` is the neighbouring municipality without facility
+    # data; the interface writes the sentence in the user's language (#250).
     db.execute(
         text(
             """
             INSERT INTO data_warnings (data_version_id, unit_id, code, detail)
-            SELECT DISTINCT u.data_version_id, u.feature_id, 'edge_effect',
-                   'Neighbouring municipality ' || m.feature_id || ' has no facility data '
-                   || '(facilities: missing); results near this boundary may be biased (OQ-28).'
+            SELECT DISTINCT u.data_version_id, u.feature_id, 'edge_effect', m.feature_id
             FROM data_features u
             JOIN data_features m
               ON m.data_version_id = u.data_version_id AND m.layer = 'municipalities'
