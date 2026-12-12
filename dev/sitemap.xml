@@ -533,6 +533,13 @@
         <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/devel/news/2026-12-12-map-legends/"/>
     </url>
     <url>
+        <loc>https://solidaritynode.github.io/snode/dev/news/2026-12-12-platform-video/</loc>
+        <lastmod>2026-12-12</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/dev/news/2026-12-12-platform-video/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/devel/news/2026-12-12-platform-video/"/>
+    </url>
+    <url>
         <loc>https://solidaritynode.github.io/snode/dev/news/2026-12-12-unit-route/</loc>
         <lastmod>2026-12-12</lastmod>
         <changefreq>daily</changefreq>
@@ -1266,6 +1273,13 @@
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/dev/el/news/2026-12-12-map-legends/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/devnews/2026-12-12-map-legends/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/dev/el/news/2026-12-12-platform-video/</loc>
+        <lastmod>2026-12-12</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/dev/el/news/2026-12-12-platform-video/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/devnews/2026-12-12-platform-video/"/>
     </url>
     <url>
         <loc>https://solidaritynode.github.io/snode/dev/el/news/2026-12-12-unit-route/</loc>
