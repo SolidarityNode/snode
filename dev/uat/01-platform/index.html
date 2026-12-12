@@ -3298,7 +3298,7 @@ administrator or viewer, so both stay logged in.</p>
 <tr>
 <td>7</td>
 <td>Look at the map</td>
-<td>Six squares of municipality A (dark solid outline, dotted = open data) and two squares of B on the right (grey <strong>dashed</strong> outline, <strong>hatched</strong> = estimated). A3 and A6 (next to B) have a thick orange outline. Three blue dots (facilities F1, F2, F3) and lines (network). Without internet, or with <code>SOLIDARITYNODE_BASEMAP=blank</code>, the background is empty; otherwise it shows sea and "© OpenStreetMap contributors". The legend below explains every symbol in words.</td>
+<td>Six squares of municipality A (dark solid outline, dotted = open data) and two squares of B on the right (grey <strong>dashed</strong> outline, <strong>hatched</strong> = estimated). A3 and A6 (next to B) have a thick purple outline. Three blue dots (facilities F1, F2, F3) and lines (network). Without internet, or with <code>SOLIDARITYNODE_BASEMAP=blank</code>, the background is empty; otherwise it shows sea and "© OpenStreetMap contributors". The legend below explains every symbol in words.</td>
 <td>☐</td>
 </tr>
 <tr>
@@ -3463,7 +3463,7 @@ administrator or viewer, so both stay logged in.</p>
 <tr>
 <td>27</td>
 <td>Under <strong>Show</strong> choose <strong>Group</strong> Older people, <strong>Service</strong> Home care, <strong>Indicator</strong> "Walking time to nearest facility (diagnostic)"</td>
-<td>The map colours the six A units; B units are grey and dashed ("Not reported"). A3 and A6 have an orange outline. The table row <strong>Unit A3</strong> shows value <code>66 min (deterministic, no uncertainty)</code>, <strong>Before the scenario</strong> <code>30</code>, <strong>Changed: changed</strong>, and "⚠ edge effect (OQ-28)".</td>
+<td>The map colours the six A units; B units are grey and dashed ("Not reported"). A3 and A6 have a purple outline. A sentence above the legend says what the colours mean (blue is a short time, orange a long time, a shorter time is better), and the two ends of the scale are named in words ("shorter time (better)", "longer time (worse)"). The table row <strong>Unit A3</strong> shows value <code>66 min (deterministic, no uncertainty)</code>, <strong>Before the scenario</strong> <code>30</code>, <strong>Changed: changed</strong>, and "⚠ edge effect (OQ-28)".</td>
 <td>☐</td>
 </tr>
 <tr>
@@ -3487,7 +3487,7 @@ administrator or viewer, so both stay logged in.</p>
 <tr>
 <td>28c</td>
 <td>Tick <strong>Uncertainty</strong></td>
-<td>A second map "Uncertainty (width of the 90 % interval)" appears next to the first, in <strong>blues</strong> (not the value colours, not hatching or dots), with its own legend "Uncertainty of … : width of the 90 % interval". Its tooltips add "interval width …". Switch <strong>Indicator</strong> to the walking time: every unit has the lightest blue and the note says "This indicator is deterministic: its interval has no width." Untick <strong>Uncertainty</strong>: the second map disappears.</td>
+<td>A second map "Uncertainty (width of the 90 % interval)" appears next to the first, in <strong>greys</strong> (not the blue-to-orange value colours, not hatching or dots), with its own legend "Uncertainty of … : width of the 90 % interval". Its tooltips add "interval width …". Switch <strong>Indicator</strong> to the walking time: every unit has the lightest grey and the note says "This indicator is deterministic: its interval has no width." Untick <strong>Uncertainty</strong>: the second map disappears.</td>
 <td>☐</td>
 </tr>
 <tr>
@@ -3597,19 +3597,19 @@ administrator or viewer, so both stay logged in.</p>
 <tr>
 <td>36</td>
 <td>Choose Home care and the walking indicator</td>
-<td>Columns "A: median (90 % interval)", "B: median (90 % interval)" and "Difference of medians A − B". Row A3: A <code>66 min (deterministic, no uncertainty)</code>, B <code>30 min (…)</code>, difference <code>36</code>. Units without a change show difference <code>0</code>.</td>
+<td>Columns "A, UAT close E02: most likely value (90 % interval)", "B, Baseline (no changes): most likely value (90 % interval)" and "Difference A − B: A compared with B". Row A3: A <code>66 min</code>, B <code>30 min</code>, difference <code>+36 min (worse)</code>. Units without a change show <code>no change</code>.</td>
 <td>☐</td>
 </tr>
 <tr>
 <td>36a</td>
 <td>Look at maps A and B and the legend under them</td>
-<td><strong>One</strong> legend for both maps, titled "Walking time …, median (min): one colour scale for A and B". A unit with the same value has the <strong>same colour</strong> on A and B (for example A1). A3 on map A (66) has the darkest class.</td>
+<td><strong>One</strong> legend for both maps, titled "Walking time …, median (min): one colour scale for A and B". A unit with the same value has the <strong>same colour</strong> on A and B (for example A1). A3 on map A (66) is in the longest-time class, orange (worse). The legend under the difference map says which colour is better and which is worse.</td>
 <td>☐</td>
 </tr>
 <tr>
 <td>36b</td>
 <td>Tick <strong>Uncertainty</strong>, then untick it</td>
-<td>Maps A and B switch to blues for the interval width, with one legend "… width of the 90 % interval (min), one scale for A and B"; for the deterministic walking time every unit has the lightest blue. Unticking restores the value colours.</td>
+<td>Maps A and B switch to greys for the interval width, with one legend "… width of the 90 % interval (min), one scale for A and B"; for the deterministic walking time every unit has the lightest grey. Unticking restores the value colours.</td>
 <td>☐</td>
 </tr>
 </tbody>
@@ -3744,7 +3744,7 @@ administrator or viewer, so both stay logged in.</p>
 <tr>
 <td>48</td>
 <td>Open <strong>Study area</strong></td>
-<td>No edge-effect banner; A3 and A6 have no orange outline. A fourth dot <strong>F4</strong> appears in B. <strong>F3</strong> is white with a grey dashed ring; clicking it shows "Valid to (closed) 2026-12-01" and "Closed true". Coverage: M-B facilities <strong>verified by the municipality</strong>. Below the changelog, <strong>Licences and attribution per layer</strong> lists the five layers, each AGPL-3.0-or-later with its attribution.</td>
+<td>No edge-effect banner; A3 and A6 have no purple outline. A fourth dot <strong>F4</strong> appears in B. <strong>F3</strong> is white with a grey dashed ring; clicking it shows "Valid to (closed) 2026-12-01" and "Closed true". Coverage: M-B facilities <strong>verified by the municipality</strong>. Below the changelog, <strong>Licences and attribution per layer</strong> lists the five layers, each AGPL-3.0-or-later with its attribution.</td>
 <td>☐</td>
 </tr>
 <tr>

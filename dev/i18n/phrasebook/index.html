@@ -1324,6 +1324,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#reading-a-map-adr-0026" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reading a map (ADR 0026)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#adding-an-indicator" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2935,6 +2946,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#reading-a-map-adr-0026" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reading a map (ADR 0026)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#adding-an-indicator" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3081,10 +3103,42 @@
 </tbody>
 </table>
 <p><strong>Example for a future Paper 1 indicator</strong> (probability of a high service gap, not implemented yet): increase «η πιθανότητα αδυναμίας εξυπηρέτησης αυξάνεται κατά {amount}», decrease «… μειώνεται κατά {amount}», same «η πιθανότητα αδυναμίας εξυπηρέτησης δεν αλλάζει». The ticket that adds the indicator adds its phrases; the test above enforces it.</p>
+<h2 id="reading-a-map-adr-0026">Reading a map (ADR 0026)<a class="headerlink" href="#reading-a-map-adr-0026" title="Permanent link">&para;</a></h2>
+<p>Above every value map the legend says <strong>what the colour shows and which way is better</strong>, and names the two ends of the scale in words. Keys per indicator: <code>read.&lt;indicator id&gt;</code> (the sentence; placeholder <code>{service}</code>), <code>scale.&lt;indicator id&gt;.low</code> and <code>scale.&lt;indicator id&gt;.high</code> (the ends: «μικρότερος χρόνος», «μεγαλύτερος χρόνος»). The code adds «(καλύτερα)» or «(χειρότερα)» to an end when the indicator has a direction. «Πιο προσβάσιμη» and «λιγότερο προσβάσιμη» are used only for an indicator that measures accessibility; a travel time says «μικρότερος / μεγαλύτερος χρόνος».</p>
+<table>
+<thead>
+<tr>
+<th>Indicator</th>
+<th>Reading sentence (EN)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>travel_time_walk_min</code></td>
+<td>Colour shows the walking time to the nearest facility that offers {service}: blue is a short time, orange a long time. A shorter time is better.</td>
+</tr>
+<tr>
+<td><code>travel_time_car_min</code></td>
+<td>The same for the driving time.</td>
+</tr>
+<tr>
+<td><code>facilities_affected</code></td>
+<td>Colour shows how many facilities that offer {service} the scenario changes in each unit: the darker the grey, the more. This number has no better or worse.</td>
+</tr>
+<tr>
+<td><code>closed_edges</code></td>
+<td>Colour shows how many closed network edges touch each unit: the darker the grey, the more. This number has no better or worse.</td>
+</tr>
+<tr>
+<td><code>diagnostic_noise</code></td>
+<td>Colour shows the diagnostic noise: a random number that only checks that the platform works. It has no meaning, and no better or worse.</td>
+</tr>
+</tbody>
+</table>
 <h2 id="adding-an-indicator">Adding an indicator<a class="headerlink" href="#adding-an-indicator" title="Permanent link">&para;</a></h2>
 <ol>
 <li>Give it a direction (<code>better</code>: <code>lower</code>, <code>higher</code> or none) in its <code>IndicatorSpec</code>.</li>
-<li>Add its label and three phrases to <code>en.json</code> and <code>el.json</code>, following the rules above and the glossary's terms.</li>
+<li>Add its label, three phrases, its reading sentence and the two ends of its scale to <code>en.json</code> and <code>el.json</code>, following the rules above and the glossary's terms.</li>
 <li>Add a row to the table above.</li>
 </ol>
 

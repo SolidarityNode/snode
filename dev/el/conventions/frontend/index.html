@@ -2873,6 +2873,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#map-colours-adr-0026" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Map colours (ADR 0026)
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -3094,6 +3105,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#map-colours-adr-0026" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Map colours (ADR 0026)
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -3163,6 +3185,8 @@ inside the Greek UI were the most visible gap in UAT.</p>
 <h2 id="tests">Tests<a class="headerlink" href="#tests" title="Permanent link">&para;</a></h2>
 <p>Component tests with Vitest and Testing Library; main user flows with Playwright.</p>
 <p><strong>Why:</strong> component tests catch display regressions quickly; end-to-end tests cover what the maintainer checks in UAT.</p>
+<h2 id="map-colours-adr-0026">Map colours (ADR 0026)<a class="headerlink" href="#map-colours-adr-0026" title="Permanent link">&para;</a></h2>
+<p>Colour says better or worse: blue is better, orange is worse, a light neutral is the middle. An indicator without a direction is drawn in greys, and so is uncertainty. Take the colours from <code>frontend/src/map/styles.ts</code>; never pick a colour in a component. Every value map has a sentence above its legend that says what the colour shows and which way is better, and the two ends of the scale in words. <em>Why: a map with only class limits does not say what a colour means.</em> A new indicator adds <code>read.&lt;id&gt;</code>, <code>scale.&lt;id&gt;.low</code> and <code>scale.&lt;id&gt;.high</code> in English and Greek (checked by <code>backend/tests/test_phrases.py</code>).</p>
 
 
 
