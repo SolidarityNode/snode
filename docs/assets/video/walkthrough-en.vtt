@@ -1,29 +1,29 @@
 WEBVTT
 
 1
-00:00:04.723 --> 00:00:09.021 line:-5
+00:00:04.703 --> 00:00:08.950 line:-5
 Type your e-mail address. The platform sends you a code. Type it to sign in.
 
 2
-00:00:09.221 --> 00:00:18.088 line:-5
+00:00:09.150 --> 00:00:18.016 line:-5
 The map shows the spatial units, the facilities and the road network. Click a spatial unit to see its details. This is synthetic demo data.
 
 3
-00:00:18.288 --> 00:00:50.648 line:-5
+00:00:18.216 --> 00:00:50.534 line:-5
 Choose a service, a starting place, how you travel and a time. The page shows the travel time to each facility and the nearest one that is open.
 
 4
-00:00:50.848 --> 00:01:02.041 line:-5
+00:00:50.734 --> 00:01:02.036 line:-5
 A scenario asks a what-if question. Here one road is closed. Every save makes a new version.
 
 5
-00:01:02.241 --> 00:01:11.502 line:-5
+00:01:02.236 --> 00:01:11.528 line:-5
 The platform runs the scenario in the background and shows its progress.
 
 6
-00:01:11.702 --> 00:01:38.531 line:-5
+00:01:11.728 --> 00:01:38.569 line:-5
 Blue is a short walk, orange a long one. Click a spatial unit to see its nearest facility and the quickest route to it.
 
 7
-00:01:38.731 --> 00:02:12.968 line:-5
+00:01:38.769 --> 00:02:13.491 line:-5
 Compare the scenario with the current situation. Map B shows the route today; map A shows the longer route with the road closed.
