@@ -21,6 +21,9 @@ import {
 // against your own `make up` data. Selectors come from the translation files, so the same walk
 // works in both languages.
 const VIEWER: User = "uat-viewer";
+// Scenario names are typed by the walk, so they follow its language (no English on Greek screens).
+const CLOSE_E02 = LANG === "el" ? "UAT κλείσιμο E02" : "UAT close E02";
+const F3_STAFF = LANG === "el" ? "UAT προσωπικό F3" : "UAT F3 staff";
 
 async function logIn(page: Page, user: User): Promise<void> {
   await signIn(page, user);
@@ -86,9 +89,18 @@ test("UAT 01 screenshots", async ({ browser }) => {
     await expect(page.getByRole("heading", { name: t("study.title") })).toBeVisible();
   }
 
+  // Find a service: Home care from A3 on Monday at 17:00 (the nearest facility has closed).
+  await page.goto("/find-service");
+  await select(page, t("results.service")).selectOption("S-HC");
+  await select(page, t("find.start")).selectOption("A3");
+  await select(page, t("find.day")).selectOption("mo");
+  await control(page, t("find.time"), "input").fill("17:00");
+  await expect(page.getByTestId("find-list")).toBeVisible();
+  await shot(page, "20-find-service");
+
   // E. Scenario editor: UAT close E02 just before saving (UAT steps 15-22).
   await page.goto("/scenarios/new");
-  await page.getByRole("textbox", { name: t("editor.name"), exact: true }).fill("UAT close E02");
+  await page.getByRole("textbox", { name: t("editor.name"), exact: true }).fill(CLOSE_E02);
   await select(page, t("editor.visibility")).selectOption("shared");
   await page.getByText(t("editor.facilities_and_edges")).click();
   await page.getByRole("button", { name: t("editor.close_edge", { id: "E02" }) }).click();
@@ -104,7 +116,7 @@ test("UAT 01 screenshots", async ({ browser }) => {
   // Saving moves to /scenarios/<id> and reloads the scenario: edit only after that.
   await expect(page).toHaveURL(/\/scenarios\/[0-9a-f-]{36}$/);
   await expect(
-    page.getByRole("heading", { name: t("editor.title_edit", { name: "UAT close E02" }) }),
+    page.getByRole("heading", { name: t("editor.title_edit", { name: CLOSE_E02 }) }),
   ).toBeVisible();
   const description = control(page, t("editor.description"), "textarea");
   await expect(async () => {
@@ -115,11 +127,11 @@ test("UAT 01 screenshots", async ({ browser }) => {
   }).toPass({ timeout: 20_000 });
   await page.getByRole("button", { name: t("editor.save_version") }).click();
   await expect(page.getByText(t("editor.saved", { version: 2 }))).toBeVisible();
-  const e02 = await scenarioId(page, "UAT close E02");
+  const e02 = await scenarioId(page, CLOSE_E02);
 
   // UAT step 25: UAT F3 staff (refers to F3, which data 1.1.0 closes).
   await page.goto("/scenarios/new");
-  await page.getByRole("textbox", { name: t("editor.name"), exact: true }).fill("UAT F3 staff");
+  await page.getByRole("textbox", { name: t("editor.name"), exact: true }).fill(F3_STAFF);
   await page.getByText(t("editor.facilities_and_edges")).click();
   await page.getByRole("button", { name: t("editor.select", { id: "F3" }) }).click();
   await select(page, t("editor.mode")).selectOption("absolute");
@@ -145,6 +157,10 @@ test("UAT 01 screenshots", async ({ browser }) => {
   await show(page, "travel_time_walk_min");
   await expect(page.getByTestId("results-table").locator('tr[data-unit="A3"]')).toContainText("66");
   await shot(page, "06-run-results");
+  // The nearest facility and route of A3, with the scenario (#254).
+  await page.getByTestId("unit-route").getByLabel(t("route.choose")).selectOption("A3");
+  await expect(page.getByTestId("route-sentence")).toContainText("66");
+  await shot(page, "21-run-route");
   await show(page, "diagnostic_noise");
   await shot(page, "07-run-noise-intervals");
 
@@ -160,6 +176,10 @@ test("UAT 01 screenshots", async ({ browser }) => {
   await show(page, "travel_time_walk_min");
   await expect(page.getByTestId("compare-table")).toBeVisible();
   await shot(page, "10-compare-baseline");
+  // A3 selected: on map B (the current situation) and on map A (the scenario) (#254).
+  await page.getByTestId("unit-route").getByLabel(t("route.choose")).selectOption("A3");
+  await expect(page.getByTestId("route-sentence")).toContainText("66");
+  await shot(page, "22-compare-route");
 
   // J. Administration: a viewer, then preview and import demo package 1.1.0.
   const admin = await newPage(browser);

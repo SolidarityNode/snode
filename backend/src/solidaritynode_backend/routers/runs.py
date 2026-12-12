@@ -12,7 +12,8 @@ import uuid
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
-from solidaritynode_core.model import get_registry
+from solidaritynode_core.model import TransportMode, get_registry
+from solidaritynode_core.validation import NearestRoute
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
@@ -30,15 +31,19 @@ from solidaritynode_backend.schemas.api import (
     IndicatorOut,
     IntervalOut,
     KeepIn,
+    NearestRouteOut,
     ResultRow,
     ResultSummaryOut,
     RunIn,
     RunOut,
+    UnitRouteOut,
+    UnitRoutesOut,
 )
 from solidaritynode_backend.services.export import export_csv, export_gpkg, with_samples
 from solidaritynode_backend.services.retention import expires_at, request_recompute, samples_state
 from solidaritynode_backend.services.runs import RunInputError, create_run
 from solidaritynode_backend.services.samples import SamplesIntegrityError, verify_samples
+from solidaritynode_backend.services.unit_routes import UnknownRouteServiceError, unit_routes
 
 router = APIRouter(prefix="/runs", tags=["runs"])
 
@@ -364,6 +369,53 @@ def run_table(
         {"r": run.id, "n": name},
     )
     return list(rows or [])
+
+
+def _route_out(route: NearestRoute | None) -> NearestRouteOut | None:
+    if route is None:
+        return None
+    return NearestRouteOut(
+        facility_id=str(route.facility_id),
+        facility_name=route.facility_name,
+        travel_time_min=route.travel_time_min,
+        edge_ids=list(route.edge_ids),
+    )
+
+
+@router.get("/{run_id}/routes", response_model=UnitRoutesOut)
+def run_routes(
+    run_id: uuid.UUID,
+    user: CurrentUser,
+    db: Db,
+    service: Annotated[str, Query(min_length=1, max_length=64)],
+    mode: Literal["walk", "car"],
+) -> UnitRoutesOut:
+    """Per core unit, the nearest facility offering ``service`` and the quickest route by ``mode``.
+
+    With and without the run's scenario, on the run's network, closures and facilities, so the
+    minutes equal the run's travel times (#254). Computed on request; nothing is stored.
+    """
+    run = get_visible_run(db, run_id, user)
+    _require_succeeded(db, run)
+    try:
+        routes = unit_routes(db, run, service, TransportMode(mode))
+    except UnknownRouteServiceError:
+        raise HTTPException(
+            status.HTTP_404_NOT_FOUND, msg("route.unknown_service", service=service)
+        ) from None
+    return UnitRoutesOut(
+        run_id=run.id,
+        service_id=service,
+        mode=mode,
+        units=[
+            UnitRouteOut(
+                unit_id=str(r.unit_id),
+                baseline=_route_out(r.baseline),
+                scenario=_route_out(r.scenario),
+            )
+            for r in routes
+        ],
+    )
 
 
 @router.get(

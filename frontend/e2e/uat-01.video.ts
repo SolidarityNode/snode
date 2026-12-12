@@ -128,6 +128,18 @@ async function lookAt(target: Locator, seconds = 3.5): Promise<void> {
   await page.waitForTimeout(seconds * 1000);
 }
 
+/**
+ * Click unit A3 on the `index`-th map of the page. The units are the map's first layer, in the
+ * order of the package (A1 … A6, B1, B2), so A3 is the third interactive shape.
+ */
+async function clickUnitA3(page: Page, index: number): Promise<void> {
+  const map = page.locator(".leaflet-container").nth(index);
+  const box = await map.locator("path.leaflet-interactive").nth(2).boundingBox();
+  if (!box) throw new Error("unit A3 is not on the map");
+  // A point inside the square, away from its centre where the roads meet at the unit's node.
+  await page.mouse.click(box.x + box.width * 0.3, box.y + box.height * 0.3);
+}
+
 async function show(page: Page, indicator: string): Promise<void> {
   await select(page, t("results.group")).selectOption("G-OLD");
   await select(page, t("results.service")).selectOption("S-HC");
@@ -170,7 +182,10 @@ test("UAT 01 video", async ({ browser }) => {
     await expect(
       page.locator(".leaflet-container .leaflet-overlay-pane path").first(),
     ).toBeAttached();
-    await page.waitForTimeout(3500);
+    await page.waitForTimeout(2500);
+    // Click unit A3: its details open next to the map.
+    await clickUnitA3(page, 0);
+    await page.waitForTimeout(4500);
   });
 
   await step("find", async () => {
@@ -178,7 +193,11 @@ test("UAT 01 video", async ({ browser }) => {
     await expect(page.getByRole("heading", { name: t("find.title") })).toBeVisible();
     await page.waitForTimeout(PAUSE);
     await select(page, t("results.service")).selectOption("S-HC");
+    // The starting place, chosen where it can be seen (focus ring on the list).
+    await select(page, t("find.start")).focus();
+    await page.waitForTimeout(1200);
     await select(page, t("find.start")).selectOption("A3");
+    await page.waitForTimeout(1500);
     await select(page, t("find.day")).selectOption("mo");
     await control(page, t("find.time"), "input").fill("10:00");
     await expect(page.getByTestId("find-summary")).toContainText(t("find.suggested"));
@@ -199,7 +218,7 @@ test("UAT 01 video", async ({ browser }) => {
     await page.getByRole("link", { name: t("scenarios.new") }).click();
     await page
       .getByRole("textbox", { name: t("editor.name"), exact: true })
-      .pressSequentially("Close road E02", { delay: 70 });
+      .pressSequentially(captions.scenario_name, { delay: 70 });
     await page.getByText(t("editor.facilities_and_edges")).click();
     await page.getByRole("button", { name: t("editor.close_edge", { id: "E02" }) }).click();
     await select(page, t("editor.rationing")).selectOption("uniform");
@@ -225,7 +244,13 @@ test("UAT 01 video", async ({ browser }) => {
       "66",
     );
     await lookAt(page.getByTestId("results-table"), 6);
-    await lookAt(page.locator(".leaflet-container").first(), 4);
+    // Click A3 on the map: its nearest facility and quickest route, in yellow (#254).
+    await lookAt(page.locator(".leaflet-container").first(), 2);
+    await clickUnitA3(page, 0);
+    await expect(page.getByTestId("route-sentence")).toContainText("66");
+    await page.waitForTimeout(4000);
+    await lookAt(page.getByTestId("unit-route"), 5);
+    await lookAt(page.getByTestId("value-legend"), 5);
   });
 
   await step("compare", async () => {
@@ -233,16 +258,26 @@ test("UAT 01 video", async ({ browser }) => {
     await expect(page.getByRole("heading", { name: t("compare.title") })).toBeVisible();
     await show(page, "travel_time_walk_min");
     await expect(page.getByTestId("compare-table")).toBeVisible();
+    // A3 on map B (the current situation, light blue), then on map A (the scenario, orange):
+    // the route changes because the scenario closes road E02 (#254).
+    await lookAt(page.locator(".leaflet-container").first(), 2);
+    await clickUnitA3(page, 1);
+    await expect(page.getByTestId("route-sentence")).toContainText("66");
+    await page.waitForTimeout(4500);
+    await clickUnitA3(page, 0);
+    await page.waitForTimeout(4500);
+    await lookAt(page.getByTestId("unit-route"), 6);
+    await lookAt(page.getByTestId("shared-legend"), 5);
     await lookAt(page.getByTestId("compare-table"), 7);
   });
 
   const end = now();
-  const cues: Cue[] = starts.map((s, i) => {
-    const next = starts[i + 1]?.at ?? end;
-    // A subtitle stays as long as it takes to read it, but never into the next step.
-    const reading = Math.max(5, s.text.length * 0.08);
-    return { start: s.at, end: Math.min(next - 0.2, s.at + reading), text: s.text };
-  });
+  // A subtitle stays on screen to the end of its step (the next one starts 0.2 s later).
+  const cues: Cue[] = starts.map((s, i) => ({
+    start: s.at,
+    end: (starts[i + 1]?.at ?? end) - 0.2,
+    text: s.text,
+  }));
   const video = page.video();
   await page.context().close();
   await video?.saveAs(join(OUT, `walkthrough-${LANG}.raw.webm`));

@@ -4,6 +4,8 @@ import type L from "leaflet";
 /** Okabe–Ito colours (readable with the common forms of colour blindness). */
 export const COLOURS = {
   orange: "#E69F00",
+  /** Outline of units at the edge of the municipality: not a colour of the better/worse scale. */
+  purple: "#CC79A7",
   vermillion: "#D55E00",
   blue: "#0072B2",
   sky: "#56B4E9",
@@ -12,18 +14,43 @@ export const COLOURS = {
   dark: "#1d2433",
 };
 
-/** Viridis, 5 classes, light to dark (sequential, colour-blind safe). */
-export const SEQUENTIAL = ["#fde725", "#5ec962", "#21918c", "#3b528b", "#440154"];
-/** PuOr, 7 classes (diverging, colour-blind safe): negative orange, positive purple. */
-export const DIVERGING = [
-  "#b35806",
-  "#f1a340",
-  "#fee0b6",
-  "#f7f7f7",
-  "#d8daeb",
-  "#998ec3",
-  "#542788",
-];
+/**
+ * One scale for every map (#252): the colour says better or worse, never only the value. Blue is
+ * better, orange worse, a light neutral is the middle. Indicators without a direction (counts,
+ * noise) use a neutral grey ramp so they never look good or bad. Checked with the `dataviz`
+ * validator (monotone lightness, step size and light-end contrast of each arm, Okabe–Ito hues
+ * that stay apart under protanopia and deuteranopia).
+ */
+export const BETTER_ARM = ["#7DB0D8", "#3D8CC4", "#0072B2"] as const; // light → dark, mild → best
+export const WORSE_ARM = ["#E5A53A", "#D46B00", "#B03F00"] as const; // light → dark, mild → worst
+export const MIDDLE = "#F0F0F0";
+/** Grey ramp, light to dark: indicators without a direction and the uncertainty map. */
+export const NEUTRAL_RAMP = ["#ABABAB", "#898989", "#676767", "#464646", "#262626"] as const;
+
+/** Which way an indicator is better: lower, higher, or neither. */
+export type Better = "lower" | "higher" | null | undefined;
+
+/** Class colours of a value scale, in order of increasing value (5 classes). */
+export function valueColours(better: Better): string[] {
+  const best: string[] = [BETTER_ARM[2], BETTER_ARM[0], MIDDLE, WORSE_ARM[0], WORSE_ARM[2]];
+  if (better === "lower") return best;
+  if (better === "higher") return [...best].reverse();
+  return [...NEUTRAL_RAMP];
+}
+
+/**
+ * The 7 colours of a difference map (A − B), from the most negative to the most positive. When
+ * lower is better a negative difference is better, and the other way round. Without a direction
+ * the colours follow the size of the difference only (see {@link differenceColour}).
+ */
+export function differenceColours(better: Better): string[] {
+  const best: string[] = [BETTER_ARM[2], BETTER_ARM[1], BETTER_ARM[0]];
+  const worst: string[] = [WORSE_ARM[0], WORSE_ARM[1], WORSE_ARM[2]];
+  if (better === "lower") return [...best, MIDDLE, ...worst];
+  if (better === "higher") return [...[...worst].reverse(), MIDDLE, ...[...best].reverse()];
+  const [a, b, c] = NEUTRAL_RAMP;
+  return [c, b, a, MIDDLE, a, b, c];
+}
 
 type Props = Record<string, unknown>;
 
@@ -36,7 +63,7 @@ export function unitStyle(f: Feature): L.PathOptions {
   const buffer = p.role === "buffer";
   const warned = p.edge_effect_warning === true;
   return {
-    color: warned ? COLOURS.orange : buffer ? COLOURS.grey : COLOURS.dark,
+    color: warned ? COLOURS.purple : buffer ? COLOURS.grey : COLOURS.dark,
     weight: warned ? 4 : buffer ? 1.5 : 2,
     dashArray: buffer ? "6 4" : "",
     fillColor: buffer ? "#d9d9d9" : "#cfe3f1",
@@ -75,12 +102,8 @@ export function edgeStyle(f: Feature, closed = false): L.PathOptions {
   };
 }
 
-/**
- * Blues, 5 classes, narrow to wide interval (sequential, colour-blind safe). Used only for the
- * uncertainty map, so it never looks like the value scale (viridis) or the data-quality patterns
- * (hatching, dots).
- */
-export const UNCERTAINTY = ["#eff3ff", "#bdd7e7", "#6baed6", "#3182bd", "#08519c"];
+/** Uncertainty map: the neutral grey ramp, narrow to wide interval (never the blue of "better"). */
+export const UNCERTAINTY: readonly string[] = NEUTRAL_RAMP;
 /** Fixed class breaks of probability outputs (0–1, five classes of 0.2). */
 export const PROBABILITY_BREAKS = [0.2, 0.4, 0.6, 0.8];
 /** Fill of units without a reported value. */
@@ -104,20 +127,25 @@ export function classBreaks(values: number[], classes: number): number[] {
 }
 
 /**
- * Scale of central values. Probability outputs always use the fixed 0–1 scale; other outputs use
+ * Scale of central values, coloured by the indicator's direction (`better`). Probability outputs always use the fixed 0–1 scale; other outputs use
  * equal intervals over `values`. Comparison screens pass the values of **both** runs, so both
  * maps share one scale and one legend.
  */
-export function valueScale(values: number[], probability: boolean): ColourScale {
+export function valueScale(
+  values: number[],
+  probability: boolean,
+  better: Better = null,
+): ColourScale {
+  const colours = valueColours(better);
   return probability
-    ? { colours: SEQUENTIAL, breaks: PROBABILITY_BREAKS, probability: true }
-    : { colours: SEQUENTIAL, breaks: classBreaks(values, SEQUENTIAL.length), probability: false };
+    ? { colours, breaks: PROBABILITY_BREAKS, probability: true }
+    : { colours, breaks: classBreaks(values, colours.length), probability: false };
 }
 
 /** Scale of interval widths (`high − low`) for the uncertainty map. */
 export function widthScale(widths: number[]): ColourScale {
   return {
-    colours: UNCERTAINTY,
+    colours: [...UNCERTAINTY],
     breaks: classBreaks(widths, UNCERTAINTY.length),
     probability: false,
   };
@@ -139,16 +167,21 @@ export function scaleClasses(scale: ColourScale): number {
   return Math.min(scale.colours.length, scale.breaks.length + 1);
 }
 
-export function divergingColour(value: number, maxAbs: number): string {
-  if (maxAbs === 0 || value === 0) return DIVERGING[3] ?? "#f7f7f7";
+/** Colour of a difference A − B on the difference map, in steps of a third of the largest one. */
+export function differenceColour(value: number, maxAbs: number, better: Better = null): string {
+  const colours = differenceColours(better);
+  const middle = colours[3] ?? MIDDLE;
+  if (maxAbs === 0 || value === 0) return middle;
   const step = Math.min(3, Math.ceil((Math.abs(value) / maxAbs) * 3));
-  return (value < 0 ? DIVERGING[3 - step] : DIVERGING[3 + step]) ?? "#f7f7f7";
+  // Without a direction only the size counts: both signs use the same grey of that size.
+  if (better !== "lower" && better !== "higher") return NEUTRAL_RAMP[step - 1] ?? middle;
+  return colours[value < 0 ? 3 - step : 3 + step] ?? middle;
 }
 
 /** Style of a unit on a results map: fill from a scale, orange outline for edge effect. */
 export function resultStyle(reported: boolean, warned: boolean, fill: string): L.PathOptions {
   return {
-    color: warned ? COLOURS.orange : COLOURS.dark,
+    color: warned ? COLOURS.purple : COLOURS.dark,
     weight: warned ? 4 : 1,
     fillColor: reported ? fill : NOT_REPORTED,
     fillOpacity: 0.8,

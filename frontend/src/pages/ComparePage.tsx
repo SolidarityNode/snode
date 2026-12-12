@@ -12,13 +12,29 @@ import { MapOptions, type MapOptionsValue } from "../components/MapOptions";
 import { ResultSelectors } from "../components/ResultSelectors";
 import { ScaleLegend } from "../components/ScaleLegend";
 import { defaultSelection, type Selection } from "../components/selection";
-import { intervalLabel, intervalText, isProbability, label, num } from "../components/labels";
+import {
+  differenceText,
+  intervalLabel,
+  intervalText,
+  isProbability,
+  label,
+  measure,
+  num,
+  readText,
+  scaleEnds,
+} from "../components/labels";
 import { useT } from "../i18n/context";
+import { closedRoads } from "../components/closedRoads";
+import { ColourMark } from "../components/ColourMark";
+import { contextLayers, routeLayers } from "../map/contextLayers";
+import { UnitRoutePanel } from "../components/UnitRoute";
+import { routeMode, usePlace, useUnitRoutes } from "../components/routes";
 import { MapView, type MapLayer } from "../map/MapView";
 import {
   COLOURS,
-  DIVERGING,
-  divergingColour,
+  MIDDLE,
+  differenceColour,
+  differenceColours,
   intervalWidth,
   qualityOverlay,
   resultStyle,
@@ -37,11 +53,22 @@ export function ComparePage() {
   const other = search.get("with");
   const { config } = useSession();
   const [data, setData] = useState<Schemas["CompareOut"] | null>(null);
+  const [edges, setEdges] = useState<FeatureCollection | null>(null);
+  const [facilityLayer, setFacilityLayer] = useState<FeatureCollection | null>(null);
+  const [closedA, setClosedA] = useState<Set<string>>(new Set());
+  const [closedB, setClosedB] = useState<Set<string>>(new Set());
+  const [nodes, setNodes] = useState<FeatureCollection | null>(null);
   const [units, setUnits] = useState<FeatureCollection | null>(null);
   const [catalog, setCatalog] = useState<Schemas["CatalogOut"] | null>(null);
   const [selection, setSelection] = useState<Selection | null>(null);
+  // The unit whose nearest facility and route are shown on maps A and B (#254); "" for none.
+  const [routeUnit, setRouteUnit] = useState("");
   const [error, setError] = useState<unknown>(null);
-  const [options, setOptions] = useState<MapOptionsValue>({ uncertainty: false, quality: false });
+  const [options, setOptions] = useState<MapOptionsValue>({
+    uncertainty: false,
+    quality: false,
+    context: true,
+  });
 
   useEffect(() => {
     unwrap(
@@ -50,10 +77,20 @@ export function ComparePage() {
       }),
     )
       .then(async (c) => {
-        const [u, cat] = await Promise.all([
+        const [u, cat, e, f, ca, cb, n] = await Promise.all([
           getLayer(c.run_a.data_version_id, "spatial_units"),
           getCatalog(c.run_a.data_version_id),
+          getLayer(c.run_a.data_version_id, "network_edges").catch(() => null),
+          getLayer(c.run_a.data_version_id, "facilities").catch(() => null),
+          closedRoads(c.run_a.scenario_id, c.run_a.scenario_version),
+          closedRoads(c.run_b.scenario_id, c.run_b.scenario_version),
+          getLayer(c.run_a.data_version_id, "network_nodes").catch(() => null),
         ]);
+        setNodes(n);
+        setEdges(e);
+        setFacilityLayer(f);
+        setClosedA(ca);
+        setClosedB(cb);
         setData(c);
         setUnits(u);
         setCatalog(cat);
@@ -96,8 +133,9 @@ export function ComparePage() {
       valueScale(
         rows.flatMap((r) => [r.a.median, r.b.median]).filter((v): v is number => v !== null),
         probability,
+        indicator?.better,
       ),
-    [rows, probability],
+    [rows, probability, indicator?.better],
   );
   const wScale = useMemo(
     () =>
@@ -108,6 +146,11 @@ export function ComparePage() {
       ),
     [rows],
   );
+  // Each map with its own run: A with run A's scenario, B with run B's (#254).
+  const mode = routeMode(selection?.indicator ?? "");
+  const routesA = useUnitRoutes(data?.run_a.id, selection?.service ?? "", mode);
+  const routesB = useUnitRoutes(data?.run_b.id, selection?.service ?? "", mode);
+  const place = usePlace();
   const maxAbs = Math.max(0, ...rows.map((r) => Math.abs(r.difference_of_medians ?? 0)));
 
   const layers = useMemo(() => {
@@ -116,7 +159,16 @@ export function ComparePage() {
     const quality: MapLayer[] = options.quality
       ? [{ id: "quality", data: units, style: qualityOverlay, interactive: false }]
       : [];
-    const make = (id: string, fill: (r: Row) => string, tip: (r: Row) => string): MapLayer[] => [
+    // Each map shows the roads its own run closes; the difference map shows those of both.
+    const context = (closed: ReadonlySet<string>) =>
+      contextLayers(edges, facilityLayer, selection?.service ?? "", options.context, closed, nodes);
+    const make = (
+      id: string,
+      fill: (r: Row) => string,
+      tip: (r: Row) => string,
+      closed: ReadonlySet<string>,
+      route: MapLayer[] = [],
+    ): MapLayer[] => [
       {
         id,
         data: units,
@@ -128,9 +180,24 @@ export function ComparePage() {
           const r = byUnit.get(String(f.id));
           return r ? `${r.unit_name}, ${tip(r)}` : `${String(f.id)}: ${t("results.not_reported")}`;
         },
+        onSelect: (f: Feature) => {
+          if (byUnit.has(String(f.id))) setRouteUnit(String(f.id));
+        },
       },
       ...quality,
+      ...context(closed),
+      ...route,
     ];
+    const routeOf = (routes: typeof routesA): MapLayer[] =>
+      mode
+        ? routeLayers(
+            units,
+            edges,
+            facilityLayer,
+            routeUnit,
+            routes?.get(routeUnit)?.scenario ?? null,
+          )
+        : [];
     const side = (pick: (r: Row) => Row["a"]) => ({
       fill: (r: Row) =>
         options.uncertainty
@@ -141,16 +208,43 @@ export function ComparePage() {
     const a = side((r) => r.a);
     const b = side((r) => r.b);
     return {
-      a: make("a", a.fill, a.tip),
-      b: make("b", b.fill, b.tip),
+      a: make("a", a.fill, a.tip, closedA, routeOf(routesA)),
+      b: make("b", b.fill, b.tip, closedB, routeOf(routesB)),
       diff: make(
         "diff",
         (r) =>
-          r.difference_of_medians === null ? "" : divergingColour(r.difference_of_medians, maxAbs),
-        (r) => `${t("compare.col_diff")}: ${num(r.difference_of_medians, lang)}`,
+          r.difference_of_medians === null
+            ? ""
+            : differenceColour(r.difference_of_medians, maxAbs, indicator?.better),
+        (r) =>
+          `${t("compare.col_diff")}: ${differenceText(t, lang, r.difference_of_medians, unit, indicator?.better)}`,
+        new Set([...closedA, ...closedB]),
+        // The difference map outlines the unit only: its route differs between A and B.
+        routeLayers(units, null, null, routeUnit, null),
       ),
     };
-  }, [units, rows, scale, wScale, maxAbs, options, unit, lang, t]);
+  }, [
+    units,
+    rows,
+    scale,
+    wScale,
+    maxAbs,
+    options,
+    edges,
+    facilityLayer,
+    closedA,
+    closedB,
+    nodes,
+    selection?.service,
+    unit,
+    lang,
+    t,
+    indicator?.better,
+    mode,
+    routesA,
+    routesB,
+    routeUnit,
+  ]);
 
   if (!data || !catalog || !selection) {
     return (
@@ -164,7 +258,42 @@ export function ComparePage() {
   }
 
   const indicatorName = label(t, "indicator", selection.indicator);
+  // The unit of measure in words («λεπτά», not "min"; docs/i18n/phrasebook.md).
+  const unitWords = measure(t, unit) || unit;
+  const serviceName =
+    catalog.services.find((s) => s.service_id === selection.service)?.name ?? selection.service;
+  // The ends of the difference legend in words: "shorter time in A than in B (by up to 6 min)
+  // (better)"; no better or worse for an indicator without a direction (#252).
+  const ends = scaleEnds(t, selection.indicator, indicator?.better);
+  // The title of the difference map says what it shows, in the indicator's direction (#252).
+  const directional = indicator?.better === "lower" || indicator?.better === "higher";
+  const diffTitle = directional ? t("compare.map_diff_better") : t("compare.map_diff_none");
+  const diffEnd = (negative: boolean): string => {
+    const words = t("legend.diff_end", {
+      words: negative ? ends.lowWords : ends.highWords,
+      value: `${num(maxAbs, lang)} ${measure(t, unit)}`.trim(),
+    });
+    const better = indicator?.better;
+    if (better !== "lower" && better !== "higher") return words;
+    const good = negative === (better === "lower");
+    return t(good ? "legend.end_better" : "legend.end_worse", { words });
+  };
   const basemap = config?.basemap ?? "blank";
+  // The selected unit's nearest facility in B and in A, in words (#254).
+  const routeSentence = (): string | null => {
+    const a = routesA?.get(routeUnit);
+    const b = routesB?.get(routeUnit);
+    if (!a || !b || !mode) return null;
+    return t("route.compare", {
+      unit: rows.find((r) => r.unit_id === routeUnit)?.unit_name ?? routeUnit,
+      service: serviceName,
+      nameA: platformText(t, data.run_a.scenario_name),
+      nameB: platformText(t, data.run_b.scenario_name),
+      b: place(b.scenario),
+      a: place(a.scenario, b.scenario),
+      mode: label(t, "mode", mode),
+    });
+  };
 
   return (
     <section aria-labelledby="compare-title">
@@ -214,45 +343,73 @@ export function ComparePage() {
           />
         </div>
         <div>
-          <h3>{t("compare.map_diff")}</h3>
+          <h3>{diffTitle}</h3>
           <MapView
-            label={t("compare.map_diff")}
+            label={`${diffTitle}: ${t("compare.map_diff")}`}
             layers={layers.diff}
             basemap={basemap}
             height={300}
           />
+          {directional && <p className="muted">{t("compare.map_diff_note")}</p>}
         </div>
       </div>
-      <ScaleLegend
-        testId="shared-legend"
-        title={
-          options.uncertainty
-            ? t("compare.legend_shared_width", { indicator: indicatorName, unit, interval })
-            : probability
-              ? t("compare.legend_shared_probability", { indicator: indicatorName })
-              : t("compare.legend_shared", { indicator: indicatorName, unit })
-        }
-        scale={options.uncertainty ? wScale : scale}
-        quality={options.quality}
-      />
-      {!options.uncertainty && (
-        <p className="muted">{t("legend.central_value_note", { interval })}</p>
+      {mode && (
+        <UnitRoutePanel
+          units={rows.map((r) => ({ id: r.unit_id, name: r.unit_name }))}
+          value={routeUnit}
+          onChange={setRouteUnit}
+          serviceName={serviceName}
+          mode={mode}
+          sentence={routeSentence()}
+          note={t("route.compare_note")}
+        />
       )}
-      <Legend
-        title={t("compare.legend_diff", { unit })}
-        items={[
-          {
-            colour: DIVERGING[0] ?? "#f7f7f7",
-            label: t("compare.lower", { value: num(-maxAbs, lang) }),
-          },
-          { colour: DIVERGING[3] ?? "#f7f7f7", label: t("compare.no_difference") },
-          {
-            colour: DIVERGING[6] ?? "#f7f7f7",
-            label: t("compare.higher", { value: num(maxAbs, lang) }),
-          },
-          { colour: "#ffffff", outline: COLOURS.orange, label: t("legend.edge_effect") },
-        ]}
-      />
+      <div className="legend-columns">
+        <div>
+          <ScaleLegend
+            testId="shared-legend"
+            title={
+              options.uncertainty
+                ? t("compare.legend_shared_width", {
+                    indicator: indicatorName,
+                    unit: unitWords,
+                    interval,
+                  })
+                : probability
+                  ? t("compare.legend_shared_probability", { indicator: indicatorName })
+                  : t("compare.legend_shared", { indicator: indicatorName, unit: unitWords })
+            }
+            scale={options.uncertainty ? wScale : scale}
+            quality={options.quality}
+            context={options.context}
+            closedRoads={options.context && closedA.size + closedB.size > 0}
+            route={mode !== null && routeUnit !== ""}
+            read={
+              options.uncertainty
+                ? undefined
+                : readText(t, selection.indicator, indicator?.better, serviceName)
+            }
+            ends={options.uncertainty ? undefined : ends}
+          />
+          {!options.uncertainty && (
+            <p className="muted">{t("legend.central_value_note", { interval })}</p>
+          )}
+        </div>
+        <div>
+          <Legend
+            title={t("compare.legend_diff", { unit: unitWords })}
+            items={[
+              { colour: differenceColours(indicator?.better)[0] ?? MIDDLE, label: diffEnd(true) },
+              { colour: MIDDLE, label: t("compare.no_difference") },
+              { colour: differenceColours(indicator?.better)[6] ?? MIDDLE, label: diffEnd(false) },
+              { colour: "#ffffff", outline: COLOURS.purple, label: t("legend.edge_effect") },
+            ]}
+          />
+          {indicator?.better !== "lower" && indicator?.better !== "higher" && (
+            <p className="legend__read">{t("legend.diff_size")}</p>
+          )}
+        </div>
+      </div>
       <div className="table-scroll" tabIndex={0}>
         <table data-testid="compare-table">
           <caption>
@@ -269,8 +426,18 @@ export function ComparePage() {
           <thead>
             <tr>
               <th scope="col">{t("results.unit")}</th>
-              <th scope="col">{t("compare.col_a", { interval: intervalA })}</th>
-              <th scope="col">{t("compare.col_b", { interval: intervalB })}</th>
+              <th scope="col">
+                {t("compare.col_a", {
+                  interval: intervalA,
+                  name: platformText(t, data.run_a.scenario_name),
+                })}
+              </th>
+              <th scope="col">
+                {t("compare.col_b", {
+                  interval: intervalB,
+                  name: platformText(t, data.run_b.scenario_name),
+                })}
+              </th>
               <th scope="col">{t("compare.col_diff")}</th>
               <th scope="col">{t("results.warnings")}</th>
             </tr>
@@ -280,13 +447,32 @@ export function ComparePage() {
               <tr key={r.unit_id}>
                 <th scope="row">{r.unit_name}</th>
                 <td>
-                  <IntervalValue
-                    value={r.a.median}
-                    low={r.a.low}
-                    high={r.a.high}
-                    unit={unit}
-                    interval={intervalA}
-                  />
+                  {(r.difference_of_medians ?? 0) !== 0 ? (
+                    <strong data-testid="scenario-value">
+                      <ColourMark
+                        colour={differenceColour(
+                          r.difference_of_medians ?? 0,
+                          maxAbs,
+                          indicator?.better,
+                        )}
+                      />
+                      <IntervalValue
+                        value={r.a.median}
+                        low={r.a.low}
+                        high={r.a.high}
+                        unit={unit}
+                        interval={intervalA}
+                      />
+                    </strong>
+                  ) : (
+                    <IntervalValue
+                      value={r.a.median}
+                      low={r.a.low}
+                      high={r.a.high}
+                      unit={unit}
+                      interval={intervalA}
+                    />
+                  )}
                 </td>
                 <td>
                   <IntervalValue
@@ -297,8 +483,21 @@ export function ComparePage() {
                     interval={intervalB}
                   />
                 </td>
-                <td>{num(r.difference_of_medians, lang)}</td>
-                <td>{r.edge_effect_warning ? `⚠ ${t("results.edge_effect")}` : ""}</td>
+                {/* In words, as on the run page: "+36 min (worse)" (#252). */}
+                <td>{differenceText(t, lang, r.difference_of_medians, unit, indicator?.better)}</td>
+                <td>
+                  {closedA.size > 0 &&
+                    selection.indicator.startsWith("travel_time") &&
+                    (r.difference_of_medians ?? 0) > 1e-9 && (
+                      <p className="note" data-testid="closed-note">
+                        {t("results.note_closed_road", {
+                          unit: r.unit_name,
+                          roads: [...closedA].sort().join(", "),
+                        })}
+                      </p>
+                    )}
+                  {r.edge_effect_warning ? `⚠ ${t("results.edge_effect")}` : ""}
+                </td>
               </tr>
             ))}
           </tbody>

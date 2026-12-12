@@ -4,11 +4,17 @@ import { intervalLabel, intervalText } from "../components/labels";
 import en from "../i18n/en.json";
 import { format, type MessageKey } from "../i18n/context";
 import {
+  BETTER_ARM,
+  MIDDLE,
+  NEUTRAL_RAMP,
   PROBABILITY_BREAKS,
-  SEQUENTIAL,
   UNCERTAINTY,
+  WORSE_ARM,
+  differenceColour,
+  differenceColours,
   intervalWidth,
   scaleColour,
+  valueColours,
   valueScale,
   widthScale,
 } from "./styles";
@@ -17,29 +23,55 @@ const t = (key: MessageKey, vars?: Record<string, string | number>) => format(en
 
 describe("colour scales", () => {
   it("uses a fixed 0–1 scale for probabilities, whatever the values", () => {
-    const scale = valueScale([0.41, 0.43], true);
+    const scale = valueScale([0.41, 0.43], true, "lower");
     expect(scale.probability).toBe(true);
     expect(scale.breaks).toEqual(PROBABILITY_BREAKS);
-    expect(scaleColour(scale, 0.05)).toBe(SEQUENTIAL[0]);
-    expect(scaleColour(scale, 0.42)).toBe(SEQUENTIAL[2]);
-    expect(scaleColour(scale, 0.95)).toBe(SEQUENTIAL[4]);
+    expect(scaleColour(scale, 0.05)).toBe(valueColours("lower")[0]);
+    expect(scaleColour(scale, 0.42)).toBe(valueColours("lower")[2]);
+    expect(scaleColour(scale, 0.95)).toBe(valueColours("lower")[4]);
   });
 
   it("builds one scale from the values of both runs", () => {
     const a = [1, 2];
     const b = [9, 10];
-    const shared = valueScale([...a, ...b], false);
+    const shared = valueScale([...a, ...b], false, "lower");
     // Equal values get equal colours on either map, and the range covers both runs.
-    expect(scaleColour(shared, 2)).toBe(SEQUENTIAL[0]);
-    expect(scaleColour(shared, 10)).toBe(SEQUENTIAL[4]);
+    expect(scaleColour(shared, 2)).toBe(valueColours("lower")[0]);
+    expect(scaleColour(shared, 10)).toBe(valueColours("lower")[4]);
     expect(shared.breaks.at(-1)).toBeGreaterThan(2);
   });
 
-  it("colours interval widths with their own palette", () => {
+  it("colours the better end blue and the worse end orange, whichever way is better", () => {
+    const lower = valueScale([0, 10], false, "lower");
+    expect(scaleColour(lower, 0)).toBe(BETTER_ARM[2]); // a short time is better
+    expect(scaleColour(lower, 10)).toBe(WORSE_ARM[2]);
+    const higher = valueScale([0, 10], false, "higher");
+    expect(scaleColour(higher, 0)).toBe(WORSE_ARM[2]); // a low value is worse
+    expect(scaleColour(higher, 10)).toBe(BETTER_ARM[2]);
+  });
+
+  it("uses grey, which never looks good or bad, when an indicator has no direction", () => {
+    const scale = valueScale([0, 10], false, null);
+    expect(scale.colours).toEqual(NEUTRAL_RAMP);
+    expect([BETTER_ARM, WORSE_ARM].flat()).not.toContain(scaleColour(scale, 5));
+  });
+
+  it("colours a difference by what it means, and only by its size without a direction", () => {
+    // Lower is better: A is quicker than B (negative) is better, and the other way worse.
+    expect(BETTER_ARM).toContain(differenceColour(-6, 6, "lower"));
+    expect(WORSE_ARM).toContain(differenceColour(6, 6, "lower"));
+    expect(WORSE_ARM).toContain(differenceColour(-6, 6, "higher"));
+    expect(differenceColour(0, 6, "lower")).toBe(MIDDLE);
+    expect(differenceColour(-6, 6, null)).toBe(differenceColour(6, 6, null));
+    expect(differenceColours("lower")).toHaveLength(7);
+  });
+
+  it("colours interval widths with the grey ramp, never the blue of better", () => {
     expect(intervalWidth(0.31, 0.55)).toBeCloseTo(0.24);
     expect(intervalWidth(null, 1)).toBeNull();
     const scale = widthScale([0, 0.1, 0.4]);
-    expect(UNCERTAINTY).not.toContain(scaleColour(valueScale([0, 1], false), 0.5));
+    expect(UNCERTAINTY).toEqual(NEUTRAL_RAMP);
+    expect([...BETTER_ARM, ...WORSE_ARM]).not.toContain(scaleColour(scale, 0.2));
     expect(scaleColour(scale, 0.4)).toBe(UNCERTAINTY[4]);
   });
 });

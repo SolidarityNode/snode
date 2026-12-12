@@ -11,12 +11,23 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from solidaritynode_core.accessibility import ServiceOption, suggest_facility
+from solidaritynode_core.accessibility import (
+    ServiceOption,
+    directed_graph,
+    shortest_route,
+    suggest_facility,
+)
 from solidaritynode_core.model import StudyArea, TransportMode
-from solidaritynode_core.model.ids import ServiceId, UnitId
+from solidaritynode_core.model.ids import FacilityId, ServiceId, UnitId
 from solidaritynode_core.validation import shortest_travel_times
 
-__all__ = ["FoundFacility", "UnknownServiceError", "UnknownUnitError", "find_service"]
+__all__ = [
+    "FoundFacility",
+    "UnknownServiceError",
+    "UnknownUnitError",
+    "find_service",
+    "route_to",
+]
 
 
 class UnknownServiceError(LookupError):
@@ -99,3 +110,27 @@ def find_service(
     ]
     found.sort(key=lambda x: (x.travel_time_min is None, x.travel_time_min or 0.0, x.facility_id))
     return found
+
+
+def route_to(area: StudyArea, unit: str, facility: str, mode: TransportMode) -> list[str]:
+    """Return the network edges of the quickest route from ``unit`` to ``facility`` by ``mode``.
+
+    Spec: ADR 0025 (the map of Find a service). The same network and weights as the travel
+    times of :func:`find_service`, so the route takes exactly the minutes shown.
+
+    Args:
+        area: The study area of the active data version.
+        unit: Spatial unit identifier, the starting place.
+        facility: Facility identifier.
+        mode: Transport mode.
+
+    Returns:
+        Edge ids in travel order; empty when the facility cannot be reached or stands at the
+        unit's own node.
+    """
+    graph = directed_graph(area.edges, mode)
+    start = area.unit_nodes.get(UnitId(unit))
+    end = area.facility_nodes.get(FacilityId(facility))
+    if start is None or end is None:
+        return []
+    return list(shortest_route(graph, start, end) or ())

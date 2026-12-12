@@ -1183,6 +1183,29 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/runs/{run_id}/routes": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Run Routes
+     * @description Per core unit, the nearest facility offering ``service`` and the quickest route by ``mode``.
+     *
+     *     With and without the run's scenario, on the run's network, closures and facilities, so the
+     *     minutes equal the run's travel times (#254). Computed on request; nothing is stored.
+     */
+    get: operations["run_routes_runs__run_id__routes_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/runs/{run_id}/samples/keep": {
     parameters: {
       query?: never;
@@ -2387,6 +2410,20 @@ export interface components {
       layer: string;
       /** Licence */
       licence: string;
+    };
+    /**
+     * NearestRouteOut
+     * @description The nearest facility offering the service and the quickest route to it (#254).
+     */
+    NearestRouteOut: {
+      /** Edge Ids */
+      edge_ids: string[];
+      /** Facility Id */
+      facility_id: string;
+      /** Facility Name */
+      facility_name: string;
+      /** Travel Time Min */
+      travel_time_min: number;
     };
     /**
      * NetworkChangesIn
@@ -3626,6 +3663,38 @@ export interface components {
        * @description Shown only now; store it as SOLIDARITYNODE_HUB_TOKEN
        */
       token: string;
+    };
+    /**
+     * UnitRouteOut
+     * @description A unit's nearest facility and route without the scenario and with it.
+     *
+     *     ``None`` when no facility offering the service can be reached.
+     */
+    UnitRouteOut: {
+      baseline: components["schemas"]["NearestRouteOut"] | null;
+      scenario: components["schemas"]["NearestRouteOut"] | null;
+      /** Unit Id */
+      unit_id: string;
+    };
+    /**
+     * UnitRoutesOut
+     * @description Per core unit, the nearest facility and route of a run, for one service and mode.
+     */
+    UnitRoutesOut: {
+      /**
+       * Mode
+       * @enum {string}
+       */
+      mode: "walk" | "car";
+      /**
+       * Run Id
+       * Format: uuid
+       */
+      run_id: string;
+      /** Service Id */
+      service_id: string;
+      /** Units */
+      units: components["schemas"]["UnitRouteOut"][];
     };
     /**
      * UserIn
@@ -5657,6 +5726,40 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["ResultRow"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  run_routes_runs__run_id__routes_get: {
+    parameters: {
+      query: {
+        service: string;
+        mode: "walk" | "car";
+      };
+      header?: never;
+      path: {
+        run_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["UnitRoutesOut"];
         };
       };
       /** @description Validation Error */

@@ -42,3 +42,23 @@ def test_every_indicator_has_a_label_and_three_phrases(lang: str) -> None:
         for d in DIRECTIONS:
             used = set(re.findall(r"\{(\w+)\}", catalogue[f"phrase.{indicator}.{d}"]))
             assert used <= ALLOWED, f"phrase.{indicator}.{d} uses {used - ALLOWED}"
+
+
+@pytest.mark.parametrize("lang", ["en", "el"])
+def test_every_indicator_says_how_to_read_its_map(lang: str) -> None:
+    """Each indicator has its reading sentence and the two ends of its scale (#252)."""
+    catalogue = json.loads((I18N / f"{lang}.json").read_text(encoding="utf-8"))
+    keys = [
+        key
+        for indicator in _indicators()
+        for key in (
+            f"read.{indicator}",
+            f"scale.{indicator}.low",
+            f"scale.{indicator}.high",
+        )
+    ]
+    missing = [k for k in keys if not catalogue.get(k, "").strip()]
+    assert missing == [], f"{lang}.json lacks {', '.join(missing)} (docs/i18n/phrasebook.md)"
+    for key in keys:
+        used = set(re.findall(r"\{(\w+)\}", catalogue[key]))
+        assert used <= ALLOWED, f"{key} uses {used - ALLOWED}"

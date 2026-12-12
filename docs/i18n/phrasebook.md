@@ -39,8 +39,20 @@ Each indicator has three phrases: **increase**, **decrease** and **same**. Keys:
 
 **Example for a future Paper 1 indicator** (probability of a high service gap, not implemented yet): increase «η πιθανότητα αδυναμίας εξυπηρέτησης αυξάνεται κατά {amount}», decrease «… μειώνεται κατά {amount}», same «η πιθανότητα αδυναμίας εξυπηρέτησης δεν αλλάζει». The ticket that adds the indicator adds its phrases; the test above enforces it.
 
+## Reading a map (ADR 0026)
+
+Above every value map the legend says **what the colour shows and which way is better**, and names the two ends of the scale in words. Keys per indicator: `read.<indicator id>` (the sentence; placeholder `{service}`), `scale.<indicator id>.low` and `scale.<indicator id>.high` (the ends: «μικρότερος χρόνος», «μεγαλύτερος χρόνος»). The code adds «(καλύτερα)» or «(χειρότερα)» to an end when the indicator has a direction. «Πιο προσβάσιμη» and «λιγότερο προσβάσιμη» are used only for an indicator that measures accessibility; a travel time says «μικρότερος / μεγαλύτερος χρόνος».
+
+| Indicator | Reading sentence (EN) |
+| --- | --- |
+| `travel_time_walk_min` | Colour shows the walking time to the nearest facility that offers {service}: blue is a short time, orange a long time. A shorter time is better. |
+| `travel_time_car_min` | The same for the driving time. |
+| `facilities_affected` | Colour shows how many facilities that offer {service} the scenario changes in each unit: the darker the grey, the more. This number has no better or worse. |
+| `closed_edges` | Colour shows how many closed network edges touch each unit: the darker the grey, the more. This number has no better or worse. |
+| `diagnostic_noise` | Colour shows the diagnostic noise: a random number that only checks that the platform works. It has no meaning, and no better or worse. |
+
 ## Adding an indicator
 
 1. Give it a direction (`better`: `lower`, `higher` or none) in its `IndicatorSpec`.
-2. Add its label and three phrases to `en.json` and `el.json`, following the rules above and the glossary's terms.
+2. Add its label, three phrases, its reading sentence and the two ends of its scale to `en.json` and `el.json`, following the rules above and the glossary's terms.
 3. Add a row to the table above.

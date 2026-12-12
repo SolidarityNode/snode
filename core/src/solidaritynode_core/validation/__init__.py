@@ -21,6 +21,9 @@ from solidaritynode_core.validation.diagnostic import (
     DIAGNOSTIC_MODEL_ID,
     DIAGNOSTIC_MODEL_VERSION,
     DIAGNOSTIC_V0,
+    NearestRoute,
+    UnitRoutes,
+    nearest_routes,
     run_diagnostic,
     shortest_travel_times,
 )
@@ -32,7 +35,10 @@ __all__ = [
     "DIAGNOSTIC_V0",
     "CheckOutcome",
     "CheckResult",
+    "NearestRoute",
+    "UnitRoutes",
     "ValidationCheck",
+    "nearest_routes",
     "run_diagnostic",
     "shortest_travel_times",
 ]

@@ -571,6 +571,37 @@ class ChangedUnitOut(BaseModel):
     difference: float
 
 
+class NearestRouteOut(BaseModel):
+    """The nearest facility offering the service and the quickest route to it (#254)."""
+
+    facility_id: str
+    facility_name: str
+    #: Minutes, equal to the run's ``travel_time_<mode>_min`` value.
+    travel_time_min: float
+    #: Network edges of the route, in travel order.
+    edge_ids: list[str]
+
+
+class UnitRouteOut(BaseModel):
+    """A unit's nearest facility and route without the scenario and with it.
+
+    ``None`` when no facility offering the service can be reached.
+    """
+
+    unit_id: str
+    baseline: NearestRouteOut | None
+    scenario: NearestRouteOut | None
+
+
+class UnitRoutesOut(BaseModel):
+    """Per core unit, the nearest facility and route of a run, for one service and mode."""
+
+    run_id: uuid.UUID
+    service_id: str
+    mode: Literal["walk", "car"]
+    units: list[UnitRouteOut]
+
+
 class ResultSummaryOut(BaseModel):
     """What changes with the scenario for one indicator, group and service (core units only).
 

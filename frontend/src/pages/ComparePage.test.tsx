@@ -2,7 +2,7 @@ import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { SEQUENTIAL, UNCERTAINTY } from "../map/styles";
+import { UNCERTAINTY, valueColours } from "../map/styles";
 import { CATALOG, MapRecorder, UNITS, indicator, run } from "../test/results";
 import { renderWithSession, stubApi } from "../test/utils";
 import { ComparePage } from "./ComparePage";
@@ -71,19 +71,25 @@ describe("ComparePage", () => {
       // Equal values: equal colours on A and B. The scale spans both runs (1 … 10), so B's 10 is
       // the darkest class and A's 1 the lightest.
       expect(maps.fill("A: Scenario a", "U1")).toBe(maps.fill("B: Scenario b", "U1"));
-      expect(maps.fill("A: Scenario a", "U2")).toBe(SEQUENTIAL[0]);
-      expect(maps.fill("B: Scenario b", "U2")).toBe(SEQUENTIAL[4]);
-      expect(within(legends[0] as HTMLElement).getByText("> 8.2")).toBeInTheDocument();
+      expect(maps.fill("A: Scenario a", "U2")).toBe(valueColours(null)[0]);
+      expect(maps.fill("B: Scenario b", "U2")).toBe(valueColours(null)[4]);
+      expect(
+        within(legends[0] as HTMLElement).getByText("> 8.2: higher value"),
+      ).toBeInTheDocument();
       // The table shows every median with its interval, and names the statistic.
       expect(screen.getAllByText("10 min (most likely 9–11)")).toHaveLength(1);
       expect(
-        screen.getByRole("columnheader", { name: "A: most likely value (90 % interval)" }),
+        screen.getByRole("columnheader", {
+          name: "A, Scenario a: most likely value (90 % interval)",
+        }),
       ).toBeVisible();
       expect(
-        screen.getByRole("columnheader", { name: "B: most likely value (90 % interval)" }),
+        screen.getByRole("columnheader", {
+          name: "B, Scenario b: most likely value (90 % interval)",
+        }),
       ).toBeVisible();
       expect(
-        screen.getByRole("columnheader", { name: "Difference A − B (of the most likely values)" }),
+        screen.getByRole("columnheader", { name: "Difference A − B: A compared with B" }),
       ).toBeVisible();
       const tooltip = maps.layers("A: Scenario a")[0]?.tooltip?.({
         type: "Feature",
@@ -109,8 +115,14 @@ describe("ComparePage", () => {
     show();
     const legend = await screen.findByTestId("shared-legend");
     expect(legend).toHaveTextContent("probability, most likely value (fixed scale 0–1)");
-    expect(within(legend).getByText("≤ 0.2")).toBeInTheDocument();
-    expect(within(legend).getByText("> 0.8")).toBeInTheDocument();
+    expect(within(legend).getByText("≤ 0.2: lower value")).toBeInTheDocument();
+    expect(within(legend).getByText("> 0.8: higher value")).toBeInTheDocument();
+    // The legend says how to read the colours (#252): this indicator has no direction.
+    expect(within(legend).getByText(/Colour shows the value: the darker the grey/)).toBeVisible();
+    // The difference map's title says what it shows; this indicator has no better or worse.
+    expect(
+      screen.getByRole("heading", { name: "Where A is higher or lower than B" }),
+    ).toBeVisible();
   });
 
   it("switches both maps to the shared interval-width scale", async () => {
@@ -126,5 +138,78 @@ describe("ComparePage", () => {
     // A's intervals are 1 wide, B's 2 wide: lightest and darkest class of one shared scale.
     expect(maps.fill("A: Scenario a", "U1")).toBe(UNCERTAINTY[0]);
     expect(maps.fill("B: Scenario b", "U1")).toBe(UNCERTAINTY[4]);
+  });
+
+  it("shows the nearest facility and route of a clicked unit, each map with its own run (#254)", async () => {
+    const ind = [indicator("travel_time_walk_min", "min")];
+    const route = (facility: string, name: string, minutes: number, edges: string[]) => ({
+      facility_id: facility,
+      facility_name: name,
+      travel_time_min: minutes,
+      edge_ids: edges,
+    });
+    const at = (r: ReturnType<typeof row>) => ({ ...r, indicator: "travel_time_walk_min" });
+    const { calls } = stubApi({
+      "GET /runs/a/compare": () => ({
+        run_a: run("a", ind),
+        run_b: run("b", ind),
+        rows: [at(row("U1", 66, 30)), at(row("U2", 6, 6))],
+        label: "scenario vs baseline",
+        cross_data_version: false,
+      }),
+      "GET /runs/a/routes": () => ({
+        run_id: "a",
+        service_id: "S1",
+        mode: "walk",
+        units: [
+          {
+            unit_id: "U1",
+            baseline: route("F1", "Centre 1", 30, ["E1", "E2"]),
+            scenario: route("F1", "Centre 1", 66, ["E3", "E4"]),
+          },
+        ],
+      }),
+      "GET /runs/b/routes": () => ({
+        run_id: "b",
+        service_id: "S1",
+        mode: "walk",
+        units: [
+          {
+            unit_id: "U1",
+            baseline: route("F1", "Centre 1", 30, ["E1", "E2"]),
+            scenario: route("F1", "Centre 1", 30, ["E1", "E2"]),
+          },
+        ],
+      }),
+      "GET /data-versions/1/layers/spatial_units": () => UNITS,
+      "GET /data-versions/1/catalog": () => CATALOG,
+    });
+    show();
+    await screen.findByTestId("unit-route");
+    const maps = recorder.current;
+    if (!maps) throw new Error("no recorder");
+    // Clicking the unit on map B selects it on every map.
+    maps.layers("B: Scenario b")[0]?.onSelect?.({
+      type: "Feature",
+      id: "U1",
+      properties: {},
+      geometry: { type: "Point", coordinates: [0, 0] },
+    });
+    expect(await screen.findByTestId("route-sentence")).toHaveTextContent(
+      "Unit U1: in B (Scenario b) the nearest facility that offers Service 1 is Centre 1, 30 min; " +
+        "in A (Scenario a), the same facility, 66 min (walking).",
+    );
+    expect(calls.some((c) => c.path === "/runs/b/routes")).toBe(true);
+    for (const label of ["A: Scenario a", "B: Scenario b"]) {
+      expect(maps.layers(label).map((l) => l.id)).toContain("route-unit");
+    }
+    // The map legend explains the route; no colour of the better-to-worse scale is used for it.
+    const legend = screen.getByTestId("shared-legend");
+    expect(within(legend).getByText("Quickest route to the nearest facility")).toBeVisible();
+    expect(within(legend).getByText("Nearest facility that offers the service")).toBeVisible();
+    expect(within(legend).getByText("Selected unit")).toBeVisible();
+    // Choosing "none" clears the selection.
+    await userEvent.selectOptions(screen.getByLabelText("Unit"), "");
+    expect(screen.queryByTestId("route-sentence")).toBeNull();
   });
 });

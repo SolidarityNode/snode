@@ -34,4 +34,5 @@ The table below is generated from the header lines (`Status`, `Date`, `Related`)
 | [0023](0023-passwordless-sign-in-by-email.md) | Passwordless sign-in by email | Accepted (2026-12-03) | 2026-12-03 | OQ-21 |
 | [0024](0024-directed-network.md) | Directed network: direction and travel time per direction | Accepted (2026-12-06) | 2026-12-06 | OQ-5, OQ-36 |
 | [0025](0025-observatory.md) | Observatory: finding a service, in stages | Accepted for stage 1 (2026-12-11); later stages proposed | 2026-12-11 | OQ-46, OQ-57 |
+| [0026](0026-map-colours.md) | Map colours: one scale, better to worse | Accepted (2026-12-12) | 2026-12-12 |  |
 <!-- END GENERATED: adr-index -->

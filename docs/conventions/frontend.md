@@ -73,3 +73,7 @@ Use the map library and other major libraries only as decided in ADRs (for examp
 Component tests with Vitest and Testing Library; main user flows with Playwright.
 
 **Why:** component tests catch display regressions quickly; end-to-end tests cover what the maintainer checks in UAT.
+
+## Map colours (ADR 0026)
+
+Colour says better or worse: blue is better, orange is worse, a light neutral is the middle. An indicator without a direction is drawn in greys, and so is uncertainty. Take the colours from `frontend/src/map/styles.ts`; never pick a colour in a component. Every value map has a sentence above its legend that says what the colour shows and which way is better, and the two ends of the scale in words. *Why: a map with only class limits does not say what a colour means.* A new indicator adds `read.<id>`, `scale.<id>.low` and `scale.<id>.high` in English and Greek (checked by `backend/tests/test_phrases.py`).

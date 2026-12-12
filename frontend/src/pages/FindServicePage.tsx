@@ -4,10 +4,19 @@ import { useEffect, useMemo, useState } from "react";
 import { api, getCatalog, getLayer, unwrap, type Schemas } from "../api/client";
 import { useSession } from "../app/session";
 import { ErrorMessage } from "../components/ErrorMessage";
+import { Legend } from "../components/Legend";
 import { label, measure, num } from "../components/labels";
 import { useT, type MessageKey } from "../i18n/context";
 import { MapView, type MapLayer } from "../map/MapView";
-import { facilityPoint } from "../map/styles";
+import {
+  NETWORK_COLOUR,
+  ORIGIN_COLOUR,
+  ROUTE_CASING,
+  ROUTE_STYLE,
+  SUGGESTED_COLOUR,
+  originLayer,
+} from "../map/contextLayers";
+import { COLOURS, facilityPoint, unitStyle } from "../map/styles";
 
 type Found = Schemas["FoundFacilityOut"];
 type Mode = "walk" | "car";
@@ -34,6 +43,10 @@ export function FindServicePage() {
   const [catalog, setCatalog] = useState<Schemas["CatalogOut"] | null>(null);
   const [units, setUnits] = useState<{ id: string; name: string }[]>([]);
   const [facilities, setFacilities] = useState<FeatureCollection | null>(null);
+  const [edges, setEdges] = useState<FeatureCollection | null>(null);
+  const [unitLayer, setUnitLayer] = useState<FeatureCollection | null>(null);
+  const [nodes, setNodes] = useState<FeatureCollection | null>(null);
+  const [route, setRoute] = useState<string[]>([]);
   const [service, setService] = useState("");
   const [unit, setUnit] = useState("");
   const [mode, setMode] = useState<Mode>("walk");
@@ -47,10 +60,15 @@ export function FindServicePage() {
       getCatalog(dv.id),
       getLayer(dv.id, "spatial_units"),
       getLayer(dv.id, "facilities"),
+      getLayer(dv.id, "network_edges").catch(() => null),
+      getLayer(dv.id, "network_nodes").catch(() => null),
     ])
-      .then(([c, u, f]) => {
+      .then(([c, u, f, e, n]) => {
+        setNodes(n);
         setCatalog(c);
         setFacilities(f);
+        setEdges(e);
+        setUnitLayer(u);
         const core = u.features
           .filter((x) => (x.properties as { role?: string } | null)?.role === "core")
           .map((x) => ({
@@ -75,6 +93,7 @@ export function FindServicePage() {
       .then((r) => {
         if (current) {
           setFound(r.facilities);
+          setRoute(r.route_edge_ids);
           setError(null);
         }
       })
@@ -101,15 +120,70 @@ export function FindServicePage() {
           };
         }),
     };
+    const start: FeatureCollection = {
+      type: "FeatureCollection",
+      features: (unitLayer?.features ?? []).filter((f) => String(f.id ?? "") === unit),
+    };
     return [
+      // The units for orientation, the starting place outlined, the road network, and then the
+      // facilities that offer the service (#252).
+      ...(unitLayer
+        ? [{ id: "units", data: unitLayer, style: unitStyle, interactive: false }]
+        : []),
+      {
+        id: "start",
+        data: start,
+        style: () => ({ color: COLOURS.dark, weight: 4, fill: false }),
+        interactive: false,
+      },
+      ...(edges
+        ? [
+            {
+              id: "network",
+              data: edges,
+              style: () => ({ color: NETWORK_COLOUR, weight: 1.5, opacity: 0.75, dashArray: "" }),
+              interactive: false,
+            },
+          ]
+        : []),
+      ...(edges && route.length > 0
+        ? [
+            {
+              id: "route-casing",
+              data: {
+                type: "FeatureCollection" as const,
+                features: edges.features.filter((f) => route.includes(String(f.id ?? ""))),
+              },
+              style: () => ROUTE_CASING,
+              interactive: false,
+            },
+            {
+              id: "route",
+              data: {
+                type: "FeatureCollection" as const,
+                features: edges.features.filter((f) => route.includes(String(f.id ?? ""))),
+              },
+              style: () => ROUTE_STYLE,
+              interactive: false,
+            },
+          ]
+        : []),
+      ...[originLayer(nodes, unit)].filter((l): l is MapLayer => l !== null),
       {
         id: "offered",
         data: offered,
-        point: (f) => facilityPoint(f, byId.get(String(f.id ?? ""))?.suggested === true),
+        point: (f) => {
+          // Yellow is the suggested facility, not a colour of the better-to-worse scale (#252).
+          const suggested = byId.get(String(f.id ?? ""))?.suggested === true;
+          const base = facilityPoint(f, suggested);
+          return suggested
+            ? { ...base, color: COLOURS.dark, fillColor: SUGGESTED_COLOUR, fillOpacity: 1 }
+            : base;
+        },
         tooltip: (f) => byId.get(String(f.id ?? ""))?.name ?? String(f.id ?? ""),
       },
     ];
-  }, [facilities, found, byId]);
+  }, [facilities, found, byId, unitLayer, edges, unit, nodes, route]);
 
   if (!dv) {
     return (
@@ -237,6 +311,48 @@ export function FindServicePage() {
           basemap={config?.basemap ?? "blank"}
         />
         <aside className="panel">
+          <Legend
+            title={t("legend.map_find_title")}
+            items={[
+              {
+                colour: "#ffffff",
+                outline: COLOURS.dark,
+                label: t("legend.find_start"),
+              },
+              {
+                colour: ORIGIN_COLOUR,
+                outline: ORIGIN_COLOUR,
+                shape: "dot" as const,
+                label: t("legend.origin"),
+              },
+              { colour: NETWORK_COLOUR, shape: "line" as const, label: t("legend.network") },
+              {
+                colour: ROUTE_STYLE.color,
+                casing: ROUTE_CASING.color,
+                shape: "line" as const,
+                label: t("legend.find_route"),
+              },
+              {
+                colour: SUGGESTED_COLOUR,
+                outline: COLOURS.dark,
+                shape: "dot" as const,
+                label: t("legend.find_suggested"),
+              },
+              {
+                colour: COLOURS.blue,
+                outline: COLOURS.blue,
+                shape: "dot" as const,
+                label: t("legend.find_open"),
+              },
+              {
+                colour: "#ffffff",
+                outline: COLOURS.grey,
+                dashed: true,
+                shape: "dot" as const,
+                label: t("legend.find_closed"),
+              },
+            ]}
+          />
           <p className="muted">{t("find.note")}</p>
         </aside>
       </div>

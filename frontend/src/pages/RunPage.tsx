@@ -30,9 +30,16 @@ import {
   isProbability,
   label,
   num,
+  readText,
+  scaleEnds,
 } from "../components/labels";
 import { useT, type Translate } from "../i18n/context";
 import { platformText, serverText } from "../i18n/server";
+import { closedRoads } from "../components/closedRoads";
+import { ColourMark } from "../components/ColourMark";
+import { contextLayers, routeLayers } from "../map/contextLayers";
+import { UnitRoutePanel } from "../components/UnitRoute";
+import { routeMode, usePlace, useUnitRoutes } from "../components/routes";
 import { MapView, type MapLayer } from "../map/MapView";
 import {
   intervalWidth,
@@ -59,12 +66,21 @@ export function RunPage() {
   const [cancelling, setCancelling] = useState(false);
   const [units, setUnits] = useState<FeatureCollection | null>(null);
   const [facilities, setFacilities] = useState<FeatureCollection | null>(null);
+  const [edges, setEdges] = useState<FeatureCollection | null>(null);
+  const [closed, setClosed] = useState<Set<string>>(new Set());
+  const [nodes, setNodes] = useState<FeatureCollection | null>(null);
   const [catalog, setCatalog] = useState<Schemas["CatalogOut"] | null>(null);
   const [rows, setRows] = useState<Row[]>([]);
   const [changes, setChanges] = useState<Record<string, unknown>[]>([]);
   const [selection, setSelection] = useState<Selection | null>(null);
   const [siblings, setSiblings] = useState<Run[]>([]);
-  const [options, setOptions] = useState<MapOptionsValue>({ uncertainty: false, quality: false });
+  // The unit whose nearest facility and route are shown (#254); "" for none.
+  const [routeUnit, setRouteUnit] = useState("");
+  const [options, setOptions] = useState<MapOptionsValue>({
+    uncertainty: false,
+    quality: false,
+    context: true,
+  });
 
   const load = useCallback(() => {
     unwrap(api.GET("/runs/{run_id}", { params: { path: { run_id: runId } } }))
@@ -100,6 +116,9 @@ export function RunPage() {
       getCatalog(run.data_version_id),
       // Facility names only make the list of changes readable; it works without them.
       getLayer(run.data_version_id, "facilities").catch(() => null),
+      getLayer(run.data_version_id, "network_edges").catch(() => null),
+      closedRoads(run.scenario_id, run.scenario_version),
+      getLayer(run.data_version_id, "network_nodes").catch(() => null),
       unwrap(api.GET("/runs/{run_id}/results", { params: { path: { run_id: run.id } } })),
       unwrap(
         api.GET("/runs/{run_id}/tables/{name}", {
@@ -107,9 +126,12 @@ export function RunPage() {
         }),
       ),
     ])
-      .then(([u, c, f, r, ch]) => {
+      .then(([u, c, f, e, cl, n, r, ch]) => {
+        setNodes(n);
         setUnits(u);
         setFacilities(f);
+        setEdges(e);
+        setClosed(cl);
         setCatalog(c);
         setRows(r);
         setChanges(ch);
@@ -166,8 +188,9 @@ export function RunPage() {
       valueScale(
         visible.map((r) => r.median).filter((v): v is number => v !== null),
         probability,
+        indicator?.better,
       ),
-    [visible, probability],
+    [visible, probability, indicator?.better],
   );
   const widths = useMemo(
     () => visible.map((r) => intervalWidth(r.low, r.high)).filter((w): w is number => w !== null),
@@ -184,6 +207,10 @@ export function RunPage() {
   const lowQuality = visible.filter((r) =>
     ["estimated", "open_data"].includes(quality.get(r.unit_id) ?? ""),
   ).length;
+
+  const mode = routeMode(selection?.indicator ?? "");
+  const routes = useUnitRoutes(succeeded ? run.id : undefined, selection?.service ?? "", mode);
+  const place = usePlace();
 
   const mapLayers = useMemo(() => {
     if (!units) return { values: [] as MapLayer[], widths: [] as MapLayer[] };
@@ -203,12 +230,32 @@ export function RunPage() {
         return resultStyle(!!row, row?.edge_effect_warning === true, row ? fill(row) : "");
       },
       tooltip: tip,
+      onSelect: (f: Feature) => {
+        if (byUnit.has(String(f.id))) setRouteUnit(String(f.id));
+      },
     });
     const qualityLayer: MapLayer[] = options.quality
       ? [{ id: "quality", data: units, style: qualityOverlay, interactive: false }]
       : [];
+    const context = contextLayers(
+      edges,
+      facilities,
+      selection?.service ?? "",
+      options.context,
+      closed,
+      nodes,
+    );
+    // The map shows the run with its scenario, so the route with the scenario (#254).
+    const route = mode
+      ? routeLayers(units, edges, facilities, routeUnit, routes?.get(routeUnit)?.scenario ?? null)
+      : [];
     return {
-      values: [layer("results", (r) => scaleColour(scale, r.median)), ...qualityLayer],
+      values: [
+        layer("results", (r) => scaleColour(scale, r.median)),
+        ...qualityLayer,
+        ...context,
+        ...route,
+      ],
       widths: [
         layer(
           "widths",
@@ -222,9 +269,30 @@ export function RunPage() {
           },
         ),
         ...qualityLayer,
+        ...context,
+        ...route,
       ],
     };
-  }, [units, visible, scale, wScale, options.quality, unitOfMeasure, interval, lang, t]);
+  }, [
+    units,
+    visible,
+    scale,
+    wScale,
+    options.quality,
+    options.context,
+    edges,
+    closed,
+    nodes,
+    facilities,
+    selection?.service,
+    unitOfMeasure,
+    interval,
+    lang,
+    t,
+    mode,
+    routes,
+    routeUnit,
+  ]);
 
   if (!run && error instanceof ApiError && error.status === 404) {
     return (
@@ -278,6 +346,23 @@ export function RunPage() {
 
   const groupName = catalog?.groups.find((g) => g.group_id === selection?.group)?.name;
   const serviceName = catalog?.services.find((s) => s.service_id === selection?.service)?.name;
+  // The selected unit's nearest facility in words, with and without the scenario (#254).
+  const routeSentence = (): string | null => {
+    const r = routes?.get(routeUnit);
+    if (!r || !mode) return null;
+    const words = {
+      unit: names[routeUnit] ?? routeUnit,
+      service: serviceName ?? selection?.service ?? "",
+      mode: label(t, "mode", mode),
+    };
+    return run.is_baseline
+      ? t("route.single", { ...words, place: place(r.scenario) })
+      : t("route.run", {
+          ...words,
+          after: place(r.scenario),
+          before: place(r.baseline, r.scenario),
+        });
+  };
 
   return (
     <section aria-labelledby="run-title">
@@ -370,6 +455,16 @@ export function RunPage() {
                 }
                 scale={scale}
                 quality={options.quality}
+                context={options.context}
+                closedRoads={options.context && closed.size > 0}
+                route={mode !== null && routeUnit !== ""}
+                read={readText(
+                  t,
+                  selection.indicator,
+                  indicator?.better,
+                  serviceName ?? selection.service,
+                )}
+                ends={scaleEnds(t, selection.indicator, indicator?.better)}
               />
             </div>
             {options.uncertainty && (
@@ -389,6 +484,7 @@ export function RunPage() {
                   })}
                   scale={wScale}
                   quality={options.quality}
+                  context={options.context}
                 />
                 {widths.every((w) => w === 0) && (
                   <p className="muted">{t("results.no_uncertainty")}</p>
@@ -397,6 +493,17 @@ export function RunPage() {
             )}
           </div>
           <p className="muted">{t("legend.central_value_note", { interval })}</p>
+          {mode && (
+            <UnitRoutePanel
+              units={visible.map((r) => ({ id: r.unit_id, name: r.unit_name }))}
+              value={routeUnit}
+              onChange={setRouteUnit}
+              serviceName={serviceName ?? selection.service}
+              mode={mode}
+              sentence={routeSentence()}
+              note={t("route.run_note")}
+            />
+          )}
           {!options.quality && lowQuality > 0 && (
             <p className="muted" data-testid="quality-hidden">
               {t("results.quality_hidden", { count: lowQuality })}
@@ -445,6 +552,8 @@ export function RunPage() {
                     better={indicator?.better}
                     indicator={selection.indicator}
                     service={serviceName ?? selection.service}
+                    colour={scaleColour(scale, r.median)}
+                    closedNote={[...closed].sort().join(", ")}
                   />
                 ))}
               </tbody>
@@ -683,6 +792,8 @@ function ResultTableRow({
   better,
   indicator,
   service,
+  colour,
+  closedNote,
 }: {
   row: Row;
   quality: string;
@@ -691,6 +802,10 @@ function ResultTableRow({
   better: "lower" | "higher" | null | undefined;
   indicator: string;
   service: string;
+  /** The unit's colour on the map. */
+  colour: string;
+  /** Roads the scenario closes, named in the notes of a unit that needs more time (#252). */
+  closedNote: string;
 }) {
   const { t, lang } = useT();
   const diff = differenceText(t, lang, r.difference, unit, better);
@@ -703,7 +818,26 @@ function ResultTableRow({
         {r.unit_name} <span className="muted">{t("results.code", { code: r.unit_id })}</span>
       </th>
       <td>
-        <IntervalValue value={r.median} low={r.low} high={r.high} unit={unit} interval={interval} />
+        {changed ? (
+          <strong data-testid="scenario-value">
+            <ColourMark colour={colour} />
+            <IntervalValue
+              value={r.median}
+              low={r.low}
+              high={r.high}
+              unit={unit}
+              interval={interval}
+            />
+          </strong>
+        ) : (
+          <IntervalValue
+            value={r.median}
+            low={r.low}
+            high={r.high}
+            unit={unit}
+            interval={interval}
+          />
+        )}
       </td>
       <td>
         {r.baseline === null
@@ -722,6 +856,11 @@ function ResultTableRow({
         )}
       </td>
       <td>
+        {closedNote && indicator.startsWith("travel_time") && (r.difference ?? 0) > 1e-9 && (
+          <p className="note" data-testid="closed-note">
+            {t("results.note_closed_road", { unit: r.unit_name, roads: closedNote })}
+          </p>
+        )}
         {r.edge_effect_warning && (
           <span title={t("results.edge_effect_tooltip")}>
             ⚠ {t("results.edge_effect")}

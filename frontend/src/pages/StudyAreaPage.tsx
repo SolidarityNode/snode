@@ -111,8 +111,32 @@ export function StudyAreaPage() {
         onSelect: select("facilities"),
       });
     }
+    // The selected feature, outlined along its own shape (not the browser's focus box) (#252).
+    if (selected) {
+      const one: FeatureCollection = { type: "FeatureCollection", features: [selected.feature] };
+      out.push(
+        selected.layer === "facilities"
+          ? {
+              id: "selected",
+              data: one,
+              point: () => ({ radius: 12, color: COLOURS.dark, weight: 3, fill: false }),
+              interactive: false,
+            }
+          : {
+              id: "selected",
+              data: one,
+              style: () => ({
+                color: COLOURS.dark,
+                weight: selected.layer === "network_edges" ? 7 : 4,
+                opacity: selected.layer === "network_edges" ? 0.5 : 1,
+                fill: false,
+              }),
+              interactive: false,
+            },
+      );
+    }
     return out;
-  }, [layers]);
+  }, [layers, selected]);
 
   if (!dv) {
     return (
@@ -176,12 +200,18 @@ export function StudyAreaPage() {
           },
           { pattern: "hatch", label: t("legend.estimated") },
           { pattern: "dots", label: t("legend.open_data") },
-          { colour: "#cfe3f1", outline: COLOURS.orange, label: t("legend.edge_effect") },
-          { colour: COLOURS.blue, label: t("legend.facility_verified") },
+          { colour: "#cfe3f1", outline: COLOURS.purple, label: t("legend.edge_effect") },
+          {
+            colour: COLOURS.blue,
+            outline: COLOURS.blue,
+            shape: "dot",
+            label: t("legend.facility_verified"),
+          },
           {
             colour: "#ffffff",
             outline: COLOURS.grey,
             dashed: true,
+            shape: "dot",
             label: t("legend.facility_closed"),
           },
         ]}

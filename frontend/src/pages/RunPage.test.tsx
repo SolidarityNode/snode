@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -96,6 +96,52 @@ describe("RunPage results map", () => {
     expect(maps.layers(MAP).map((l) => l.id)).toEqual(["results", "quality"]);
     expect(screen.queryByTestId("quality-hidden")).not.toBeInTheDocument();
     expect(screen.getByTestId("value-legend")).toHaveTextContent("Quality: estimated (hatched)");
+  });
+});
+
+describe("RunPage legend (#252)", () => {
+  it("says what the colours mean, which way is better, and what the ends of the scale are", async () => {
+    recorder.current = new MapRecorder();
+    const walk = { ...indicator("travel_time_walk_min", "min"), better: "lower" };
+    const timed = run("r2", [walk]);
+    stubApi({
+      "GET /runs/r2": () => timed,
+      "GET /runs": () => [timed],
+      "GET /data-versions/1/layers/spatial_units": () => UNITS,
+      "GET /data-versions/1/catalog": () => CATALOG,
+      "GET /runs/r2/results": () => [
+        { ...result("U1", 30, 30, 30), indicator: "travel_time_walk_min" },
+        {
+          ...result("U2", 66, 66, 66),
+          indicator: "travel_time_walk_min",
+          baseline: 30,
+          difference: 36,
+        },
+      ],
+      "GET /runs/r2/tables/unit_changes": () => [],
+      "GET /data-versions/1/layers/network_edges": () => ({
+        type: "FeatureCollection",
+        features: [],
+      }),
+      "GET /scenarios/s1/versions/1": () => ({
+        body: { closed_edges: { edge_ids: ["E02"], modes: ["walk", "car"] } },
+      }),
+    });
+    renderWithSession(<RunPage />, { path: "/runs/r2", route: "/runs/:runId" });
+    const legend = await screen.findByTestId("value-legend");
+    expect(legend).toHaveTextContent(
+      "Colour shows the walking time to the nearest facility that offers Service 1: blue is a short time, orange a long time. A shorter time is better.",
+    );
+    expect(within(legend).getByText(/^≤ .*: shorter time \(better\)$/)).toBeInTheDocument();
+    expect(within(legend).getByText(/^> .*: longer time \(worse\)$/)).toBeInTheDocument();
+    expect(legend).toHaveTextContent("At the municipality's edge (purple outline)");
+    // The roads the scenario closes are drawn, and the legend says so.
+    expect(legend).toHaveTextContent("Road closed in the scenario (dashed)");
+    // In the table the changed value is bold with its map colour, and the note names the road.
+    expect(screen.getByTestId("scenario-value")).toHaveTextContent("66 min");
+    expect(screen.getByTestId("closed-note")).toHaveTextContent(
+      "With the scenario, Unit U2 needs more time to reach the facility: the scenario closes road E02.",
+    );
   });
 });
 
