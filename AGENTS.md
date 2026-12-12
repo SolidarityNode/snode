@@ -71,6 +71,7 @@ Requires `uv`, Node.js 26 with `pnpm` 12, and Podman (or Docker). `make help` li
 - `make version` / `make version-sync` — print the platform version / write `VERSION` into the manifests, the locks and `CITATION.cff` (`VERSION` is the only place to change it; `docs/releasing.md`)
 - `make labels` — create GitHub labels from `.github/labels.yml` (needs `gh auth login`)
 - `make next-issue` — list the startable issues in priority order (most released work per point of Size first) and the critical path (`TRACK=…`, `MILESTONE=…`, `N=…`; needs `gh auth login`); warns about `blocked` labels and a Status that disagrees with the links
+- `make uat-video` — regenerate the walk-through video and its subtitles (`docs/assets/video/`, `VIDEO_LANGS=en el`) on a throw-away stack; every release ships an updated video (`docs/releasing.md`)
 - `make progress` — points done and left per open milestone, open issues by status, the critical path, and the decisions holding up work (`MILESTONE=…`; needs `gh auth login`)
 - `make progress-page` — regenerate the public page `docs/progress.md` and its Greek version (at every release, or when wanted; needs `gh auth login`)
 - `make sync-status` — set the Kintsugi Status Blocked / Ready from the "blocked by" links, report labels that disagree with the Kintsugi fields, and close issues whose closing pull request was merged (`DRY_RUN=1` only prints; needs `gh auth login`)
