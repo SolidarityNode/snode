@@ -49,7 +49,7 @@ MAILPIT_URL := http://127.0.0.1:$(MAILPIT_HOST_PORT)
         clear-login-locks expire-samples version version-sync docs docs-setup docs-build docs-generate docs-check docs-stamp docs-links \
         deps-report deps-report-check hub-up hub-down hub-seed hub-register-source hub-export-package \
         uat-hub hub-link-network uat-screenshots uat-screenshots-01 uat-screenshots-02 \
-        compress-screenshots
+        compress-screenshots uat-video
 
 help: ## Show this help
 	@grep -E '^[a-zA-Z0-9_-]+:.*?## ' $(THIS_MAKEFILE) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2}'
@@ -251,9 +251,9 @@ test-e2e: check-engine ## End-to-end tests (Playwright) in throw-away stacks (mu
 SHOTS_LANGS ?= en el
 SHOTS_BASEMAP ?= blank
 SHOTS_ROOT := docs/uat/screenshots
-# The build commit, ignoring the screenshots themselves: regenerating them twice in a row does
-# not mark the second build (and its run pages) "-dirty".
-SHOTS_GIT_COMMIT := $(shell git rev-parse --short=12 HEAD 2>/dev/null || echo unknown)$(shell git diff --quiet HEAD -- . ':!$(SHOTS_ROOT)' 2>/dev/null || echo -dirty)
+# The build commit, ignoring the screenshots and the video themselves: regenerating them twice in
+# a row does not mark the second build (and its run pages) "-dirty".
+SHOTS_GIT_COMMIT := $(shell git rev-parse --short=12 HEAD 2>/dev/null || echo unknown)$(shell git diff --quiet HEAD -- . ':!$(SHOTS_ROOT)' ':!docs/assets/video' 2>/dev/null || echo -dirty)
 # UAT 01: one municipal installation seeded with demo package 1.0.0.
 SHOTS_PROJECT ?= solidaritynode-shots
 SHOTS_FRONTEND_PORT ?= 18280
@@ -319,6 +319,49 @@ uat-screenshots-01: check-engine ## Regenerate the UAT 01 (platform) screenshots
 	  $(MAKE) --no-print-directory compress-screenshots SCREENSHOTS_DIR=$(SHOTS_DIR) || status=$$?; \
 	fi; \
 	[ $$status -eq 0 ] && echo "Screenshots written to $(SHOTS_DIR) and $(SHOTS_DIR)/el."; \
+	exit $$status
+
+# The platform video (#143): the walk e2e/uat-01.video.ts on a fresh stack seeded with demo
+# package 1.0.0, recorded by Playwright, then re-encoded (VP9, with the ffmpeg build that ships
+# with Playwright) to docs/assets/video/walkthrough-<lang>.webm; its subtitles are the WebVTT
+# file next to it. The opening card shows VERSION and the date-released of CITATION.cff.
+# VIDEO_LANGS=el regenerates one language only. The raw recording goes to .video-out (ignored by
+# git, overwritten on every run).
+VIDEO_LANGS ?= en
+VIDEO_DIR := docs/assets/video
+VIDEO_TMP := $(CURDIR)/.video-out
+VIDEO_VERSION := $(shell cat VERSION 2>/dev/null)
+VIDEO_RELEASED := $(shell sed -n 's/^date-released: *//p' CITATION.cff 2>/dev/null)
+VIDEO_FFMPEG := f=$$(ls /ms-playwright/ffmpeg-*/ffmpeg-linux); "$$f" -y -loglevel error
+VIDEO_ENCODE := -c:v libvpx-vp9 -b:v 0 -crf 38 -deadline good -cpu-used 4 -an -pix_fmt yuv420p
+
+uat-video: check-engine ## Regenerate the walk-through video and its subtitles (UAT 01) on a throw-away stack
+	@status=0; mkdir -p "$(VIDEO_DIR)" "$(VIDEO_TMP)"; \
+	for lang in $(VIDEO_LANGS); do \
+	  echo "== UAT 01 video ($$lang) on a fresh stack ($(SHOTS_PROJECT))"; \
+	  $(SHOTS_ENV) $(SHOTS_COMPOSE) down --volumes >/dev/null 2>&1 || true; \
+	  $(MAKE) --no-print-directory up wait seed COMPOSE="$(SHOTS_COMPOSE)" $(SHOTS_ENV) \
+	    GIT_COMMIT=$(SHOTS_GIT_COMMIT) || status=$$?; \
+	  if [ $$status -eq 0 ]; then \
+	    $(SHOTS_PLAYWRIGHT) -v "$(VIDEO_TMP):/video:Z" \
+	      -e SHOTS_BASE_URL=http://127.0.0.1:$(SHOTS_FRONTEND_PORT) -e SHOTS_OUT=/video -e SHOTS_LANG=$$lang \
+	      -e SHOTS_MAIL_URL=http://127.0.0.1:$(SHOTS_MAIL_PORT) \
+	      -e SHOTS_VERSION=$(VIDEO_VERSION) -e SHOTS_RELEASED=$(VIDEO_RELEASED) \
+	      $(PLAYWRIGHT_IMAGE) npx playwright test --config playwright.video.config.ts --trace off \
+	      uat-01.video.ts || status=$$?; \
+	  fi; \
+	  $(SHOTS_ENV) $(SHOTS_COMPOSE) down --volumes >/dev/null 2>&1 || true; \
+	  if [ $$status -eq 0 ]; then \
+	    $(CONTAINER_ENGINE) run --rm -v "$(VIDEO_TMP):/video:Z" $(PLAYWRIGHT_IMAGE) sh -c \
+	      '$(VIDEO_FFMPEG) -i /video/walkthrough-'$$lang'.raw.webm $(VIDEO_ENCODE) /video/walkthrough-'$$lang'.webm' \
+	      || status=$$?; \
+	  fi; \
+	  if [ $$status -eq 0 ]; then \
+	    cp "$(VIDEO_TMP)/walkthrough-$$lang.webm" "$(VIDEO_TMP)/walkthrough-$$lang.vtt" "$(VIDEO_DIR)/" || status=$$?; \
+	  fi; \
+	  [ $$status -eq 0 ] || break; \
+	done; \
+	[ $$status -eq 0 ] && { echo "Video written to $(VIDEO_DIR):"; ls -l "$(VIDEO_DIR)"; }; \
 	exit $$status
 
 uat-screenshots-02: check-engine ## Regenerate the UAT 02 (hub) screenshots on a throw-away hub and municipal installation

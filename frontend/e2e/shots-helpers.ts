@@ -1,7 +1,13 @@
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 
-import { expect, type Browser, type Locator, type Page } from "@playwright/test";
+import {
+  expect,
+  type Browser,
+  type BrowserContextOptions,
+  type Locator,
+  type Page,
+} from "@playwright/test";
 
 import { signIn } from "./signin";
 
@@ -44,12 +50,16 @@ const ENGLISH_FRAGMENTS = Object.entries(english)
   .filter((fragment) => fragment.length >= 16 && /[a-z]{4}/.test(fragment));
 const englishLeft: string[] = [];
 
-export async function newPage(browser: Browser): Promise<Page> {
+export async function newPage(
+  browser: Browser,
+  options: BrowserContextOptions = {},
+): Promise<Page> {
   const context = await browser.newContext({
     viewport: { width: 1400, height: 1000 },
     deviceScaleFactor: 1,
     locale: LANG === "el" ? "el-GR" : "en-GB",
     timezoneId: "UTC",
+    ...options,
   });
   // The UI language is read from localStorage on load (frontend/src/i18n/I18nProvider.tsx).
   await context.addInitScript((lang) => {
