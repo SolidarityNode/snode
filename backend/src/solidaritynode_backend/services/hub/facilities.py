@@ -1003,10 +1003,6 @@ def _validate_rows(
                         example=OPENING_HOURS_EXAMPLE,
                     )
                 )
-        elif not row.get("facility_id"):  # a new facility: it has no hours stored yet
-            report.append(
-                check("hub.import.hours_missing", "warning", row=n, example=OPENING_HOURS_EXAMPLE)
-            )
         phone = re.sub(r"[\s\-()./]", "", row.get("public_phone", ""))
         if phone and _MOBILE.match(phone):
             row["public_phone"] = ""
@@ -1198,6 +1194,17 @@ def _match_and_items(
         current = existing.get(facility.facility_id or "")
         after = _state(facility, current)
         label = after["name"] or facility.facility_id or f"row {first}"
+        if not f.get("operating_hours", "").strip() and after["status"] != "closed":
+            # The file is the facility's state: a blank cell leaves it without hours, for a new
+            # facility and for one that had hours before (OQ-39; a warning, not an error).
+            report.append(
+                check(
+                    "hub.import.hours_missing",
+                    "warning",
+                    row=first,
+                    example=OPENING_HOURS_EXAMPLE,
+                )
+            )
         if current is None:
             if after["status"] == "closed":
                 report.append(check("hub.import.new_closed", "error", row=first))

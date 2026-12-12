@@ -251,17 +251,26 @@ def test_greek_days_are_stored_exported_and_published_in_the_canonical_form(
     assert facilities["HF-000001"][0]["operating_hours"] == "Mo-Fr 08:00-16:00; Sa 09:00-13:00"
 
 
-def test_a_new_facility_without_hours_gets_a_warning_that_does_not_block(
+def test_a_facility_without_hours_gets_a_warning_that_does_not_block(
     hub_db: Session, hub_settings: Any, hub_worker: Any, demo_sources: None, hub_users: Any
 ) -> None:
-    from solidaritynode_backend.services.hub.facilities import changeset_detail
+    from solidaritynode_backend.services.hub.facilities import approve_changeset, changeset_detail
 
     onboard(hub_db, hub_settings, hub_worker, "M-A")
+    # A new facility (REG-F1 emptied) is warned about; the other rows keep their hours.
     detail = changeset_detail(hub_db, _import(hub_db, hub_settings, _file({"REG-F1": ""})))
     missing = [e for e in detail["report"]["entries"] if e["code"] == "hub.import.hours_missing"]
     assert {w["severity"] for w in missing} == {"warning"}
     rows = [w["params"]["row"] for w in missing]
-    assert 2 in rows  # REG-F1, emptied here
+    assert 2 in rows
     assert len(rows) == len(set(rows))
     assert "Mo-Fr 08:00-16:00; Sa 09:00-13:00" in missing[0]["message"]
     assert detail["errors"] == 0
+    # A facility that had hours and now has none is warned about too: the file replaces them.
+    first = _import(hub_db, hub_settings, _file({}))
+    approve_changeset(hub_db, hub_settings, first, 1)
+    hub_db.commit()
+    again = changeset_detail(hub_db, _import(hub_db, hub_settings, _file({"REG-F1": ""})))
+    warned = [e for e in again["report"]["entries"] if e["code"] == "hub.import.hours_missing"]
+    assert 2 in [w["params"]["row"] for w in warned]
+    assert [i for i in again["items"] if i["label"] and i["action"] == "update"]
