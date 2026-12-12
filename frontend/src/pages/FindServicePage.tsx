@@ -121,7 +121,7 @@ export function FindServicePage() {
       {
         id: "start",
         data: start,
-        style: () => ({ color: COLOURS.vermillion, weight: 4, fill: false }),
+        style: () => ({ color: COLOURS.dark, weight: 4, fill: false }),
         interactive: false,
       },
       ...(edges
@@ -137,7 +137,12 @@ export function FindServicePage() {
       {
         id: "offered",
         data: offered,
-        point: (f) => facilityPoint(f, byId.get(String(f.id ?? ""))?.suggested === true),
+        point: (f) => {
+          // Green is the suggested facility, not a colour of the better-to-worse scale (#252).
+          const suggested = byId.get(String(f.id ?? ""))?.suggested === true;
+          const base = facilityPoint(f, suggested);
+          return suggested ? { ...base, color: COLOURS.green, fillColor: COLOURS.green } : base;
+        },
         tooltip: (f) => byId.get(String(f.id ?? ""))?.name ?? String(f.id ?? ""),
       },
     ];
@@ -274,11 +279,11 @@ export function FindServicePage() {
             items={[
               {
                 colour: "#ffffff",
-                outline: COLOURS.vermillion,
+                outline: COLOURS.dark,
                 label: t("legend.find_start"),
               },
               { colour: NETWORK_COLOUR, shape: "line" as const, label: t("legend.network") },
-              { colour: COLOURS.vermillion, label: t("legend.find_suggested") },
+              { colour: COLOURS.green, label: t("legend.find_suggested") },
               { colour: COLOURS.blue, label: t("legend.find_open") },
               {
                 colour: "#ffffff",
