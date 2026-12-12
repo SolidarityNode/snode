@@ -1,5 +1,5 @@
 import { useT } from "../i18n/context";
-import { NETWORK_COLOUR } from "../map/contextLayers";
+import { CLOSED_STYLE, NETWORK_COLOUR } from "../map/contextLayers";
 import { COLOURS, NOT_REPORTED, scaleClasses, type ColourScale } from "../map/styles";
 import { num } from "./labels";
 import { Legend } from "./Legend";
@@ -18,6 +18,8 @@ interface Props {
   ends?: { low: string; high: string } | undefined;
   /** Entries for the road network and the facilities of the service (shown with them). */
   context?: boolean;
+  /** Add the entry for roads closed by the scenario (when the map shows some). */
+  closedRoads?: boolean;
 }
 
 /** Legend of a classed colour scale, with every class in words. */
@@ -30,6 +32,7 @@ export function ScaleLegend({
   read,
   ends,
   context = false,
+  closedRoads = false,
 }: Props) {
   const { t, lang } = useT();
   const { breaks } = scale;
@@ -63,6 +66,16 @@ export function ScaleLegend({
           ...(context
             ? [
                 { colour: NETWORK_COLOUR, shape: "line" as const, label: t("legend.network") },
+                ...(closedRoads
+                  ? [
+                      {
+                        colour: CLOSED_STYLE.color,
+                        shape: "line" as const,
+                        dashed: true,
+                        label: t("legend.closed_road"),
+                      },
+                    ]
+                  : []),
                 {
                   colour: "#ffffff",
                   outline: COLOURS.dark,

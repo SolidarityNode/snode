@@ -114,6 +114,13 @@ describe("RunPage legend (#252)", () => {
         { ...result("U2", 66, 66, 66), indicator: "travel_time_walk_min" },
       ],
       "GET /runs/r2/tables/unit_changes": () => [],
+      "GET /data-versions/1/layers/network_edges": () => ({
+        type: "FeatureCollection",
+        features: [],
+      }),
+      "GET /scenarios/s1/versions/1": () => ({
+        body: { closed_edges: { edge_ids: ["E02"], modes: ["walk", "car"] } },
+      }),
     });
     renderWithSession(<RunPage />, { path: "/runs/r2", route: "/runs/:runId" });
     const legend = await screen.findByTestId("value-legend");
@@ -123,6 +130,8 @@ describe("RunPage legend (#252)", () => {
     expect(within(legend).getByText(/^≤ .*: shorter time \(better\)$/)).toBeInTheDocument();
     expect(within(legend).getByText(/^> .*: longer time \(worse\)$/)).toBeInTheDocument();
     expect(legend).toHaveTextContent("At the municipality's edge (purple outline)");
+    // The roads the scenario closes are drawn, and the legend says so.
+    expect(legend).toHaveTextContent("Road closed in the scenario (dashed)");
   });
 });
 

@@ -1,7 +1,7 @@
 import type { Feature, FeatureCollection } from "geojson";
 import { describe, expect, it } from "vitest";
 
-import { contextLayers } from "./contextLayers";
+import { CLOSED_STYLE, contextLayers } from "./contextLayers";
 
 const collection = (features: Feature[]): FeatureCollection => ({
   type: "FeatureCollection",
@@ -24,6 +24,24 @@ describe("network and facilities over a results map", () => {
     expect(layers[1]?.data.features.map((f) => f.id)).toEqual(["F1"]);
     // Context only: never clickable.
     expect(layers[0]?.interactive).toBe(false);
+  });
+
+  it("draws the roads the scenario closes thick and dashed", () => {
+    const line = (id: string): Feature => ({
+      type: "Feature",
+      id,
+      properties: {},
+      geometry: { type: "LineString", coordinates: [] },
+    });
+    const network = contextLayers(
+      collection([line("E01"), line("E02")]),
+      null,
+      "S-HC",
+      true,
+      new Set(["E02"]),
+    )[0];
+    expect(network?.style?.(line("E02"))).toEqual(CLOSED_STYLE);
+    expect(network?.style?.(line("E01"))).not.toEqual(CLOSED_STYLE);
   });
 
   it("draws nothing when it is switched off, and skips what is missing", () => {

@@ -115,6 +115,10 @@ describe("ComparePage", () => {
     expect(within(legend).getByText("> 0.8: higher value")).toBeInTheDocument();
     // The legend says how to read the colours (#252): this indicator has no direction.
     expect(within(legend).getByText(/Colour shows the value: the darker the grey/)).toBeVisible();
+    // The difference map's title says what it shows; this indicator has no better or worse.
+    expect(
+      screen.getByRole("heading", { name: "Where A is higher or lower than B" }),
+    ).toBeVisible();
   });
 
   it("switches both maps to the shared interval-width scale", async () => {

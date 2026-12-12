@@ -18,7 +18,15 @@ export function Legend({ title, items }: { title: string; items: Item[] }) {
           <li key={item.label}>
             <svg width="22" height="14" aria-hidden="true">
               {item.shape === "line" && (
-                <line x1="1" y1="7" x2="21" y2="7" stroke={item.colour} strokeWidth="2" />
+                <line
+                  x1="1"
+                  y1="7"
+                  x2="21"
+                  y2="7"
+                  stroke={item.colour}
+                  strokeWidth={item.dashed ? 3 : 2}
+                  strokeDasharray={item.dashed ? "4 3" : undefined}
+                />
               )}
               {item.shape === "dot" && (
                 <circle

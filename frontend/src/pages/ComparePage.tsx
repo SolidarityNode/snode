@@ -23,6 +23,7 @@ import {
   scaleEnds,
 } from "../components/labels";
 import { useT } from "../i18n/context";
+import { closedRoads } from "../components/closedRoads";
 import { contextLayers } from "../map/contextLayers";
 import { MapView, type MapLayer } from "../map/MapView";
 import {
@@ -50,6 +51,8 @@ export function ComparePage() {
   const [data, setData] = useState<Schemas["CompareOut"] | null>(null);
   const [edges, setEdges] = useState<FeatureCollection | null>(null);
   const [facilityLayer, setFacilityLayer] = useState<FeatureCollection | null>(null);
+  const [closedA, setClosedA] = useState<Set<string>>(new Set());
+  const [closedB, setClosedB] = useState<Set<string>>(new Set());
   const [units, setUnits] = useState<FeatureCollection | null>(null);
   const [catalog, setCatalog] = useState<Schemas["CatalogOut"] | null>(null);
   const [selection, setSelection] = useState<Selection | null>(null);
@@ -67,14 +70,18 @@ export function ComparePage() {
       }),
     )
       .then(async (c) => {
-        const [u, cat, e, f] = await Promise.all([
+        const [u, cat, e, f, ca, cb] = await Promise.all([
           getLayer(c.run_a.data_version_id, "spatial_units"),
           getCatalog(c.run_a.data_version_id),
           getLayer(c.run_a.data_version_id, "network_edges").catch(() => null),
           getLayer(c.run_a.data_version_id, "facilities").catch(() => null),
+          closedRoads(c.run_a.scenario_id, c.run_a.scenario_version),
+          closedRoads(c.run_b.scenario_id, c.run_b.scenario_version),
         ]);
         setEdges(e);
         setFacilityLayer(f);
+        setClosedA(ca);
+        setClosedB(cb);
         setData(c);
         setUnits(u);
         setCatalog(cat);
@@ -138,8 +145,15 @@ export function ComparePage() {
     const quality: MapLayer[] = options.quality
       ? [{ id: "quality", data: units, style: qualityOverlay, interactive: false }]
       : [];
-    const context = contextLayers(edges, facilityLayer, selection?.service ?? "", options.context);
-    const make = (id: string, fill: (r: Row) => string, tip: (r: Row) => string): MapLayer[] => [
+    // Each map shows the roads its own run closes; the difference map shows those of both.
+    const context = (closed: ReadonlySet<string>) =>
+      contextLayers(edges, facilityLayer, selection?.service ?? "", options.context, closed);
+    const make = (
+      id: string,
+      fill: (r: Row) => string,
+      tip: (r: Row) => string,
+      closed: ReadonlySet<string>,
+    ): MapLayer[] => [
       {
         id,
         data: units,
@@ -153,7 +167,7 @@ export function ComparePage() {
         },
       },
       ...quality,
-      ...context,
+      ...context(closed),
     ];
     const side = (pick: (r: Row) => Row["a"]) => ({
       fill: (r: Row) =>
@@ -165,8 +179,8 @@ export function ComparePage() {
     const a = side((r) => r.a);
     const b = side((r) => r.b);
     return {
-      a: make("a", a.fill, a.tip),
-      b: make("b", b.fill, b.tip),
+      a: make("a", a.fill, a.tip, closedA),
+      b: make("b", b.fill, b.tip, closedB),
       diff: make(
         "diff",
         (r) =>
@@ -174,6 +188,7 @@ export function ComparePage() {
             ? ""
             : differenceColour(r.difference_of_medians, maxAbs, indicator?.better),
         (r) => `${t("compare.col_diff")}: ${num(r.difference_of_medians, lang)}`,
+        new Set([...closedA, ...closedB]),
       ),
     };
   }, [
@@ -185,6 +200,8 @@ export function ComparePage() {
     options,
     edges,
     facilityLayer,
+    closedA,
+    closedB,
     selection?.service,
     unit,
     lang,
@@ -209,6 +226,9 @@ export function ComparePage() {
   // The ends of the difference legend in words: "shorter time in A than in B (by up to 6 min)
   // (better)"; no better or worse for an indicator without a direction (#252).
   const ends = scaleEnds(t, selection.indicator, indicator?.better);
+  // The title of the difference map says what it shows, in the indicator's direction (#252).
+  const directional = indicator?.better === "lower" || indicator?.better === "higher";
+  const diffTitle = directional ? t("compare.map_diff_better") : t("compare.map_diff_none");
   const diffEnd = (negative: boolean): string => {
     const words = t("legend.diff_end", {
       words: negative ? ends.lowWords : ends.highWords,
@@ -269,9 +289,10 @@ export function ComparePage() {
           />
         </div>
         <div>
-          <h3>{t("compare.map_diff")}</h3>
+          <h3>{diffTitle}</h3>
+          {directional && <p className="muted">{t("compare.map_diff_note")}</p>}
           <MapView
-            label={t("compare.map_diff")}
+            label={`${diffTitle}: ${t("compare.map_diff")}`}
             layers={layers.diff}
             basemap={basemap}
             height={300}
@@ -290,6 +311,7 @@ export function ComparePage() {
         scale={options.uncertainty ? wScale : scale}
         quality={options.quality}
         context={options.context}
+        closedRoads={options.context && closedA.size + closedB.size > 0}
         read={
           options.uncertainty
             ? undefined

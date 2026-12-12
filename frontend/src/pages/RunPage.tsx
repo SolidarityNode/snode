@@ -35,6 +35,7 @@ import {
 } from "../components/labels";
 import { useT, type Translate } from "../i18n/context";
 import { platformText, serverText } from "../i18n/server";
+import { closedRoads } from "../components/closedRoads";
 import { contextLayers } from "../map/contextLayers";
 import { MapView, type MapLayer } from "../map/MapView";
 import {
@@ -63,6 +64,7 @@ export function RunPage() {
   const [units, setUnits] = useState<FeatureCollection | null>(null);
   const [facilities, setFacilities] = useState<FeatureCollection | null>(null);
   const [edges, setEdges] = useState<FeatureCollection | null>(null);
+  const [closed, setClosed] = useState<Set<string>>(new Set());
   const [catalog, setCatalog] = useState<Schemas["CatalogOut"] | null>(null);
   const [rows, setRows] = useState<Row[]>([]);
   const [changes, setChanges] = useState<Record<string, unknown>[]>([]);
@@ -109,6 +111,7 @@ export function RunPage() {
       // Facility names only make the list of changes readable; it works without them.
       getLayer(run.data_version_id, "facilities").catch(() => null),
       getLayer(run.data_version_id, "network_edges").catch(() => null),
+      closedRoads(run.scenario_id, run.scenario_version),
       unwrap(api.GET("/runs/{run_id}/results", { params: { path: { run_id: run.id } } })),
       unwrap(
         api.GET("/runs/{run_id}/tables/{name}", {
@@ -116,10 +119,11 @@ export function RunPage() {
         }),
       ),
     ])
-      .then(([u, c, f, e, r, ch]) => {
+      .then(([u, c, f, e, cl, r, ch]) => {
         setUnits(u);
         setFacilities(f);
         setEdges(e);
+        setClosed(cl);
         setCatalog(c);
         setRows(r);
         setChanges(ch);
@@ -218,7 +222,13 @@ export function RunPage() {
     const qualityLayer: MapLayer[] = options.quality
       ? [{ id: "quality", data: units, style: qualityOverlay, interactive: false }]
       : [];
-    const context = contextLayers(edges, facilities, selection?.service ?? "", options.context);
+    const context = contextLayers(
+      edges,
+      facilities,
+      selection?.service ?? "",
+      options.context,
+      closed,
+    );
     return {
       values: [layer("results", (r) => scaleColour(scale, r.median)), ...qualityLayer, ...context],
       widths: [
@@ -245,6 +255,7 @@ export function RunPage() {
     options.quality,
     options.context,
     edges,
+    closed,
     facilities,
     selection?.service,
     unitOfMeasure,
@@ -398,6 +409,7 @@ export function RunPage() {
                 scale={scale}
                 quality={options.quality}
                 context={options.context}
+                closedRoads={options.context && closed.size > 0}
                 read={readText(
                   t,
                   selection.indicator,
