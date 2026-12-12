@@ -162,11 +162,15 @@ test("UAT 01 video", async ({ browser }) => {
     await select(page, t("find.day")).selectOption("mo");
     await control(page, t("find.time"), "input").fill("10:00");
     await expect(page.getByTestId("find-summary")).toContainText(t("find.suggested"));
-    await page.waitForTimeout(5000);
+    await page.waitForTimeout(4000);
+    await lookAt(page.locator(".leaflet-container").first(), 4);
     // The nearest facility closes at 16:00: in the evening another one is suggested.
+    await page.evaluate("window.scrollTo({ top: 0, behavior: 'smooth' })");
+    await page.waitForTimeout(1200);
     await control(page, t("find.time"), "input").fill("17:00");
     await expect(page.getByTestId("find-summary")).toContainText(t("find.suggested"));
-    await page.waitForTimeout(5000);
+    await page.waitForTimeout(4500);
+    await lookAt(page.locator(".leaflet-container").first(), 4);
     await lookAt(page.getByTestId("find-list"), 5);
   });
 
