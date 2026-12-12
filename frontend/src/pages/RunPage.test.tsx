@@ -15,7 +15,7 @@ vi.mock("../map/MapView", () => ({
   },
 }));
 
-const MAP = "Results map of the selected indicator, per unit of the municipality";
+const MAP = "Results map of the selected indicator, per spatial unit of the municipality";
 const RUN = run("r1", [indicator("risk", "probability")]);
 
 function result(unit: string, value: number, low: number, high: number) {
@@ -79,7 +79,7 @@ describe("RunPage results map", () => {
     const badge = screen.getByText("estimated", { selector: ".badge" });
     expect(badge).toHaveAttribute(
       "title",
-      "Data quality of this unit: estimated, not verified by the municipality.",
+      "Data quality of this spatial unit: estimated, not verified by the municipality.",
     );
     expect(screen.getByTestId("value-legend")).not.toHaveTextContent("hatched");
 
@@ -89,7 +89,9 @@ describe("RunPage results map", () => {
       "how wide the range is (90 % interval",
     );
     expect(
-      maps.layers("Map of how wide the range is, per unit of the municipality").map((l) => l.id),
+      maps
+        .layers("Map of how wide the range is, per spatial unit of the municipality")
+        .map((l) => l.id),
     ).toEqual(["widths"]);
 
     await userEvent.click(screen.getByLabelText(/Data quality/));
@@ -193,7 +195,7 @@ describe("RunPage recorded-only interventions", () => {
     localStorage.setItem("sn-lang", "el");
     const lines = [
       "edge E01 walk travel_time -20 % (recorded only)",
-      "unit A1 group G-OLD population +50 persons (recorded only)",
+      "spatial unit A1 group G-OLD population +50 persons (recorded only)",
     ];
     const withPlaceholders = { ...RUN, diagnostics: { recorded_only: lines } };
     stubApi({
@@ -211,7 +213,7 @@ describe("RunPage recorded-only interventions", () => {
       const list = await screen.findByTestId("recorded-only");
       expect([...list.querySelectorAll("li")].map((li) => li.textContent)).toEqual([
         "τμήμα E01, πεζή: χρόνος διαδρομής -20 % (καταγράφεται μόνο)",
-        "μονάδα A1, ομάδα G-OLD: πληθυσμός +50 άτομα (καταγράφεται μόνο)",
+        "χωρική μονάδα A1, ομάδα G-OLD: πληθυσμός +50 άτομα (καταγράφεται μόνο)",
       ]);
       expect(screen.getByTestId("unit-changes")).toHaveTextContent(
         "A2 κωδ. A2F3: S-HC: προσωπικό από 4 σε 5το τμήμα δικτύου E02 κλείνει",

@@ -45,7 +45,7 @@ flowchart LR
 | Screen | What you do there | Who |
 | --- | --- | --- |
 | [Signing in](login.md) | sign in with a link or code by e-mail, sign out, profile, wrong codes | everyone |
-| [Study area](study-area.md) | see units, facilities and roads, data quality and coverage | everyone |
+| [Study area](study-area.md) | see spatial units, facilities and roads, data quality and coverage | everyone |
 | [Scenarios list](scenarios.md) | find your scenarios and shared ones, their latest runs | everyone |
 | [Scenario editor](scenario-editor.md) | write a "what if", validate and save versions | analysts, administrators |
 | [Run](run.md) | follow a run, read results with uncertainty, export | everyone (viewers: shared scenarios) |

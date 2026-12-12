@@ -45,10 +45,10 @@ CORE_MESSAGES: Final[Mapping[str, str]] = MappingProxyType(
             "edge {edge}: {mode} travel time would not stay positive; "
             "to close a road use closed edges"
         ),
-        "scenario.unit_missing_in": "unit {unit}: missing in data {version}",
+        "scenario.unit_missing_in": "spatial unit {unit}: missing in data {version}",
         "scenario.group_missing_in": "group {group}: missing in data {version}",
         "scenario.population_negative": (
-            "unit {unit}, group {group}: population would become negative"
+            "spatial unit {unit}, group {group}: population would become negative"
         ),
         # Interventions recorded without behaviour yet (ADR 0016; OQ-30)
         "recorded.edge_change_relative": "edge {edge} {mode} {quantity} {amount} % (recorded only)",
@@ -58,10 +58,10 @@ CORE_MESSAGES: Final[Mapping[str, str]] = MappingProxyType(
         "recorded.new_edge": "new edge {edge} {nodes} ({times}) (recorded only)",
         "recorded.travel_time": "{mode} {minutes:g} min",
         "recorded.population_relative": (
-            "unit {unit} group {group} population {amount} % (recorded only)"
+            "spatial unit {unit} group {group} population {amount} % (recorded only)"
         ),
         "recorded.population_absolute": (
-            "unit {unit} group {group} population {amount} persons (recorded only)"
+            "spatial unit {unit} group {group} population {amount} persons (recorded only)"
         ),
         "recorded.new_edge_closed": (
             "new edge {edge} is closed by the same scenario: added, then closed, "

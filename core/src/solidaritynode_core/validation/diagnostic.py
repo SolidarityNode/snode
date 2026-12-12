@@ -111,7 +111,9 @@ INDICATORS: tuple[IndicatorSpec, ...] = (
         True,
         False,
     ),
-    IndicatorSpec("closed_edges", "Closed network edges touching the unit", "count", True, False),
+    IndicatorSpec(
+        "closed_edges", "Closed network edges touching the spatial unit", "count", True, False
+    ),
 )
 
 

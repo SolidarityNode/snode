@@ -18,11 +18,11 @@ To get a new run, change something that matters: a new scenario version, another
 
 ## What is the edge effect?
 
-People near a municipal boundary often use facilities on the other side. The study area includes a **buffer** of neighbouring units for this reason. If a neighbouring municipality has **no facility data**, results for the units next to it may be biased (for example travel times that are too long). Those units get an orange outline and the warning "⚠ edge effect (OQ-28)" (φαινόμενο ορίου). The warning disappears when the hub adds the neighbour's facilities.
+People near a municipal boundary often use facilities on the other side. The study area includes a **buffer** of spatial units of neighbouring municipalities for this reason. If a neighbouring municipality has **no facility data**, results for the spatial units next to it may be biased (for example travel times that are too long). Those spatial units get an orange outline and the warning "⚠ edge effect (OQ-28)" (φαινόμενο ορίου). The warning disappears when the hub adds the neighbour's facilities.
 
-## Why is a result "Not reported" for some units?
+## Why is a result "Not reported" for some spatial units?
 
-They are buffer units: they belong to a neighbouring municipality and are in the data only so that cross-boundary use is counted. Results are reported for your own (core) units only.
+They are spatial units of a neighbouring municipality and are in the data only so that cross-boundary use is counted. Results are reported only for the spatial units of your municipality.
 
 ## Why are some changes "recorded only"?
 

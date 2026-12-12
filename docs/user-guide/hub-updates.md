@@ -81,6 +81,6 @@ sequenceDiagram
     I->>I: new active data version, baseline run, scenarios checked again; submission imported
 ```
 
-The hub publishes a new version when your data changes, and when a **neighbouring municipality** in your buffer is onboarded or corrected. Your administrator imports it as in [Data packages and updates](data-updates.md). When a neighbour's facilities arrive, the **edge-effect warning** disappears for your units next to it.
+The hub publishes a new version when your data changes, and when a **neighbouring municipality** in your buffer is onboarded or corrected. Your administrator imports it as in [Data packages and updates](data-updates.md). When a neighbour's facilities arrive, the **edge-effect warning** disappears for your spatial units next to it.
 
 `1.1.0` adds or changes data; `1.0.1` only corrects errors. Earlier versions stay in your installation, and runs keep the version they used.

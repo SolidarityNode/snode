@@ -31,7 +31,7 @@ export const CAPTIONS: Record<"en" | "el", Captions> = {
       },
       study_area: {
         title: "Look at the study area",
-        text: "The map shows the units, the facilities and the road network. Click a unit to see its details. This is synthetic demo data.",
+        text: "The map shows the spatial units, the facilities and the road network. Click a spatial unit to see its details. This is synthetic demo data.",
       },
       find: {
         title: "Find a service",
@@ -47,7 +47,7 @@ export const CAPTIONS: Record<"en" | "el", Captions> = {
       },
       results: {
         title: "Read the results",
-        text: "Blue is a short walk, orange a long one. Click a unit to see its nearest facility and the quickest route to it.",
+        text: "Blue is a short walk, orange a long one. Click a spatial unit to see its nearest facility and the quickest route to it.",
       },
       compare: {
         title: "Compare with the baseline",

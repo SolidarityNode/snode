@@ -11,6 +11,7 @@ import { MapView, type MapLayer } from "../map/MapView";
 import { COLOURS, edgeStyle, facilityPoint, qualityOverlay, unitStyle } from "../map/styles";
 import { formatDate } from "../components/dates";
 import { platformText } from "../i18n/server";
+import { formatOpeningHours } from "../i18n/openingHours";
 
 const LAYERS = ["municipalities", "spatial_units", "network_edges", "facilities"] as const;
 type LayerName = (typeof LAYERS)[number];
@@ -363,7 +364,7 @@ function FeatureAttributes({ layer, feature }: { layer: LayerName; feature: Feat
                         v === null || v === undefined
                           ? "—"
                           : k === "opening_hours"
-                            ? `${String(v)} (${String(c.opening_hours_week ?? "—")} ${label(t, "attr", "opening_hours_week")})`
+                            ? `${formatOpeningHours(String(v), t)} (${String(c.opening_hours_week ?? "—")} ${label(t, "attr", "opening_hours_week")})`
                             : String(v);
                       const level = source ? c.sources?.[source] : undefined;
                       const from = level

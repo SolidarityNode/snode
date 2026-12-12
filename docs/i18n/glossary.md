@@ -31,7 +31,7 @@ concept's term the same everywhere; do not translate one concept two ways.
 | most likely (median with its range) | πιθανότατα (π.χ. «18 λεπτά (πιθανότατα 15–22)») | in use | results, compare (#162) |
 | parameter set (ADR 0021) | σύνολο παραμέτρων | in use | package import preview |
 | placeholder (value) | ενδεικτική τιμή | in use | package import preview, demo data |
-| spatial unit | χωρική μονάδα (short: μονάδα) | in use | study area, results |
+| spatial unit | χωρική μονάδα (always in full, never just «μονάδα» / "unit"; the unit of a service or of a measurement keeps its words) | decided (2026-12-12, maintainer, #258) | everywhere |
 | facility | δομή | in use | everywhere |
 | find a service (page); suggested facility | Εύρεση υπηρεσίας· προτεινόμενη δομή | in use | Find a service page, user guide |
 | service | υπηρεσία | in use | results, scenarios |
@@ -61,7 +61,7 @@ concept's term the same everywhere; do not translate one concept two ways.
 | rationing case (OQ-24) | περίπτωση κατανομής ελλείμματος | in use | scenario editor |
 | diagnostic model | διαγνωστικό μοντέλο | in use | diagnostic banner, Greek docs |
 | random seed | σπόρος τυχαιότητας | in use | run page, reproducibility |
-| core unit / buffer unit (buffer) | κεντρική μονάδα / μονάδα ζώνης (ζώνη) | in use | study area, results, legend |
+| core unit / buffer unit (buffer) | χωρική μονάδα του δήμου / χωρική μονάδα γειτονικού δήμου (EN: spatial unit of the municipality / of a neighbouring municipality); the role is named by its relation to the municipality, so when the spatial unit becomes the postal code (#201) only the noun changes: ΤΚ του δήμου / ΤΚ γειτονικού δήμου | decided (2026-12-12, maintainer, #258) | study area, results, legend |
 | hidden need | κρυφή ανάγκη | proposed | README Greek summary, Greek docs |
 | total need | συνολική ανάγκη | proposed | Greek docs (home) |
 | unmet expressed need / met need (OQ-8) | ανικανοποίητη εκφρασμένη ανάγκη / ικανοποιημένη ανάγκη | proposed | Greek docs (home) |

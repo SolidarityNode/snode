@@ -7,6 +7,7 @@ import { ErrorMessage } from "../components/ErrorMessage";
 import { Legend } from "../components/Legend";
 import { label, measure, num } from "../components/labels";
 import { useT, type MessageKey } from "../i18n/context";
+import { formatOpeningHours } from "../i18n/openingHours";
 import { MapView, type MapLayer } from "../map/MapView";
 import {
   NETWORK_COLOUR,
@@ -391,7 +392,7 @@ export function FindServicePage() {
                         ? t("find.open")
                         : t("find.closed")}
                   </td>
-                  <td>{f.opening_hours ?? "—"}</td>
+                  <td>{f.opening_hours ? formatOpeningHours(f.opening_hours, t) : "—"}</td>
                 </tr>
               ))}
             </tbody>
