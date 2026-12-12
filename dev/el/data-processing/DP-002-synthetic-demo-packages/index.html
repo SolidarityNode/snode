@@ -715,6 +715,8 @@
       
         
       
+        
+      
     
     
     
@@ -812,6 +814,34 @@
     
   
     Περιοχή μελέτης
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/find-service/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Find a service
   
 
     
@@ -3113,6 +3143,12 @@ obsolete <code>crs</code> member, which RFC 7946 does not allow; schema 2.0 repl
    <code>verified_by_municipality</code>), <code>valid_from</code> (2026-01-01), <code>valid_to</code>, <code>processing_note</code>
    (<code>DP-002</code>). Invented labels: units of M-A <code>open_data</code>, units of M-B <code>estimated</code>, facilities
    <code>verified_by_municipality</code>, network <code>open_data</code>.</li>
+<li><strong>Opening hours</strong> (find a service, #239): each facility gets <code>operating_hours</code> in the
+   documented format of OQ-39 and the same hours as a weekly pattern in
+   <code>operating_hours_pattern</code> (F1 <code>Mo-Fr 08:00-16:00; Sa 09:00-13:00</code>, F2 <code>Mo-Fr 08:00-16:00</code>,
+   F3 <code>Mo-Fr 12:00-20:00</code>, F4 <code>Mo-Sa 08:00-20:00</code>; invented placeholders, with F1 closing before
+   F3 so that in the evening the suggested facility from A3 is F3). The backend test
+   <code>test_demo_hours_text_and_pattern_agree</code> checks that the pattern equals the text.</li>
 <li><strong>Assign facilities and nodes to spatial units</strong> by point-in-square on the synthetic grid
    (F1 → A2, F2 → A6, F3 → A1, F4 → B1); network edges take the municipality of their start node.</li>
 <li><strong>Edges</strong>: one feature per stable <code>edge_id</code> with <code>travel_time_walk_min</code> and
