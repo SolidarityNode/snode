@@ -2825,6 +2825,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Unreleased">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#fixed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Fixed
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -2851,7 +2868,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#fixed" class="md-nav__link">
+  <a href="#fixed_1" class="md-nav__link">
     <span class="md-ellipsis">
       
         Fixed
@@ -3036,6 +3053,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Unreleased">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#fixed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Fixed
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -3062,7 +3096,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#fixed" class="md-nav__link">
+  <a href="#fixed_1" class="md-nav__link">
     <span class="md-ellipsis">
       
         Fixed
@@ -3236,6 +3270,10 @@
 <p>All notable changes are documented here. The format follows <a href="https://keepachangelog.com/en/1.1.0/">Keep a Changelog</a> and the project uses <a href="https://semver.org/">Semantic Versioning</a> (while 0.x, see <a href="../releasing/">docs/releasing.md</a>).</p>
 <p>Every pull request that changes behaviour adds a line under <strong>Unreleased</strong> (AGENTS.md). Each release section also states known limitations and upgrade notes for installations.</p>
 <h2 id="unreleased"><a href="https://github.com/SolidarityNode/snode/compare/v0.2.0...HEAD">Unreleased</a><a class="headerlink" href="#unreleased" title="Permanent link">&para;</a></h2>
+<h3 id="fixed">Fixed<a class="headerlink" href="#fixed" title="Permanent link">&para;</a></h3>
+<ul>
+<li>The video did not play on the Greek home page and the Greek user guide (the player stayed empty): the pages are one folder deeper (<code>el/</code>), so their relative link to the video pointed to a missing file.</li>
+</ul>
 <h2 id="020-2026-12-13"><a href="https://github.com/SolidarityNode/snode/compare/v0.1.0...v0.2.0">0.2.0</a> - 2026-12-13<a class="headerlink" href="#020-2026-12-13" title="Permanent link">&para;</a></h2>
 <p>Second version: <strong>hub onboarding</strong>. A hub prepares study areas and data packages for municipalities, which send corrections back; sign-in by e-mail without passwords; the directed road network; <strong>Find a service</strong>; readable results (words as well as numbers, the route of a unit); the first Paper 1 building blocks in <code>core</code> (not yet used by results). Synthetic data and the diagnostic model only. Milestone <a href="https://github.com/SolidarityNode/snode/milestone/2?closed=1">v0.2 Hub onboarding</a>.</p>
 <h3 id="added-for-users">Added: for users<a class="headerlink" href="#added-for-users" title="Permanent link">&para;</a></h3>
@@ -3317,7 +3355,7 @@
 <li><strong>User guide link</strong> in the footer of every page, to the documentation of the running version (<code>SOLIDARITYNODE_DOCS_BASE_URL</code>, <code>dev</code> in development).</li>
 <li>User guide pages <strong>Hub</strong> and <strong>Working with the hub</strong> (English and Greek); UAT 02.</li>
 </ul>
-<h3 id="fixed">Fixed<a class="headerlink" href="#fixed" title="Permanent link">&para;</a></h3>
+<h3 id="fixed_1">Fixed<a class="headerlink" href="#fixed_1" title="Permanent link">&para;</a></h3>
 <ul>
 <li>A quick click on the menu right after signing in (for example on <strong>Admin</strong>) could be undone: the sign-in page then moved back to the start page (#176). The menu now appears only when the sign-in page moves on.</li>
 <li>The link check (<code>make docs-links</code>, docs workflow) skips <code>doi.org</code> links, which publishers answer with 403 for bots; DOIs are checked against Crossref by <code>make refs-doi</code>.</li>
