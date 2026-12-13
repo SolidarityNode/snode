@@ -43,6 +43,7 @@ from solidaritynode_backend.jobs import JobContext, PostgresJobRunner
 from solidaritynode_backend.messages import msg
 from solidaritynode_backend.orm import DataVersion, Job, Run, Scenario, ScenarioVersion
 from solidaritynode_backend.schemas.scenario import ScenarioBody
+from solidaritynode_backend.services.parameter_set import parameter_set_sha256
 from solidaritynode_backend.services.samples import (
     SamplesIntegrityError,
     as_stored,
@@ -50,21 +51,32 @@ from solidaritynode_backend.services.samples import (
     verify_samples,
     write_samples,
 )
-from solidaritynode_backend.services.study_area import load_study_area
+from solidaritynode_backend.services.study_area import load_study_area, parameter_set_version
 
 __all__ = [
+    "BASELINE_MODEL_ID",
     "DEFAULT_MODEL_ID",
     "DEFAULT_SEED",
     "RUN_JOB_KIND",
     "CreatedRun",
     "RunInputError",
+    "choose_model",
     "create_run",
     "execute_run",
     "input_hash",
+    "parameter_rows",
     "reference_problems",
 ]
 
 DEFAULT_MODEL_ID = "diagnostic-v0"
+"""Model of runs whose scenario changes something, and of packages without a parameter set."""
+BASELINE_MODEL_ID = "paper1-service-gap"
+"""Model of runs without changes (the current situation) on a package with a parameter set.
+
+Scenario changes take effect in it with #78 (capacity) and #79 (network); until then such runs
+use :data:`DEFAULT_MODEL_ID` (maintainer, 2026-12-13, #72)."""
+REFERENCE_PERIOD = "P1W"
+"""Reference period of Paper 1 quantities (Spec 01 R4; OQ-24, OQ-25)."""
 DEFAULT_SEED = 1
 RUN_JOB_KIND = "run"
 
@@ -93,6 +105,45 @@ def reference_problems(db: Session, body: ScenarioBody, data_version_id: int) ->
     """Return references of ``body`` that do not resolve in a data version (closed or missing)."""
     area = load_study_area(db, data_version_id)
     return check_references(area, body.to_core("check", "check"))
+
+
+def has_changes(body: ScenarioBody) -> bool:
+    """Whether a scenario changes anything relative to the current situation (ADR 0016)."""
+    return bool(
+        body.capacity_changes
+        or body.new_facilities
+        or body.network_changes.edge_changes
+        or body.network_changes.new_edges
+        or body.population_changes
+        or body.severities
+        or (body.closed_edges and body.closed_edges.edge_ids)
+    )
+
+
+def parameter_rows(db: Session, data_version_id: int, table: str) -> list[dict[str, Any]]:
+    """Rows of a parameter-set table (``parameter_values``, ``parameter_services``) as stored."""
+    return [
+        dict(row[0])
+        for row in db.execute(
+            text(
+                "SELECT properties FROM data_records WHERE data_version_id = :dv "
+                "AND table_name = :t ORDER BY row_no"
+            ),
+            {"dv": data_version_id, "t": table},
+        )
+    ]
+
+
+def choose_model(db: Session, body: ScenarioBody, data_version_id: int) -> str:
+    """The model of a new run (#72): Paper 1 for the current situation, else the diagnostic one.
+
+    A run without changes on a package with a parameter set uses :data:`BASELINE_MODEL_ID`;
+    a scenario with changes, or a package without a ``parameters/`` layer, uses
+    :data:`DEFAULT_MODEL_ID`.
+    """
+    if has_changes(body) or not parameter_rows(db, data_version_id, "parameter_values"):
+        return DEFAULT_MODEL_ID
+    return BASELINE_MODEL_ID
 
 
 @dataclass(frozen=True, slots=True)
@@ -136,9 +187,12 @@ def create_run(
     config: Mapping[str, Any] | None = None,
     created_by: int | None = None,
     force: bool = False,
+    model_id: str | None = None,
 ) -> CreatedRun:
     """Queue a run, or return the succeeded run with the same input hash (caller commits).
 
+    ``model_id=None`` chooses the model (:func:`choose_model`). A model that reads the parameter
+    set records its version, its SHA-256 and the reference period (ADR 0021, Spec 01 R32).
     ``seed=None`` draws a seed and records it (``seed_source = "drawn"``); the number of draws is
     recorded in the configuration (``n_samples``). A matching succeeded run is reused only if its
     samples file is present and passes its SHA-256 check; otherwise the new run records why it
@@ -154,7 +208,7 @@ def create_run(
     body = ScenarioBody.model_validate(version.body)
     if problems := reference_problems(db, body, data_version.id):
         raise RunInputError(problems)
-    model = get_registry().get(DEFAULT_MODEL_ID)
+    model = get_registry().get(model_id or choose_model(db, body, data_version.id))
     full_config = {
         **model.default_config,
         "step_delay_s": settings.diagnostic_step_delay_s,
@@ -174,6 +228,19 @@ def create_run(
         "seed": seed,
         "config": full_config,
     }
+    parameter_fields: dict[str, str] = {}
+    if model.reads_parameter_set:
+        values = parameter_rows(db, data_version.id, "parameter_values")
+        if not values:
+            raise RunInputError([msg("run.no_parameter_set", version=data_version.version)])
+        parameter_fields = {
+            "parameter_set_version": parameter_set_version(data_version),
+            "parameter_set_sha256": parameter_set_sha256(
+                values, parameter_rows(db, data_version.id, "parameter_services")
+            ),
+            "reference_period": REFERENCE_PERIOD,
+        }
+        fields.update(parameter_fields)
     digest = input_hash(fields)
     reuse_refused = None
     if not force:
@@ -237,6 +304,7 @@ def create_run(
         created_by=created_by,
         seed_source=seed_source,
         reuse_refused=reuse_refused,
+        **parameter_fields,
         samples_estimate_bytes=estimate,
         samples_limit_bytes=limit,
     )

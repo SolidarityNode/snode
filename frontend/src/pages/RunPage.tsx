@@ -19,12 +19,13 @@ import { IntervalValue } from "../components/IntervalValue";
 import { MapOptions, type MapOptionsValue } from "../components/MapOptions";
 import { RunStatus } from "../components/RunStatus";
 import { ResultSelectors } from "../components/ResultSelectors";
-import { defaultSelection, type Selection } from "../components/selection";
+import { ALL_RESIDENTS, defaultSelection, type Selection } from "../components/selection";
 import { ScaleLegend } from "../components/ScaleLegend";
 import {
+  legendUnit,
+  displayUnit,
   differenceText,
   intervalLabel,
-  measure,
   phraseText,
   intervalText,
   isProbability,
@@ -135,7 +136,7 @@ export function RunPage() {
         setCatalog(c);
         setRows(r);
         setChanges(ch);
-        setSelection((s) => s ?? defaultSelection(c, run.indicators));
+        setSelection((s) => s ?? defaultSelection(c, run.indicators, run.all_residents));
       })
       .catch(setError);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- load once per succeeded run
@@ -180,7 +181,10 @@ export function RunPage() {
     [rows, selection],
   );
   const indicator = run?.indicators.find((i) => i.id === selection?.indicator);
-  const unitOfMeasure = indicator?.unit ?? "";
+  const unitOfMeasure = displayUnit(
+    indicator?.unit ?? "",
+    catalog?.services.find((s) => s.service_id === selection?.service)?.service_unit,
+  );
   const interval = intervalLabel(t, lang, run?.interval_quantiles);
   const probability = isProbability(indicator);
   const scale = useMemo(
@@ -342,9 +346,13 @@ export function RunPage() {
       .map((f): [string, string] => [String(f.id), String(f.properties?.name)]),
     ...(catalog?.services ?? []).map((s): [string, string] => [s.service_id, s.name]),
     ...(catalog?.groups ?? []).map((g): [string, string] => [g.group_id, g.name]),
+    [ALL_RESIDENTS, t("results.all_residents")],
   ]);
 
-  const groupName = catalog?.groups.find((g) => g.group_id === selection?.group)?.name;
+  const groupName =
+    selection?.group === ALL_RESIDENTS
+      ? t("results.all_residents")
+      : catalog?.groups.find((g) => g.group_id === selection?.group)?.name;
   const serviceName = catalog?.services.find((s) => s.service_id === selection?.service)?.name;
   // The selected unit's nearest facility in words, with and without the scenario (#254).
   const routeSentence = (): string | null => {
@@ -425,6 +433,7 @@ export function RunPage() {
             indicators={run.indicators}
             value={selection}
             onChange={setSelection}
+            allResidents={run.all_residents}
           />
           {run.edge_effect_units.length > 0 && (
             <p className="banner banner--warning" role="note">
@@ -450,7 +459,7 @@ export function RunPage() {
                       })
                     : t("legend.value_title", {
                         indicator: label(t, "indicator", selection.indicator),
-                        unit: measure(t, unitOfMeasure) || unitOfMeasure,
+                        unit: legendUnit(t, unitOfMeasure),
                       })
                 }
                 scale={scale}
@@ -480,7 +489,7 @@ export function RunPage() {
                   title={t("legend.uncertainty_title", {
                     interval,
                     indicator: label(t, "indicator", selection.indicator),
-                    unit: measure(t, unitOfMeasure) || unitOfMeasure,
+                    unit: legendUnit(t, unitOfMeasure),
                   })}
                   scale={wScale}
                   quality={options.quality}
@@ -509,14 +518,16 @@ export function RunPage() {
               {t("results.quality_hidden", { count: lowQuality })}
             </p>
           )}
-          <ResultsSummary
-            runId={run.id}
-            selection={selection}
-            unitType={run.unit_type}
-            unit={unitOfMeasure}
-            better={indicator?.better}
-            serviceName={serviceName ?? selection.service}
-          />
+          {!run.is_baseline && (
+            <ResultsSummary
+              runId={run.id}
+              selection={selection}
+              unitType={run.unit_type}
+              unit={unitOfMeasure}
+              better={indicator?.better}
+              serviceName={serviceName ?? selection.service}
+            />
+          )}
           {indicator?.deterministic && (
             <p className="muted" data-testid="exact-note">
               {t("results.exact_note")}
@@ -535,9 +546,16 @@ export function RunPage() {
               <thead>
                 <tr>
                   <th scope="col">{label(t, "unit_type", run.unit_type)}</th>
-                  <th scope="col">{t("results.value")}</th>
-                  <th scope="col">{t("results.before")}</th>
-                  <th scope="col">{t("results.changed")}</th>
+                  {run.is_baseline ? (
+                    // The current situation has no scenario to compare with (#72).
+                    <th scope="col">{t("results.value_current")}</th>
+                  ) : (
+                    <>
+                      <th scope="col">{t("results.value")}</th>
+                      <th scope="col">{t("results.before")}</th>
+                      <th scope="col">{t("results.changed")}</th>
+                    </>
+                  )}
                   <th scope="col">{t("results.warnings")}</th>
                 </tr>
               </thead>
@@ -554,6 +572,7 @@ export function RunPage() {
                     service={serviceName ?? selection.service}
                     colour={scaleColour(scale, r.median)}
                     closedNote={[...closed].sort().join(", ")}
+                    withScenario={!run.is_baseline}
                   />
                 ))}
               </tbody>
@@ -656,6 +675,16 @@ export function RunPage() {
             ["data", `${run.package_id} ${run.package_version}`],
             ["code", run.code_version],
             ["model", `${run.model_id} ${run.model_version}`],
+            // Paper 1 runs: the parameter set they drew from and the period (ADR 0021, R32).
+            ...(run.parameter_set_version
+              ? ([
+                  [
+                    "parameter_set",
+                    `${run.parameter_set_version} (SHA-256 ${run.parameter_set_sha256 ?? "—"})`,
+                  ],
+                  ["period", `${run.reference_period ?? ""} (${t("run.period_week")})`],
+                ] as const)
+              : []),
             [
               "seed",
               run.seed_source === "drawn"
@@ -794,6 +823,7 @@ function ResultTableRow({
   service,
   colour,
   closedNote,
+  withScenario,
 }: {
   row: Row;
   quality: string;
@@ -806,6 +836,8 @@ function ResultTableRow({
   colour: string;
   /** Roads the scenario closes, named in the notes of a unit that needs more time (#252). */
   closedNote: string;
+  /** Show the columns without the scenario and the difference (not for the current situation). */
+  withScenario: boolean;
 }) {
   const { t, lang } = useT();
   const diff = differenceText(t, lang, r.difference, unit, better);
@@ -839,22 +871,26 @@ function ResultTableRow({
           />
         )}
       </td>
-      <td>
-        {r.baseline === null
-          ? "—"
-          : intervalText(t, lang, r.baseline, r.baseline, r.baseline, unit)}
-      </td>
-      <td>
-        {changed ? <strong data-testid="changed">{diff}</strong> : diff}
-        {changed && phrase && (
-          <>
-            <br />
-            <small className="muted" data-testid="phrase">
-              {phrase}
-            </small>
-          </>
-        )}
-      </td>
+      {withScenario && (
+        <>
+          <td>
+            {r.baseline === null
+              ? "—"
+              : intervalText(t, lang, r.baseline, r.baseline, r.baseline, unit)}
+          </td>
+          <td>
+            {changed ? <strong data-testid="changed">{diff}</strong> : diff}
+            {changed && phrase && (
+              <>
+                <br />
+                <small className="muted" data-testid="phrase">
+                  {phrase}
+                </small>
+              </>
+            )}
+          </td>
+        </>
+      )}
       <td>
         {closedNote && indicator.startsWith("travel_time") && (r.difference ?? 0) > 1e-9 && (
           <p className="note" data-testid="closed-note">

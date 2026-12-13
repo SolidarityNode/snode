@@ -41,7 +41,7 @@ from solidaritynode_backend.schemas.api import (
 )
 from solidaritynode_backend.services.export import export_csv, export_gpkg, with_samples
 from solidaritynode_backend.services.retention import expires_at, request_recompute, samples_state
-from solidaritynode_backend.services.runs import RunInputError, create_run
+from solidaritynode_backend.services.runs import RunInputError, create_run, parameter_rows
 from solidaritynode_backend.services.samples import SamplesIntegrityError, verify_samples
 from solidaritynode_backend.services.unit_routes import UnknownRouteServiceError, unit_routes
 
@@ -114,6 +114,10 @@ def run_out(db: Session, run: Run, user: Principal, *, reused: bool = False) -> 
         or run.code_version.endswith("-dirty"),
         environment=run.environment,
         reuse_refused=run.reuse_refused,
+        all_residents=get_registry().get(run.model_id).reads_parameter_set,
+        parameter_set_version=run.parameter_set_version,
+        parameter_set_sha256=run.parameter_set_sha256,
+        reference_period=run.reference_period,
         unit_type=_unit_type(db, run),
         samples_state=samples_state(db, run),
         samples_expires_at=expires_at(run, settings),
@@ -431,6 +435,9 @@ def compare_runs(
 ) -> CompareOut:
     """Compare a run with the baseline run of its data version, or with another run.
 
+    Only runs of the same model are compared: the baseline is the latest succeeded baseline run
+    of the run's model (#72).
+
     Runs on different data versions are compared only if they belong to the same scenario; the
     result is then labelled as a cross-data-version comparison.
     """
@@ -443,6 +450,7 @@ def compare_runs(
             .where(
                 Run.is_baseline,
                 Run.data_version_id == a.data_version_id,
+                Run.model_id == a.model_id,
                 Job.status == JobStatus.SUCCEEDED,
             )
             .order_by(Run.created_at.desc())
@@ -451,11 +459,15 @@ def compare_runs(
         if b is None:
             raise HTTPException(
                 status.HTTP_409_CONFLICT,
-                msg("error.no_baseline", version=a.package_version),
+                msg("error.no_baseline_model", model=a.model_id, version=a.package_version),
             )
     else:
         b = get_visible_run(db, other, user)
         _require_succeeded(db, b)
+    if a.model_id != b.model_id:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT, msg("error.compare_models", a=a.model_id, b=b.model_id)
+        )
     cross = a.data_version_id != b.data_version_id
     if cross and a.scenario_id != b.scenario_id:
         raise HTTPException(
@@ -540,6 +552,12 @@ def export_run(
         except SamplesIntegrityError as exc:
             raise HTTPException(status.HTTP_409_CONFLICT, str(exc)) from exc
     meta = run_out(db, run, user).model_dump(mode="json", exclude={"can_cancel", "reused"})
+    if run.parameter_set_version:
+        # The effective rows, so the run can be reproduced without this database (ADR 0021).
+        meta["parameter_set"] = {
+            "values": parameter_rows(db, run.data_version_id, "parameter_values"),
+            "services": parameter_rows(db, run.data_version_id, "parameter_services"),
+        }
     rows = [r.model_dump() for r in _results(db, run)]
     data = export_csv(db, run, meta, rows) if format == "csv" else export_gpkg(db, run, meta, rows)
     if samples and run.samples_path:

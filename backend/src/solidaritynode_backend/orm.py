@@ -196,3 +196,6 @@ class Run(Base):
     reuse_refused: Mapped[str | None] = mapped_column(Text)
     samples_estimate_bytes: Mapped[int | None] = mapped_column(BigInteger)
     samples_limit_bytes: Mapped[int | None] = mapped_column(BigInteger)
+    parameter_set_version: Mapped[str | None] = mapped_column(Text)
+    parameter_set_sha256: Mapped[str | None] = mapped_column(Text)
+    reference_period: Mapped[str | None] = mapped_column(Text)

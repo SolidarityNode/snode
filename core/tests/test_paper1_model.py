@@ -19,7 +19,16 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from solidaritynode_core.model import ModelResult, StudyArea, get_registry
+from solidaritynode_core.model import (
+    ModelResult,
+    NetworkDisruption,
+    Scenario,
+    ScenarioId,
+    ScenarioKind,
+    StudyArea,
+    TransportMode,
+    get_registry,
+)
 from solidaritynode_core.service_gap.paper1 import (
     INDICATORS,
     PAPER1_MODEL_ID,
@@ -213,6 +222,24 @@ def test_refuses_what_the_first_slice_does_not_do(area: StudyArea) -> None:
     with pytest.raises(ValueError, match="parameter set"):
         _run(dataclasses.replace(area, paper1=None))
     with pytest.raises(ValueError, match="baseline only"):
-        run_paper1_service_gap(area, object(), {}, 1, lambda _: None)
+        run_paper1_service_gap(area, _closing("E02"), {}, 1, lambda _: None)
+
+
+def test_a_scenario_without_changes_is_the_baseline(area: StudyArea) -> None:
+    """The backend always passes a scenario; one without changes gives the baseline results."""
+    empty = run_paper1_service_gap(area, _closing(), {"n_samples": 20}, 3, lambda _: None)
+    none = run_paper1_service_gap(area, None, {"n_samples": 20}, 3, lambda _: None)
+    assert empty.cells == none.cells
+
+
+def _closing(*edges: str) -> Scenario:
+    return Scenario(
+        ScenarioId("test"),
+        "test",
+        ScenarioKind.COUNTERFACTUAL,
+        network_disruption=(
+            NetworkDisruption(frozenset(TransportMode), frozenset(edges)) if edges else None
+        ),
+    )
     with pytest.raises(ValueError, match="n_samples"):
         run_paper1_service_gap(area, None, {"n_samples": 0}, 1, lambda _: None)

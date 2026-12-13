@@ -24,11 +24,28 @@ The **Status** goes **queued** → **running** (with a progress bar and "… % d
 
 ![A cancelled run](../uat/screenshots/01-platform/09-run-cancelled.png)
 
+## Which model a run uses
+
+- A run of the **current situation** (a scenario without changes, such as "Baseline (no changes)") uses the Paper 1 model `paper1-service-gap`, when the data package has a parameter set. The import of a data package starts this run.
+- A run of a scenario that **changes something** uses the diagnostic model `diagnostic-v0`. The import also starts a run of the current situation with it, so that scenario runs can be compared with the current situation.
+- Only runs of the same model are compared ([Compare](compare.md)).
+
+## Results of the current situation (Paper 1)
+
+For each spatial unit of the municipality, the run shows:
+
+- **Estimated demand**: the requests expected in a typical week;
+- **Supply**: the part of the facilities' capacity that reaches the spatial unit;
+- **Service gap**: the demand left unmet, and the **service gap ratio**, its share of the demand;
+- **Service gap, residents with a car** and **without a car**: the service gap split by access to a car.
+
+Values are per week, in the unit of the service (hours or appointments). Each value has its range. Under **Group**, **All residents** comes first; the groups follow. The results of the groups do not add up to those of all residents, because a person can belong to more than one group. These runs have no yellow banner.
+
 ## Read the results
 
 ![Results of a run: banner, map, legend and table](../uat/screenshots/01-platform/06-run-results.png)
 
-1. The yellow banner: **Diagnostic model: not a research result.** Its link **What the platform computes** opens [the method page](method.md).
+1. The yellow banner, on runs of the diagnostic model: **Diagnostic model: not a research result.** Its link **What the platform computes** opens [the method page](method.md).
 2. Under **Show**, choose the **Group**, **Service** and **Indicator**.
 3. The **map** colours the spatial units of the municipality; those of a neighbouring municipality are grey ("Not reported"). The road network, the roads the scenario closes (thick and dashed), the starting point of each spatial unit (the dot from which its travel times are measured) and the facilities that offer the chosen service are drawn over the map (switch them off in **Map layers**). In the table, a value that changes with the scenario is **bold** with a small square in its map colour, and the notes name the road the scenario closes when the trip gets longer. Purple outlines mark the [edge effect](faq.md#what-is-the-edge-effect). A sentence above the legend says what the colours mean and which way is better: **blue is better, orange is worse**, and the two ends of the scale are named in words (for a walking time, "shorter time (better)" and "longer time (worse)"). An indicator without a better or a worse (a count, the diagnostic noise) is drawn in greys, and its sentence says so.
 4. **Route of a spatial unit** (travel-time indicators): click a spatial unit on the map, or choose it under **Route of a spatial unit**. The map outlines the spatial unit and draws, in yellow, its nearest facility that offers the service and the quickest route to it with the scenario; the legend names all three. A sentence says it in words, with and without the scenario, for example "Unit A3: with the scenario, the nearest facility that offers Home care is Community centre 1, 66 min; without it, the same facility, 30 min (walking)." The minutes are the run's travel times.
@@ -55,11 +72,11 @@ Below the table:
 
 ## Reproducibility
 
-The **Reproducibility** section lists what is needed to repeat the run: scenario and data versions, code version, model and version, random seed, configuration, checksums and the software versions that executed it. An orange note marks code with local changes (`-dirty`): such a run can be repeated only on the machine that made it.
+The **Reproducibility** section lists what is needed to repeat the run: scenario and data versions, code version, model and version, random seed, configuration, checksums and the software versions that executed it. A Paper 1 run also lists its **parameter set and version** (with its SHA-256) and its **reference period**, `P1W` (one week). An orange note marks code with local changes (`-dirty`): such a run can be repeated only on the machine that made it.
 
 ## Export
 
-- **Export CSV**: a zip with `results.csv` (median, interval, mean), travel times, changes per spatial unit and `metadata.json` with every reproducibility field.
+- **Export CSV**: a zip with `results.csv` (median, interval, mean), the model's tables (travel times and changes per spatial unit, or, for a Paper 1 run, the capacity of each facility) and `metadata.json` with every reproducibility field. For a Paper 1 run, `metadata.json` also holds the parameter set the run drew from.
 - **Export GeoPackage**: a `results` layer of spatial unit polygons, for QGIS or other GIS software.
 - **Download samples (Parquet)**: the same zip as Export CSV, plus `samples.parquet` with every Monte Carlo draw of the run, for your own analysis (other intervals, totals draw by draw).
 

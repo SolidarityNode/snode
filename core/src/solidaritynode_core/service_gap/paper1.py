@@ -59,6 +59,7 @@ from solidaritynode_core.model import (
     Paper1Inputs,
     ProgressFn,
     ResultCell,
+    Scenario,
     StudyArea,
     TransportMode,
     UnitId,
@@ -66,6 +67,7 @@ from solidaritynode_core.model import (
 )
 from solidaritynode_core.model.notation import Dim
 from solidaritynode_core.model.opening_hours import WEEKDAYS
+from solidaritynode_core.scenarios import apply_overlay
 from solidaritynode_core.service_gap.gap import service_gap
 from solidaritynode_core.uncertainty import (
     DEFAULT_INTERVAL,
@@ -304,7 +306,7 @@ def _cells(
 
 def run_paper1_service_gap(
     area: StudyArea,
-    scenario: object,
+    scenario: Scenario | None,
     config: Mapping[str, Any],
     seed: int,
     progress: ProgressFn,
@@ -314,7 +316,8 @@ def run_paper1_service_gap(
     Args:
         area: Study area of one package version, with :attr:`StudyArea.paper1` (the parameter
             set, all-residents population and capacity fields).
-        scenario: Must be ``None``: scenarios take effect in the Paper 1 model with #78.
+        scenario: ``None`` or a scenario without changes (the baseline): changes take effect in
+            the Paper 1 model with #78 (capacity) and #79 (network).
         config: ``n_samples`` (int, 1–10000, default 1000): joint draws (R23).
         seed: The run's seed; the only source of randomness (ADR 0008).
         progress: Called with the completed fraction; may raise to cancel.
@@ -329,7 +332,8 @@ def run_paper1_service_gap(
         throughput warnings (R18) and the public transport note.
 
     Raises:
-        ValueError: Without Paper 1 inputs, with a scenario, or with ``n_samples`` out of range.
+        ValueError: Without Paper 1 inputs, with a scenario that changes anything, or with
+            ``n_samples`` out of range.
         MissingParameterError: When all residents lack a parameter row they need (OQ-6).
 
     Spec: Spec 01 R1, R4–R9, R11–R12, R15–R23, §8.2; ADR 0021; OQ-2, OQ-3, OQ-5, OQ-6, OQ-28,
@@ -341,7 +345,12 @@ def run_paper1_service_gap(
             f"{PAPER1_MODEL_ID} needs the parameter set of the package (parameters/ layer)"
         )
     if scenario is not None:
-        raise ValueError(f"{PAPER1_MODEL_ID} {PAPER1_MODEL_VERSION} runs the baseline only")
+        overlay = apply_overlay(area, scenario)
+        if overlay.changes or overlay.closed_edges or overlay.recorded:
+            raise ValueError(
+                f"{PAPER1_MODEL_ID} {PAPER1_MODEL_VERSION} runs the baseline only: "
+                "a scenario with changes runs with diagnostic-v0 until #78 and #79"
+            )
     n = int(config.get("n_samples", 1000))
     if not 1 <= n <= _MAX_SAMPLES:
         raise ValueError(f"n_samples must be in [1, {_MAX_SAMPLES}]")

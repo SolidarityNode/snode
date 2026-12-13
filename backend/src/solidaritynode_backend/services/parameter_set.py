@@ -17,6 +17,8 @@ Values are never interpreted; widths of the ladder levels and dependences are OQ
 
 from __future__ import annotations
 
+import hashlib
+import json
 from collections import Counter
 from collections.abc import Mapping, Sequence, Set
 from dataclasses import dataclass
@@ -340,3 +342,31 @@ def summary_dict(summary: ParameterSetSummary | None) -> dict[str, Any] | None:
         "per_parameter": summary.per_parameter,
         "placeholders": summary.placeholders,
     }
+
+
+def parameter_set_sha256(
+    values: Sequence[Mapping[str, Any]], services: Sequence[Mapping[str, Any]]
+) -> str:
+    """SHA-256 of the effective parameter set (ADR 0021, "Local overrides").
+
+    The canonical JSON of the rows sorted by key covers the key, the family, the distribution
+    columns and the service configuration. ``source``, ``source_level``, ``note`` and ``unit``
+    are left out: they describe a value without changing what is drawn.
+    """
+    kept = ("parameter", *KEY_COLUMNS, "family", *NUMBER_COLUMNS)
+
+    def cell(value: object) -> str:
+        return "" if value is None else str(value).strip()
+
+    rows = sorted(
+        ({c: cell(r.get(c)) for c in kept} for r in values),
+        key=lambda r: [r[c] for c in ("parameter", *KEY_COLUMNS)],
+    )
+    config = sorted(
+        ({c: cell(r.get(c)) for c in SERVICE_COLUMNS} for r in services),
+        key=lambda r: r["service_id"],
+    )
+    canonical = json.dumps(
+        {"values": rows, "services": config}, sort_keys=True, separators=(",", ":")
+    )
+    return hashlib.sha256(canonical.encode()).hexdigest()

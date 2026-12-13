@@ -19,9 +19,26 @@ export function isProbability(indicator: { unit: string } | null | undefined): b
   return indicator?.unit === "probability";
 }
 
+/**
+ * The unit of an indicator as shown for one service (docs/i18n/phrasebook.md, rule 1): Paper 1
+ * quantities in "service units per week" read in the service's own unit ("hours per week",
+ * «ραντεβού την εβδομάδα»).
+ */
+export function displayUnit(unit: string, serviceUnit: string | null | undefined): string {
+  if (unit !== "service units per week") return unit;
+  const specific = `per_week_${serviceUnit ?? ""}`;
+  return `measure.${specific}` in en ? specific : "per_week";
+}
+
+/** The unit in a legend title: the unit in words, or what a share is (#72). */
+export function legendUnit(t: Translate, unit: string): string {
+  if (unit === "share") return t("legend.unit_share");
+  return measure(t, unit) || unit;
+}
+
 /** The unit of measure of an indicator in words ("min" → "min" / «λεπτά»); empty for shares. */
 export function measure(t: Translate, unit: string): string {
-  if (!unit || unit === "1" || unit === "probability" || unit === "count") return "";
+  if (!unit || ["1", "probability", "count", "share"].includes(unit)) return "";
   return label(t, "measure", unit);
 }
 

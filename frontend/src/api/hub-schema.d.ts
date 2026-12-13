@@ -1128,6 +1128,9 @@ export interface paths {
      * Compare Runs
      * @description Compare a run with the baseline run of its data version, or with another run.
      *
+     *     Only runs of the same model are compared: the baseline is the latest succeeded baseline run
+     *     of the run's model (#72).
+     *
      *     Runs on different data versions are compared only if they belong to the same scenario; the
      *     result is then labelled as a cross-data-version comparison.
      */
@@ -1557,7 +1560,7 @@ export interface components {
       model_diagnostic: boolean;
       /**
        * Model Id
-       * @description Model that new runs use (for example diagnostic-v0)
+       * @description Model of new runs of the current situation (a scenario without changes) on data with a parameter set (for example paper1-service-gap)
        */
       model_id: string;
       /**
@@ -1565,6 +1568,24 @@ export interface components {
        * @description Version of that model
        */
       model_version: string;
+      /**
+       * Scenario Model Diagnostic
+       * @description True when that model only checks the platform
+       * @default true
+       */
+      scenario_model_diagnostic: boolean;
+      /**
+       * Scenario Model Id
+       * @description Model of new runs of scenarios that change something (#72)
+       * @default diagnostic-v0
+       */
+      scenario_model_id: string;
+      /**
+       * Scenario Model Version
+       * @description Version of that model
+       * @default
+       */
+      scenario_model_version: string;
       /** Version */
       version: string;
     };
@@ -2927,6 +2948,12 @@ export interface components {
      * @description A run with every reproducibility field and its lifecycle.
      */
     RunOut: {
+      /**
+       * All Residents
+       * @description The run reports all residents as its own lens, group id ALL, before the groups (Spec 01 R8, §8.4)
+       * @default false
+       */
+      all_residents: boolean;
       /** Can Cancel */
       can_cancel: boolean;
       /** Code Version */
@@ -2993,8 +3020,23 @@ export interface components {
       package_id: string;
       /** Package Version */
       package_version: string;
+      /**
+       * Parameter Set Sha256
+       * @description SHA-256 of the effective parameter set rows (ADR 0021)
+       */
+      parameter_set_sha256?: string | null;
+      /**
+       * Parameter Set Version
+       * @description Version of the effective parameter set the run drew from (ADR 0021): <package_id> <package version>+local.<N>; null for models that do not read it
+       */
+      parameter_set_version?: string | null;
       /** Progress */
       progress: number;
+      /**
+       * Reference Period
+       * @description Reference period of the run's quantities (ISO 8601 duration, P1W = one week; Spec 01 R4); null for models without one
+       */
+      reference_period?: string | null;
       /**
        * Reuse Refused
        * @description Why a matching earlier run was not reused (its results file failed the integrity check)

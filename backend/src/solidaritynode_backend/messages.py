@@ -369,6 +369,12 @@ BACKEND_MESSAGES: Final[Mapping[str, str]] = MappingProxyType(
         "error.only_starter_cancel": "only who started the run or an admin",
         "error.no_results": "the run has no results (not succeeded)",
         "error.no_baseline": "no succeeded baseline run on data {version} yet",
+        "error.no_baseline_model": (
+            "no succeeded baseline run of model {model} on data {version} yet"
+        ),
+        "error.compare_models": (
+            "the runs use different models ({a} and {b}); compare runs of the same model"
+        ),
         "error.compare_data_versions": (
             "the runs use different data versions ({a} and {b}); compare runs on the same "
             "data version, or two runs of the same scenario"
@@ -410,6 +416,10 @@ BACKEND_MESSAGES: Final[Mapping[str, str]] = MappingProxyType(
             "This run was queued for code {queued}, but the platform now runs code {current} "
             "(it was upgraded or rebuilt before the run started). The run cannot be reproduced "
             "as recorded. Start the run again."
+        ),
+        "run.no_parameter_set": (
+            "data version {version} has no parameter set (parameters/ layer); the Paper 1 model "
+            "needs one"
         ),
         "run.queued_other_model": (
             "This run was queued for model {model} {queued}, but the platform now has "

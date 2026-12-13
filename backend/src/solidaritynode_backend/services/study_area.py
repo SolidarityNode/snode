@@ -16,6 +16,7 @@ from solidaritynode_core.model import (
     GroupId,
     HandCheck,
     NetworkEdge,
+    Paper1Inputs,
     PopulationGroup,
     Service,
     ServiceId,
@@ -31,7 +32,7 @@ from sqlalchemy.orm import Session
 
 from solidaritynode_backend.orm import DataVersion
 
-__all__ = ["is_open", "load_study_area"]
+__all__ = ["is_open", "load_study_area", "parameter_set_version"]
 
 _MODE_COLUMNS = {
     TransportMode.WALK: "travel_time_walk_min",
@@ -63,8 +64,79 @@ def _num(value: object) -> float | None:
     return None if value is None or value == "" else float(str(value))
 
 
+# Columns of tables/facility_services.csv rebuilt from the stored capacity fields (OQ-42).
+_SOURCE_COLUMNS = {
+    "places": "places_source",
+    "staff": "staff_source",
+    "opening_hours": "hours_source",
+    "declared_max_week": "declared_source",
+}
+
+
+def _text(value: object) -> str:
+    """A stored value as the text of a package cell (empty for none)."""
+    if value is None:
+        return ""
+    if isinstance(value, float) and value.is_integer():
+        return str(int(value))
+    return str(value)
+
+
+def parameter_set_version(dv: DataVersion) -> str:
+    """Version of the effective parameter set: no local overrides yet (ADR 0021, ``+local.0``)."""
+    return f"{dv.package_id} {dv.version}+local.0"
+
+
+def _paper1(
+    dv: DataVersion,
+    units: list[dict[str, Any]],
+    facilities: list[dict[str, Any]],
+    records: dict[str, list[dict[str, Any]]],
+) -> Paper1Inputs | None:
+    """Inputs of the Paper 1 model, when the package has a parameter set (Spec 01 §8.3)."""
+    if "parameter_values" not in records:
+        return None
+    rows = []
+    for f in facilities:
+        for sid, c in sorted(f.get("services", {}).items()):
+            row = {"facility_id": f["facility_id"], "service_id": sid}
+            for column in (
+                "places",
+                "staff",
+                "throughput",
+                "staff_hours_week",
+                "opening_hours",
+                "declared_max_week",
+            ):
+                row[column] = _text(c.get(column))
+            for field, column in _SOURCE_COLUMNS.items():
+                row[column] = str(c.get("sources", {}).get(field, ""))
+            rows.append(row)
+    return Paper1Inputs(
+        parameter_set_version=parameter_set_version(dv),
+        parameter_rows=tuple(
+            {k: _text(v) for k, v in r.items()} for r in records["parameter_values"]
+        ),
+        service_rows=tuple(
+            {k: _text(v) for k, v in r.items()} for r in records.get("parameter_services", [])
+        ),
+        facility_service_rows=tuple(rows),
+        total_population={
+            UnitId(u["unit_id"]): float(u["population_total"])
+            for u in units
+            if u.get("population_total") is not None
+        },
+        unit_municipality={UnitId(u["unit_id"]): str(u.get("municipality_id", "")) for u in units},
+    )
+
+
 def load_study_area(db: Session, data_version_id: int) -> StudyArea:
-    """Read the study area of ``data_version_id`` (open features only)."""
+    """Read the study area of ``data_version_id`` (open features only).
+
+    With a parameter set in the package, the Paper 1 inputs are filled too (Spec 01 §8.3;
+    ADR 0021): the parameter rows, the service configuration, the capacity fields of the open
+    facilities, all residents per unit and each unit's municipality.
+    """
     dv = db.get(DataVersion, data_version_id)
     if dv is None:
         raise KeyError(f"data version {data_version_id} not found")
@@ -163,4 +235,5 @@ def load_study_area(db: Session, data_version_id: int) -> StudyArea:
             )
             for r in records.get("hand_checks", [])
         ),
+        paper1=_paper1(dv, units, facilities, records),
     )

@@ -10,8 +10,8 @@
 
 **Open-source spatial probabilistic framework for social service accessibility, hidden need (κρυφή ανάγκη), vulnerability (τρωτότητα) and resilience (ανθεκτικότητα).**
 
-!!! warning "Diagnostic model only"
-    Version **{{ platform_version }}** works end to end on **synthetic data**. Its only model is the *diagnostic model* `diagnostic-v0`, which checks the platform's mechanics: **there are no research results**. What comes next: [roadmap](roadmap.md).
+!!! warning "Synthetic data only"
+    Version **{{ platform_version }}** works end to end on **synthetic data** with placeholder values: **no result describes a real place**. The run of the current situation uses the first part of the Paper 1 method (`paper1-service-gap`): estimated demand, supply and the service gap. Scenarios that change something use the *diagnostic model* `diagnostic-v0`, which only checks the platform's mechanics. What comes next: [roadmap](roadmap.md).
 
 ## See it work
 
@@ -45,7 +45,7 @@ A short video of the platform on the synthetic demo data, with subtitles you can
 
 ## What it does not do
 
-- No research method yet: results come from the diagnostic model only.
+- Only the first part of the Paper 1 method, for the current situation: scenarios that change something use the diagnostic model.
 - No real data: everything is synthetic.
 - No public transport, slope or steps in travel times.
 - No recording of service requests.

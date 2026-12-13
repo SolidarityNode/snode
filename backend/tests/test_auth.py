@@ -161,10 +161,15 @@ def test_every_data_endpoint_requires_login(app: Any, users: Any) -> None:
 
 
 def test_config_names_the_model_of_new_runs(app: Any) -> None:
+    """The current situation runs Paper 1; scenarios with changes the diagnostic model (#72)."""
     config = TestClient(app).get("/config").json()
-    assert config["model_id"] == "diagnostic-v0"
-    assert config["model_version"] == "0.3.2"
-    assert config["model_diagnostic"] is True
+    assert (config["model_id"], config["model_version"]) == ("paper1-service-gap", "0.1.0")
+    assert config["model_diagnostic"] is False
+    assert (config["scenario_model_id"], config["scenario_model_version"]) == (
+        "diagnostic-v0",
+        "0.3.2",
+    )
+    assert config["scenario_model_diagnostic"] is True
 
 
 def test_role_permissions(app, users, as_admin, as_analyst, as_viewer) -> None:  # type: ignore[no-untyped-def]

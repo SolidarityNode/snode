@@ -163,7 +163,8 @@ def estimate_samples_bytes(
     """Estimate (upper bound, before compression) the samples file size of a run.
 
     Rows = draws × core units × groups × services × sampled (non-deterministic) indicators of
-    the model, for static results.
+    the model, for static results. A model that reads the parameter set also reports all
+    residents (``ALL``) as its own lens (Spec 01 R8), one group more.
     """
     sampled = sum(1 for i in model.indicators if not i.deterministic)
     if sampled == 0 or n_samples <= 0:
@@ -182,5 +183,6 @@ def estimate_samples_bytes(
         ),
         {"dv": data_version_id},
     ).one()
-    rows = n_samples * int(units) * int(groups) * int(services) * sampled
+    lenses = int(groups) + (1 if model.reads_parameter_set else 0)
+    rows = n_samples * int(units) * lenses * int(services) * sampled
     return rows * (_ROW_OVERHEAD_BYTES + _VALUE_BYTES[model.sample_dtype])

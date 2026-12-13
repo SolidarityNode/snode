@@ -19,7 +19,7 @@ from tests.conftest import CLOSE_E02, import_version
 
 def _ready(as_admin, worker) -> int:  # type: ignore[no-untyped-def]
     dv = import_version(as_admin, "1.0.0")["data_version_id"]
-    assert worker.run_until_idle() == 1  # the baseline run queued by the import
+    assert worker.run_until_idle() == 2  # the two baseline runs queued by the import (#72)
     return int(dv)
 
 
@@ -234,7 +234,8 @@ def test_request_handler_only_queues(as_admin, as_analyst, engine) -> None:  # t
     import_version(as_admin, "1.0.0")
     with engine.connect() as conn:
         assert conn.execute(text("SELECT count(*) FROM run_results")).scalar_one() == 0
-        assert conn.execute(text("SELECT status FROM jobs")).scalar_one() == "queued"
+        statuses = conn.execute(text("SELECT status FROM jobs")).scalars().all()
+        assert statuses == ["queued", "queued"]  # both baseline runs (#72)
 
 
 def _noise(as_analyst, run_id: str) -> list[dict]:  # type: ignore[no-untyped-def,type-arg]

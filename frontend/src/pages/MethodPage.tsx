@@ -3,6 +3,7 @@ import { useT } from "../i18n/context";
 
 /** What the platform computes today, and the next steps of the method (#171). */
 const COMPUTED = [
+  "service_gap",
   "study_area",
   "network",
   "scenarios",
@@ -29,6 +30,15 @@ export function MethodPage() {
         <p data-testid="method-model">
           {t("method.model", { model: config.model_id, version: config.model_version })}{" "}
           {config.model_diagnostic && <strong>{t("method.model_diagnostic")}</strong>}
+        </p>
+      )}
+      {config && (
+        <p data-testid="method-scenario-model">
+          {t("method.scenario_model", {
+            model: config.scenario_model_id,
+            version: config.scenario_model_version,
+          })}{" "}
+          {config.scenario_model_diagnostic && <strong>{t("method.model_diagnostic")}</strong>}
         </p>
       )}
 

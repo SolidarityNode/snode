@@ -2,17 +2,25 @@ import type { Schemas } from "../api/client";
 import { useT } from "../i18n/context";
 import { label } from "./labels";
 
-import type { Selection } from "./selection";
+import { ALL_RESIDENTS, type Selection } from "./selection";
 
 interface Props {
   catalog: Schemas["CatalogOut"];
   indicators: Schemas["IndicatorOut"][];
   value: Selection;
   onChange: (value: Selection) => void;
+  /** The run reports all residents as their own lens, listed first (Spec 01 R8, §8.4). */
+  allResidents?: boolean;
 }
 
 /** Group, service and indicator selectors shared by the run and compare views. */
-export function ResultSelectors({ catalog, indicators, value, onChange }: Props) {
+export function ResultSelectors({
+  catalog,
+  indicators,
+  value,
+  onChange,
+  allResidents = false,
+}: Props) {
   const { t } = useT();
   return (
     <fieldset className="selectors">
@@ -25,6 +33,7 @@ export function ResultSelectors({ catalog, indicators, value, onChange }: Props)
             onChange({ ...value, group: e.target.value });
           }}
         >
+          {allResidents && <option value={ALL_RESIDENTS}>{t("results.all_residents")}</option>}
           {catalog.groups.map((g) => (
             <option key={g.group_id} value={g.group_id}>
               {g.name}

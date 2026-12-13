@@ -113,8 +113,8 @@ def test_environment_is_recorded_and_exported_outside_the_hash(
 def test_admin_sees_results_disk_usage(as_admin, as_analyst, worker, settings) -> None:  # type: ignore[no-untyped-def]
     _ready(as_admin, worker)
     storage = as_admin.get("/storage").json()
-    assert storage["runs_with_samples"] == 1  # the baseline
-    assert storage["samples_files"] == 1
+    assert storage["runs_with_samples"] == 2  # the two baseline runs (#72)
+    assert storage["samples_files"] == 2
     assert storage["samples_bytes"] > 0
     assert storage["free_bytes"] > 0
     assert as_analyst.get("/storage").status_code == 403
