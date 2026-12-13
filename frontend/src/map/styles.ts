@@ -94,12 +94,21 @@ export function facilityPoint(f: Feature, highlighted = false): L.CircleMarkerOp
 
 export function edgeStyle(f: Feature, closed = false): L.PathOptions {
   const p = props(f);
+  if (!closed && p.steps === true) {
+    // A flight of steps on foot (#63; OQ-36): short thick rungs, like the steps of a stair.
+    return { color: COLOURS.dark, weight: 7, dashArray: "2 4", lineCap: "butt", opacity: 0.85 };
+  }
   return {
     color: closed ? COLOURS.vermillion : COLOURS.dark,
     weight: closed ? 6 : p.closable === true ? 4 : 2.5,
     dashArray: closed ? "6 6" : "",
     opacity: 0.85,
   };
+}
+
+/** A network node on the study area map: a small dot (its details give the elevation, #63). */
+export function nodePoint(): L.CircleMarkerOptions {
+  return { radius: 3, color: COLOURS.dark, weight: 1, fillColor: COLOURS.dark, fillOpacity: 1 };
 }
 
 /** Uncertainty map: the neutral grey ramp, narrow to wide interval (never the blue of "better"). */

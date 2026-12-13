@@ -388,12 +388,15 @@ EDGES = [
     ("E07", "N-A2", "N-F1", 500, False),
     ("E08", "N-F1", "N-A5", 1500, False),
     ("E09", "N-A3", "N-F2", 1500, False),
-    ("E10", "N-F2", "N-A6", 500, False),
+    # E10 winds up the slope from F2 to A6 (40 m in 900 m); E14 is a straight flight of steps
+    # between the same places, for people on foot only (#63; OQ-36).
+    ("E10", "N-F2", "N-A6", 900, False),
     ("E11", "N-B1", "N-B2", 2000, False),
     ("E12", "N-A1", "N-F3", 500, False),
     # A4 is badly connected: its only link is a winding road. The length attribute is
     # authoritative; the straight line between the two nodes is shorter.
     ("E13", "N-A4", "N-A5", 5000, False),
+    ("E14", "N-F2", "N-A6", 500, False),
 ]
 
 # Direction (ADR 0024), only to exercise the package format; no method behind the values.
@@ -405,7 +408,34 @@ EDGES = [
 DIRECTED: dict[tuple[str, str], tuple[float | None, float | None]] = {
     ("E11", "car"): (None, 4.0),
     ("E04", "walk"): (9.0, 6.0),
+    ("E14", "car"): (None, None),  # steps: no car either way
 }
+
+
+# Elevation of every node in metres (placeholders, OQ-36; schema 2.1 ``elevation_m``): the land
+# rises to the north, with a hill at A4. F2 lies 40 m below A6: the steps E14 climb it in 500 m
+# (8 %), the road E10 in 900 m.
+ELEVATION_M = {
+    "N-A1": 40,
+    "N-A2": 55,
+    "N-A3": 70,
+    "N-A4": 260,
+    "N-A5": 110,
+    "N-A6": 125,
+    "N-B1": 90,
+    "N-B2": 140,
+    "N-F1": 75,
+    "N-F2": 85,
+    "N-F3": 45,
+    "N-F4": 80,
+}
+
+# Flights of steps (OQ-36, R13; schema 2.1 ``steps``): impassable for the mobility-limited group
+# once the model uses them (#92). E14 is a stairway for people on foot from F2 up to A6, next to
+# the winding road E10.
+STEPS = {("E14", "walk")}
+STEPS_AVOIDED = "steps_avoided"
+"""Hand-check scenario: walking with the steps edges closed, as the mobility-limited group will."""
 
 
 def edge_times(eid: str, mode: str, length: float) -> tuple[float | None, float | None]:
@@ -642,8 +672,8 @@ def write_tables(out: Path) -> None:
     )
     _write_csv(
         out / "network_nodes.csv",
-        ["node_id", "x", "y", "kind"],
-        ((n, _fmt(x), _fmt(y), kind) for n, x, y, kind in nodes()),
+        ["node_id", "x", "y", "kind", "elevation_m"],
+        ((n, _fmt(x), _fmt(y), kind, ELEVATION_M[n]) for n, x, y, kind in nodes()),
     )
     _write_csv(
         out / "network_edges.csv",
@@ -656,6 +686,7 @@ def write_tables(out: Path) -> None:
             "travel_time_min",
             "travel_time_tf_min",
             "closable",
+            "steps",
         ],
         (
             (
@@ -666,16 +697,22 @@ def write_tables(out: Path) -> None:
                 length,
                 *("" if t is None else _fmt(t) for t in edge_times(eid, mode, length)),
                 str(closable).lower(),
+                str((eid, mode) in STEPS).lower(),
             )
             for mode in MIN_PER_KM
             for eid, a, b, length, closable in EDGES
         ),
     )
     closed = frozenset(SCENARIO["network_disruption"]["affected_link_ids"])  # type: ignore[index]
+    steps = frozenset(eid for eid, mode in STEPS if mode == "walk")
     rows = []
     for direction in ("to_facility", "from_facility"):
-        for scenario_id, closed_edges in (("baseline", frozenset()), (SCENARIO["id"], closed)):
-            for mode in MIN_PER_KM:
+        for scenario_id, closed_edges, modes in (
+            ("baseline", frozenset(), MIN_PER_KM),
+            (SCENARIO["id"], closed, MIN_PER_KM),
+            (STEPS_AVOIDED, steps, ("walk",)),
+        ):
+            for mode in modes:
                 table = shortest_times(mode, closed_edges, direction)
                 for uid, *_ in UNITS:
                     for fid, *_, node, _ in FACILITIES:

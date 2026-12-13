@@ -55,6 +55,8 @@ concept's term the same everywhere; do not translate one concept two ways.
 | source ladder (OQ-42) | σειρά πηγών | decided (Paper 1) | Paper 1 Greek text; Spec 01 |
 | access weight w(T) (OQ-3) | βάρος πρόσβασης | decided (Paper 1) | Paper 1 Greek text; Spec 01 |
 | cut-off T₀ (OQ-3) | όριο χρόνου | decided (Paper 1) | Paper 1 Greek text; Spec 01 |
+| steps (OSM `highway=steps`; package `steps`, OQ-36) | σκαλοπάτια (never «σκάλα», which also reads as a map scale) | decided (maintainer, 2026-12-13) | study area map legend and details (#63) |
+| population share of an origin (OQ-51, R13a) | ποσοστό κατοίκων (for example «Κεντρικό χωριό: 80 % των κατοίκων»; the place keeps its own name) | decided (maintainer, 2026-12-13) | unit details (#193) |
 | car-access class: with / without car (OQ-5) | τάξη πρόσβασης σε αυτοκίνητο: με / χωρίς αυτοκίνητο | decided (Paper 1) | Paper 1 Greek text; Spec 01 |
 | (Monte Carlo) draw | κλήρωση | decided (Paper 1) | Paper 1 Greek text; Spec 01 |
 | disruption / disruption severity (DS) | διαταραχή / σοβαρότητα διαταραχής | in use | scenario editor |

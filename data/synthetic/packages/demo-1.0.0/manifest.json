@@ -61,14 +61,14 @@
  "description": "Synthetic demo package for tests and UAT. Placeholder values and invented quality labels only; never read them as research parameters.",
  "files": [
   {
-   "bytes": 5574,
+   "bytes": 7130,
    "path": "checks/hand_check_travel_times.csv",
-   "sha256": "0626068177789e394dff42cd3ffde8cef128fa62a084d248b3a64f304e707189"
+   "sha256": "043f7626f42bb5e8d26920d0b599c07ec6f4b5a8d33941e6bfa0e548393d1d58"
   },
   {
    "bytes": 53248,
    "path": "layers.gpkg",
-   "sha256": "9d912bf38b1edbfbff17c4c79157b13d078dbcfd31b37c43fcb5a5d8dbee2c87"
+   "sha256": "ddc2056673b936931d1ff88e835d57120aaa16f7fcae47fdc27eb54c78dc73aa"
   },
   {
    "bytes": 153,

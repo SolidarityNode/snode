@@ -41,9 +41,9 @@ real place is implied.
 | `parameters/values.csv`, `parameters/services.csv` | Paper 1 parameter set (ADR 0021): placeholder distributions and the service configuration |
 | `services.csv` | 2 services with their service unit (`hour`, `appointment`) and a placeholder maximum acceptable waiting time (ISO 8601 duration; OQ-26 values are open) |
 | `facility_services.csv` | services offered per facility with placeholder capacity inputs (places, staff, `throughput` = services delivered per week, a check), and the OQ-42 fields: staff hours per week, opening hours, declared maximum per week, source level per input |
-| `network_nodes.csv` | network nodes: unit centroids and facility locations (x, y in EPSG:2100 metres) |
+| `network_nodes.csv` | network nodes: unit centroids and facility locations (x, y in EPSG:2100 metres), with a placeholder elevation in metres (`elevation_m`) |
 | `network_edges.csv` | edges drawn from one node to the other, one row per edge and mode (`walk`, `car`), with length in metres, travel time in minutes from → to (`travel_time_min`) and to → from (`travel_time_tf_min`; empty: that way cannot be travelled; ADR 0024), and whether the edge can be closed |
-| `hand_check_travel_times.csv` | expected shortest travel time between every unit centroid and every facility, in both directions (`direction`: `to_facility` or `from_facility`), per mode, for the baseline and for the reference scenario, with one shortest path |
+| `hand_check_travel_times.csv` | expected shortest travel time between every unit centroid and every facility, in both directions (`direction`: `to_facility` or `from_facility`), per mode, for the baseline and for the reference scenario, and on foot avoiding the steps of E10 (`steps_avoided`), with one shortest path |
 | `scenarios/C-DEMO-REF.json` | the reference disruption scenario |
 | `manifest.json` | package metadata (draft format, ADR 0013): version, CRS, study area, coverage, `DP-NNN` processing notes, SHA-256 checksum of every file |
 
@@ -54,7 +54,7 @@ Uniform placeholder speeds make times easy to check by hand: **walking 12 min pe
 time both ways, except two edges that exercise direction (ADR 0024; synthetic, no method behind
 them): E11 is **one-way for cars**, only from B2 to B1, and walking E04 takes **9 min from F4 to
 B1** and 6 min back. Both lie in the buffer, off every shortest path from a unit to a facility,
-so only times from the facilities to B1 and B2 change (for example by car from F4 to B2: 11 min
+so only times from the facilities to B1 and B2 change (for example by car from F4 to B2: 11.8 min
 instead of 5).
 
 | Edge | From – to | Length | Note |
@@ -68,18 +68,20 @@ instead of 5).
 | E07 | A2 – F1 | 500 m | |
 | E08 | F1 – A5 | 1500 m | |
 | E09 | A3 – F2 | 1500 m | |
-| E10 | F2 – A6 | 500 m | |
+| E10 | F2 – A6 | 900 m | a winding road up the slope (40 m); cars and people on foot |
 | E11 | B1 – B2 | 2000 m | car: one-way, only B2 → B1 |
 | E12 | A1 – F3 | 500 m | |
 | E13 | A4 – A5 | 5000 m | **A4 is badly connected**: its only link is a winding road; the length attribute is authoritative, not the straight line |
+| E14 | F2 – A6 | 500 m | **steps** on foot (`steps`), no cars; climbs the 40 m that the road E10 climbs in 900 m (#63) |
 
 ### Worked examples (check by hand)
 
 - A1 → F3, walking: E12, 0.5 km × 12 = **6 min**.
-- A4 → F2, car: E13 + E05 + E10 = 5 + 2 + 0.5 = 7.5 km × 2 = **15 min**.
+- A4 → F2, car: E13 + E05 + E10 = 5 + 2 + 0.9 = 7.9 km × 2 = **15.8 min**.
+- A6 → F2, walking: by the steps E14, 0.5 km × 12 = **6 min**; avoiding the steps, by the road E10, 0.9 km × 12 = **10.8 min**.
 - A3 → F4 (cross-border), walking: E03 = 1.5 km × 12 = **18 min**.
 - A1 → F2, walking, baseline: E01 + E02 + E09 = 5.5 km → **66 min**. With E02 closed:
-  E01 + E07 + E08 + E05 + E10 = 6.5 km → **78 min**.
+  E01 + E07 + E08 + E05 + E14 = 6.5 km → **78 min**.
 
 Where two paths have the same length (for example A4 → F4), the table shows one of them; the
 time is what matters.

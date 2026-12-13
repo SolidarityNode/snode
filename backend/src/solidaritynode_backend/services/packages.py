@@ -179,6 +179,29 @@ def _check_edge_times(eid: str, props: dict[str, Any]) -> None:
             )
 
 
+def _check_elevation(nid: str, props: dict[str, Any]) -> None:
+    """Refuse a node elevation that is not a finite number of metres (empty is allowed; #63)."""
+    value = props.get("elevation_m")
+    if value is None:
+        return
+    if isinstance(value, bool) or not isinstance(value, int | float) or not math.isfinite(value):
+        raise PackageError(
+            f"network_nodes/{nid}: elevation_m must be a number of metres or empty, got {value!r}"
+        )
+
+
+def _check_steps(eid: str, props: dict[str, Any]) -> None:
+    """Refuse a ``steps`` flag that is not a boolean (0 or 1 in a GeoPackage; #63)."""
+    value = props.get("steps")
+    if value is None:
+        return
+    if value not in (0, 1):  # True and False compare equal to 1 and 0
+        raise PackageError(
+            f"network_edges/{eid}: steps must be true or false (1 or 0), got {value!r}"
+        )
+    props["steps"] = bool(value)
+
+
 class PackageError(ValueError):
     """The package is invalid or cannot be imported."""
 
@@ -485,6 +508,8 @@ def read_package(directory: Path) -> PackageContent:
             tables[table] = []
 
     nodes = features["network_nodes"]
+    for nid, (props, _) in nodes.items():
+        _check_elevation(nid, props)
     units = features["spatial_units"]
     for uid, (props, _) in units.items():
         if props.get("centroid_node_id") not in nodes:
@@ -527,6 +552,7 @@ def read_package(directory: Path) -> PackageContent:
             if props.get(end) not in nodes:
                 raise PackageError(f"network_edges/{eid}: {end} not in the network")
         _check_edge_times(eid, props)
+        _check_steps(eid, props)
     for n, row in enumerate(tables.get("hand_checks", []), start=2):
         if row.get("direction", "") not in HAND_CHECK_DIRECTIONS:
             raise PackageError(

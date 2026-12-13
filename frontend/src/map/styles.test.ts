@@ -12,6 +12,7 @@ import {
   WORSE_ARM,
   differenceColour,
   differenceColours,
+  edgeStyle,
   intervalWidth,
   scaleColour,
   valueColours,
@@ -98,5 +99,16 @@ describe("intervalLabel", () => {
     expect(intervalLabel(t, "en", [0.25, 0.75])).toBe("50 % interval");
     expect(intervalLabel(t, "en", [0.1, 0.95])).toBe("10–95 % quantile interval");
     expect(intervalLabel(t, "en", null)).toBe("interval (levels not recorded)");
+  });
+});
+
+describe("edgeStyle", () => {
+  const edge = (properties: Record<string, unknown>) =>
+    ({ type: "Feature", properties, geometry: null }) as unknown as Parameters<typeof edgeStyle>[0];
+
+  it("draws a flight of steps as rungs, unless the scenario closes it (#63)", () => {
+    expect(edgeStyle(edge({ steps: true }))).toMatchObject({ weight: 7, dashArray: "2 4" });
+    expect(edgeStyle(edge({ steps: false })).dashArray).toBe("");
+    expect(edgeStyle(edge({ steps: true }), true).dashArray).toBe("6 6");
   });
 });
