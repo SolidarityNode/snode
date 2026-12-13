@@ -3171,7 +3171,7 @@ obsolete <code>crs</code> member, which RFC 7946 does not allow; schema 2.0 repl
    version), the CSV files (UTF-8, comma, dot decimals, header row), then <code>manifest.json</code>
    (schema 2.1: schema 2.0 plus the optional <code>tables/total_population.csv</code> and the <code>parameters/</code>
    layer of ADR 0021, whose <code>source</code> is the manifest's one source, and the optional OQ-42
-   columns of <code>tables/facility_services.csv</code>, and <code>spatial_unit_type: local_community</code> (the units are shown as ΤΚ, #162); with a licence and attribution per layer) with the SHA-256 checksum and size of
+   columns of <code>tables/facility_services.csv</code>, and <code>spatial_unit_type: postal_code</code> (the units are shown as postal codes, ΤΚ; #162, #201); with a licence and attribution per layer) with the SHA-256 checksum and size of
    every file.</li>
 </ol>
 <div class="highlight"><pre><span></span><code>python3<span class="w"> </span>scripts/build_demo_packages.py
@@ -3213,7 +3213,7 @@ obsolete <code>crs</code> member, which RFC 7946 does not allow; schema 2.0 repl
 </tr>
 <tr>
 <td><code>layers.gpkg</code> table <code>network_edges</code></td>
-<td>network edges; times from → to (<code>travel_time_&lt;mode&gt;_min</code>) and to → from (<code>travel_time_&lt;mode&gt;_tf_min</code>, empty = not passable; ADR 0024, schema 2.1); <code>steps</code> (E14, a flight of steps with no car times; E10 drawn with a bend as a winding road; schema 2.1, #63)</td>
+<td>network edges; times from → to (<code>travel_time_&lt;mode&gt;_min</code>) and to → from (<code>travel_time_&lt;mode&gt;_tf_min</code>, empty = not passable; ADR 0024, schema 2.1); <code>steps</code> (E14, a flight of steps with no car times; E10 drawn with a bend as a winding road; schema 2.1, #63); <code>slope_pct</code>, the slope in % from → to from the elevation of the two ends (schema 2.1, #91)</td>
 <td>15 / 15</td>
 <td><code>edge_id</code>, <code>from_node_id</code>, <code>to_node_id</code>, <code>closable</code></td>
 </tr>

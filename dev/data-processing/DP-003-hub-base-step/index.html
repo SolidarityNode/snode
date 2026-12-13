@@ -3208,6 +3208,14 @@ reprojected with PostGIS <code>ST_Transform</code> while it is read; the report 
    <code>hub.base.no_direction</code> (info); one-way edges per mode are counted (<code>hub.base.one_way</code>).
    The rules for preparing such a field in QGIS, and for checking a package's network there,
    are in <a href="../network-qgis/">Networks in QGIS</a>.
+5b. <strong>Elevation, steps and slope</strong> (#91; OQ-36, Spec 01 R13). A node's elevation is the source
+   column <code>elevation_m</code> (metres; empty: unknown). An edge is a flight of steps when the source
+   has a true <code>steps</code> column or the OpenStreetMap tag <code>highway=steps</code>. The slope of an edge is
+   <code>100 × (elevation of to_node − elevation of from_node) / length_m</code>, in % from → to, empty
+   unless both ends have an elevation; the package carries it as <code>slope_pct</code> and the steps as
+   <code>steps</code> (ADR 0013). A slope measured along the edge from a DEM is #105. An edge with no time
+   for a mode either way is not passable by that mode (a footpath, a flight of steps); an edge
+   needs a time for at least one mode.
 6. <strong>Unit nodes</strong>: <code>centroid_node_code</code> of the source if present; otherwise the network node
    nearest to <code>ST_PointOnSurface(unit)</code>. <em>Assumption</em>, reported as <code>hub.base.centroid_rule</code>.
 7. <strong>Ids</strong>: official codes of the source (<code>municipality_code</code>, <code>unit_code</code>, <code>node_code</code>,
@@ -3242,10 +3250,13 @@ reprojected with PostGIS <code>ST_Transform</code> while it is read; the report 
 <li>[x] CRS of every source table is an EPSG code (error otherwise); reprojection reported</li>
 <li>[x] Geometry validity of municipalities and units (<code>ST_IsValid</code>; error)</li>
 <li>[x] Duplicate unit codes (error); nodes without code (error); edges with missing or negative
-      length or travel times, or a mode with no time in either direction (error)</li>
+      length or negative travel times, or no mode with a time in either direction (error)</li>
 <li>[x] Direction values not recognised (warning, taken as both directions); no direction
       information in the source (info); one-way edges per mode (info)</li>
 <li>[x] The core municipality has at least one unit (error)</li>
+<li>[x] Steps found (info, <code>hub.base.steps</code>, also when none: OpenStreetMap often lacks steps,
+      so check where they matter); nodes without elevation (info, <code>hub.base.no_elevation</code>: their
+      edges have no slope); an elevation that is not a number (error)</li>
 <li>[x] Network connectivity per mode, respecting one-way edges (ADR 0024): number of strongly
       connected parts (info); units whose node is outside the largest part, with whether it
       reaches the main network but cannot come back (<code>hub.base.unit_no_return</code>), can be reached
@@ -3259,8 +3270,9 @@ reprojected with PostGIS <code>ST_Transform</code> while it is read; the report 
 </ul>
 <h2 id="assumptions-and-limitations">Assumptions and limitations<a class="headerlink" href="#assumptions-and-limitations" title="Permanent link">&para;</a></h2>
 <ul>
+<li>The spatial units of a real municipality are postal codes (ΤΚ, #201). The census is not published per postal code, so the population source must already be aggregated to the postal-code polygons (from building blocks or settlements), with its own processing note and quality label. A postal code with residents in two municipalities is split at the boundary (OQ-58); the step that does it is #274.</li>
 <li>Unit nodes by nearest node (step 6) when the source gives none.</li>
-<li>Transit, DEM and susceptibility sources can be registered but are not processed in v0.2.</li>
+<li>Transit, DEM and susceptibility sources can be registered but are not processed yet; the slope comes from the elevation of the nodes (#91), a DEM along the edges with #105.</li>
 <li>A changed source is detected only when the base step is run again for a municipality.</li>
 </ul>
 <h2 id="open-issues">Open issues<a class="headerlink" href="#open-issues" title="Permanent link">&para;</a></h2>

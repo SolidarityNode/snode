@@ -2854,45 +2854,6 @@
   
 </li>
       
-        <li class="md-nav__item">
-  <a href="#decisions-of-the-hub-onboarding-pr-v02" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Decisions of the hub onboarding PR (v0.2)
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#consequences" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Consequences
-      
-    </span>
-  </a>
-  
-    <nav class="md-nav" aria-label="Consequences">
-      <ul class="md-nav__list">
-        
-          <li class="md-nav__item">
-  <a href="#open-for-later-from-uat-no-code-now" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Open for later (from UAT, no code now)
-      
-    </span>
-  </a>
-  
-</li>
-        
-      </ul>
-    </nav>
-  
-</li>
-      
     </ul>
   
 </nav>
@@ -3032,6 +2993,11 @@ total population.</p>
 travelled by that mode; a missing column means the same time both ways, so every earlier
 package keeps its meaning. Edge times must be numbers of minutes ≥ 0 or empty. The hand-check
 table may have a <code>direction</code> column (<code>to_facility</code>, the default, or <code>from_facility</code>).</p>
+<p><strong>Schema 2.1 (2026-12-13, #91; OQ-36): slope.</strong> <code>network_edges</code> may carry <code>slope_pct</code>, the
+slope in % from <code>from_node_id</code> to <code>to_node_id</code> (from <code>to_node_id</code> back: the same with the other
+sign), computed by the hub (DP-003). Where both ends have an elevation, the import refuses a slope
+flatter than their difference over the length; a steeper one is accepted, so that a slope
+measured along the edge from a DEM (#105) fits. Optional: without it, no slope.</p>
 <p><strong>Schema 2.1 (2026-12-13, #63; OQ-36): elevation and steps.</strong> <code>network_nodes</code> may carry
 <code>elevation_m</code>, the elevation of the node in metres (empty: unknown), and <code>network_edges</code> may
 carry <code>steps</code>, true when walking along the edge means climbing a flight of steps (Spec 01 R13:
@@ -3039,10 +3005,11 @@ impassable for the mobility-limited group). <code>steps</code> describes the wal
 stay as given. Both columns are optional: a package without them keeps its meaning (no
 elevation, no steps). Elevation must be a finite number, steps a boolean.</p>
 <p><strong>Schema 2.1 (2026-12-04, #162): spatial unit type.</strong> The optional manifest key
-<code>spatial_unit_type</code> says what the spatial units are, for screens: <code>local_community</code> (a Greek
-Τοπική Κοινότητα, ΤΚ) or <code>spatial_unit</code> (the default, also when the key is absent). Any other
-value is refused. The demo packages and the hub's packages (ELSTAT ΤΚ, DP-003) say
-<code>local_community</code>; OQ-37 may give large municipalities another unit.</p>
+<code>spatial_unit_type</code> says what the spatial units are, for screens: <code>postal_code</code> (a Greek
+postal code, ΤΚ, ταχυδρομικός κώδικας; #201), <code>local_community</code> (a Τοπική Κοινότητα, valid for
+packages made before #201) or <code>spatial_unit</code> (the default, also when the key is absent). Any
+other value is refused. The demo packages and the hub's packages say <code>postal_code</code> (2026-12-13,</p>
+<h1 id="201-they-said-local_community-before-oq-37-may-give-large-municipalities-another-unit">201; they said <code>local_community</code> before); OQ-37 may give large municipalities another unit.<a class="headerlink" href="#201-they-said-local_community-before-oq-37-may-give-large-municipalities-another-unit" title="Permanent link">&para;</a></h1>
 <p><strong>Schema 2.1 (2026-12-03, #62): capacity fields (OQ-42).</strong> <code>tables/facility_services.csv</code> may
 carry, per facility and service, <code>staff_hours_week</code>, <code>opening_hours</code> (the template's text form,
 for example <code>Mo-Fr 08:00-16:00</code>, OQ-39), <code>declared_max_week</code>, and the source-ladder level of
