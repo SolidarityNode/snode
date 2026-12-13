@@ -4013,6 +4013,7 @@ make<span class="w"> </span>down
 <h2 id="data-and-privacy">Data and privacy<a class="headerlink" href="#data-and-privacy" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Never commit real personal or operational data. Synthetic data only, under <code>core/tests/fixtures/</code> and <code>data/synthetic/</code>.</li>
+<li>Synthetic data must be realistic: demo data and examples are realistic, simple and at a small spatial scale, so they stay light. Never model a feature that could not exist on the ground; model separate ways for separate uses, with lengths that fit their geometry, even if known answers must be regenerated. <em>Why:</em> the demo shows the method on situations a municipality would recognise, and a convenient but impossible shortcut misleads readers and reviewers. <em>Example:</em> the steps between F2 and A6 are a separate walking way (E14) next to the winding road (E10), not a road that is steps on foot (#63). Two checks run as core tests (<code>test_demo_dataset.py</code>): an edge with steps has no car times, and no edge is shorter than the straight line between its ends.</li>
 <li>Request tickets are anonymous by design: spatial unit of origin, social group, service, facility (OQ-29) and timestamps only (see OQ-21).</li>
 <li>No secrets in the repository. Use <code>.env</code> (gitignored) and keep <code>.env.example</code> current.</li>
 <li>Attribute third-party data and record it in <a href="../../data-sources/"><code>docs/data-sources.md</code></a>.</li>
