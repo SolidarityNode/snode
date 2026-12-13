@@ -1,0 +1,198 @@
+#!/usr/bin/env python3
+"""Hand-computed known answers of ``paper1-service-gap`` on demo package 1.0.0 (Spec 01 §9).
+
+Standard library only and independent of ``core``: the arithmetic of Spec 01 written out step
+by step, like the hand-check travel-time table. Every parameter takes its **central value**
+(PERT and triangular: most likely; Beta: mean; lognormal: median; fixed: the value), as in the
+demand check of #67. Travel times come from the package's hand-check table.
+
+Steps (Spec 01 §4.3):
+
+1. ``w(T) = [exp(-½ (T/T₀)²) - exp(-½)] / [1 - exp(-½)]`` for ``T ≤ T₀``, else 0 (OQ-3).
+2. Residents travel: ``car`` class weight = max(car, walk); ``no_car`` = walk (no public
+   transport, R11). Staff travel (facility → unit): max over walk and car with the staff ``T₀``,
+   the same for every group and class (R12).
+3. ``D = Pop · r · k``; ``D^car = D · a``, ``D^no_car = D · (1 - a)`` (R6, R11).
+4. ``C = min over components (input · productivity) · availability`` (R15, R17).
+5. ``R_f = C_f / Σ_i Σ_κ D_i^{ALL,κ} · w_if^{ALL,κ}`` over all units; supply
+   ``S_i^{g,κ} = Σ_f R_f · D_i^{g,κ} · w_if^{g,κ}`` (R19).
+6. Gap per class ``max(0, D - S)``, group gap = their sum, ratio = gap / D (R21, R22).
+
+Writes ``core/tests/fixtures/paper1_known_answers.csv``; ``--check`` exits 1 if the file differs.
+"""
+
+from __future__ import annotations
+
+import csv
+import io
+import math
+import sqlite3
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+PKG = ROOT / "data" / "synthetic" / "packages" / "demo-1.0.0"
+OUT = ROOT / "core" / "tests" / "fixtures" / "paper1_known_answers.csv"
+ALL = "ALL"
+CLASSES = ("car", "no_car")
+DAYS = {"Mo": 0, "Tu": 1, "We": 2, "Th": 3, "Fr": 4, "Sa": 5, "Su": 6}
+
+
+def rows(name: str) -> list[dict[str, str]]:
+    with (PKG / name).open(encoding="utf-8", newline="") as fh:
+        return list(csv.DictReader(fh))
+
+
+def central(r: dict[str, str]) -> float:
+    family = r["family"]
+    if family in ("pert", "triangular"):
+        return float(r["most_likely"])
+    if family == "beta":
+        return float(r["alpha"]) / (float(r["alpha"]) + float(r["beta"]))
+    if family == "lognormal":
+        return float(r["median"])
+    return float(r["value"])
+
+
+KEYS = ("group_id", "service_id", "mode", "component", "area_id", "facility_id")
+PARAMS = rows("parameters/values.csv")
+
+
+def param(name: str, *, unit: str = "", municipality: str = "", **cell: str) -> float:
+    """The most specific matching row (ADR 0021): facility, area (unit 2, municipality 1),
+    service, group. ``ALL`` matches only the all-residents cell."""
+    best, value = None, None
+    for r in PARAMS:
+        if r["parameter"] != name:
+            continue
+        if any(r[k] and r[k] != cell.get(k, "") for k in KEYS if k != "area_id"):
+            continue
+        area = 2 if r["area_id"] and r["area_id"] == unit else 1 if r["area_id"] and r["area_id"] == municipality else 0
+        if r["area_id"] and area == 0:
+            continue
+        rank = (bool(r["facility_id"]), area, bool(r["service_id"]), bool(r["group_id"]))
+        if best is None or rank > best:
+            best, value = rank, central(r)
+    if value is None:
+        raise LookupError(f"{name}: no row for {cell}")
+    return value
+
+
+def weight(t: float, t0: float) -> float:
+    if t > t0:
+        return 0.0
+    edge = math.exp(-0.5)
+    return (math.exp(-0.5 * (t / t0) ** 2) - edge) / (1 - edge)
+
+
+def weekly_hours(text: str) -> float:
+    """Hours per week of patterns like ``Mo-Fr 08:00-20:00`` (the demo's only form)."""
+    days, span = text.split(" ")
+    first, last = days.split("-")
+    start, end = span.split("-")
+    minutes = (int(end[:2]) * 60 + int(end[3:])) - (int(start[:2]) * 60 + int(start[3:]))
+    return (DAYS[last] - DAYS[first] + 1) * minutes / 60
+
+
+def compute() -> list[dict[str, str]]:
+    db = sqlite3.connect(f"file:{PKG / 'layers.gpkg'}?mode=ro", uri=True)
+    unit_rows = db.execute("SELECT unit_id, municipality_id, role FROM spatial_units ORDER BY unit_id").fetchall()
+    created = __import__("json").loads((PKG / "manifest.json").read_text("utf-8"))["created"]
+    open_facilities = sorted(
+        f for f, valid_to in db.execute("SELECT facility_id, valid_to FROM facilities")
+        if valid_to is None or valid_to > created
+    )
+    units = [u for u, _, _ in unit_rows]
+    municipality = {u: m for u, m, _ in unit_rows}
+    core = [u for u, _, role in unit_rows if role == "core"]
+    groups = sorted(r["group_id"] for r in rows("tables/groups.csv"))
+    lenses = [ALL, *groups]
+    services = sorted(r["service_id"] for r in rows("tables/services.csv"))
+    config = {r["service_id"]: r for r in rows("parameters/services.csv")}
+    total = {r["unit_id"]: float(r["population"]) for r in rows("tables/total_population.csv")}
+    by_group = {(r["unit_id"], r["group_id"]): float(r["population"]) for r in rows("tables/population.csv")}
+    times: dict[tuple[str, str, str, str], float] = {}
+    for r in rows("checks/hand_check_travel_times.csv"):
+        if r["closed_edges"] == "":
+            times[(r["direction"], r["mode"], r["unit_id"], r["facility_id"])] = float(r["travel_time_min"])
+
+    # Capacity per facility and service (step 4).
+    capacity: dict[tuple[str, str], float] = {}
+    for r in rows("tables/facility_services.csv"):
+        f, s = r["facility_id"], r["service_id"]
+        if f not in open_facilities:
+            continue
+        inputs = {
+            "places": float(r["places"]),
+            "staff_hours": float(r["staff_hours_week"]),
+            "opening_hours": weekly_hours(r["opening_hours"]),
+        }
+        used = [c for c in inputs if config[s][f"uses_{c}"] == "true"]
+        rule = min(inputs[c] * param("productivity", service_id=s, component=c) for c in used)
+        capacity[(f, s)] = rule * param("availability", facility_id=f, service_id=s)
+
+    def w(u: str, f: str, g: str, s: str, k: str) -> float:
+        if config[s]["who_travels"] == "staff":
+            return max(
+                weight(times.get(("from_facility", m, u, f), math.inf), param("t0_staff", mode=m, service_id=s))
+                for m in ("walk", "car")
+            )
+        walk = weight(times.get(("to_facility", "walk", u, f), math.inf), param("t0", mode="walk", group_id=g, service_id=s))
+        car = weight(times.get(("to_facility", "car", u, f), math.inf), param("t0", mode="car", group_id=g, service_id=s))
+        return max(car, walk) if k == "car" else walk
+
+    def demand(u: str, g: str, s: str, k: str) -> float:
+        where = {"unit": u, "municipality": municipality[u]}
+        pop = total[u] if g == ALL else by_group[(u, g)]
+        d = pop * param("demand_rate", group_id=g, service_id=s, **where) * param("intensity", group_id=g, service_id=s)
+        a = param("car_access_share", group_id=g, **where)
+        return d * a if k == "car" else d * (1 - a)
+
+    out = []
+    for s in services:
+        offering = [f for f in open_facilities if (f, s) in capacity]
+        ratio = {}
+        for f in offering:  # step 5, step 1 of 2SFCA: all residents of all units
+            load = sum(demand(u, ALL, s, k) * w(u, f, ALL, s, k) for u in units for k in CLASSES)
+            ratio[f] = capacity[(f, s)] / load if load > 0 else 0.0
+        for u in core:
+            for g in lenses:
+                d = {k: demand(u, g, s, k) for k in CLASSES}
+                sup = {k: sum(ratio[f] * d[k] * w(u, f, g, s, k) for f in offering) for k in CLASSES}
+                gap = {k: max(0.0, d[k] - sup[k]) for k in CLASSES}
+                total_d = sum(d.values())
+                values = {
+                    "estimated_demand": total_d,
+                    "supply": sum(sup.values()),
+                    "service_gap": sum(gap.values()),
+                    "service_gap_ratio": sum(gap.values()) / total_d if total_d > 0 else float("nan"),
+                    "service_gap_car": gap["car"],
+                    "service_gap_no_car": gap["no_car"],
+                }
+                for indicator, v in values.items():
+                    out.append({"unit_id": u, "group_id": g, "service_id": s, "indicator": indicator, "value": f"{v:.6f}"})
+    return out
+
+
+def render(table: list[dict[str, str]]) -> str:
+    buf = io.StringIO()
+    writer = csv.DictWriter(buf, fieldnames=["unit_id", "group_id", "service_id", "indicator", "value"], lineterminator="\n")
+    writer.writeheader()
+    writer.writerows(table)
+    return buf.getvalue()
+
+
+def main() -> int:
+    text = render(compute())
+    if "--check" in sys.argv[1:]:
+        if not OUT.exists() or OUT.read_text("utf-8") != text:
+            print(f"{OUT.relative_to(ROOT)} is stale: run python3 scripts/paper1_known_answers.py")
+            return 1
+        return 0
+    OUT.write_text(text, "utf-8")
+    print(f"wrote {OUT.relative_to(ROOT)} ({text.count(chr(10)) - 1} rows)")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

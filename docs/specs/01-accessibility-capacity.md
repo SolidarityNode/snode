@@ -97,7 +97,7 @@ Only terms defined by the paper or by a decision. Greek terms in parentheses whe
 
 ## 4. Variables
 
-Kinds as in Spec 00 §4. Dimensions: `i` unit, `f` facility, `g` group (including the all-residents lens `all`), `s` service, `m` mode, `κ` car-access class (`car`, `no_car`), `n` Monte Carlo draw. Time is static in Paper 1 (`time = static`, reference period `P1W`). All capacities, demands, supplies and gaps are **service units of `s` per week**.
+Kinds as in Spec 00 §4. Dimensions: `i` unit, `f` facility, `g` group (including the all-residents lens `ALL`), `s` service, `m` mode, `κ` car-access class (`car`, `no_car`), `n` Monte Carlo draw. Time is static in Paper 1 (`time = static`, reference period `P1W`). All capacities, demands, supplies and gaps are **service units of `s` per week**.
 
 ### 4.1 Inputs
 
@@ -340,7 +340,8 @@ Recorded in [`open-questions.md`](open-questions.md) with options and a recommen
 ### 8.2 Model registry
 
 - A new model **`paper1-service-gap`** (version `0.1.0` with the first slice; bumped whenever outputs can change) **joins** `diagnostic-v0`, which stays for checking platform mechanics and keeps its label. Once the first slice is merged, the baseline run queued at package import uses the Paper 1 model (maintainer decision, 2026-12-02).
-- Indicators (`IndicatorSpec`): `estimated_demand`, `supply`, `service_gap`, `service_gap_ratio` (first slice); `service_gap_car`, `service_gap_no_car`; `accessibility_<mode>` (OQ-46); `p_gap_low`, `p_gap_medium`, `p_gap_high` (unit `probability`, after OQ-7). The all-residents lens is reported as a reserved group id (`all`, "All residents").
+- Indicators (`IndicatorSpec`): `estimated_demand`, `supply`, `service_gap`, `service_gap_ratio` (first slice); `service_gap_car`, `service_gap_no_car`; `accessibility_<mode>` (OQ-46); `p_gap_low`, `p_gap_medium`, `p_gap_high` (unit `probability`, after OQ-7). The all-residents lens is reported as the reserved group id `ALL` ("All residents"), as in the parameter set (ADR 0021).
+- Implementation: `service_gap.paper1` (`paper1-service-gap` 0.1.0, #71): the first-slice indicators and `service_gap_car`, `service_gap_no_car`, for core units, `ALL` and each group, with their draws; known answers on demo package 1.0.0 at the central values of the parameter set (`scripts/paper1_known_answers.py`, §9). The model declares that it reads the parameter set; the backend passes it with #72.
 
 ### 8.3 Parameter set
 

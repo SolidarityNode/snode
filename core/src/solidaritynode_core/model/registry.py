@@ -4,9 +4,12 @@ Spec 00 §3 (Run): a run records the **model and parameter version**. A register
 pure function ``(study area, scenario, config, seed) -> ModelResult``; randomness comes only from
 the ``seed`` (AGENTS.md). Bump the version whenever outputs can change.
 
-Only the diagnostic model ``diagnostic-v0`` is registered
-(:mod:`solidaritynode_core.validation.diagnostic`). It proves the pipeline and is **not a
-research result**: no scientific method of Papers 1–4 is implemented yet.
+Registered models (Spec 01 §8.2):
+
+* ``diagnostic-v0`` (:mod:`solidaritynode_core.validation.diagnostic`) proves the pipeline and
+  is **not a research result**.
+* ``paper1-service-gap`` (:mod:`solidaritynode_core.service_gap.paper1`): the Paper 1 service
+  gap (Spec 01, first slice). It reads the parameter set (ADR 0021).
 """
 
 from __future__ import annotations
@@ -179,6 +182,9 @@ class ModelSpec:
         indicators: The indicators the model returns. Non-deterministic ones are sampled for
             every ``unit × group × service`` (used to estimate the samples file size before a
             run starts; ``config["n_samples"]`` gives the number of draws).
+        reads_parameter_set: ``True`` when the model needs :attr:`StudyArea.paper1` (the
+            parameter set and the Paper 1 inputs); its runs record the parameter-set version
+            (ADR 0021).
     """
 
     id: str
@@ -189,6 +195,7 @@ class ModelSpec:
     run: ModelFn
     sample_dtype: Literal["float32", "float64"] = "float32"
     indicators: tuple[IndicatorSpec, ...] = ()
+    reads_parameter_set: bool = False
 
 
 class ModelRegistry:
@@ -228,12 +235,14 @@ _REGISTRY: ModelRegistry | None = None
 
 
 def get_registry() -> ModelRegistry:
-    """Return the process-wide registry with the built-in models (only ``diagnostic-v0``)."""
+    """Return the process-wide registry with the built-in models (Spec 01 §8.2)."""
     global _REGISTRY
     if _REGISTRY is None:
+        from solidaritynode_core.service_gap.paper1 import PAPER1_SERVICE_GAP
         from solidaritynode_core.validation.diagnostic import DIAGNOSTIC_V0
 
         registry = ModelRegistry()
         registry.register(DIAGNOSTIC_V0)
+        registry.register(PAPER1_SERVICE_GAP)
         _REGISTRY = registry
     return _REGISTRY

@@ -1,0 +1,218 @@
+"""The registered model ``paper1-service-gap`` 0.1.0 on demo package 1.0.0 (Spec 01 §8.2, §9).
+
+Demo known answers: ``scripts/paper1_known_answers.py`` computes every core cell by hand (standard
+library, independent of ``core``) at the central values of the parameter set; the model, run on
+the same values written as ``fixed`` rows, must give the same table. Also: core units only (R1),
+``ALL`` as its own lens (R8), joint draws and reproducibility (R23), a group without its own
+row is not computed (ADR 0021), and the run refuses what the first slice does not do.
+"""
+
+from __future__ import annotations
+
+import csv
+import dataclasses
+import subprocess
+import sys
+from collections.abc import Mapping
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+from solidaritynode_core.model import ModelResult, StudyArea, get_registry
+from solidaritynode_core.service_gap.paper1 import (
+    INDICATORS,
+    PAPER1_MODEL_ID,
+    PAPER1_MODEL_VERSION,
+    run_paper1_service_gap,
+)
+from solidaritynode_core.uncertainty import MissingParameterError
+from tests.fixtures import packages
+
+ROOT = Path(__file__).resolve().parents[2]
+TABLE = Path(__file__).parent / "fixtures" / "paper1_known_answers.csv"
+CORE_UNITS = {"A1", "A2", "A3", "A4", "A5", "A6"}
+LENSES = {"ALL", "G-OLD", "G-MOB", "G-LOW"}
+
+
+def _central(row: Mapping[str, str]) -> dict[str, str]:
+    """The row as ``fixed`` at its central value (PERT most likely, Beta mean, lognormal median)."""
+    family = row["family"]
+    if family in ("pert", "triangular"):
+        value = float(row["most_likely"])
+    elif family == "beta":
+        value = float(row["alpha"]) / (float(row["alpha"]) + float(row["beta"]))
+    elif family == "lognormal":
+        value = float(row["median"])
+    else:
+        value = float(row["value"])
+    return {**row, "family": "fixed", "value": repr(value)}
+
+
+def _with_rows(area: StudyArea, rows: tuple[Mapping[str, str], ...]) -> StudyArea:
+    assert area.paper1 is not None
+    return dataclasses.replace(area, paper1=dataclasses.replace(area.paper1, parameter_rows=rows))
+
+
+def _run(area: StudyArea, n: int = 50, seed: int = 11) -> ModelResult:
+    return run_paper1_service_gap(area, None, {"n_samples": n}, seed, lambda _: None)
+
+
+@pytest.fixture(scope="module")
+def area() -> StudyArea:
+    return packages.load("1.0.0")
+
+
+@pytest.fixture(scope="module")
+def central_result(area: StudyArea) -> ModelResult:
+    assert area.paper1 is not None
+    fixed = dataclasses.replace(
+        area.paper1, parameter_rows=tuple(_central(r) for r in area.paper1.parameter_rows)
+    )
+    return _run(dataclasses.replace(area, paper1=fixed), n=3)
+
+
+def test_model_is_registered_with_its_id_and_version() -> None:
+    model = get_registry().get(PAPER1_MODEL_ID)
+    assert (model.id, model.version) == ("paper1-service-gap", "0.1.0")
+    assert model.reads_parameter_set
+    assert not model.diagnostic
+    assert [i.id for i in model.indicators] == [
+        "estimated_demand",
+        "supply",
+        "service_gap",
+        "service_gap_ratio",
+        "service_gap_car",
+        "service_gap_no_car",
+    ]
+    assert not get_registry().get("diagnostic-v0").reads_parameter_set
+
+
+def test_known_answer_table_is_current() -> None:
+    check = subprocess.run(
+        [sys.executable, str(ROOT / "scripts" / "paper1_known_answers.py"), "--check"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert check.returncode == 0, check.stdout
+
+
+def test_demo_known_answers(central_result: ModelResult) -> None:
+    with TABLE.open(encoding="utf-8", newline="") as fh:
+        expected = {
+            (r["unit_id"], r["group_id"], r["service_id"], r["indicator"]): float(r["value"])
+            for r in csv.DictReader(fh)
+        }
+    got = {
+        (str(c.unit), str(c.group), str(c.service), c.indicator): c for c in central_result.cells
+    }
+    assert set(got) == set(expected)
+    for key, value in expected.items():
+        cell = got[key]
+        assert cell.value == pytest.approx(value, abs=1e-6), key
+        # Fixed rows: no uncertainty, so the interval is the value.
+        assert cell.low == pytest.approx(value, abs=1e-6), key
+        assert cell.high == pytest.approx(value, abs=1e-6), key
+
+
+def test_known_answers_cover_a_gap_and_its_classes(central_result: ModelResult) -> None:
+    """A1 cannot walk to the desk (30 min = walking T₀): residents without a car get nothing."""
+    cell = {
+        c.indicator: c.value
+        for c in central_result.cells
+        if (c.unit, c.group, c.service) == ("A1", "ALL", "S-SD")
+    }
+    assert cell["estimated_demand"] == pytest.approx(1450 * 0.015)  # 21.75 appointments a week
+    assert cell["service_gap_no_car"] == pytest.approx(1450 * 0.015 * (1 - 0.7))  # 6.525
+    assert cell["service_gap_car"] == pytest.approx(0.0)
+    assert cell["service_gap_ratio"] == pytest.approx(0.3)
+
+
+def test_only_core_units_and_all_lenses(area: StudyArea) -> None:
+    result = _run(area)
+    assert {str(c.unit) for c in result.cells} == CORE_UNITS
+    assert {str(c.group) for c in result.cells} == LENSES
+    assert {c.indicator for c in result.cells} == {i.id for i in INDICATORS}
+    assert len(result.cells) == len(CORE_UNITS) * len(LENSES) * 2 * len(INDICATORS)
+    assert result.model_id == PAPER1_MODEL_ID
+    assert result.model_version == PAPER1_MODEL_VERSION
+
+
+def test_draws_are_joint_reproducible_and_carry_intervals(area: StudyArea) -> None:
+    first, again, other = _run(area, seed=5), _run(area, seed=5), _run(area, seed=6)
+    a = {(s.unit, s.group, s.service, s.indicator): s.values for s in first.samples}
+    b = {(s.unit, s.group, s.service, s.indicator): s.values for s in again.samples}
+    assert a.keys() == b.keys()
+    assert all(np.array_equal(a[k], b[k]) for k in a)
+    assert any(
+        not np.array_equal(a[k], s.values)
+        for s in other.samples
+        for k in [(s.unit, s.group, s.service, s.indicator)]
+    )
+    assert {len(v) for v in a.values()} == {50}
+    gap = next(
+        c
+        for c in first.cells
+        if (c.unit, c.group, c.service, c.indicator) == ("A1", "ALL", "S-SD", "service_gap")
+    )
+    assert gap.low is not None
+    assert gap.high is not None
+    assert gap.low < gap.high
+
+
+def test_group_gap_is_the_sum_of_its_class_gaps(area: StudyArea) -> None:
+    samples = {(s.unit, s.group, s.service, s.indicator): s.values for s in _run(area).samples}
+    for unit, group, service, indicator in samples:
+        if indicator == "service_gap":
+            car = samples[(unit, group, service, "service_gap_car")]
+            no_car = samples[(unit, group, service, "service_gap_no_car")]
+            assert np.allclose(samples[(unit, group, service, indicator)], car + no_car)
+
+
+def test_diagnostics_record_the_run(area: StudyArea) -> None:
+    diagnostics = _run(area).diagnostics
+    assert diagnostics["parameter_set_version"] == "demo-study-area-a 1.0.0+local.0"
+    assert diagnostics["reference_period"] == "P1W"
+    assert diagnostics["weight_form"] == "gaussian"
+    assert diagnostics["public_transport"] == "no public transport data"
+    assert diagnostics["not_computed"] == []
+    assert ("F2", "S-SD") in {
+        (w["facility_id"], w["service_id"]) for w in diagnostics["throughput_warnings"]
+    }
+
+
+def test_a_group_without_its_own_row_is_not_computed(area: StudyArea) -> None:
+    """ADR 0021: ``ALL`` is never a fallback; the group's cells are left out and listed."""
+    assert area.paper1 is not None
+    rows = tuple(
+        r
+        for r in area.paper1.parameter_rows
+        if not (r["parameter"] == "car_access_share" and r["group_id"] == "G-OLD")
+    )
+    result = _run(_with_rows(area, rows))
+    assert "G-OLD" not in {str(c.group) for c in result.cells}
+    missing = result.diagnostics["not_computed"]
+    assert {(m["unit_id"], m["parameter"]) for m in missing if m["group_id"] == "G-OLD"} == {
+        (u, "car_access_share") for u in CORE_UNITS
+    }
+
+
+def test_all_residents_need_every_row(area: StudyArea) -> None:
+    assert area.paper1 is not None
+    rows = tuple(
+        r
+        for r in area.paper1.parameter_rows
+        if not (r["parameter"] == "demand_rate" and r["group_id"] == "ALL")
+    )
+    with pytest.raises(MissingParameterError, match="demand_rate"):
+        _run(_with_rows(area, rows))
+
+
+def test_refuses_what_the_first_slice_does_not_do(area: StudyArea) -> None:
+    with pytest.raises(ValueError, match="parameter set"):
+        _run(dataclasses.replace(area, paper1=None))
+    with pytest.raises(ValueError, match="baseline only"):
+        run_paper1_service_gap(area, object(), {}, 1, lambda _: None)
+    with pytest.raises(ValueError, match="n_samples"):
+        run_paper1_service_gap(area, None, {"n_samples": 0}, 1, lambda _: None)

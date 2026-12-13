@@ -6,6 +6,10 @@ Every pull request that changes behaviour adds a line under **Unreleased** (AGEN
 
 ## [Unreleased]
 
+### Added
+
+- Paper 1 model `paper1-service-gap` 0.1.0 in `core` (#71): estimated demand, supply, service gap, gap ratio and the gap with and without a car, for the municipality's spatial units, all residents and each group, with intervals from joint Monte Carlo draws; hand-computed known answers on the demo. Runs do not use it yet; English and Greek words for its indicators are in the phrasebook.
+
 ### Changed
 
 - Demo data: new placeholder capacities, opening hours and social services desk demand rates, so that the service gap is Low, Medium or High in different draws for every group and service (#219, DP-001). Demo packages 1.0.0 and 1.1.0 are rebuilt; an installation that already imported them keeps the old values until it is reset (`make reset`).

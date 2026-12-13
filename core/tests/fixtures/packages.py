@@ -2,7 +2,8 @@
 
 Standard library only (``sqlite3`` reads the attribute columns of ``layers.gpkg``; geometries are
 not needed); mirrors what the backend loads from the database. Closed facilities
-(``valid_to`` on or before the package date) are left out, as the backend does.
+(``valid_to`` on or before the package date) are left out, as the backend does. The Paper 1
+inputs (parameter set, all-residents population, capacity fields) are filled as #72 will do.
 """
 
 from __future__ import annotations
@@ -20,6 +21,7 @@ from solidaritynode_core.model import (
     GroupId,
     HandCheck,
     NetworkEdge,
+    Paper1Inputs,
     PopulationGroup,
     Service,
     ServiceId,
@@ -67,6 +69,20 @@ def load(version: str) -> StudyArea:
         f for f in _features(pkg, "facilities") if f["valid_to"] is None or f["valid_to"] > created
     ]
     nodes = _features(pkg, "network_nodes")
+    open_ids = {f["facility_id"] for f in facilities}
+    paper1 = Paper1Inputs(
+        parameter_set_version=f"{manifest['package_id']} {manifest['version']}+local.0",
+        parameter_rows=tuple(_rows(pkg, "parameters/values.csv")),
+        service_rows=tuple(_rows(pkg, "parameters/services.csv")),
+        facility_service_rows=tuple(
+            r for r in _rows(pkg, "tables/facility_services.csv") if r["facility_id"] in open_ids
+        ),
+        total_population={
+            UnitId(r["unit_id"]): float(r["population"])
+            for r in _rows(pkg, "tables/total_population.csv")
+        },
+        unit_municipality={UnitId(u["unit_id"]): u["municipality_id"] for u in units},
+    )
     return StudyArea(
         package_id=manifest["package_id"],
         package_version=manifest["version"],
@@ -127,4 +143,5 @@ def load(version: str) -> StudyArea:
             )
             for r in _rows(pkg, "checks/hand_check_travel_times.csv")
         ),
+        paper1=paper1,
     )
