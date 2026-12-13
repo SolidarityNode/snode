@@ -6,6 +6,10 @@ Every pull request that changes behaviour adds a line under **Unreleased** (AGEN
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-13
+
+Second version: **hub onboarding**. A hub prepares study areas and data packages for municipalities, which send corrections back; sign-in by e-mail without passwords; the directed road network; **Find a service**; readable results (words as well as numbers, the route of a unit); the first Paper 1 building blocks in `core` (not yet used by results). Synthetic data and the diagnostic model only. Milestone [v0.2 Hub onboarding](https://github.com/SolidarityNode/snode/milestone/2?closed=1).
+
 ### Added: for users
 
 - **Facilities on the results and comparison maps are blue circles** (follows #252), as an open facility on every other map; a white circle means a closed facility only.
@@ -129,15 +133,29 @@ Every pull request that changes behaviour adds a line under **Unreleased** (AGEN
 
 - **Passwords** (#158, ADR 0023): from the API, the screens, the database, `make create-admin` and the backend dependencies (`argon2-cffi` and the list of common passwords). `POST /auth/login` is replaced by `POST /auth/request`, `/auth/code` and `/auth/link`; `make clear-login-locks` takes `EMAIL=` instead of `USERNAME=`.
 
+### Known limitations
+
+- **Diagnostic model only.** Results check the platform and are not accessibility, need, vulnerability or resilience. The Paper 1 building blocks in `core` (access weight, capacity, 2SFCA allocation, parameter sets) are not yet used by results (v0.3).
+- **Synthetic data only.** No real study area yet (v0.4).
+- **OpenStreetMap tiles are for development only** (`SOLIDARITYNODE_BASEMAP=blank` offline or for heavier use), and **no backup guide yet**: back up the database and the results volume together (milestone Production operations).
+- **Find a service** suggests the nearest open facility; coverage is not used in the suggestion yet (OQ-57).
+- Disruption severities, network and population changes in scenarios are recorded only, with no effect on results.
+- No request tickets are stored until the privacy rules are decided (OQ-21, ADR 0010).
+- No DOI for this release: the Zenodo link is not in place yet.
+
 ### Upgrade notes
 
 - **Back up the database before upgrading**: migration 0014 removes passwords. A downgrade restores the columns but not the passwords; restore the backup instead.
 - **Existing users need an e-mail address.** Give them in `SOLIDARITYNODE_UPGRADE_USER_EMAILS` (`name=email` pairs separated by commas) for the upgrade. Migration 0014 refuses to run, names the users and changes nothing while an active user has no address; alternatively block those users before upgrading and give them an address afterwards. In development every user gets `<name>@example.invalid`. Usernames become the users' names.
 - **Outgoing mail**: set `SOLIDARITYNODE_SMTP_HOST`, `SOLIDARITYNODE_SMTP_PORT`, `SOLIDARITYNODE_SMTP_SECURITY`, `SOLIDARITYNODE_SMTP_USER`, `SOLIDARITYNODE_SMTP_PASSWORD` and `SOLIDARITYNODE_MAIL_FROM` to your mail server, and `SOLIDARITYNODE_PUBLIC_URL` to the address users open (`https` in production; `make check-config` refuses otherwise). The default sends to the Mailpit service of `compose.yaml`, which delivers nothing.
 
-## [0.1.0] - unreleased
+- **Migrations 0011 to 0014**: 0011 creates the hub tables (only in a hub database), 0012 the submissions and hub link, 0013 the sample retention, 0014 removes passwords (see above). The backend runs them when it starts.
+- **Data packages: schema 2.1** (ADR 0013, ADR 0021): optional `tables/total_population.csv`, capacity columns in `tables/facility_services.csv`, opening hours (`operating_hours_pattern`), times per direction on network edges, `spatial_unit_type`; `parameters/services.csv` replaces `staff_mode` with `visit_length_min` and an import refuses the old form. Installations still read packages of schema 2.0.
+- **The demo packages 1.0.0 and 1.1.0 changed**: an installation that imported them needs `make reset` (this deletes the database and the results).
+- **Run samples are deleted after 30 days** (`SOLIDARITYNODE_SAMPLES_RETENTION_DAYS`): existing runs count their 30 days from when they finished, so download the samples of older runs before upgrading if you need them.
+- **New settings** (all in `.env.example`, run `make env` to add them): mail and `SOLIDARITYNODE_PUBLIC_URL` (above), `SOLIDARITYNODE_SAMPLES_RETENTION_*`, `SOLIDARITYNODE_HUB_*`, `SOLIDARITYNODE_DOCS_BASE_URL`, `NGINX_CLIENT_MAX_BODY_SIZE`. `make check-config APP_ENV=production` checks them.
 
-<!-- The maintainer replaces "unreleased" with the date of the v0.1.0 tag (docs/releasing.md). -->
+## [0.1.0] - 2026-11-26
 
 First version: the **platform foundation** of a municipal installation, on synthetic data, with the diagnostic model only. Pull requests [#1](https://github.com/SolidarityNode/snode/pull/1) (bootstrap), [#3](https://github.com/SolidarityNode/snode/pull/3) (AGENTS.md), [#4](https://github.com/SolidarityNode/snode/pull/4) (CI), [#5](https://github.com/SolidarityNode/snode/pull/5) (OQ-29), [#6](https://github.com/SolidarityNode/snode/pull/6) (platform mechanics) and the documentation site.
 
@@ -184,5 +202,6 @@ First version: the **platform foundation** of a municipal installation, on synth
 
 - First release: install from scratch (`make setup`, then `make up` and `make create-admin`, or `make uat` for a test machine). Runs queued before an upgrade fail with "Start the run again".
 
-[Unreleased]: https://github.com/SolidarityNode/snode/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/SolidarityNode/snode/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/SolidarityNode/snode/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/SolidarityNode/snode/commits/v0.1.0

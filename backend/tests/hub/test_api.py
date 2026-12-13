@@ -227,7 +227,10 @@ def test_municipal_installation_has_no_hub_routes(app: Any, users: Any) -> None:
     client = login(app, "admin")
     assert client.get("/hub/sources").status_code == 404
     config = client.get("/config").json()
-    assert config["docs_url"] == "https://solidaritynode.github.io/snode/0.1/"
+    from solidaritynode_backend import __version__
+
+    minor = ".".join(__version__.split(".")[:2])
+    assert config["docs_url"] == f"https://solidaritynode.github.io/snode/{minor}/"
 
 
 # Tables an import fills in any role; the hub fixtures do not truncate them.
