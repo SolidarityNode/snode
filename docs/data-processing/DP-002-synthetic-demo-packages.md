@@ -77,8 +77,8 @@ python3 scripts/build_demo_packages.py
 | `layers.gpkg` table `municipalities` | municipalities | 2 / 2 | `municipality_id`, `role` |
 | `layers.gpkg` table `spatial_units` | spatial units | 8 / 8 | `unit_id`, `municipality_id`, `role`, `quality` |
 | `layers.gpkg` table `facilities` | facilities | 3 / 4 (1 closed) | `facility_id`, `node_id`, `unit_id`, `valid_to` |
-| `layers.gpkg` table `network_nodes` | network nodes, with `elevation_m` (schema 2.1, #63) | 12 / 12 | `node_id`, `unit_id` |
-| `layers.gpkg` table `network_edges` | network edges; times from → to (`travel_time_<mode>_min`) and to → from (`travel_time_<mode>_tf_min`, empty = not passable; ADR 0024, schema 2.1); `steps` (E14, a flight of steps with no car times; E10 drawn with a bend as a winding road; schema 2.1, #63) | 14 / 14 | `edge_id`, `from_node_id`, `to_node_id`, `closable` |
+| `layers.gpkg` table `network_nodes` | network nodes, with `elevation_m` (schema 2.1, #63); kind `settlement` for the hamlet of A5 (#193) | 13 / 13 | `node_id`, `unit_id` |
+| `layers.gpkg` table `network_edges` | network edges; times from → to (`travel_time_<mode>_min`) and to → from (`travel_time_<mode>_tf_min`, empty = not passable; ADR 0024, schema 2.1); `steps` (E14, a flight of steps with no car times; E10 drawn with a bend as a winding road; schema 2.1, #63) | 15 / 15 | `edge_id`, `from_node_id`, `to_node_id`, `closable` |
 | `tables/groups.csv`, `services.csv`, `population.csv` | attributes | 3, 2, 24 | |
 | `tables/total_population.csv` | all residents per unit (OQ-6) | 8 / 8 | `unit_id` |
 | `parameters/values.csv`, `parameters/services.csv` | parameter set, copied from DP-001 (placeholders) | 38, 2 / 38, 2 | `parameter` + key columns, `service_id` |

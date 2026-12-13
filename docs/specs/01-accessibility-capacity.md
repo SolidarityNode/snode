@@ -260,6 +260,7 @@ Each requirement cites its source. "First slice" marks what the first vertical s
 | Dataset | In the synthetic demo | Public source named in the decisions | Processing note |
 | --- | --- | --- | --- |
 | Spatial units (ΤΚ) with `role` | yes (A1–A6 core, B1–B2 buffer) | ELSTAT boundaries (hub base step) | DP-001 (demo), DP-003 (hub) |
+| Settlements: residential parts, their origins and the share of residents of each (R13a, OQ-51) | yes in the demo dataset (#193: A5 has a central village, 80 %, and a hamlet, 20 %, that reaches no desk on foot; every other unit one origin); in the packages with #194 | building blocks, else the residential classes of a land-cover layer (#164) | DP-001; DP-003 (hub, #194) |
 | Population per unit, **all residents** | yes (placeholder totals, each at least every group of the unit; needed for R5, R6, R19, OQ-6) | ELSTAT census per ΤΚ | DP-001, DP-002 (demo, `total_population.csv`, #60); new note for the real dataset |
 | Population per unit and group | yes (3 placeholder groups) | ELSTAT categories (group definitions: OQ-6 open part) | DP-001; new note for the real dataset |
 | Walking and car networks | yes (12 nodes, 13 edges) | OpenStreetMap (ODbL) | DP-001; DP-003 (hub); new note for the real network |

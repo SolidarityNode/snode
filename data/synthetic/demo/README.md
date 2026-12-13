@@ -34,7 +34,7 @@ real place is implied.
 
 | File | Content |
 | --- | --- |
-| `demo.gpkg` | GeoPackage layers `municipalities`, `spatial_units` (polygons), `unit_centroids`, `facilities` (points). Units and facilities carry `municipality_id`, `role` (`core` or `buffer`), `quality`, `valid_from`, `valid_to` (Spec 00 §3, stable identifiers) |
+| `demo.gpkg` | GeoPackage layers `municipalities`, `spatial_units`, `residential_areas` (polygons), `unit_centroids`, `facilities`, `origins` (points). `origins` gives each settlement's network node and its share of the unit's residents (`population_share`, OQ-51); A5 has a central village (0.8) and a hamlet (0.2). Units and facilities carry `municipality_id`, `role` (`core` or `buffer`), `quality`, `valid_from`, `valid_to` (Spec 00 §3, stable identifiers) |
 | `groups.csv` | 3 population groups with placeholder definition rules. Groups may overlap (OQ-6): do not sum population across groups |
 | `population.csv` | population per unit and group (placeholder head counts) |
 | `total_population.csv` | all residents per unit (placeholder head counts; at least every group of the unit; OQ-6) |
@@ -73,6 +73,7 @@ instead of 5).
 | E12 | A1 – F3 | 500 m | |
 | E13 | A4 – A5 | 5000 m | **A4 is badly connected**: its only link is a winding road; the length attribute is authoritative, not the straight line |
 | E14 | F2 – A6 | 500 m | **steps** on foot (`steps`), no cars; climbs the 40 m that the road E10 climbs in 900 m (#63) |
+| E15 | A5 – hamlet of A5 | 1200 m | local road up to the hamlet (`N-A5-H`, a dead end; #193) |
 
 ### Worked examples (check by hand)
 

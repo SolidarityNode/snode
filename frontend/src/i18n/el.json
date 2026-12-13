@@ -652,6 +652,7 @@
   "nav.study_area": "Περιοχή μελέτης",
   "nav.submissions": "Υποβολές",
   "node_kind.facility_access": "σημείο πρόσβασης δομής",
+  "node_kind.settlement": "οικισμός (αφετηρία των διαδρομών)",
   "node_kind.unit_centroid": "αφετηρία χωρικής μονάδας",
   "phrase.closed_edges.decrease": "κλείνουν {amount} λιγότερα τμήματα δικτύου που αγγίζουν τη χωρική μονάδα",
   "phrase.closed_edges.increase": "κλείνουν {amount} περισσότερα τμήματα δικτύου που αγγίζουν τη χωρική μονάδα",
