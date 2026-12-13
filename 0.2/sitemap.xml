@@ -1,0 +1,1515 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2el/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/architecture/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2/architecture/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2el/architecture/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/concepts/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2/concepts/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2el/concepts/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/data-sources/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2/data-sources/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2el/data-sources/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/municipalities/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2/municipalities/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2el/municipalities/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/progress/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2/progress/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2el/progress/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/releasing/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2/releasing/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2el/releasing/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/roadmap/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2/roadmap/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2el/roadmap/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/adr/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2/adr/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2el/adr/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/adr/0001-monorepo/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2/adr/0001-monorepo/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2el/adr/0001-monorepo/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/adr/0002-license-agpl/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2/adr/0002-license-agpl/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2el/adr/0002-license-agpl/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/adr/0003-core-data-model/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2/adr/0003-core-data-model/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2el/adr/0003-core-data-model/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/adr/0004-bn-dbn-library/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2/adr/0004-bn-dbn-library/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2el/adr/0004-bn-dbn-library/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/adr/0005-inference-and-discretisation/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2/adr/0005-inference-and-discretisation/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2el/adr/0005-inference-and-discretisation/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/adr/0006-job-queue/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2/adr/0006-job-queue/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2el/adr/0006-job-queue/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/adr/0007-map-library/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2/adr/0007-map-library/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2el/adr/0007-map-library/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/adr/0008-large-array-storage/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2/adr/0008-large-array-storage/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2el/adr/0008-large-array-storage/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/adr/0009-geospatial-data-sources/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2/adr/0009-geospatial-data-sources/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2el/adr/0009-geospatial-data-sources/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/adr/0010-ticket-privacy/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2/adr/0010-ticket-privacy/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2el/adr/0010-ticket-privacy/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/adr/0011-container-engine/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2/adr/0011-container-engine/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2el/adr/0011-container-engine/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/adr/0012-deployment-model/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2/adr/0012-deployment-model/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2el/adr/0012-deployment-model/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/adr/0013-data-packages/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2/adr/0013-data-packages/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2el/adr/0013-data-packages/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/adr/0014-upward-data-flow/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2/adr/0014-upward-data-flow/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2el/adr/0014-upward-data-flow/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/adr/0015-authentication-and-roles/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2/adr/0015-authentication-and-roles/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2el/adr/0015-authentication-and-roles/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/adr/0016-scenario-schema-and-versioning/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2/adr/0016-scenario-schema-and-versioning/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2el/adr/0016-scenario-schema-and-versioning/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/adr/0017-run-reproducibility-and-result-storage/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2/adr/0017-run-reproducibility-and-result-storage/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2el/adr/0017-run-reproducibility-and-result-storage/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/adr/0018-documentation-site/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2/adr/0018-documentation-site/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2el/adr/0018-documentation-site/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/adr/0019-bilingual-documentation-site/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2/adr/0019-bilingual-documentation-site/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2el/adr/0019-bilingual-documentation-site/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/adr/0020-paper-4-forecasting-and-digital-twin-boundary/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2/adr/0020-paper-4-forecasting-and-digital-twin-boundary/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2el/adr/0020-paper-4-forecasting-and-digital-twin-boundary/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/adr/0021-paper-1-parameter-sets/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2/adr/0021-paper-1-parameter-sets/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2el/adr/0021-paper-1-parameter-sets/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/adr/0022-news-pages/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2/adr/0022-news-pages/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2el/adr/0022-news-pages/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/adr/0023-passwordless-sign-in-by-email/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2/adr/0023-passwordless-sign-in-by-email/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2el/adr/0023-passwordless-sign-in-by-email/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/adr/0024-directed-network/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2/adr/0024-directed-network/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2el/adr/0024-directed-network/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/adr/0025-observatory/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2/adr/0025-observatory/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2el/adr/0025-observatory/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/adr/0026-map-colours/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2/adr/0026-map-colours/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2el/adr/0026-map-colours/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/adr/template/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2/adr/template/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2el/adr/template/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/architecture/components/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2/architecture/components/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2el/architecture/components/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/architecture/dependencies/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2/architecture/dependencies/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2el/architecture/dependencies/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/architecture/hub/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2/architecture/hub/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2el/architecture/hub/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/architecture/lifecycles/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2/architecture/lifecycles/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2el/architecture/lifecycles/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/contributing/teams/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2/contributing/teams/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2el/contributing/teams/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/contributing/workflow/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2/contributing/workflow/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2el/contributing/workflow/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/conventions/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2/conventions/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2el/conventions/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/conventions/backend/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2/conventions/backend/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2el/conventions/backend/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/conventions/core/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2/conventions/core/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2el/conventions/core/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/conventions/data-processing/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2/conventions/data-processing/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2el/conventions/data-processing/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/conventions/frontend/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2/conventions/frontend/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2el/conventions/frontend/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/data-processing/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2/data-processing/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2el/data-processing/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/data-processing/DP-001-synthetic-demo-dataset/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2/data-processing/DP-001-synthetic-demo-dataset/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2el/data-processing/DP-001-synthetic-demo-dataset/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/data-processing/DP-002-synthetic-demo-packages/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2/data-processing/DP-002-synthetic-demo-packages/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2el/data-processing/DP-002-synthetic-demo-packages/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/data-processing/DP-003-hub-base-step/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2/data-processing/DP-003-hub-base-step/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2el/data-processing/DP-003-hub-base-step/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/data-processing/DP-004-facility-imports/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2/data-processing/DP-004-facility-imports/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2el/data-processing/DP-004-facility-imports/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/data-processing/DP-005-synthetic-hub-sources/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2/data-processing/DP-005-synthetic-hub-sources/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2el/data-processing/DP-005-synthetic-hub-sources/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/data-processing/DP-006-hub-package-assembly/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2/data-processing/DP-006-hub-package-assembly/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2el/data-processing/DP-006-hub-package-assembly/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/data-processing/TEMPLATE/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2/data-processing/TEMPLATE/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2el/data-processing/TEMPLATE/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/data-processing/facility-import/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2/data-processing/facility-import/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2el/data-processing/facility-import/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/data-processing/network-qgis/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2/data-processing/network-qgis/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2el/data-processing/network-qgis/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/i18n/glossary/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2/i18n/glossary/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2el/i18n/glossary/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/i18n/phrasebook/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2/i18n/phrasebook/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2el/i18n/phrasebook/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/news/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2/news/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2el/news/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/news/2026-11-25-documentation-in-greek/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2/news/2026-11-25-documentation-in-greek/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2el/news/2026-11-25-documentation-in-greek/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/news/2026-11-25-platform-works/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2/news/2026-11-25-platform-works/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2el/news/2026-11-25-platform-works/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/news/2026-11-30-hub-onboarding/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2/news/2026-11-30-hub-onboarding/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2el/news/2026-11-30-hub-onboarding/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/news/2026-12-02-access-weight/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2/news/2026-12-02-access-weight/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2el/news/2026-12-02-access-weight/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/news/2026-12-02-administrator-first-steps/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2/news/2026-12-02-administrator-first-steps/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2el/news/2026-12-02-administrator-first-steps/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/news/2026-12-02-open-sources/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2/news/2026-12-02-open-sources/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2el/news/2026-12-02-open-sources/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/news/2026-12-02-paper-1-method/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2/news/2026-12-02-paper-1-method/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2el/news/2026-12-02-paper-1-method/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/news/2026-12-03-for-municipalities/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2/news/2026-12-03-for-municipalities/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2el/news/2026-12-03-for-municipalities/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/news/2026-12-03-greek-terms/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2/news/2026-12-03-greek-terms/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2el/news/2026-12-03-greek-terms/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/news/2026-12-03-how-to-cite/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2/news/2026-12-03-how-to-cite/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2el/news/2026-12-03-how-to-cite/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/news/2026-12-03-progress-page/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2/news/2026-12-03-progress-page/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2el/news/2026-12-03-progress-page/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/news/2026-12-03-run-samples/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2/news/2026-12-03-run-samples/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2el/news/2026-12-03-run-samples/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/news/2026-12-04-readable-results/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2/news/2026-12-04-readable-results/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2el/news/2026-12-04-readable-results/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/news/2026-12-06-sign-in-by-email/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2/news/2026-12-06-sign-in-by-email/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2el/news/2026-12-06-sign-in-by-email/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/news/2026-12-12-find-a-service/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2/news/2026-12-12-find-a-service/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2el/news/2026-12-12-find-a-service/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/news/2026-12-12-map-legends/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2/news/2026-12-12-map-legends/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2el/news/2026-12-12-map-legends/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/news/2026-12-12-platform-video/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2/news/2026-12-12-platform-video/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2el/news/2026-12-12-platform-video/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/news/2026-12-12-unit-route/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2/news/2026-12-12-unit-route/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2el/news/2026-12-12-unit-route/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/news/2026-12-13-clearer-words/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2/news/2026-12-13-clearer-words/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2el/news/2026-12-13-clearer-words/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/news/2026-12-13-release-0-2/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2/news/2026-12-13-release-0-2/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2el/news/2026-12-13-release-0-2/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/specs/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2/specs/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2el/specs/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/specs/00-domain-model/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2/specs/00-domain-model/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2el/specs/00-domain-model/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/specs/01-accessibility-capacity/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2/specs/01-accessibility-capacity/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2el/specs/01-accessibility-capacity/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/specs/method-status/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2/specs/method-status/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2el/specs/method-status/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/specs/open-questions/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2/specs/open-questions/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2el/specs/open-questions/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/specs/paper-revisions/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2/specs/paper-revisions/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2el/specs/paper-revisions/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/specs/references/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2/specs/references/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2el/specs/references/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/specs/source/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2/specs/source/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2el/specs/source/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/uat/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2/uat/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2el/uat/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/uat/00-bootstrap/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2/uat/00-bootstrap/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2el/uat/00-bootstrap/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/uat/01-platform/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2/uat/01-platform/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2el/uat/01-platform/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/uat/02-hub-onboarding/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2/uat/02-hub-onboarding/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2el/uat/02-hub-onboarding/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/user-guide/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2/user-guide/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2el/user-guide/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/user-guide/admin/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2/user-guide/admin/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2el/user-guide/admin/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/user-guide/compare/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2/user-guide/compare/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2el/user-guide/compare/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/user-guide/data-updates/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2/user-guide/data-updates/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2el/user-guide/data-updates/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/user-guide/faq/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2/user-guide/faq/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2el/user-guide/faq/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/user-guide/find-service/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2/user-guide/find-service/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2el/user-guide/find-service/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/user-guide/hub-updates/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2/user-guide/hub-updates/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2el/user-guide/hub-updates/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/user-guide/hub/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2/user-guide/hub/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2el/user-guide/hub/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/user-guide/login/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2/user-guide/login/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2el/user-guide/login/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/user-guide/method/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2/user-guide/method/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2el/user-guide/method/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/user-guide/onboarding/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2/user-guide/onboarding/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2el/user-guide/onboarding/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/user-guide/roles/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2/user-guide/roles/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2el/user-guide/roles/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/user-guide/run/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2/user-guide/run/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2el/user-guide/run/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/user-guide/scenario-editor/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2/user-guide/scenario-editor/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2el/user-guide/scenario-editor/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/user-guide/scenarios/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2/user-guide/scenarios/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2el/user-guide/scenarios/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/user-guide/study-area/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2/user-guide/study-area/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2el/user-guide/study-area/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/el/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2/el/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/el/architecture/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2/el/architecture/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2architecture/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/el/concepts/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2/el/concepts/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2concepts/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/el/data-sources/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2/el/data-sources/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2data-sources/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/el/municipalities/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2/el/municipalities/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2municipalities/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/el/progress/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2/el/progress/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2progress/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/el/releasing/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2/el/releasing/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2releasing/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/el/roadmap/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2/el/roadmap/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2roadmap/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/el/adr/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2/el/adr/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2adr/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/el/adr/0001-monorepo/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2/el/adr/0001-monorepo/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2adr/0001-monorepo/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/el/adr/0002-license-agpl/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2/el/adr/0002-license-agpl/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2adr/0002-license-agpl/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/el/adr/0003-core-data-model/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2/el/adr/0003-core-data-model/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2adr/0003-core-data-model/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/el/adr/0004-bn-dbn-library/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2/el/adr/0004-bn-dbn-library/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2adr/0004-bn-dbn-library/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/el/adr/0005-inference-and-discretisation/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2/el/adr/0005-inference-and-discretisation/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2adr/0005-inference-and-discretisation/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/el/adr/0006-job-queue/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2/el/adr/0006-job-queue/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2adr/0006-job-queue/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/el/adr/0007-map-library/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2/el/adr/0007-map-library/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2adr/0007-map-library/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/el/adr/0008-large-array-storage/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2/el/adr/0008-large-array-storage/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2adr/0008-large-array-storage/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/el/adr/0009-geospatial-data-sources/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2/el/adr/0009-geospatial-data-sources/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2adr/0009-geospatial-data-sources/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/el/adr/0010-ticket-privacy/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2/el/adr/0010-ticket-privacy/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2adr/0010-ticket-privacy/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/el/adr/0011-container-engine/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2/el/adr/0011-container-engine/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2adr/0011-container-engine/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/el/adr/0012-deployment-model/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2/el/adr/0012-deployment-model/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2adr/0012-deployment-model/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/el/adr/0013-data-packages/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2/el/adr/0013-data-packages/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2adr/0013-data-packages/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/el/adr/0014-upward-data-flow/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2/el/adr/0014-upward-data-flow/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2adr/0014-upward-data-flow/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/el/adr/0015-authentication-and-roles/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2/el/adr/0015-authentication-and-roles/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2adr/0015-authentication-and-roles/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/el/adr/0016-scenario-schema-and-versioning/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2/el/adr/0016-scenario-schema-and-versioning/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2adr/0016-scenario-schema-and-versioning/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/el/adr/0017-run-reproducibility-and-result-storage/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2/el/adr/0017-run-reproducibility-and-result-storage/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2adr/0017-run-reproducibility-and-result-storage/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/el/adr/0018-documentation-site/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2/el/adr/0018-documentation-site/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2adr/0018-documentation-site/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/el/adr/0019-bilingual-documentation-site/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2/el/adr/0019-bilingual-documentation-site/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2adr/0019-bilingual-documentation-site/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/el/adr/0020-paper-4-forecasting-and-digital-twin-boundary/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2/el/adr/0020-paper-4-forecasting-and-digital-twin-boundary/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2adr/0020-paper-4-forecasting-and-digital-twin-boundary/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/el/adr/0021-paper-1-parameter-sets/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2/el/adr/0021-paper-1-parameter-sets/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2adr/0021-paper-1-parameter-sets/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/el/adr/0022-news-pages/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2/el/adr/0022-news-pages/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2adr/0022-news-pages/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/el/adr/0023-passwordless-sign-in-by-email/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2/el/adr/0023-passwordless-sign-in-by-email/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2adr/0023-passwordless-sign-in-by-email/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/el/adr/0024-directed-network/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2/el/adr/0024-directed-network/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2adr/0024-directed-network/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/el/adr/0025-observatory/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2/el/adr/0025-observatory/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2adr/0025-observatory/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/el/adr/0026-map-colours/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2/el/adr/0026-map-colours/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2adr/0026-map-colours/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/el/adr/template/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2/el/adr/template/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2adr/template/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/el/architecture/components/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2/el/architecture/components/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2architecture/components/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/el/architecture/dependencies/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2/el/architecture/dependencies/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2architecture/dependencies/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/el/architecture/hub/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2/el/architecture/hub/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2architecture/hub/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/el/architecture/lifecycles/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2/el/architecture/lifecycles/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2architecture/lifecycles/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/el/contributing/teams/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2/el/contributing/teams/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2contributing/teams/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/el/contributing/workflow/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2/el/contributing/workflow/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2contributing/workflow/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/el/conventions/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2/el/conventions/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2conventions/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/el/conventions/backend/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2/el/conventions/backend/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2conventions/backend/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/el/conventions/core/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2/el/conventions/core/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2conventions/core/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/el/conventions/data-processing/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2/el/conventions/data-processing/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2conventions/data-processing/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/el/conventions/frontend/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2/el/conventions/frontend/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2conventions/frontend/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/el/data-processing/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2/el/data-processing/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2data-processing/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/el/data-processing/DP-001-synthetic-demo-dataset/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2/el/data-processing/DP-001-synthetic-demo-dataset/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2data-processing/DP-001-synthetic-demo-dataset/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/el/data-processing/DP-002-synthetic-demo-packages/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2/el/data-processing/DP-002-synthetic-demo-packages/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2data-processing/DP-002-synthetic-demo-packages/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/el/data-processing/DP-003-hub-base-step/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2/el/data-processing/DP-003-hub-base-step/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2data-processing/DP-003-hub-base-step/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/el/data-processing/DP-004-facility-imports/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2/el/data-processing/DP-004-facility-imports/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2data-processing/DP-004-facility-imports/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/el/data-processing/DP-005-synthetic-hub-sources/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2/el/data-processing/DP-005-synthetic-hub-sources/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2data-processing/DP-005-synthetic-hub-sources/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/el/data-processing/DP-006-hub-package-assembly/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2/el/data-processing/DP-006-hub-package-assembly/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2data-processing/DP-006-hub-package-assembly/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/el/data-processing/TEMPLATE/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2/el/data-processing/TEMPLATE/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2data-processing/TEMPLATE/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/el/data-processing/facility-import/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2/el/data-processing/facility-import/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2data-processing/facility-import/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/el/data-processing/network-qgis/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2/el/data-processing/network-qgis/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2data-processing/network-qgis/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/el/i18n/glossary/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2/el/i18n/glossary/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2i18n/glossary/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/el/i18n/phrasebook/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2/el/i18n/phrasebook/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2i18n/phrasebook/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/el/news/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2/el/news/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2news/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/el/news/2026-11-25-documentation-in-greek/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2/el/news/2026-11-25-documentation-in-greek/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2news/2026-11-25-documentation-in-greek/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/el/news/2026-11-25-platform-works/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2/el/news/2026-11-25-platform-works/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2news/2026-11-25-platform-works/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/el/news/2026-11-30-hub-onboarding/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2/el/news/2026-11-30-hub-onboarding/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2news/2026-11-30-hub-onboarding/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/el/news/2026-12-02-access-weight/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2/el/news/2026-12-02-access-weight/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2news/2026-12-02-access-weight/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/el/news/2026-12-02-administrator-first-steps/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2/el/news/2026-12-02-administrator-first-steps/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2news/2026-12-02-administrator-first-steps/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/el/news/2026-12-02-open-sources/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2/el/news/2026-12-02-open-sources/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2news/2026-12-02-open-sources/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/el/news/2026-12-02-paper-1-method/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2/el/news/2026-12-02-paper-1-method/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2news/2026-12-02-paper-1-method/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/el/news/2026-12-03-for-municipalities/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2/el/news/2026-12-03-for-municipalities/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2news/2026-12-03-for-municipalities/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/el/news/2026-12-03-greek-terms/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2/el/news/2026-12-03-greek-terms/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2news/2026-12-03-greek-terms/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/el/news/2026-12-03-how-to-cite/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2/el/news/2026-12-03-how-to-cite/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2news/2026-12-03-how-to-cite/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/el/news/2026-12-03-progress-page/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2/el/news/2026-12-03-progress-page/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2news/2026-12-03-progress-page/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/el/news/2026-12-03-run-samples/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2/el/news/2026-12-03-run-samples/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2news/2026-12-03-run-samples/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/el/news/2026-12-04-readable-results/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2/el/news/2026-12-04-readable-results/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2news/2026-12-04-readable-results/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/el/news/2026-12-06-sign-in-by-email/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2/el/news/2026-12-06-sign-in-by-email/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2news/2026-12-06-sign-in-by-email/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/el/news/2026-12-12-find-a-service/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2/el/news/2026-12-12-find-a-service/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2news/2026-12-12-find-a-service/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/el/news/2026-12-12-map-legends/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2/el/news/2026-12-12-map-legends/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2news/2026-12-12-map-legends/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/el/news/2026-12-12-platform-video/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2/el/news/2026-12-12-platform-video/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2news/2026-12-12-platform-video/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/el/news/2026-12-12-unit-route/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2/el/news/2026-12-12-unit-route/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2news/2026-12-12-unit-route/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/el/news/2026-12-13-clearer-words/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2/el/news/2026-12-13-clearer-words/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2news/2026-12-13-clearer-words/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/el/news/2026-12-13-release-0-2/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2/el/news/2026-12-13-release-0-2/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2news/2026-12-13-release-0-2/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/el/specs/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2/el/specs/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2specs/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/el/specs/00-domain-model/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2/el/specs/00-domain-model/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2specs/00-domain-model/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/el/specs/01-accessibility-capacity/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2/el/specs/01-accessibility-capacity/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2specs/01-accessibility-capacity/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/el/specs/method-status/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2/el/specs/method-status/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2specs/method-status/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/el/specs/open-questions/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2/el/specs/open-questions/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2specs/open-questions/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/el/specs/paper-revisions/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2/el/specs/paper-revisions/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2specs/paper-revisions/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/el/specs/references/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2/el/specs/references/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2specs/references/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/el/specs/source/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2/el/specs/source/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2specs/source/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/el/uat/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2/el/uat/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2uat/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/el/uat/00-bootstrap/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2/el/uat/00-bootstrap/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2uat/00-bootstrap/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/el/uat/01-platform/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2/el/uat/01-platform/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2uat/01-platform/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/el/uat/02-hub-onboarding/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2/el/uat/02-hub-onboarding/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2uat/02-hub-onboarding/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/el/user-guide/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2/el/user-guide/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2user-guide/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/el/user-guide/admin/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2/el/user-guide/admin/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2user-guide/admin/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/el/user-guide/compare/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2/el/user-guide/compare/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2user-guide/compare/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/el/user-guide/data-updates/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2/el/user-guide/data-updates/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2user-guide/data-updates/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/el/user-guide/faq/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2/el/user-guide/faq/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2user-guide/faq/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/el/user-guide/find-service/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2/el/user-guide/find-service/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2user-guide/find-service/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/el/user-guide/hub-updates/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2/el/user-guide/hub-updates/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2user-guide/hub-updates/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/el/user-guide/hub/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2/el/user-guide/hub/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2user-guide/hub/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/el/user-guide/login/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2/el/user-guide/login/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2user-guide/login/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/el/user-guide/method/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2/el/user-guide/method/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2user-guide/method/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/el/user-guide/onboarding/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2/el/user-guide/onboarding/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2user-guide/onboarding/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/el/user-guide/roles/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2/el/user-guide/roles/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2user-guide/roles/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/el/user-guide/run/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2/el/user-guide/run/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2user-guide/run/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/el/user-guide/scenario-editor/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2/el/user-guide/scenario-editor/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2user-guide/scenario-editor/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/el/user-guide/scenarios/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2/el/user-guide/scenarios/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2user-guide/scenarios/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/0.2/el/user-guide/study-area/</loc>
+        <lastmod>2026-12-13</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/0.2/el/user-guide/study-area/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/0.2user-guide/study-area/"/>
+    </url>
+</urlset>
