@@ -45,8 +45,8 @@
   "files": [
     {
       "path": "demo.gpkg",
-      "sha256": "1ab98ac1535d6be1dec35fd7c3d768676c3022c86c8b905177caf0f9a8511cd4",
-      "bytes": 65536
+      "sha256": "74e204b90c9725a3df8ea999997c790ecc314b11fffdab1ac1778a2b8f4cd048",
+      "bytes": 81920
     },
     {
       "path": "facility_services.csv",
@@ -65,13 +65,13 @@
     },
     {
       "path": "network_edges.csv",
-      "sha256": "0f39e7d5731912313459c4c7f091fda462a6a7a21a58112f1f6aedf9f2f28c55",
-      "bytes": 1216
+      "sha256": "008da27cef96045078a31ec3107772dd7f855a924c0ada4adaf2eba53481a3b4",
+      "bytes": 1309
     },
     {
       "path": "network_nodes.csv",
-      "sha256": "df9d1cedb94718d848cd7c045f94904101fdaa7224a8653dd611846a034060aa",
-      "bytes": 484
+      "sha256": "de4515c50ba5df04303d808f9ac04d6d9ab2f9bc753deac9847baaf7719f2164",
+      "bytes": 524
     },
     {
       "path": "parameters/services.csv",

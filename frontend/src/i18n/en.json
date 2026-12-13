@@ -652,6 +652,7 @@
   "nav.study_area": "Study area",
   "nav.submissions": "Submissions",
   "node_kind.facility_access": "access point of a facility",
+  "node_kind.settlement": "settlement (origin of travel times)",
   "node_kind.unit_centroid": "starting point of a spatial unit",
   "phrase.closed_edges.decrease": "{amount} fewer network edges touching this spatial unit are closed",
   "phrase.closed_edges.increase": "{amount} more network edges touching this spatial unit are closed",

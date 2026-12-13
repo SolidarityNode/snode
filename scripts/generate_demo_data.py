@@ -397,6 +397,27 @@ EDGES = [
     # authoritative; the straight line between the two nodes is shorter.
     ("E13", "N-A4", "N-A5", 5000, False),
     ("E14", "N-F2", "N-A6", 500, False),
+    # A local road up to the hamlet of A5 (a dead end, so no unit-to-facility path uses it;
+    # 1.2 km for 0.92 km of straight line, #193).
+    ("E15", "N-A5", "N-A5-H", 1200, False),
+]
+
+# Settlements (OQ-51, R13a; #193): every unit has the residential parts its people live in, each
+# with an origin (a point on its surface, linked to a network node) and its share of the unit's
+# residents (ποσοστό κατοίκων); shares of a unit sum to 1. Unit A5 has a central village (80 %)
+# around its node and a hamlet (20 %) in its north-west corner, 1.2 km up a local road: on foot
+# the village reaches the desk F1 in 18 min, the hamlet in 32.4 min, beyond the 30 min T0.
+# (origin id, unit, name, node, x_km, y_km, share, residential box in km)
+SETTLEMENTS = [
+    ("A1-1", "A1", "Settlement A1 (fictional)", "N-A1", 1.0, 1.0, 1.0, (0.7, 0.7, 1.3, 1.3)),
+    ("A2-1", "A2", "Settlement A2 (fictional)", "N-A2", 3.0, 1.0, 1.0, (2.7, 0.7, 3.3, 1.3)),
+    ("A3-1", "A3", "Settlement A3 (fictional)", "N-A3", 5.0, 1.0, 1.0, (4.7, 0.7, 5.3, 1.3)),
+    ("A4-1", "A4", "Settlement A4 (fictional)", "N-A4", 1.0, 3.0, 1.0, (0.7, 2.7, 1.3, 3.3)),
+    ("A5-1", "A5", "Central village A5 (fictional)", "N-A5", 3.0, 3.0, 0.8, (2.7, 2.7, 3.4, 3.3)),
+    ("A5-2", "A5", "Hamlet A5 (fictional)", "N-A5-H", 2.4, 3.7, 0.2, (2.2, 3.55, 2.6, 3.85)),
+    ("A6-1", "A6", "Settlement A6 (fictional)", "N-A6", 5.0, 3.0, 1.0, (4.7, 2.7, 5.3, 3.3)),
+    ("B1-1", "B1", "Settlement B1 (fictional)", "N-B1", 7.0, 1.0, 1.0, (6.7, 0.7, 7.3, 1.3)),
+    ("B2-1", "B2", "Settlement B2 (fictional)", "N-B2", 7.0, 3.0, 1.0, (6.7, 2.7, 7.3, 3.3)),
 ]
 
 # Direction (ADR 0024), only to exercise the package format; no method behind the values.
@@ -428,6 +449,7 @@ ELEVATION_M = {
     "N-F2": 85,
     "N-F3": 45,
     "N-F4": 80,
+    "N-A5-H": 150,
 }
 
 # Flights of steps (OQ-36, R13; schema 2.1 ``steps``): impassable for the mobility-limited group
@@ -574,6 +596,34 @@ def write_gpkg(path: Path) -> None:
                 for fid, name, ftype, mid, role, node, xy in FACILITIES
             ),
         ),
+        (
+            "residential_areas",
+            "POLYGON",
+            SRID,
+            "Residential parts of the spatial units, one per settlement (OQ-51; #193, #210)",
+            [("area_id", "TEXT NOT NULL UNIQUE"), ("unit_id", "TEXT"), ("name", "TEXT")],
+            (
+                (_square(box), (oid, uid, name))
+                for oid, uid, name, _, _, _, _, box in SETTLEMENTS
+            ),
+        ),
+        (
+            "origins",
+            "POINT",
+            SRID,
+            "Origin of each settlement, its network node and its share of the unit's residents",
+            [
+                ("origin_id", "TEXT NOT NULL UNIQUE"),
+                ("unit_id", "TEXT"),
+                ("name", "TEXT"),
+                ("node_id", "TEXT"),
+                ("population_share", "REAL"),
+            ],
+            (
+                (_point(x, y), (oid, uid, name, node, share))
+                for oid, uid, name, node, x, y, share, _ in SETTLEMENTS
+            ),
+        ),
     ]
     write_geopackage(path, [WGS84, GREEK_GRID], layers, f"{GENERATED}T00:00:00.000Z")
 
@@ -588,6 +638,9 @@ def nodes() -> list[tuple[str, float, float, str]]:
         out.append((f"N-{uid}", *_xy((b[0] + b[2]) / 2, (b[1] + b[3]) / 2), "unit_centroid"))
     for _, _, _, _, _, node, xy in FACILITIES:
         out.append((node, *_xy(*xy), "facility"))
+    for _, _, _, node, x, y, *_ in SETTLEMENTS:
+        if node not in {n for n, *_ in out}:
+            out.append((node, *_xy(x, y), "settlement"))
     return out
 
 

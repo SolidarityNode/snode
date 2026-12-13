@@ -252,6 +252,10 @@ def _node_table() -> dict[str, tuple[float, float, str, str]]:
         out[f"N-{uid}"] = ((x0 + x1) / 2, (y0 + y1) / 2, "unit_centroid", uid)
     for _, _, _, _, _, node, (x, y) in demo.FACILITIES:
         out[node] = (x, y, "facility_access", _unit_of_point(x, y))
+    # Settlement nodes that are not a unit centroid (the hamlet of A5, #193). The origins layer
+    # itself joins the packages with its format (#194).
+    for _, uid, _, node, x, y, *_ in demo.SETTLEMENTS:
+        out.setdefault(node, (x, y, "settlement", uid))
     return out
 
 
