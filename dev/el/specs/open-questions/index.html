@@ -3340,7 +3340,7 @@
 <tr>
 <td>OQ-57</td>
 <td>rule for the suggested facility: travel time and facility coverage, §5.4a</td>
-<td>open</td>
+<td>decided (2026-12-13)</td>
 </tr>
 <tr>
 <td>OQ-58</td>
@@ -3811,7 +3811,7 @@
 - <strong>Spec impact.</strong> Spec 01 §4.2, data needed; DP-003; ADR 0013; <code>docs/data-sources.md</code>; #208, #210.</p>
 </li>
 </ul>
-<p><strong>OQ-57 (rule for the suggested facility, §5.4a; raised 2026-12-11).</strong> The service search (ADR 0025) suggests a facility. The nearest open one is simple, but a person is better served by a facility that is less burdened. OQ-46 gives the coverage of each facility in a typical week. How travel time and coverage are weighed is not specified. Status: open. (#240)</p>
+<p><strong>OQ-57 (rule for the suggested facility, §5.4a; raised 2026-12-11).</strong> The service search (ADR 0025) suggests a facility. The nearest open one is simple, but a person is better served by a facility that is less burdened. OQ-46 gives the coverage of each facility in a typical week. How travel time and coverage are weighed is not specified. <strong>Status: decided (2026-12-13).</strong> (#240)</p>
 <ul>
 <li><strong>Options.</strong></li>
 <li><strong>Nearest open facility only</strong>: simple; ignores that it may be overloaded.</li>
@@ -3819,7 +3819,14 @@
 <li><strong>One score</strong> adding travel time and an expected wait: needs waiting times per facility, which Paper 1 does not give.</li>
 <li><strong>Recommendation (maintainer's direction, 2026-12-11).</strong> Option 2, with <code>X</code> set by the user and a default given by the municipality; until a default exists, 0 (the nearest only). The page says "less burdened" (EL «λιγότερο επιβαρυμένη»), not that a facility "has places". Example (invented): A 8 min, coverage 55 %; B 14 min, 95 %; C 10 min, 80 %. With <code>X</code> = 10, B is suggested; with <code>X</code> = 5, C.</li>
 <li><strong>To decide.</strong> The rule; the default of <code>X</code> and who sets it; the wording and the limits shown to the user (coverage is a typical week, not today's queue; if everyone is sent to one facility its coverage no longer holds).</li>
-<li><strong>Spec impact.</strong> ADR 0025; Spec 01 R19 (coverage); #241.</li>
+<li><strong>Decision (maintainer, 2026-12-13).</strong></li>
+<li><strong>Rule: option 2.</strong> Keep the open facilities offering the service that are at most <code>X</code> minutes further than the nearest one (same mode as the search); among them suggest the one with the best facility coverage category (90 % and above, 70–90 %, below 70 %; OQ-46); on a tie, the nearest.</li>
+<li><strong><code>X</code>:</strong> the person searching can change it each time; the municipality gives the default in the installation's settings; until it does, <code>X</code> = 0, the nearest only.</li>
+<li><strong>Category from the interval:</strong> the most likely category of the facility's coverage, as on the maps of OQ-46, from the Paper 1 run of the current situation on the active data. Without such a run, the nearest is suggested and the page says why.</li>
+<li><strong>Wording and limits:</strong> the page says "less burdened" (EL «λιγότερο επιβαρυμένη»), never that a facility "has places", and states two limits: coverage describes a typical week, not today's queue; if everyone is sent to the same facility, its picture changes.</li>
+<li><strong>Rationale.</strong> Nobody is sent more than <code>X</code> minutes further than the nearest facility, so the rule never trades much travel for a small gain; categories rather than numbers, because coverage has an interval; <code>X</code> = 0 keeps today's behaviour until the municipality chooses.</li>
+<li><strong>Rejected.</strong> The nearest only (ignores burden); one score of travel time plus expected wait (needs waiting times per facility, which Paper 1 does not give).</li>
+<li><strong>Spec impact.</strong> ADR 0025; Spec 01 R19 (coverage); implemented in #241.</li>
 </ul>
 <h2 id="paper-2-hidden-need">Paper 2 (hidden need)<a class="headerlink" href="#paper-2-hidden-need" title="Permanent link">&para;</a></h2>
 <p><strong>OQ-58 (a postal code that spans two municipalities; raised 2026-12-12 in #201).</strong> The spatial unit «ΤΚ» is the postal code (#201). A spatial unit belongs to one municipality, which decides whether it is reported (R1) and which neighbours form the buffer (OQ-28). Postal code areas follow mail delivery, not administrative boundaries, so one may lie in two municipalities. <strong>Status: decided (2026-12-13).</strong> (#201)</p>
