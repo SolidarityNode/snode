@@ -42,7 +42,11 @@ from solidaritynode_backend.schemas.api import (
 from solidaritynode_backend.services.export import export_csv, export_gpkg, with_samples
 from solidaritynode_backend.services.retention import expires_at, request_recompute, samples_state
 from solidaritynode_backend.services.runs import RunInputError, create_run, parameter_rows
-from solidaritynode_backend.services.samples import SamplesIntegrityError, verify_samples
+from solidaritynode_backend.services.samples import (
+    SamplesIntegrityError,
+    inputs_path,
+    verify_samples,
+)
 from solidaritynode_backend.services.unit_routes import UnknownRouteServiceError, unit_routes
 
 router = APIRouter(prefix="/runs", tags=["runs"])
@@ -115,6 +119,7 @@ def run_out(db: Session, run: Run, user: Principal, *, reused: bool = False) -> 
         environment=run.environment,
         reuse_refused=run.reuse_refused,
         all_residents=get_registry().get(run.model_id).reads_parameter_set,
+        inputs_sha256=run.inputs_sha256,
         parameter_set_version=run.parameter_set_version,
         parameter_set_sha256=run.parameter_set_sha256,
         reference_period=run.reference_period,
@@ -546,9 +551,12 @@ def export_run(
             else msg("error.samples_deleted", days=f"{get_settings().samples_retention_days:g}")
         )
         raise HTTPException(status.HTTP_409_CONFLICT, detail)
+    inputs = inputs_path(run.samples_path) if run.samples_path and run.inputs_sha256 else None
     if state == "available" and run.samples_path:
         try:
             verify_samples(run.samples_path, run.samples_sha256, str(run.id))
+            if inputs is not None:  # the input draws are checked like the samples (#75)
+                verify_samples(inputs, run.inputs_sha256, str(run.id))
         except SamplesIntegrityError as exc:
             raise HTTPException(status.HTTP_409_CONFLICT, str(exc)) from exc
     meta = run_out(db, run, user).model_dump(mode="json", exclude={"can_cancel", "reused"})
@@ -561,7 +569,7 @@ def export_run(
     rows = [r.model_dump() for r in _results(db, run)]
     data = export_csv(db, run, meta, rows) if format == "csv" else export_gpkg(db, run, meta, rows)
     if samples and run.samples_path:
-        data = with_samples(data, run.samples_path)
+        data = with_samples(data, run.samples_path, inputs)
     filename = f"run-{run.id}-{format}.zip"
     return Response(
         data,

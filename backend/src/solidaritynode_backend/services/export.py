@@ -167,13 +167,19 @@ def export_gpkg(
     return buffer.getvalue()
 
 
-def with_samples(archive_bytes: bytes, samples_path: str | Path) -> bytes:
+def with_samples(
+    archive_bytes: bytes, samples_path: str | Path, inputs: str | Path | None = None
+) -> bytes:
     """Return the export archive with the run's ``samples.parquet`` added (ADR 0008, 0017).
 
     The file is copied as stored (already zstd-compressed), so the archive stores it without
     compressing it again; its SHA-256 is the run's ``samples_sha256`` in ``metadata.json``.
+    ``inputs``, when given, adds ``inputs.parquet``, the draws of every input (R26; #75), whose
+    SHA-256 is the run's ``inputs_sha256``.
     """
     buffer = io.BytesIO(archive_bytes)
     with zipfile.ZipFile(buffer, "a") as archive:
         archive.write(samples_path, "samples.parquet", compress_type=zipfile.ZIP_STORED)
+        if inputs is not None:
+            archive.write(inputs, "inputs.parquet", compress_type=zipfile.ZIP_STORED)
     return buffer.getvalue()

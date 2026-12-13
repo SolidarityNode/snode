@@ -48,7 +48,9 @@ from solidaritynode_backend.services.samples import (
     SamplesIntegrityError,
     as_stored,
     estimate_samples_bytes,
+    inputs_path,
     verify_samples,
+    write_inputs,
     write_samples,
 )
 from solidaritynode_backend.services.study_area import load_study_area, parameter_set_version
@@ -434,8 +436,11 @@ def execute_run(
     summaries = summarise_result(as_stored(result, model.sample_dtype), interval)
     samples_path = samples_file(settings, run_id)
     samples_sha256 = None
+    inputs_sha256 = None
     if result.samples:
         samples_sha256 = write_samples(result, samples_path, out.metadata, model.sample_dtype)
+        # The draws of every input, next to the samples (R26; #75).
+        inputs_sha256 = write_inputs(result, inputs_path(samples_path), out.metadata)
     with Session(engine) as db, db.begin():
         rows = [
             {
@@ -490,4 +495,5 @@ def execute_run(
         stored.samples_path = str(samples_path) if result.samples else None
         stored.environment = execution_environment()
         stored.samples_sha256 = samples_sha256
+        stored.inputs_sha256 = inputs_sha256
         stored.samples_written_at = datetime.now(UTC) if result.samples else None

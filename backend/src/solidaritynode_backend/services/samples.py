@@ -11,6 +11,13 @@ One file per run, ``<results_dir>/runs/<run_id>/samples.parquet``, long format w
 * the Parquet key-value metadata records the run id, model id and version, data package and
   version, data version id, results schema version and value precision;
 * the file's SHA-256 is stored on the run row and verified on every read and export.
+
+Next to it, ``inputs.parquet`` holds the draws of every uncertain input of the run (R26; #75),
+long format with columns ``parameter, group_id, service_id, mode, component, area_id,
+facility_id, sample, value``: the key columns of the parameter set row (ADR 0021; empty where
+the row leaves them out) and draw ``sample`` of that row, the same index as in the samples.
+Values are ``float64`` (the draws as used); rows sorted by row key and sample; its own SHA-256 on
+the run row (``inputs_sha256``), checked like the samples.
 """
 
 from __future__ import annotations
@@ -37,8 +44,10 @@ __all__ = [
     "as_stored",
     "estimate_samples_bytes",
     "file_sha256",
+    "inputs_path",
     "read_samples",
     "verify_samples",
+    "write_inputs",
     "write_samples",
 ]
 
@@ -46,6 +55,9 @@ RESULTS_SCHEMA_VERSION = "1"
 """Version of the samples file layout described in this module."""
 META_PREFIX = "solidaritynode."
 ID_COLUMNS = ("unit_id", "group_id", "service_id", "time_label", "indicator")
+INPUT_KEY_COLUMNS = ("group_id", "service_id", "mode", "component", "area_id", "facility_id")
+"""Key columns of a parameter set row (ADR 0021), in the order of ``parameters/values.csv``."""
+INPUTS_FILE = "inputs.parquet"
 _SORT = ("indicator", "unit_id", "group_id", "service_id", "time_label", "sample")
 # Upper bound per row before compression: five dictionary indices and the sample index (int32)
 # plus the value. The estimate is deliberately conservative.
@@ -115,6 +127,52 @@ def write_samples(result: ModelResult, path: Path, metadata: Mapping[str, str], 
             f"{META_PREFIX}results_schema_version".encode(): RESULTS_SCHEMA_VERSION.encode(),
             f"{META_PREFIX}value_dtype".encode(): dtype.encode(),
             f"{META_PREFIX}sort".encode(): ",".join(_SORT).encode(),
+        }
+    )
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".tmp")
+    pq.write_table(table, tmp, compression="zstd")
+    digest = file_sha256(tmp)
+    tmp.replace(path)
+    return digest
+
+
+def inputs_path(samples_path: str | Path) -> Path:
+    """The input draws file of a run: ``inputs.parquet`` next to its ``samples.parquet``."""
+    return Path(samples_path).with_name(INPUTS_FILE)
+
+
+def write_inputs(result: ModelResult, path: Path, metadata: Mapping[str, str]) -> str | None:
+    """Write the input draws of ``result`` to ``path`` atomically; return the SHA-256.
+
+    Returns ``None`` (and writes nothing) when the model reports no input draws.
+    """
+    if not result.input_draws:
+        return None
+    rows = sorted(
+        result.input_draws,
+        key=lambda d: (d.parameter, *(d.key.get(c, "") for c in INPUT_KEY_COLUMNS)),
+    )
+    lengths = [len(d.values) for d in rows]
+    names = {
+        "parameter": [d.parameter for d in rows],
+        **{c: [d.key.get(c, "") for d in rows] for c in INPUT_KEY_COLUMNS},
+    }
+    columns: dict[str, pa.Array[Any]] = {
+        name: pa.array(
+            np.repeat(np.asarray(values, dtype=object), lengths), pa.string()
+        ).dictionary_encode()
+        for name, values in names.items()
+    }
+    columns["sample"] = pa.array(np.concatenate([np.arange(n) for n in lengths]), pa.int32())
+    columns["value"] = pa.array(
+        np.concatenate([np.asarray(d.values, dtype=np.float64) for d in rows]), pa.float64()
+    )
+    table = pa.table(columns).replace_schema_metadata(
+        {
+            **{f"{META_PREFIX}{k}".encode(): str(v).encode() for k, v in metadata.items()},
+            f"{META_PREFIX}results_schema_version".encode(): RESULTS_SCHEMA_VERSION.encode(),
+            f"{META_PREFIX}content".encode(): b"input draws",
         }
     )
     path.parent.mkdir(parents=True, exist_ok=True)

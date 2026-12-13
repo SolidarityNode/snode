@@ -733,6 +733,7 @@
   "repro.environment": "Environment (not in the hash)",
   "repro.finished": "Finished",
   "repro.hash": "Input hash",
+  "repro.inputs": "Input draws file (SHA-256)",
   "repro.model": "Model and version",
   "repro.parameter_set": "Parameter set and version",
   "repro.period": "Reference period",

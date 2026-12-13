@@ -27,7 +27,7 @@ from solidaritynode_backend.jobs import JobContext, JobStatus, PostgresJobRunner
 from solidaritynode_backend.messages import msg
 from solidaritynode_backend.orm import Job, Run
 from solidaritynode_backend.services.runs import run_model, samples_file
-from solidaritynode_backend.services.samples import write_samples
+from solidaritynode_backend.services.samples import inputs_path, write_inputs, write_samples
 
 __all__ = [
     "RECOMPUTE_JOB_KIND",
@@ -113,16 +113,23 @@ def execute_recompute(
         if run.samples_deleted_at is None:
             return  # restored by an earlier job
         expected = run.samples_sha256
+        expected_inputs = run.inputs_sha256
     out = run_model(engine, settings, ctx, run_id, require_same_code=False)
     target = samples_file(settings, run_id)
     scratch = target.with_name("samples.recompute.parquet")
+    inputs_scratch = target.with_name("inputs.recompute.parquet")
     try:
         digest = write_samples(out.result, scratch, out.metadata, out.model.sample_dtype)
         if digest != expected:
             raise RuntimeError(msg("error.samples_recompute_mismatch", run=run_id))
+        if expected_inputs is not None:  # input draws stored with the run (#75)
+            if write_inputs(out.result, inputs_scratch, out.metadata) != expected_inputs:
+                raise RuntimeError(msg("error.samples_recompute_mismatch", run=run_id))
+            inputs_scratch.replace(inputs_path(target))
         scratch.replace(target)
     finally:
         scratch.unlink(missing_ok=True)
+        inputs_scratch.unlink(missing_ok=True)
     with Session(engine) as db, db.begin():
         stored = db.get(Run, run_id)
         assert stored is not None
@@ -178,6 +185,7 @@ def expire_samples(
             if dry_run:
                 continue
             path.unlink(missing_ok=True)
+            inputs_path(path).unlink(missing_ok=True)  # the input draws go with them (#75)
             run.samples_deleted_at = moment
             db.commit()
             log.info(

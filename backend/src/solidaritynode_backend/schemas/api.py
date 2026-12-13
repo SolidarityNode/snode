@@ -528,6 +528,11 @@ class RunOut(BaseModel):
         description="The run reports all residents as its own lens, group id ALL, before the "
         "groups (Spec 01 R8, §8.4)",
     )
+    inputs_sha256: str | None = Field(
+        default=None,
+        description="SHA-256 of inputs.parquet, the draws of every uncertain input of the run "
+        "(R26); null when the model reports none",
+    )
     parameter_set_version: str | None = Field(
         default=None,
         description="Version of the effective parameter set the run drew from (ADR 0021): "
