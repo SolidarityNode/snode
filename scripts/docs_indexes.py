@@ -26,6 +26,11 @@ and the news posts state the method and its reasons, never judgements on the pap
 phrases such as "inconsistent", "contradicts", "original formula" or "must be rewritten" fail;
 comparisons with a paper's text belong in the maintainer's private notes.
 
+``--check`` also keeps the summary table of ``docs/specs/open-questions.md`` true to its text: every
+question has a row, and each row's status group (decided, partly decided, proposed, open) is the
+group of the question's own **Status:** line (the first bold one, else the first plain one). The
+open-question counts come from the table, so a stale row would publish wrong counts.
+
 ``--check`` also enforces the diagram rule (AGENTS.md "Documentation rules"): no diagram files
 (``.svg``, ``.drawio``, ``.puml``, ...) and no non-Mermaid diagram code blocks in the docs.
 The logo in ``docs/assets/brand/`` is not a diagram and is exempt; ``--check`` also fails when its
@@ -106,23 +111,49 @@ def specs_index() -> str:
     return "\n".join(rows) + "\n"
 
 
+def _status_group(status: str) -> str:
+    """The group of a status text: decided, proposed, open or partly decided."""
+    status = status.strip().lower()
+    for group in ("decided", "proposed", "open"):
+        if status.startswith(group):
+            return group
+    return "partly decided"  # "partly decided", "approach decided, values open"
+
+
 def oq_status_counts() -> Counter[str]:
     """Count the open questions by status group, from the summary table (the single source)."""
     text = OPEN_QUESTIONS.read_text(encoding="utf-8")
-    counts: Counter[str] = Counter()
-    for status in re.findall(r"^\| OQ-\d+ \|[^|]*\| ([^|]+) \|$", text, re.MULTILINE):
-        status = status.strip().lower()
-        if status.startswith("decided"):
-            counts["decided"] += 1
-        elif status.startswith("proposed"):
-            counts["proposed"] += 1
-        elif status.startswith("open"):
-            counts["open"] += 1
-        else:  # "partly decided", "approach decided, values open"
-            counts["partly decided"] += 1
+    counts: Counter[str] = Counter(
+        _status_group(status)
+        for status in re.findall(r"^\| OQ-\d+ \|[^|]*\| ([^|]+) \|$", text, re.MULTILINE)
+    )
     if not counts:
         raise SystemExit("open-questions.md: no summary table rows found")
     return counts
+
+
+def oq_summary_problems() -> list[str]:
+    """Rows of the summary table that disagree with the questions' own status, or are missing."""
+    text = OPEN_QUESTIONS.read_text(encoding="utf-8")
+    table = {
+        m.group(1): m.group(2)
+        for m in re.finditer(r"^\| (OQ-\d+) \|[^|]*\| ([^|]+) \|$", text, re.MULTILINE)
+    }
+    starts = [(m.group(1), m.start()) for m in re.finditer(r"^\*\*(OQ-\d+) \(", text, re.MULTILINE)]
+    problems = []
+    for i, (oq, start) in enumerate(starts):
+        section = text[start : starts[i + 1][1] if i + 1 < len(starts) else len(text)]
+        own = re.search(r"\*\*Status:\s*([^*]+?)\.?\*\*", section) or re.search(
+            r"Status:\s*([^.*]+)\.", section
+        )
+        if oq not in table:
+            problems.append(f"open-questions.md: {oq} has no row in the summary table")
+        elif own and _status_group(table[oq]) != _status_group(own.group(1)):
+            problems.append(
+                f"open-questions.md: {oq} is '{table[oq].strip()}' in the summary table but "
+                f"'{own.group(1).strip()}' in its text"
+            )
+    return problems
 
 
 def oq_counts() -> str:
@@ -325,7 +356,15 @@ def main(argv: list[str]) -> int:
             stale.append(path.relative_to(ROOT))
             if not check:
                 path.write_text(new, encoding="utf-8")
-    problems = diagram_problems() + brand_problems() + news_problems() + neutral_problems() if check else []
+    problems = (
+        diagram_problems()
+        + brand_problems()
+        + news_problems()
+        + neutral_problems()
+        + oq_summary_problems()
+        if check
+        else []
+    )
     for problem in problems:
         print(problem)
     if check and (stale or problems):

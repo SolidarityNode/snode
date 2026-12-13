@@ -35,7 +35,7 @@
 | OQ-25 | reference period | decided (2026-12-01) |
 | OQ-26 | delay versus loss | approach decided (2026-11-23), values open |
 | OQ-27 | weight of expert priors against observed data | open |
-| OQ-28 | study-area buffer and cross-border demand | partly decided (2026-12-01) |
+| OQ-28 | study-area buffer and cross-border demand | decided (2026-12-01; 2026-12-11) |
 | OQ-29 | facility on anonymous tickets | decided (2026-11-24) |
 | OQ-30 | order of applying interventions and disruptions | proposed (2026-11-25) |
 | OQ-31 | forecasting in Paper 4: users, levels, platform | decided (2026-11-26) |
@@ -50,18 +50,20 @@
 | OQ-40 | external hazard sources, licences and conversion to disruption probabilities | open |
 | OQ-41 | evaluation of forecasts | open |
 | OQ-42 | capacity from places, staff and opening hours, §7 | decided (2026-12-01) |
-| OQ-43 | method of sensitivity analysis, §12 | open |
-| OQ-44 | meaning of an accessibility change in a what-if scenario, §13 | open |
+| OQ-43 | method of sensitivity analysis, §12 | decided (2026-12-11) |
+| OQ-44 | meaning of an accessibility change in a what-if scenario, §13 | decided (2026-12-11) |
 | OQ-45 | distributions of uncertain inputs for Monte Carlo, §11 | mechanism decided (2026-12-11), values open |
-| OQ-46 | accessibility indicator on the maps, §5, §15.1 | open |
+| OQ-46 | accessibility indicator on the maps, §5, §15.1 | decided (2026-12-11) |
 | OQ-47 | maximum waiting time in the static weekly gap, §8 | decided (2026-12-11) |
-| OQ-48 | population change of a group in a scenario, §13, §15.7 | open |
+| OQ-48 | population change of a group in a scenario, §13, §15.7 | decided (2026-12-11) |
 | OQ-49 | group gap from the two car-access classes, §8 | decided (2026-12-02) |
-| OQ-50 | structure of the Paper 1 BBN, §2, §9 | open |
+| OQ-50 | structure of the Paper 1 BBN, §2, §9 | decided, provisionally (2026-12-10) |
 | OQ-51 | origin points of a spatial unit for travel times, §5 | decided (2026-12-09) |
 | OQ-52 | public transport access: timetables, outward and return, §5 | decided (2026-12-09) |
 | OQ-53 | traffic and parking in car travel times, §5 | decided (2026-12-09) |
 | OQ-54 | zone type layer (urban, peri-urban, rural): source and rules, §3, §5 | decided (2026-12-11) |
+| OQ-55 | population of the analysis year: projecting the census by age | open |
+| OQ-56 | all-residents demand composed from age groups | open |
 | OQ-57 | rule for the suggested facility: travel time and facility coverage, §5.4a | open |
 
 Future-work notes (`N-…`): N-2a 3SFCA, N-2b constrained allocation for sensitivity, N-2c constrained allocation in Paper 4, N-8a intensity of hidden need, N-8b small area estimation, N-8c direct validation of hidden need, N-24a severity weighting, N-24b breadth as BN parent.
@@ -373,7 +375,7 @@ Future-work notes (`N-…`): N-2a 3SFCA, N-2b constrained allocation for sensiti
 - **Relation.** Changes the all-residents level of R6 and of OQ-6 (demand rates); the group level stays as it is. Until decided, scenarios use the rule decided in OQ-48.
 - **Spec impact.** Spec 01 §4.2 (demand rate), R6; ADR 0021 (`demand_rate` keyed by age group); Paper 1 §6.
 
-**OQ-49 (group gap from the two car-access classes, §8; raised 2026-12-02 with Spec 01).** OQ-5 splits each group into classes with and without car access and breaks the gap down by class. If one class receives more supply than its demand and the other less, the group gap differs depending on whether it is computed on the group totals or as the sum of the class gaps. Status: open.
+**OQ-49 (group gap from the two car-access classes, §8; raised 2026-12-02 with Spec 01).** OQ-5 splits each group into classes with and without car access and breaks the gap down by class. If one class receives more supply than its demand and the other less, the group gap differs depending on whether it is computed on the group totals or as the sum of the class gaps. **Status: decided (2026-12-02).**
 
 - **Options.**
   1. **Sum of class gaps:** surplus of the car class does not cover people without a car, since supply follows the people who can reach it; the class breakdown then adds up to the group gap.
