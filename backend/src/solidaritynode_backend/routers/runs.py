@@ -132,10 +132,12 @@ def run_out(db: Session, run: Run, user: Principal, *, reused: bool = False) -> 
     )
 
 
-def _unit_type(db: Session, run: Run) -> Literal["local_community", "spatial_unit"]:
+def _unit_type(db: Session, run: Run) -> Literal["postal_code", "local_community", "spatial_unit"]:
     dv = db.get(DataVersion, run.data_version_id)
     value = (dv.manifest if dv else {}).get("spatial_unit_type")
-    return "local_community" if value == "local_community" else "spatial_unit"
+    if value in ("postal_code", "local_community"):
+        return value  # type: ignore[no-any-return]
+    return "spatial_unit"
 
 
 def _indicator(model_id: str, stored: dict[str, Any]) -> IndicatorOut:

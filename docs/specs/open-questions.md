@@ -65,6 +65,7 @@
 | OQ-55 | population of the analysis year: projecting the census by age | open |
 | OQ-56 | all-residents demand composed from age groups | open |
 | OQ-57 | rule for the suggested facility: travel time and facility coverage, §5.4a | open |
+| OQ-58 | a postal code that spans two municipalities | decided (2026-12-13) |
 
 Future-work notes (`N-…`): N-2a 3SFCA, N-2b constrained allocation for sensitivity, N-2c constrained allocation in Paper 4, N-8a intensity of hidden need, N-8b small area estimation, N-8c direct validation of hidden need, N-24a severity weighting, N-24b breadth as BN parent.
 
@@ -222,7 +223,7 @@ Future-work notes (`N-…`): N-2a 3SFCA, N-2b constrained allocation for sensiti
 - **Limitations.** Effort enters only as time: downhill discomfort is not captured; a steep climb in one direction is evened out by the other; the slope function is not specific to older or disabled people; accuracy depends on DEM resolution; OpenStreetMap does not hold all steps (completeness varies by town); pavements and ramps are not modelled.
 - **Spec impact.** Paper 1 §3.3 (DEM and OpenStreetMap roles), §4 (mobility profile: car access, `T₀`, passability), §5 (how `T_if^{g,m}` differs per group). Platform: slope per edge and a steps flag computed in the hub at onboarding; one extra walking matrix per group with different passability; the demo gains elevation and one flight of steps in a later data ticket (DP-001).
 
-**OQ-37 (spatial unit for large municipalities; raised 2026-11-25 in UAT 01, recorded in ADR 0013 "Open for later", and 2026-11-26 in the maintainer's notes).** The first application uses the Local Community (ΤΚ) as spatial unit. For a large municipality this is too coarse: Athens has 7 municipal communities (δημοτικές κοινότητες) for about 640,000 residents, so differences in access within it are hidden.
+**OQ-37 (spatial unit for large municipalities; raised 2026-11-25 in UAT 01, recorded in ADR 0013 "Open for later", and 2026-11-26 in the maintainer's notes).** The first application uses the postal code (ΤΚ, #201) as spatial unit; the example below was written when ΤΚ was read as the Local Community. For a large municipality this is too coarse: Athens has 7 municipal communities (δημοτικές κοινότητες) for about 640,000 residents, so differences in access within it are hidden.
 
 - **Options in the notes:** building blocks (οικοδομικά τετράγωνα) or groups of them; a regular grid (κάνναβος); hexagons.
 - **Already in place.** The platform carries whatever unit a source holds (ADR 0013; the hub's base step, DP-003), so this is a method choice for the Paper 1 spec, not a format question. The choice affects population disaggregation, small-number uncertainty (OQ-35, OQ-21) and computation time.
@@ -524,6 +525,18 @@ Future-work notes (`N-…`): N-2a 3SFCA, N-2b constrained allocation for sensiti
 
 ## Paper 2 (hidden need)
 
+
+**OQ-58 (a postal code that spans two municipalities; raised 2026-12-12 in #201).** The spatial unit «ΤΚ» is the postal code (#201). A spatial unit belongs to one municipality, which decides whether it is reported (R1) and which neighbours form the buffer (OQ-28). Postal code areas follow mail delivery, not administrative boundaries, so one may lie in two municipalities. **Status: decided (2026-12-13).** (#201)
+
+- **Decision (maintainer, 2026-12-13).**
+  1. **Settlements decide, not area.** The settlements of a postal code (its residential parts, from building blocks or the residential classes of land use, as for the origins of OQ-51) are found first. When a municipal boundary crosses only uninhabited land, the postal code stays one spatial unit, in the municipality of its settlements.
+  2. **Split only where people live on both sides.** When the postal code has residents in two municipalities, it is split at the boundary; each part is a spatial unit of its own municipality, named after the postal code and the municipality (for example «ΤΚ 15125, τμήμα του δήμου Χ»), with the settlements on its side.
+  3. **A settlement cut by the boundary** gives each part its own residents: from the building blocks where population is known per block (each block lies in one municipality), otherwise by the share of the settlement's residential area on each side.
+- **Rationale.** A municipality sees and is reported for its own residents only, every resident is counted once, and the population follows where people live; a boundary over fields or mountains does not create units without people.
+- **Rejected.** The whole postal code in the municipality with most of its residents (residents of the neighbour would be reported as the municipality's, and the other way round); the postal code in every municipality it touches (residents counted twice in totals); always splitting at the boundary (parts without residents).
+- **Limitation.** Sharing by residential area assumes the same density on both sides of the boundary (as in OQ-51); building blocks avoid it where they exist.
+- **Where it is done.** In the preparation of the data (hub base step, DP-003; the QGIS guide of #210), not in the model, which takes the spatial units as they are. Implemented and checked on synthetic data, with an example of each case, in #274.
+- **Spec impact.** Paper 1 §3 (study area and spatial unit); Spec 01 §6; DP-003.
 **OQ-8 (from probability to quantity, §12).** `P(HN = Low/Medium/High)` must become `ExpectedHiddenNeed` in the same units as demand to compute `ETN = EstimatedDemand + ExpectedHiddenNeed`. The conversion is not defined. **Status: decided (2026-11-23).**
 
 - **Goal stated by the author.** The method must support statements of the form "X % of the group has need that is not visible", so hidden need is measured in **people of the group**, not as a share of estimated demand. (Rejected: hidden need as a share of estimated demand, because a group that barely appears in services would then also show almost no hidden need, which may be exactly where hidden need is largest.)

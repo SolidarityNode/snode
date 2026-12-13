@@ -24,7 +24,7 @@ Notation decided in OQ-1 (the papers' original symbols differ; see `paper-revisi
 
 | Symbol | Meaning |
 | --- | --- |
-| `i` | spatial unit. First application: Local Community, Greek **ΤΚ** (Τοπική Κοινότητα). The code must stay generic. Demand, supply and gap belong to `i` |
+| `i` | spatial unit. First application: the postal code, Greek **ΤΚ** (ταχυδρομικός κώδικας; #201); a postal code with residents in two municipalities is split into one unit per municipality (OQ-58). The code must stay generic. Demand, supply and gap belong to `i` |
 | `f` | facility; travel time is `T_if^{g,m}` |
 | `g` | population group |
 | `s` | service |

@@ -56,7 +56,7 @@ capacity, hidden need, vulnerability, and resilience. Which steps it computes to
 [specifications](specs/README.md).
 
 **The unit of analysis.** Every quantity belongs to one spatial unit, one social group, one
-service and one period of time: for example, older people in local community A3, home care, in a
+service and one period of time: for example, older people in spatial unit A3, home care, in a
 typical week. Groups overlap (an older person may also have limited mobility), so their numbers
 are never added together.
 

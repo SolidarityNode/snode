@@ -901,7 +901,7 @@ def _manifest(
         "synthetic": any(bool(s.get("synthetic")) for s in used),
         "description": f"Data package of study area {area['name']} published by the hub.",
         "crs": settings.hub_crs,
-        "spatial_unit_type": "local_community",  # hub units are ELSTAT ΤΚ (DP-003)
+        "spatial_unit_type": "postal_code",  # hub units are postal codes, ΤΚ (#201, OQ-58)
         "study_area": {
             "name": area["name"],
             "core_municipalities": core,
