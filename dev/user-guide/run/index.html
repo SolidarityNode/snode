@@ -1005,6 +1005,28 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#which-model-a-run-uses" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Which model a run uses
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#results-of-the-current-situation-paper-1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Results of the current situation (Paper 1)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#read-the-results" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2963,6 +2985,28 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#which-model-a-run-uses" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Which model a run uses
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#results-of-the-current-situation-paper-1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Results of the current situation (Paper 1)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#read-the-results" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3071,10 +3115,25 @@
 <li>If the worker stops or loses the database during the run, the run ends as <strong>failed</strong> with a message saying so. <strong>Start the run again</strong>: a failed run is never reused.</li>
 </ul>
 <p><img alt="A cancelled run" src="../../uat/screenshots/01-platform/09-run-cancelled.png" /></p>
+<h2 id="which-model-a-run-uses">Which model a run uses<a class="headerlink" href="#which-model-a-run-uses" title="Permanent link">&para;</a></h2>
+<ul>
+<li>A run of the <strong>current situation</strong> (a scenario without changes, such as "Baseline (no changes)") uses the Paper 1 model <code>paper1-service-gap</code>, when the data package has a parameter set. The import of a data package starts this run.</li>
+<li>A run of a scenario that <strong>changes something</strong> uses the diagnostic model <code>diagnostic-v0</code>. The import also starts a run of the current situation with it, so that scenario runs can be compared with the current situation.</li>
+<li>Only runs of the same model are compared (<a href="../compare/">Compare</a>).</li>
+</ul>
+<h2 id="results-of-the-current-situation-paper-1">Results of the current situation (Paper 1)<a class="headerlink" href="#results-of-the-current-situation-paper-1" title="Permanent link">&para;</a></h2>
+<p>For each spatial unit of the municipality, the run shows:</p>
+<ul>
+<li><strong>Estimated demand</strong>: the requests expected in a typical week;</li>
+<li><strong>Supply</strong>: the part of the facilities' capacity that reaches the spatial unit;</li>
+<li><strong>Service gap</strong>: the demand left unmet, and the <strong>service gap ratio</strong>, its share of the demand;</li>
+<li><strong>Service gap, residents with a car</strong> and <strong>without a car</strong>: the service gap split by access to a car.</li>
+</ul>
+<p>Values are per week, in the unit of the service (hours or appointments). Each value has its range. Under <strong>Group</strong>, <strong>All residents</strong> comes first; the groups follow. The results of the groups do not add up to those of all residents, because a person can belong to more than one group. These runs have no yellow banner.</p>
 <h2 id="read-the-results">Read the results<a class="headerlink" href="#read-the-results" title="Permanent link">&para;</a></h2>
 <p><img alt="Results of a run: banner, map, legend and table" src="../../uat/screenshots/01-platform/06-run-results.png" /></p>
 <ol>
-<li>The yellow banner: <strong>Diagnostic model: not a research result.</strong> Its link <strong>What the platform computes</strong> opens <a href="../method/">the method page</a>.</li>
+<li>The yellow banner, on runs of the diagnostic model: <strong>Diagnostic model: not a research result.</strong> Its link <strong>What the platform computes</strong> opens <a href="../method/">the method page</a>.</li>
 <li>Under <strong>Show</strong>, choose the <strong>Group</strong>, <strong>Service</strong> and <strong>Indicator</strong>.</li>
 <li>The <strong>map</strong> colours the spatial units of the municipality; those of a neighbouring municipality are grey ("Not reported"). The road network, the roads the scenario closes (thick and dashed), the starting point of each spatial unit (the dot from which its travel times are measured) and the facilities that offer the chosen service are drawn over the map (switch them off in <strong>Map layers</strong>). In the table, a value that changes with the scenario is <strong>bold</strong> with a small square in its map colour, and the notes name the road the scenario closes when the trip gets longer. Purple outlines mark the <a href="../faq/#what-is-the-edge-effect">edge effect</a>. A sentence above the legend says what the colours mean and which way is better: <strong>blue is better, orange is worse</strong>, and the two ends of the scale are named in words (for a walking time, "shorter time (better)" and "longer time (worse)"). An indicator without a better or a worse (a count, the diagnostic noise) is drawn in greys, and its sentence says so.</li>
 <li>
@@ -3100,10 +3159,10 @@
 <li><strong>Recorded, but not used by the results yet</strong>: changes the platform keeps but does not apply yet (<a href="../scenario-editor/#what-has-an-effect-today">Scenario editor</a>).</li>
 </ul>
 <h2 id="reproducibility">Reproducibility<a class="headerlink" href="#reproducibility" title="Permanent link">&para;</a></h2>
-<p>The <strong>Reproducibility</strong> section lists what is needed to repeat the run: scenario and data versions, code version, model and version, random seed, configuration, checksums and the software versions that executed it. An orange note marks code with local changes (<code>-dirty</code>): such a run can be repeated only on the machine that made it.</p>
+<p>The <strong>Reproducibility</strong> section lists what is needed to repeat the run: scenario and data versions, code version, model and version, random seed, configuration, checksums and the software versions that executed it. A Paper 1 run also lists its <strong>parameter set and version</strong> (with its SHA-256) and its <strong>reference period</strong>, <code>P1W</code> (one week). An orange note marks code with local changes (<code>-dirty</code>): such a run can be repeated only on the machine that made it.</p>
 <h2 id="export">Export<a class="headerlink" href="#export" title="Permanent link">&para;</a></h2>
 <ul>
-<li><strong>Export CSV</strong>: a zip with <code>results.csv</code> (median, interval, mean), travel times, changes per spatial unit and <code>metadata.json</code> with every reproducibility field.</li>
+<li><strong>Export CSV</strong>: a zip with <code>results.csv</code> (median, interval, mean), the model's tables (travel times and changes per spatial unit, or, for a Paper 1 run, the capacity of each facility) and <code>metadata.json</code> with every reproducibility field. For a Paper 1 run, <code>metadata.json</code> also holds the parameter set the run drew from.</li>
 <li><strong>Export GeoPackage</strong>: a <code>results</code> layer of spatial unit polygons, for QGIS or other GIS software.</li>
 <li><strong>Download samples (Parquet)</strong>: the same zip as Export CSV, plus <code>samples.parquet</code> with every Monte Carlo draw of the run, for your own analysis (other intervals, totals draw by draw).</li>
 </ul>

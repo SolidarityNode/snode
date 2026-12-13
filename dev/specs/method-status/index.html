@@ -3134,7 +3134,7 @@
 <tr>
 <td><code>paper1-service-gap</code> model</td>
 <td>partly implemented</td>
-<td>the steps above joined into one registered model, 0.1.0 (<code>service_gap.paper1</code>, #71): demand, capacity, class weights, 2SFCA, gap and ratio per class for core units, <code>ALL</code> and each group, with joint draws; demo known answers. Not yet used by runs: the backend passes it the parameter set with #72. Not yet: scenarios (#78)</td>
+<td>the steps above joined into one registered model, 0.1.0 (<code>service_gap.paper1</code>, #71): demand, capacity, class weights, 2SFCA, gap and ratio per class for core units, <code>ALL</code> and each group, with joint draws; demo known answers. Runs of the current situation use it, with the parameter set of the package and the run record of R32 (#72). Not yet: scenarios (#78, #79)</td>
 <td>§8.2, R1–R23</td>
 <td>—</td>
 </tr>
@@ -3176,7 +3176,7 @@
 </tbody>
 </table>
 <h2 id="what-results-show-today">What results show today<a class="headerlink" href="#what-results-show-today" title="Permanent link">&para;</a></h2>
-<p>Every run uses the diagnostic model <code>diagnostic-v0</code>. It applies the scenario, computes the shortest walking and car times to the nearest facility of each service, and adds random noise so that intervals can be shown. It checks the platform; <strong>its numbers are not accessibility, demand, supply, a service gap, need, vulnerability or resilience</strong>, and every result page says so. The first model that computes the Paper 1 chain, <code>paper1-service-gap</code> (<a href="../01-accessibility-capacity/#82-model-registry">Spec 01 §8.2</a>), is registered but not yet used by runs.</p>
+<p>Runs of the current situation use <code>paper1-service-gap</code>: estimated demand, supply and the service gap with their intervals, on synthetic data with placeholder values. Runs of scenarios that change something use the diagnostic model <code>diagnostic-v0</code>. It applies the scenario, computes the shortest walking and car times to the nearest facility of each service, and adds random noise so that intervals can be shown. It checks the platform; <strong>its numbers are not accessibility, demand, supply, a service gap, need, vulnerability or resilience</strong>, and every result page says so. Both models are listed in <a href="../01-accessibility-capacity/#82-model-registry">Spec 01 §8.2</a>.</p>
 
 
 
