@@ -131,6 +131,15 @@ export async function getCatalog(dataVersionId: number): Promise<Schemas["Catalo
   );
 }
 
+/** Public transport lines of a data version: stops, days and trips (#64). */
+export async function getTransit(dataVersionId: number): Promise<Schemas["TransitLineOut"][]> {
+  return unwrap(
+    api.GET("/data-versions/{data_version_id}/transit", {
+      params: { path: { data_version_id: dataVersionId } },
+    }),
+  );
+}
+
 export function exportUrl(runId: string, format: "csv" | "gpkg", samples = false): string {
   return `${API_BASE}/runs/${runId}/export?format=${format}${samples ? "&samples=true" : ""}`;
 }

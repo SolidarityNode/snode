@@ -54,10 +54,12 @@ SERVICE_COLUMNS = (
     "uses_staff_hours",
     "uses_opening_hours",
 )
-MODES = frozenset({"walk", "car"})
+MODES = frozenset({"walk", "car", "public_transport"})
+"""Modes of ``t0`` and ``t0_staff`` rows; ``public_transport`` is the round trip by timetable
+(OQ-52; schema 2.1, #64), used where the package has timetables."""
 STAFF_MODES = ("walk", "car")
-"""Modes the staff of a staff-travel service may use, each with its ``t0_staff`` (R12, OQ-52);
-public transport joins with GTFS (#94)."""
+"""Modes every staff-travel service needs a ``t0_staff`` row for (R12, OQ-52); a
+``public_transport`` row is optional, for packages with timetables (#64)."""
 COMPONENTS = ("places", "staff_hours", "opening_hours")
 _THREE_POINT = frozenset({"pert", "triangular", "fixed"})
 

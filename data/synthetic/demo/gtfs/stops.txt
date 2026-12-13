@@ -1,0 +1,9 @@
+stop_id,stop_name,stop_lat,stop_lon
+ST-A1,A1 square (fictional),35.006255,19.958734
+ST-A2,A2 (fictional),35.006982,19.980599
+ST-F1,Community centre 1 (fictional),35.011479,19.980378
+ST-A4,A4 crossroads (fictional),35.025085,19.960544
+ST-A5,A5 village (fictional),35.024972,19.979717
+ST-A6,A6 (fictional),35.025696,20.001587
+ST-F2,Service desk 2 (fictional),35.021918,20.000859
+ST-A3,A3 (fictional),35.007705,20.002464

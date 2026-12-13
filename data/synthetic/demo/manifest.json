@@ -59,6 +59,41 @@
       "bytes": 256
     },
     {
+      "path": "gtfs/agency.txt",
+      "sha256": "e8731976a3d12ad912c8c78945355cee76d75b69b39405366d4db674746bc4a5",
+      "bytes": 123
+    },
+    {
+      "path": "gtfs/calendar.txt",
+      "sha256": "e568674bd50fd2baffb9134cfd49805e09059a8181b404cb17af5c1446e18419",
+      "bytes": 194
+    },
+    {
+      "path": "gtfs/routes.txt",
+      "sha256": "ba96aad99ea94c270c91a329ed63935d1c3400eed6794f3d943900929a032fd3",
+      "bytes": 195
+    },
+    {
+      "path": "gtfs/stop_times.txt",
+      "sha256": "f8ce9723d7e7da0c99423f3d028024fd11880f4d67de8d8f979f0ebcc69ed105",
+      "bytes": 8112
+    },
+    {
+      "path": "gtfs/stops.txt",
+      "sha256": "e08efe0bf01fbd7940535d8b397a05373cbe3185a61624cddfa5b352bdd16601",
+      "bytes": 418
+    },
+    {
+      "path": "gtfs/trips.txt",
+      "sha256": "bf47155bfbd3d69a0f880cd25db89ca22e686421093e8e092fa4d8245606a5d3",
+      "bytes": 2143
+    },
+    {
+      "path": "hand_check_transit.csv",
+      "sha256": "a9381961215f6144166346019e5f4a7161f1cca8744a108f89155f8dd5c0cacd",
+      "bytes": 8219
+    },
+    {
       "path": "hand_check_travel_times.csv",
       "sha256": "724fda523bc866b211e0a6d09a22f0633b24464a8ebcc128f5b42d413465a658",
       "bytes": 20300
@@ -80,8 +115,8 @@
     },
     {
       "path": "parameters/values.csv",
-      "sha256": "abe01af15a6725ea30a9ef99114407a5b689598dbe3eef7ad0804d4d1eed0b88",
-      "bytes": 4515
+      "sha256": "08c6f7b8e76915ff4179ec81a4606a584fb0db40e7a095ffedb16a1a3be627bd",
+      "bytes": 4732
     },
     {
       "path": "population.csv",
@@ -102,6 +137,11 @@
       "path": "total_population.csv",
       "sha256": "7e21d78bdc18fee0107eb9ce1b72bab95b310d80cd6c52c3afe3b3c32b993efa",
       "bytes": 81
+    },
+    {
+      "path": "transit_stop_links.csv",
+      "sha256": "d9e39ebbde21bd84912f2fbc010b4c1f53c589eb0fa3fc002ee375b6628f6c2b",
+      "bytes": 129
     }
   ]
 }

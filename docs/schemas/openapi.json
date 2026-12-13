@@ -4176,6 +4176,73 @@
         "title": "SyncStateOut",
         "type": "object"
       },
+      "TransitLineOut": {
+        "description": "A public transport line of a data version (GTFS route; schema 2.1, #64).",
+        "properties": {
+          "days": {
+            "description": "Days with at least one trip: mo, tu, we, th, fr, sa, su",
+            "items": {
+              "type": "string"
+            },
+            "title": "Days",
+            "type": "array"
+          },
+          "long_name": {
+            "title": "Long Name",
+            "type": "string"
+          },
+          "route_id": {
+            "title": "Route Id",
+            "type": "string"
+          },
+          "short_name": {
+            "title": "Short Name",
+            "type": "string"
+          },
+          "stops": {
+            "description": "Stops in order, along the outward direction",
+            "items": {
+              "$ref": "#/components/schemas/TransitStopOut"
+            },
+            "title": "Stops",
+            "type": "array"
+          },
+          "trips_per_week": {
+            "description": "Trips in a week in which the calendar runs",
+            "title": "Trips Per Week",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "route_id",
+          "short_name",
+          "long_name",
+          "days",
+          "trips_per_week",
+          "stops"
+        ],
+        "title": "TransitLineOut",
+        "type": "object"
+      },
+      "TransitStopOut": {
+        "description": "A public transport stop of a line.",
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "stop_id": {
+            "title": "Stop Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "stop_id",
+          "name"
+        ],
+        "title": "TransitStopOut",
+        "type": "object"
+      },
       "UnitRouteOut": {
         "description": "A unit's nearest facility and route without the scenario and with it.\n\n``None`` when no facility offering the service can be reached.",
         "properties": {
@@ -5048,6 +5115,53 @@
           }
         },
         "summary": "Layer Geojson",
+        "tags": [
+          "data"
+        ]
+      }
+    },
+    "/data-versions/{data_version_id}/transit": {
+      "get": {
+        "description": "Return the public transport lines of a data version: stops, days and trips (#64).\n\nEmpty when the package has no timetable (the class without a car then walks, R11).",
+        "operationId": "transit_data_versions__data_version_id__transit_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "data_version_id",
+            "required": true,
+            "schema": {
+              "title": "Data Version Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TransitLineOut"
+                  },
+                  "title": "Response Transit Data Versions  Data Version Id  Transit Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Transit",
         "tags": [
           "data"
         ]

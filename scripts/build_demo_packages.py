@@ -77,6 +77,8 @@ def _pattern(text: str) -> str:
         for i in range(names.index(first), names.index(last or first) + 1):
             week[days[i]] = [[start, end]]
     return json.dumps(week, separators=(",", ":"))
+
+
 LAYERS = ("boundaries", "population", "network", "facilities", "transit")
 VERIFIED = "verified_by_municipality"
 LICENCE = {
@@ -142,7 +144,21 @@ LAYER_SPECS: dict[str, tuple[str, tuple[tuple[str, str], ...]]] = {
             *_META_COLUMNS,
         ),
     ),
+    # Public transport stops (schema 2.1, #64; OQ-52): the GTFS stop in the package CRS and its
+    # link to the walking network (node and walking minutes between stop and node).
+    "transit_stops": (
+        "POINT",
+        (
+            ("stop_id", "TEXT"),
+            ("name", "TEXT"),
+            ("node_id", "TEXT"),
+            ("walk_min", "REAL"),
+            *_META_COLUMNS,
+        ),
+    ),
 }
+# GTFS tables of the timetable (schema 2.1, #64): GTFS file names and required columns.
+TRANSIT_FILES = ("routes.txt", "trips.txt", "stop_times.txt", "calendar.txt")
 
 
 @dataclass(frozen=True)
@@ -163,7 +179,7 @@ _COVERAGE_A = {
     "population": ("open_data", "1.0.0"),
     "network": ("open_data", "1.0.0"),
     "facilities": (VERIFIED, "1.0.0"),
-    "transit": ("missing", "1.0.0"),
+    "transit": ("open_data", "1.0.0"),
 }
 _COVERAGE_B_100 = {
     "boundaries": ("open_data", "1.0.0"),
@@ -228,7 +244,9 @@ def _unit_of_point(x_km: float, y_km: float) -> str:
     raise ValueError(f"point ({x_km}, {y_km}) outside every unit")
 
 
-def _meta(municipality: str, role: str, quality: str, valid_to: str | None = None) -> dict[str, Any]:
+def _meta(
+    municipality: str, role: str, quality: str, valid_to: str | None = None
+) -> dict[str, Any]:
     return {
         "municipality_id": municipality,
         "role": role,
@@ -334,15 +352,22 @@ def build_layers(v: Version) -> dict[str, Any]:
             "travel_time_car_tf_min": car_tf,
             "closable": closable,
             "steps": (eid, "walk") in demo.STEPS,
-            "slope_pct": round(
-                100 * (demo.ELEVATION_M[b] - demo.ELEVATION_M[a]) / length, 3
-            ),
+            "slope_pct": round(100 * (demo.ELEVATION_M[b] - demo.ELEVATION_M[a]) / length, 3),
             **_meta(mun, role, "open_data"),
         }
         line = [_xy(table[a][0], table[a][1]), _xy(table[b][0], table[b][1])]
         if eid in _BENDS:  # a winding road, drawn with a bend (its length_m stays authoritative)
             line[1:1] = [_xy(x, y) for x, y in _BENDS[eid]]
         edges.append(_feature(eid, props, {"type": "LineString", "coordinates": line}))
+
+    stop_xy = demo.stop_xy()
+    stops = []
+    for sid, name, node, minutes, _ in demo.TRANSIT_STOPS:
+        mun, role = _municipality_of_unit(table[node][3])
+        props = {"stop_id": sid, "name": name, "node_id": node, "walk_min": minutes}
+        props |= _meta(mun, role, "open_data")
+        stops.append(_feature(sid, props, {"type": "Point", "coordinates": list(stop_xy[sid])}))
+    gtfs = demo.gtfs_rows()
 
     population = [
         (uid, gid, demo.POPULATION[uid][k])
@@ -385,6 +410,7 @@ def build_layers(v: Version) -> dict[str, Any]:
             "facilities": facilities,
             "network_nodes": nodes,
             "network_edges": edges,
+            "transit_stops": stops,
         },
         "tables/groups.csv": (["group_id", "name", "definition_rule"], demo.GROUPS),
         "tables/population.csv": (["unit_id", "group_id", "population"], population),
@@ -397,6 +423,8 @@ def build_layers(v: Version) -> dict[str, Any]:
             services,
         ),
         "tables/facility_services.csv": (demo.FACILITY_SERVICE_COLUMNS, capacity),
+        **{f"transit/{name}": (demo.GTFS_HEADERS[name], gtfs[name]) for name in TRANSIT_FILES},
+        "checks/hand_check_transit.csv": _copied("hand_check_transit.csv"),
         "parameters/values.csv": (list(demo.PARAMETER_COLUMNS), demo.PARAMETER_VALUES),
         "parameters/services.csv": (list(demo.SERVICE_CONFIG_COLUMNS), demo.SERVICE_CONFIG),
         "checks/hand_check_travel_times.csv": (
@@ -404,6 +432,13 @@ def build_layers(v: Version) -> dict[str, Any]:
             checks,
         ),
     }
+
+
+def _copied(name: str) -> tuple[list[str], list[list[str]]]:
+    """A table of the demo dataset as it is (header, rows)."""
+    with (DEMO_DIR / name).open(encoding="utf-8", newline="") as fh:
+        header, *rows = list(csv.reader(fh))
+    return header, rows
 
 
 def _csv_bytes(header: Sequence[str], rows: Iterable[Sequence[object]]) -> bytes:
@@ -419,10 +454,10 @@ def _gpkg_bytes(layers: Mapping[str, list[dict[str, Any]]], created: str) -> byt
     tables = []
     for name, features in layers.items():
         geometry_type, columns = LAYER_SPECS[name]
-        rows = [
-            (f["geometry"], [f["properties"].get(c) for c, _ in columns]) for f in features
-        ]
-        tables.append((name, geometry_type, demo.SRID, f"Synthetic demo layer {name}", columns, rows))
+        rows = [(f["geometry"], [f["properties"].get(c) for c, _ in columns]) for f in features]
+        tables.append(
+            (name, geometry_type, demo.SRID, f"Synthetic demo layer {name}", columns, rows)
+        )
     with tempfile.TemporaryDirectory() as tmp:
         path = Path(tmp) / "layers.gpkg"
         write_geopackage(
@@ -489,7 +524,7 @@ def build(out: Path) -> list[Path]:
     for v in VERSIONS:
         files: dict[str, bytes] = {}
         for path, content in build_layers(v).items():
-            if path.endswith(".csv"):
+            if path.endswith((".csv", ".txt")):
                 files[path] = _csv_bytes(*content)
             else:
                 files[path] = _gpkg_bytes(content, v.created)

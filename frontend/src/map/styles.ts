@@ -111,6 +111,16 @@ export function nodePoint(): L.CircleMarkerOptions {
   return { radius: 3, color: COLOURS.dark, weight: 1, fillColor: COLOURS.dark, fillOpacity: 1 };
 }
 
+/** A public transport stop: a white dot ringed in green (#64). */
+export function stopPoint(): L.CircleMarkerOptions {
+  return { radius: 5, color: COLOURS.green, weight: 3, fillColor: "#ffffff", fillOpacity: 1 };
+}
+
+/** A public transport line, drawn stop to stop (#64). */
+export function transitLineStyle(): L.PathOptions {
+  return { color: COLOURS.green, weight: 3, opacity: 0.8, dashArray: "8 6" };
+}
+
 /** Uncertainty map: the neutral grey ramp, narrow to wide interval (never the blue of "better"). */
 export const UNCERTAINTY: readonly string[] = NEUTRAL_RAMP;
 /** Fixed class breaks of probability outputs (0–1, five classes of 0.2). */

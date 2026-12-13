@@ -4,7 +4,7 @@
 | --- | --- |
 | Status | done |
 | Author | SolidarityNode contributors |
-| Date | 2026-11-24 (schema 2.0: 2026-11-25) |
+| Date | 2026-11-24 (schema 2.0: 2026-11-25; public transport: 2026-12-13) |
 | Municipality / study area | fictional study area A: municipality M-A (core) plus M-B (buffer) |
 | Used in | data package `demo-study-area-a` 1.0.0 and 1.1.0 (`data/synthetic/packages/`); tests and UAT only, no paper |
 | QGIS version | not used (built by script); `layers.gpkg` opens in QGIS 3.x |
@@ -48,7 +48,7 @@ obsolete `crs` member, which RFC 7946 does not allow; schema 2.0 replaced it.)
    `travel_time_car_min` (12 and 2 minutes per km, DP-001) and a straight `LineString` between
    its nodes for display; `length_m` stays authoritative (E13 is a winding road).
 6. **Version 1.0.0**: facilities F1, F2, F3; F4 (in M-B) left out. Coverage M-A: boundaries,
-   population, network `open_data`, facilities `verified_by_municipality`, transit `missing`; M-B: boundaries
+   population, network `open_data`, facilities `verified_by_municipality`, transit `open_data` (#64); M-B: boundaries
    and network `open_data`, population `estimated`, facilities and transit `missing`.
 7. **Version 1.1.0**: add F4 (`verified_by_municipality`); F2 / S-SD throughput 100 → 90
    (correction); F3 `valid_to = 2026-12-01` (closed, kept). Coverage: facilities
@@ -58,7 +58,13 @@ obsolete `crs` member, which RFC 7946 does not allow; schema 2.0 replaced it.)
    whose facility is open in the version, and replace `scenario_id` by the set of closed edges
    (`""` for the baseline, `E02` for `C-DEMO-REF`); keep `direction` (`to_facility`,
    `from_facility`; ADR 0024). The times are not recomputed.
-9. **Write** `layers.gpkg` with the shared standard-library GeoPackage writer
+9. **Public transport** (#64; OQ-52): the stops of DP-001 become the layer `transit_stops`
+   (point in EPSG:2100, `stop_id`, `name`, `node_id`, `walk_min`, metadata as above, quality
+   `open_data`); `routes.txt`, `trips.txt`, `stop_times.txt` and `calendar.txt` of the DP-001
+   GTFS subset are copied to `transit/` with their GTFS names and columns; the hand-checked
+   round trips are copied to `checks/hand_check_transit.csv`. Both versions carry them (all
+   stops lie in M-A).
+10. **Write** `layers.gpkg` with the shared standard-library GeoPackage writer
    (`backend/src/solidaritynode_backend/gpkg.py`; one table per layer, typed columns, BOOLEAN
    as 0/1, the SQLite version field of the header fixed so the bytes do not depend on the SQLite
    version), the CSV files (UTF-8, comma, dot decimals, header row), then `manifest.json`
@@ -81,8 +87,11 @@ python3 scripts/build_demo_packages.py
 | `layers.gpkg` table `network_edges` | network edges; times from → to (`travel_time_<mode>_min`) and to → from (`travel_time_<mode>_tf_min`, empty = not passable; ADR 0024, schema 2.1); `steps` (E14, a flight of steps with no car times; E10 drawn with a bend as a winding road; schema 2.1, #63); `slope_pct`, the slope in % from → to from the elevation of the two ends (schema 2.1, #91) | 15 / 15 | `edge_id`, `from_node_id`, `to_node_id`, `closable` |
 | `tables/groups.csv`, `services.csv`, `population.csv` | attributes | 3, 2, 24 | |
 | `tables/total_population.csv` | all residents per unit (OQ-6) | 8 / 8 | `unit_id` |
-| `parameters/values.csv`, `parameters/services.csv` | parameter set, copied from DP-001 (placeholders) | 38, 2 / 38, 2 | `parameter` + key columns, `service_id` |
+| `parameters/values.csv`, `parameters/services.csv` | parameter set, copied from DP-001 (placeholders) | 40, 2 / 40, 2 | `parameter` + key columns, `service_id` |
 | `tables/facility_services.csv` | capacity inputs, with the OQ-42 fields of DP-001 | 4 / 6 | `facility_id`, `service_id` |
+| `layers.gpkg` table `transit_stops` | public transport stops, linked to a walking node with the walking minutes between them (schema 2.1, #64) | 8 / 8 | `stop_id`, `node_id` |
+| `transit/routes.txt`, `trips.txt`, `stop_times.txt`, `calendar.txt` | public transport timetable, GTFS subset (schema 2.1, #64) | 2, 66, 206, 3 / same | `route_id`, `trip_id`, `stop_id`, `service_id` |
+| `checks/hand_check_transit.csv` | hand-checked round trips by public transport (DP-001) | 222 / 222 | `unit_id`, `facility_id`, `day`, `examined_time` |
 | `checks/hand_check_travel_times.csv` | expected times, both directions; with `closed_edges` `E14` on foot, the times avoiding the steps (#63) | 240 / 240 | `closed_edges`, `mode`, `direction`, `unit_id`, `facility_id` |
 
 ## Checks
@@ -94,6 +103,9 @@ python3 scripts/build_demo_packages.py
 - [x] Checksums verified on import (`make import-package`)
 - [x] Total population at least each group of its unit; a package where a group is larger is
   refused on import (Spec 01 R5; backend test `test_group_larger_than_all_residents_is_refused`)
+- [x] Timetable: every reference resolves, stop times never go back along a trip, the calendar
+  has 0 or 1 per weekday; a broken timetable is refused with its file and line (backend test
+  `test_transit.py`)
 - [x] Spot checks: the platform's diagnostic model reproduces every hand-check time (core test
   `test_diagnostic.py`)
 

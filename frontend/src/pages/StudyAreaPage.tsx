@@ -1,7 +1,7 @@
-import type { Feature, FeatureCollection } from "geojson";
+import type { Feature, FeatureCollection, Point } from "geojson";
 import { useEffect, useMemo, useState } from "react";
 
-import { getLayer } from "../api/client";
+import { getLayer, getTransit, type Schemas } from "../api/client";
 import { useSession } from "../app/session";
 import { ErrorMessage } from "../components/ErrorMessage";
 import { Legend } from "../components/Legend";
@@ -14,11 +14,13 @@ import {
   facilityPoint,
   nodePoint,
   qualityOverlay,
+  stopPoint,
+  transitLineStyle,
   unitStyle,
 } from "../map/styles";
 import { formatDate } from "../components/dates";
 import { platformText } from "../i18n/server";
-import { formatOpeningHours } from "../i18n/openingHours";
+import { formatDays, formatOpeningHours, openingDays } from "../i18n/openingHours";
 
 const LAYERS = [
   "municipalities",
@@ -26,6 +28,7 @@ const LAYERS = [
   "network_edges",
   "network_nodes",
   "facilities",
+  "transit_stops",
 ] as const;
 type LayerName = (typeof LAYERS)[number];
 
@@ -35,6 +38,8 @@ const HIDDEN = new Set([
   "services",
   "edge_effect_neighbours",
   "processing_note",
+  "operating_hours",
+  "operating_hours_pattern",
 ]);
 /** Display order of attributes; others follow alphabetically. */
 const ORDER = [
@@ -76,6 +81,7 @@ export function StudyAreaPage() {
   const [layers, setLayers] = useState<Partial<Record<LayerName, FeatureCollection>>>({});
   const [selected, setSelected] = useState<{ layer: LayerName; feature: Feature } | null>(null);
   const [error, setError] = useState<unknown>(null);
+  const [lines, setLines] = useState<Schemas["TransitLineOut"][]>([]);
 
   useEffect(() => {
     if (!dv) return;
@@ -84,6 +90,7 @@ export function StudyAreaPage() {
         setLayers(Object.fromEntries(LAYERS.map((l, i) => [l, all[i]])));
       })
       .catch(setError);
+    getTransit(dv.id).then(setLines).catch(setError);
   }, [dv]);
 
   const mapLayers = useMemo<MapLayer[]>(() => {
@@ -125,6 +132,46 @@ export function StudyAreaPage() {
         onSelect: select("network_nodes"),
       });
     }
+    if (layers.transit_stops && lines.length > 0) {
+      // Each line drawn stop to stop, along its outward direction (display only).
+      const at = new Map(
+        layers.transit_stops.features.map((f) => [String(f.id), (f.geometry as Point).coordinates]),
+      );
+      out.push({
+        id: "transit-lines",
+        data: {
+          type: "FeatureCollection",
+          features: lines.map((line) => ({
+            type: "Feature",
+            id: line.route_id,
+            properties: {},
+            geometry: {
+              type: "LineString",
+              coordinates: line.stops.flatMap((s) => {
+                const c = at.get(s.stop_id);
+                return c ? [c] : [];
+              }),
+            },
+          })),
+        },
+        style: transitLineStyle,
+        tooltip: (f) => {
+          const line = lines.find((l) => l.route_id === f.id);
+          return line
+            ? t("study.transit_line", { name: line.short_name, long_name: line.long_name })
+            : "";
+        },
+      });
+    }
+    if (layers.transit_stops) {
+      out.push({
+        id: "stops",
+        data: layers.transit_stops,
+        point: () => stopPoint(),
+        tooltip: (f) => String((f.properties as { name?: string } | null)?.name ?? f.id ?? ""),
+        onSelect: select("transit_stops"),
+      });
+    }
     if (layers.facilities) {
       out.push({
         id: "facilities",
@@ -138,7 +185,9 @@ export function StudyAreaPage() {
     if (selected) {
       const one: FeatureCollection = { type: "FeatureCollection", features: [selected.feature] };
       out.push(
-        selected.layer === "facilities" || selected.layer === "network_nodes"
+        selected.layer === "facilities" ||
+          selected.layer === "network_nodes" ||
+          selected.layer === "transit_stops"
           ? {
               id: "selected",
               data: one,
@@ -159,7 +208,7 @@ export function StudyAreaPage() {
       );
     }
     return out;
-  }, [layers, selected]);
+  }, [layers, lines, selected, t]);
 
   if (!dv) {
     return (
@@ -227,6 +276,17 @@ export function StudyAreaPage() {
           { colour: COLOURS.dark, shape: "line", label: t("legend.network") },
           { colour: COLOURS.dark, shape: "line", steps: true, label: t("legend.steps") },
           { colour: COLOURS.dark, outline: COLOURS.dark, shape: "dot", label: t("legend.node") },
+          ...(lines.length > 0
+            ? [
+                { colour: COLOURS.green, shape: "line" as const, label: t("legend.transit_line") },
+                {
+                  colour: "#ffffff",
+                  outline: COLOURS.green,
+                  shape: "dot" as const,
+                  label: t("legend.stop"),
+                },
+              ]
+            : []),
           {
             colour: COLOURS.blue,
             outline: COLOURS.blue,
@@ -242,6 +302,27 @@ export function StudyAreaPage() {
           },
         ]}
       />
+      <h3>{t("study.transit_title")}</h3>
+      {lines.length === 0 ? (
+        <p>{t("study.transit_none")}</p>
+      ) : (
+        <ul data-testid="transit-lines">
+          {lines.map((line) => (
+            <li key={line.route_id}>
+              <strong>
+                {t("study.transit_line", { name: line.short_name, long_name: line.long_name })}
+              </strong>
+              <br />
+              {t("study.transit_days", {
+                days: formatDays(line.days, t),
+                trips: String(line.trips_per_week),
+              })}
+              <br />
+              {t("study.transit_stops", { stops: line.stops.map((s) => s.name).join(" – ") })}
+            </li>
+          ))}
+        </ul>
+      )}
       <h3>{t("study.coverage_title")}</h3>
       <div className="table-scroll" tabIndex={0}>
         <table>
@@ -277,7 +358,9 @@ export function StudyAreaPage() {
         </table>
       </div>
       <h3>{t("study.features_title")}</h3>
-      {(["spatial_units", "facilities", "network_edges", "network_nodes"] as const).map((l) => (
+      {(
+        ["spatial_units", "facilities", "network_edges", "network_nodes", "transit_stops"] as const
+      ).map((l) => (
         <details key={l}>
           <summary>
             {label(t, "layer", l)} ({layers[l]?.features.length ?? 0})
@@ -383,6 +466,14 @@ function FeatureAttributes({ layer, feature }: { layer: LayerName; feature: Feat
               </dd>
             </div>
           ))}
+        {typeof props.operating_hours_pattern === "string" && (
+          <div className="dl-row">
+            <dt>{label(t, "attr", "operating_hours")}</dt>
+            <dd>
+              <OpeningDays pattern={props.operating_hours_pattern} />
+            </dd>
+          </div>
+        )}
         {props.services !== undefined && (
           <div className="dl-row">
             <dt>{label(t, "attr", "services")}</dt>
@@ -429,5 +520,30 @@ function FeatureAttributes({ layer, feature }: { layer: LayerName; feature: Feat
         )}
       </dl>
     </div>
+  );
+}
+
+/** A facility's opening hours, one row per day of the week, closed days included (OQ-39). */
+function OpeningDays({ pattern }: { pattern: string }) {
+  const { t } = useT();
+  const days = openingDays(pattern, t);
+  if (!days) return <>{pattern}</>;
+  return (
+    <table data-testid="opening-days">
+      <thead>
+        <tr>
+          <th scope="col">{t("study.hours_day")}</th>
+          <th scope="col">{t("study.hours_hours")}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {days.map((d) => (
+          <tr key={d.day}>
+            <th scope="row">{d.day}</th>
+            <td>{d.hours}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }
