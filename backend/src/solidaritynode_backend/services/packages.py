@@ -112,6 +112,8 @@ TABLE_FILES = {
     "transit_trips": "transit/trips.txt",
     "transit_stop_times": "transit/stop_times.txt",
     "transit_calendar": "transit/calendar.txt",
+    # Optional: exceptions by date, copied from the feed; the model does not read them (#195).
+    "transit_calendar_dates": "transit/calendar_dates.txt",
     "hand_check_transit": "checks/hand_check_transit.csv",
 }
 TRANSIT_TABLES = ("transit_routes", "transit_trips", "transit_stop_times", "transit_calendar")
@@ -148,6 +150,7 @@ TABLE_COLUMNS: dict[str, tuple[str, ...]] = {
         "stop_sequence",
     ),
     "transit_calendar": ("service_id", *GTFS_DAYS, "start_date", "end_date"),
+    "transit_calendar_dates": ("service_id", "date", "exception_type"),
     "hand_check_transit": (
         "unit_id",
         "facility_id",
@@ -265,6 +268,14 @@ def _check_transit(
             if not _GTFS_DATE.match(row[d]):
                 raise PackageError(f"{where}, {d}: {row[d]!r} is not a date YYYYMMDD")
         calendar.add(row["service_id"])
+    for n, row in enumerate(tables.get("transit_calendar_dates", []), start=2):
+        where = f"{TABLE_FILES['transit_calendar_dates']} line {n}"
+        if row["service_id"] not in calendar:
+            raise PackageError(f"{where}: service_id {row['service_id']!r} not in the calendar")
+        if not _GTFS_DATE.match(row["date"]):
+            raise PackageError(f"{where}, date: {row['date']!r} is not a date YYYYMMDD")
+        if row["exception_type"] not in ("1", "2"):
+            raise PackageError(f"{where}: exception_type must be 1 (added) or 2 (removed)")
     routes = {row["route_id"] for row in tables["transit_routes"]}
     trips: set[str] = set()
     for n, row in enumerate(tables["transit_trips"], start=2):

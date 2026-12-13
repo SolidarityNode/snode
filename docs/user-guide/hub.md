@@ -24,7 +24,7 @@ flowchart LR
 
 ![Sources](../uat/screenshots/02-hub-onboarding/03-sources.png)
 
-A **raw source** is a versioned file: boundaries, spatial units, network, population, groups or services (DEM, public transport and other files are stored but not processed). Registering it **stores** it and checks its structure; nothing is processed. Give name, layer type, version, coverage, licence, attribution and the processing note (`DP-NNN`). The same name and version with other content is refused: register a new version.
+A **raw source** is a versioned file: boundaries, spatial units, network, population, groups, services or public transport (DEM and other files are stored but not processed). Registering it **stores** it and checks its structure; nothing is processed. Give name, layer type, version, coverage, licence, attribution and the processing note (`DP-NNN`). The same name and version with other content is refused: register a new version.
 
 A network may mark **one-way edges**, as times per direction or as a direction field ([Networks in QGIS](../data-processing/network-qgis.md)); without them, every edge has the same time both ways. Large files can be registered from the terminal:
 
@@ -86,6 +86,8 @@ A **study area** is registered for each municipal installation: an id (the packa
 ```bash
 make hub-export-package STUDY_AREA=study-area-a VERSION=1.1.0 OUT=exports
 ```
+
+**Public transport.** Register a public transport feed in GTFS (a `.zip`) as a source of type **public transport**. It needs `stops.txt`, `routes.txt`, `trips.txt`, `stop_times.txt` and `calendar.txt`; a feed with dates only (`calendar_dates.txt` without `calendar.txt`) is refused, because it gives no typical week. When you publish, the latest feed is cut to the study area: each stop is linked to the nearest node of the walking network, and stops outside the area or more than 400 m from the network are left out. **Build report** under the package lists what was left out. A new feed version makes the study area **Update available**.
 
 **Update available** lists study areas whose next package would differ, for example after a neighbour was onboarded, with a draft changelog. Publishing is always your decision.
 

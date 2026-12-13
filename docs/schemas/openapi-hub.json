@@ -2605,6 +2605,14 @@
             ],
             "title": "Bytes"
           },
+          "checks": {
+            "description": "Report of the build (for example public transport)",
+            "items": {
+              "$ref": "#/components/schemas/CheckOut"
+            },
+            "title": "Checks",
+            "type": "array"
+          },
           "created": {
             "format": "date",
             "title": "Created",

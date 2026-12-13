@@ -135,6 +135,9 @@ class Settings(BaseSettings):
         hub_duplicate_distance_m: Hub only: a facility within this distance of another (or with
             the same name in the same municipality) is reported as a likely duplicate.
         hub_max_source_mb: Hub only: largest raw source file accepted by the upload screen.
+        hub_transit_max_link_m: Hub only: a public transport stop farther than this from every
+            walking network node is reported and left out of the package (DP-007; #195). A
+            placeholder: the stop is likely on a road missing from the network data.
         hub_max_facility_file_mb: Hub only: largest facility import file.
         hub_max_facility_rows: Hub only: most rows in one facility import file.
         hub_url: Municipal installation only: address of the hub API (for example
@@ -207,6 +210,7 @@ class Settings(BaseSettings):
     hub_buffer_distance_m: float = Field(default=1000.0, gt=0)
     hub_duplicate_distance_m: float = Field(default=25.0, ge=0)
     hub_max_source_mb: float = Field(default=4096.0, gt=0)
+    hub_transit_max_link_m: float = Field(default=400.0, gt=0)
     hub_max_facility_file_mb: float = Field(default=5.0, gt=0)
     hub_max_facility_rows: int = Field(default=5000, gt=0)
     hub_url: str = ""

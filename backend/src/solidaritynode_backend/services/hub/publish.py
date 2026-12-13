@@ -55,6 +55,7 @@ from solidaritynode_backend.services.hub.common import (
     COVERAGE_LAYERS,
     FACILITY_NOTE,
     PUBLISH_NOTE,
+    TRANSIT_NOTE,
     HubError,
     add_record,
     check,
@@ -65,6 +66,7 @@ from solidaritynode_backend.services.hub.common import (
 from solidaritynode_backend.services.hub.coverage import municipality_coverage
 from solidaritynode_backend.services.hub.facilities import hours_pattern
 from solidaritynode_backend.services.hub.sources import latest_sources, source_input, source_path
+from solidaritynode_backend.services.hub.transit import TransitResult, convert_feed, previous_stops
 from solidaritynode_backend.services.packages import (
     PackageError,
     archive_directory,
@@ -137,12 +139,20 @@ LAYER_COLUMNS: dict[str, tuple[tuple[str, str], ...]] = {
         ("steps", "BOOLEAN"),
         ("slope_pct", "REAL"),
     ),
+    # Public transport stops from the latest GTFS feed (#195, DP-007); only when there is one.
+    "transit_stops": (
+        ("stop_id", "TEXT"),
+        ("name", "TEXT"),
+        ("node_id", "TEXT"),
+        ("walk_min", "REAL"),
+    ),
 }
 _SOURCE_OF_LAYER = {
     "municipalities": "boundaries",
     "spatial_units": "spatial_units",
     "network_nodes": "network",
     "network_edges": "network",
+    "transit_stops": "transit",
 }
 
 
@@ -307,11 +317,24 @@ def pending_changes(
         if any(entry.values()):
             features[layer] = entry
     coverage = []
+    transit = latest_sources(db).get("transit")
+    transit_changed = False
     if last is not None:
+        before_feed = next(
+            (
+                s.get("sha256")
+                for s in last["manifest"].get("sources", [])
+                if s.get("layer_type") == "transit"
+            ),
+            None,
+        )
+        transit_changed = transit is not None and transit["sha256"] != before_feed
         current = municipality_coverage(db, [*core, *buffer])
         previous = last["manifest"].get("coverage", {})
         for mun in sorted(current):
             for layer, cov in current[mun].items():
+                if layer == "transit":  # computed when the feed is converted (DP-007)
+                    continue
                 was = previous.get(mun, {}).get(layer, {}).get("status")
                 if was != cov["status"]:
                     coverage.append(
@@ -355,14 +378,18 @@ def pending_changes(
     records = [r for r in records if touches(r)]
     for r in records:
         r.pop("outputs", None)
-    changed = last is None or bool(features) or bool(coverage)
+    changed = last is None or bool(features) or bool(coverage) or transit_changed
     if last is None:
         bump, version = "initial", "1.0.0"
     else:
         major, minor, patch = (int(x) for x in str(last["version"]).split("."))
         only_updates = all(not v["added"] and not v["closed"] for v in features.values())
         corrections = bool(records) and all(r["is_correction"] for r in records)
-        bump = "patch" if only_updates and corrections and not coverage else "minor"
+        bump = (
+            "patch"
+            if only_updates and corrections and not coverage and not transit_changed
+            else "minor"
+        )
         version = f"{major}.{minor}.{patch + 1}" if bump == "patch" else f"{major}.{minor + 1}.0"
     lines = []
     if last is not None:
@@ -376,6 +403,8 @@ def pending_changes(
             f"{c['before'] or 'missing'} -> {c['after']}"
             for c in coverage
         ]
+        if transit_changed and transit is not None:
+            lines.append(f"public transport: {transit['name']} {transit['version']}")
     lines += [str(r["summary"]) for r in records if changed]
     return {
         "study_area_id": study_area_id,
@@ -405,9 +434,11 @@ def list_study_areas(db: Session) -> list[dict[str, Any]]:
             dict(p)
             for p in db.execute(
                 text(
-                    "SELECT id, version, status, bump, created, published_at, archive_sha256, "
-                    "bytes, error, job_id, requested_at FROM hub_packages "
-                    "WHERE study_area_id = :s ORDER BY id DESC"
+                    "SELECT p.id, p.version, p.status, p.bump, p.created, p.published_at, "
+                    "p.archive_sha256, p.bytes, p.error, p.job_id, p.requested_at, "
+                    "coalesce(r.checks, '[]'::jsonb) AS checks FROM hub_packages p "
+                    "LEFT JOIN hub_processing_records r ON r.id = p.record_id "
+                    "WHERE p.study_area_id = :s ORDER BY p.id DESC"
                 ),
                 {"s": area["id"]},
             ).mappings()
@@ -687,8 +718,40 @@ def _publish(
 
     latest = latest_sources(db)
     srid = settings.hub_srid
+    transit: TransitResult | None = None
+    if "transit" in latest:
+        walking = {
+            str(e["properties"].get(end))
+            for e in features["network_edges"]
+            if e["properties"].get("travel_time_walk_min") is not None
+            or e["properties"].get("travel_time_walk_tf_min") is not None
+            for end in ("from_node_id", "to_node_id")
+        }
+        earlier = (
+            previous_stops(
+                settings.hub_storage_dir / "packages" / area["id"] / str(last["version"])
+            )
+            if last
+            else []
+        )
+        transit = convert_feed(
+            db,
+            source_path(settings, latest["transit"]),
+            srid=srid,
+            quality=str(latest["transit"]["quality"]),
+            units=[str(u["feature_id"]) for u in features["spatial_units"]],
+            walk_nodes=sorted(walking),
+            max_link_m=settings.hub_transit_max_link_m,
+            publish_date=publish_date,
+            earlier=earlier,
+        )
+        if transit.stops:
+            features["transit_stops"] = transit.stops
+    ctx.progress(0.5)
     tables = []
     for layer, columns in LAYER_COLUMNS.items():
+        if layer not in features:
+            continue
         rows = []
         gtypes = set()
         for f in features[layer]:
@@ -756,11 +819,15 @@ def _publish(
                 for sid, s in sorted((f["properties"].get("services") or {}).items())
             ],
         )
+        if transit is not None and "transit_stops" in features:
+            files.update(transit.files)
         for rel, data in files.items():
             (work / rel).parent.mkdir(parents=True, exist_ok=True)
             (work / rel).write_bytes(data)
         files["layers.gpkg"] = (work / "layers.gpkg").read_bytes()
-        manifest = _manifest(db, settings, area, pkg, core, buffer, changes, last, latest, files)
+        manifest = _manifest(
+            db, settings, area, pkg, core, buffer, changes, last, latest, files, transit, features
+        )
         (work / "manifest.json").write_bytes(
             (
                 json.dumps(manifest, indent=1, sort_keys=True, ensure_ascii=False, default=str)
@@ -811,7 +878,9 @@ def _publish(
             "buffer": buffer,
             "counts": {layer: len(fs) for layer, fs in features.items()},
             "archive_sha256": sha,
+            **({"transit": transit.report} if transit is not None else {}),
         },
+        checks=transit.checks if transit is not None else (),
         summary=msg("hub.publish.summary", id=area["id"], version=pkg["version"]),
         job_id=ctx.job_id,
     )
@@ -838,9 +907,19 @@ def _manifest(
     last: Mapping[str, Any] | None,
     latest: Mapping[str, Mapping[str, Any]],
     files: Mapping[str, bytes],
+    transit: TransitResult | None,
+    features: Mapping[str, Sequence[Mapping[str, Any]]],
 ) -> dict[str, Any]:
     version = str(pkg["version"])
     coverage = municipality_coverage(db, [*core, *buffer])
+    feed = latest.get("transit") if transit is not None else None
+    if feed is not None and transit is not None:
+        for mun in transit.municipalities & set(coverage):
+            coverage[mun]["transit"] = {
+                "status": str(feed["quality"]),
+                "version": str(feed["version"]),
+                "updated_at": None,
+            }
     changesets = [
         dict(r)
         for r in db.execute(
@@ -853,13 +932,17 @@ def _manifest(
     ]
     layers: dict[str, dict[str, str]] = {}
     for layer in LAYER_COLUMNS:
+        if layer not in features:
+            continue
         if layer == "facilities":
             licence = "; ".join(sorted({c["licence"] for c in changesets})) or "none"
             attribution = "; ".join(sorted({c["attribution"] for c in changesets})) or "none"
         else:
             source = latest[_SOURCE_OF_LAYER[layer]]
             licence, attribution = str(source["licence"]), str(source["attribution"])
-        geometry = "POINT" if layer in ("facilities", "network_nodes") else "GEOMETRY"
+        geometry = (
+            "POINT" if layer in ("facilities", "network_nodes", "transit_stops") else "GEOMETRY"
+        )
         layers[layer] = {
             "table": layer,
             "geometry_type": geometry,
@@ -870,6 +953,8 @@ def _manifest(
         latest[t]
         for t in ("boundaries", "spatial_units", "network", "population", "groups", "services")
     ]
+    if feed is not None and "transit_stops" in features:
+        used.append(feed)
     records = [
         dict(r)
         for r in db.execute(
@@ -928,6 +1013,7 @@ def _manifest(
                 "licence": s["licence"],
                 "attribution": s["attribution"],
                 "sha256": s["sha256"],
+                "layer_type": s["layer_type"],
             }
             for s in used
         ]
@@ -940,7 +1026,13 @@ def _manifest(
             for c in changesets
         ],
         "processing_notes": sorted(
-            {BASE_NOTE, FACILITY_NOTE, PUBLISH_NOTE, *(str(s["processing_note"]) for s in used)}
+            {
+                BASE_NOTE,
+                FACILITY_NOTE,
+                PUBLISH_NOTE,
+                *([TRANSIT_NOTE] if "transit_stops" in features else []),
+                *(str(s["processing_note"]) for s in used),
+            }
         ),
         "provenance": [
             {

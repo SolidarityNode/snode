@@ -327,6 +327,9 @@ class PackageOut(BaseModel):
     error: str | None
     job_id: str | None
     requested_at: datetime
+    checks: list[CheckOut] = Field(
+        default_factory=list, description="Report of the build (for example public transport)"
+    )
 
 
 class PendingOut(BaseModel):

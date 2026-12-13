@@ -13,6 +13,9 @@ Writes ``data/synthetic/demo/hub/``:
     ``to_node``, ``length_m``, ``travel_time_walk_min``, ``travel_time_car_min``, ``closable``);
   - ``population.csv`` (``unit_code``, ``group_id``, ``population``);
   - ``groups.csv`` and ``services.csv`` (the catalogue of groups and services);
+  - ``gtfs.zip``: a regional public transport feed (GTFS): the two lines of the demo (DP-001)
+    and a regional line 3 from A3 through B to D1 in M-D, with a stop in an industrial area of
+    B1 on a road the network lacks, plus exceptions by date (#195);
   - ``sources.json``: the metadata used to register each file (``make uat-hub``).
 
 * ``imports/``: facility files for the import screen: a valid file for each of M-A and M-B, a
@@ -32,7 +35,9 @@ from __future__ import annotations
 
 import argparse
 import csv
+import io
 import json
+import zipfile
 import sys
 from collections.abc import Iterable, Sequence
 from pathlib import Path
@@ -127,6 +132,69 @@ def _nodes() -> dict[str, tuple[float, float]]:
     for _, _, _, node, x, y, *_ in demo.SETTLEMENTS:  # the hamlet of A5 (#193)
         out.setdefault(node, (x, y))
     return out
+
+
+# Regional line 3 (#195; placeholders): A3 – community centre F4 – industrial area of B1 – D1,
+# on weekdays. The industrial area lies 700 m from the nearest network node, on a road the
+# network source lacks, so the hub reports it and leaves it out; D1 lies in M-D, outside study
+# area A, so it is left out too. Exceptions by date: no weekday service on 25 December, and a
+# Christmas Eve bus on line 1 that runs on that date only (not in a typical week).
+LINE3_STOPS = [
+    # stop id, name, (x, y) km
+    ("ST-F4", "Community centre 4 (fictional)", (6.5, 1 - 1 / 12)),
+    ("ST-IND", "Industrial area B1 (fictional)", (7.0, 0.3)),
+    ("ST-D1", "D1 (fictional)", (9.0, 1 - 1 / 12)),
+]
+LINE3_PATTERNS = {
+    0: ("D1", [("ST-A3", 0), ("ST-F4", 4), ("ST-IND", 7), ("ST-D1", 13)]),
+    1: ("A3", [("ST-D1", 0), ("ST-IND", 6), ("ST-F4", 9), ("ST-A3", 13)]),
+}
+LINE3_TRIPS = [(0, "07:45"), (0, "16:30"), (1, "07:00"), (1, "15:45")]
+CALENDAR_DATES = [("WD", "20261225", "2"), ("XMAS", "20261224", "1")]
+XMAS_TRIP = ("L1-XMAS-0-2000", "20:00")
+
+
+def gtfs_feed() -> dict[str, list[tuple[object, ...]]]:
+    """Rows of every file of the regional feed (the demo's GTFS subset plus line 3)."""
+    rows = {name: list(r) for name, r in demo.gtfs_rows().items()}
+    for sid, name, (x, y) in LINE3_STOPS:
+        lon, lat = demo.lon_lat(*_xy(x, y))
+        rows["stops.txt"].append((sid, name, f"{lat:.6f}", f"{lon:.6f}"))
+    rows["routes.txt"].append(
+        ("L3", demo.GTFS_AGENCY[0], "3", "A3 – Community centre 4 – D1 (fictional)", 3)
+    )
+
+    def minute(t: str) -> int:
+        return int(t[:2]) * 60 + int(t[3:])
+
+    def hhmm(m: int) -> str:
+        return f"{m // 60:02d}:{m % 60:02d}:00"
+
+    trips = [(f"L3-WD-{d}-{t.replace(':', '')}", "L3", "WD", d, t) for d, t in LINE3_TRIPS] + [
+        (XMAS_TRIP[0], "L1", "XMAS", 0, XMAS_TRIP[1])
+    ]
+    for trip, route, cal, direction, first in trips:
+        head, pattern = LINE3_PATTERNS[direction] if route == "L3" else demo._PATTERNS[("L1", 0)]
+        rows["trips.txt"].append((route, cal, trip, head, direction))
+        for k, (stop, offset) in enumerate(pattern, start=1):
+            at = hhmm(minute(first) + offset)
+            rows["stop_times.txt"].append((trip, at, at, stop, k))
+    rows["calendar_dates.txt"] = list(CALENDAR_DATES)
+    return rows
+
+
+def _gtfs_zip(path: Path) -> None:
+    """Write the feed as a zip with fixed dates and no compression (byte-for-byte stable)."""
+    headers = {**demo.GTFS_HEADERS, "calendar_dates.txt": ["service_id", "date", "exception_type"]}
+    with zipfile.ZipFile(path, "w", zipfile.ZIP_STORED) as archive:
+        for name, rows in gtfs_feed().items():
+            buffer = io.StringIO()
+            writer = csv.writer(buffer, lineterminator="\n")
+            writer.writerow(headers[name])
+            writer.writerows(rows)
+            info = zipfile.ZipInfo(name, date_time=(2026, 11, 26, 0, 0, 0))
+            info.external_attr = 0o644 << 16
+            archive.writestr(info, buffer.getvalue().encode("utf-8"))
 
 
 def write_sources(out: Path) -> None:
@@ -263,6 +331,7 @@ def write_sources(out: Path) -> None:
         ["service_id", "name", "service_unit", "max_acceptable_wait"],
         demo.SERVICES,
     )
+    _gtfs_zip(out / "gtfs.zip")
     common = {
         "coverage": "national",
         "version": SOURCE_VERSION,
@@ -273,18 +342,38 @@ def write_sources(out: Path) -> None:
         "synthetic": True,
     }
     metadata = [
-        {"file": "boundaries.gpkg", "name": "Synthetic national boundaries",
-         "layer_type": "boundaries", **common},
-        {"file": "spatial_units.gpkg", "name": "Synthetic national spatial units",
-         "layer_type": "spatial_units", **common},
-        {"file": "network.gpkg", "name": "Synthetic national road network",
-         "layer_type": "network", **common},
-        {"file": "population.csv", "name": "Synthetic national population",
-         "layer_type": "population", **common},
-        {"file": "groups.csv", "name": "Synthetic social groups", "layer_type": "groups",
-         **common},
-        {"file": "services.csv", "name": "Synthetic services", "layer_type": "services",
-         **common},
+        {
+            "file": "boundaries.gpkg",
+            "name": "Synthetic national boundaries",
+            "layer_type": "boundaries",
+            **common,
+        },
+        {
+            "file": "spatial_units.gpkg",
+            "name": "Synthetic national spatial units",
+            "layer_type": "spatial_units",
+            **common,
+        },
+        {
+            "file": "network.gpkg",
+            "name": "Synthetic national road network",
+            "layer_type": "network",
+            **common,
+        },
+        {
+            "file": "population.csv",
+            "name": "Synthetic national population",
+            "layer_type": "population",
+            **common,
+        },
+        {"file": "groups.csv", "name": "Synthetic social groups", "layer_type": "groups", **common},
+        {"file": "services.csv", "name": "Synthetic services", "layer_type": "services", **common},
+        {
+            "file": "gtfs.zip",
+            "name": "Synthetic regional bus timetable (GTFS)",
+            "layer_type": "transit",
+            **common,
+        },
     ]
     (out / "sources.json").write_text(json.dumps(metadata, indent=1) + "\n", encoding="utf-8")
 
@@ -367,7 +456,9 @@ def write_imports(out: Path) -> None:
         row["mobile"] = "6900000000"
     personal[0]["public_phone"] = "6912345678"  # a mobile number in the public phone column
     _write_dicts(
-        out / "facilities-M-A-personal.csv", personal, [*FACILITY_COLUMNS, "contact_person", "mobile"]
+        out / "facilities-M-A-personal.csv",
+        personal,
+        [*FACILITY_COLUMNS, "contact_person", "mobile"],
     )
 
     # Update of M-A after the first import: one correction (by hub id) and one new facility.

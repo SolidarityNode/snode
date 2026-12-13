@@ -73,15 +73,16 @@ build; a production build links to the platform's `major.minor`, for example `..
 
 **5.** Click **Sources**. ☐
 
-*Expected:* six sources, all version `2026-11`, coverage `national`, licence
+*Expected:* seven sources, all version `2026-11`, coverage `national`, licence
 `AGPL-3.0-or-later`, processing note `DP-005`, quality "open data", each marked "(synthetic)":
 
 | Name | Layer type | SHA-256 starts with |
 | --- | --- | --- |
+| Synthetic regional bus timetable (GTFS) | public transport | `58f833e32285` |
 | Synthetic services | services | `36732e56fd22` |
 | Synthetic social groups | social groups | `5c88a39f134f` |
 | Synthetic national population | population | `77914562914e` |
-| Synthetic national road network | network | `27265f2a77b6` |
+| Synthetic national road network | network | `cae1845ca27d` |
 | Synthetic national spatial units | spatial units | `e62e64971fbc` |
 | Synthetic national boundaries | boundaries | `a2528327597f` |
 
@@ -91,7 +92,7 @@ type **boundaries**, version `2026-11`, coverage `national`, licence `AGPL-3.0-o
 attribution `test`, processing note `DP-005`, and click **Register**. ☐
 
 *Expected:* "Source Synthetic national boundaries 2026-11 was already registered with the same
-content: nothing changed." The list still has six sources.
+content: nothing changed." The list still has seven sources.
 
 **7.** Click **Coverage**. ☐
 
@@ -214,8 +215,10 @@ version)". **Update available** says "No study area has changes since its last p
 **22.** Click **Publish 1.0.0**. ☐
 
 *Expected:* a progress bar until **succeeded**, then **Package versions** lists **1.0.0**
-"published" with today's date, a SHA-256 and **Download 1.0.0 (.zip)**. **Onboarding**: M-A is
-now "published".
+"published" with today's date, a SHA-256 and **Download 1.0.0 (.zip)**. **Build report** under
+it says "Public transport: 9 stops, 3 lines and 70 trips in the package.", lists ST-D1 as
+outside the study area, ST-IND (700 m) as farther than 400 m from the walking network, and 1
+trip that runs only on given dates (#195, DP-007). **Onboarding**: M-A is now "published".
 
 **23.** Click **Publish** again? There is no publish button any more: **Publish 1.x.x** appears
 only while the study area has changes not yet published. Check it in the terminal:

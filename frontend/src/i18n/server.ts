@@ -58,6 +58,8 @@ const FREE_TEXT = new Set([
   // submissions (ADR 0014) and opening hours (OQ-39): installation names, unreadable parts
   "installation",
   "part",
+  // public transport (#195): stop lists with distances, "ST-IND (700 m), …"
+  "stops",
   "example",
 ]);
 

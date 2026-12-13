@@ -32,6 +32,9 @@ The hub CRS, declared in every table of `layers.gpkg` and in the manifest.
    coverage of every municipality and layer (the coverage matrix), layer licences and
    attributions, sources with checksums, `provenance` (processing records), changelog (earlier
    entries plus a generated entry), file checksums.
+3a. **Public transport** (#195): when a `transit` source is registered, its latest GTFS feed is
+   converted for the study area (DP-007): the layer `transit_stops`, the tables of `transit/`,
+   the coverage `transit` and a build report.
 4. **Validate** with the installation's reader (`services/packages.read_package`); a package
    that would not import is not published.
 5. **Store** the directory and a `.zip` under `packages/<study area>/`; the row becomes

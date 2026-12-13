@@ -48,6 +48,24 @@ HUB_MESSAGES: Final[Mapping[str, str]] = MappingProxyType(
         "hub.source.not_utf8": "{file} is not UTF-8 text",
         "hub.source.missing_columns": "{file}: the header row lacks {columns}",
         "hub.source.too_large": "the file is larger than {limit} MB",
+        "hub.transit.not_zip": "{file}: a public transport feed must be a GTFS .zip file",
+        "hub.transit.missing_file": "{file}: the GTFS feed lacks {name}",
+        "hub.transit.no_weekly_calendar": (
+            "{file}: calendar.txt has no rows; a feed with dates only (calendar_dates.txt) gives "
+            "no typical week"
+        ),
+        "hub.transit.summary": (
+            "public transport: {stops} stops, {routes} lines and {trips} trips in the package"
+        ),
+        "hub.transit.outside": "{count} stop(s) outside the study area left out: {stops}",
+        "hub.transit.far": (
+            "{count} stop(s) farther than {limit} m from the walking network left out (the road "
+            "may be missing from the network data): {stops}"
+        ),
+        "hub.transit.dates_only": (
+            "{count} trip(s) run only on given dates (calendar_dates.txt), not in a typical "
+            "week, and were left out"
+        ),
         "hub.source.empty": "the file is empty",
         "hub.source.version_conflict": (
             "source {name} version {version} is already registered with different content; "

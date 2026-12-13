@@ -153,7 +153,10 @@ with the walking minutes between them, computed by the processing that converts 
 (#195). The four tables come together, with the layer; every reference must resolve, times are
 `H:MM:SS` (past 24:00 for trips after midnight) and never go back along a trip. Optional: a
 package without them keeps its meaning (the class without a car walks, R11). The hand-check
-table `checks/hand_check_transit.csv` may give expected round trips.
+table `checks/hand_check_transit.csv` may give expected round trips. A package may also carry
+`transit/calendar_dates.txt` (`service_id`, `date` as `YYYYMMDD`, `exception_type` 1 or 2), the
+exceptions by date of services in the calendar, copied from the feed by the hub (DP-007, #195);
+the model does not read them yet.
 
 **Schema 2.1 (2026-12-04, #162): spatial unit type.** The optional manifest key
 `spatial_unit_type` says what the spatial units are, for screens: `postal_code` (a Greek

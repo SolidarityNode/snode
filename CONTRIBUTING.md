@@ -90,6 +90,7 @@ All configuration comes from `.env` (git-ignored), created by `make setup` from 
 | `SOLIDARITYNODE_HUB_CRS` | hub | `EPSG:2100` | Projected CRS of curated features and packages; sources in another CRS are reprojected (and the report says so) |
 | `SOLIDARITYNODE_HUB_BUFFER_RULE` | hub | `whole_neighbouring_municipalities` | Default buffer of onboarding and new study areas: `whole_neighbouring_municipalities` or `distance` (OQ-28 is open; a placeholder, not a method) |
 | `SOLIDARITYNODE_HUB_BUFFER_DISTANCE_M` | hub | `1000` | Distance of the `distance` buffer rule, in metres |
+| `SOLIDARITYNODE_HUB_TRANSIT_MAX_LINK_M` | hub | `400` | A public transport stop farther than this from the walking network is reported and left out of packages, in metres (DP-007) |
 | `SOLIDARITYNODE_HUB_DUPLICATE_DISTANCE_M` | hub | `25` | Facilities closer than this (or with the same name in the municipality) are reported as likely duplicates |
 | `SOLIDARITYNODE_HUB_MAX_SOURCE_MB` | hub | `4096` | Largest raw source file accepted by upload (streamed to disk, never loaded whole) |
 | `SOLIDARITYNODE_HUB_MAX_FACILITY_FILE_MB`, `SOLIDARITYNODE_HUB_MAX_FACILITY_ROWS` | hub | `5`, `5000` | Largest facility import file and most rows in one file |

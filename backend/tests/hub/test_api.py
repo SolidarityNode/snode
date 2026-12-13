@@ -124,7 +124,7 @@ def test_whole_flow_over_http(hub_app: Any, hub_users: Any, hub_worker: Any) -> 
     analyst = hub_login(hub_app, "analyst")
     _register(admin)
     sources = admin.get("/hub/sources").json()
-    assert len(sources) == 6
+    assert len(sources) == 7  # with the GTFS feed (#195)
     assert all(len(s["sha256"]) == 64 for s in sources)
     again = admin.post(
         "/hub/sources",
