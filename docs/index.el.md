@@ -22,9 +22,9 @@ translated_from_sha256: de0757743303e9af939be15017c2e62070e56a84a22d3a966792390a
 Ένα σύντομο βίντεο της πλατφόρμας με τα συνθετικά δεδομένα επίδειξης, με υπότιτλους που ανοίγετε ή κλείνετε:
 
 <video controls preload="metadata" width="100%">
-  <source src="assets/video/walkthrough-el.webm" type="video/webm">
-  <track kind="subtitles" src="assets/video/walkthrough-el.vtt" srclang="el" label="Ελληνικά" default>
-  Ο φυλλομετρητής σας δεν μπορεί να παίξει το βίντεο. <a href="assets/video/walkthrough-el.webm">Κατεβάστε το</a>.
+  <source src="../assets/video/walkthrough-el.webm" type="video/webm">
+  <track kind="subtitles" src="../assets/video/walkthrough-el.vtt" srclang="el" label="Ελληνικά" default>
+  Ο φυλλομετρητής σας δεν μπορεί να παίξει το βίντεο. <a href="../assets/video/walkthrough-el.webm">Κατεβάστε το</a>.
 </video>
 
 ## Σε ποιους απευθύνεται { #who-it-is-for }

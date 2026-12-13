@@ -16,9 +16,9 @@ translated_from_sha256: f87da333e4b1a6f647955734a4e2a9a812c7284ede04c800e5191225
 Το βίντεο δείχνει την πλατφόρμα με τα συνθετικά δεδομένα επίδειξης: σύνδεση, περιοχή μελέτης, εύρεση υπηρεσίας, σενάριο, εκτέλεση, αποτελέσματα και σύγκριση. Οι υπότιτλοι είναι ανοιχτοί. Τους κλείνετε από το πρόγραμμα αναπαραγωγής.
 
 <video controls preload="metadata" width="100%">
-  <source src="../assets/video/walkthrough-el.webm" type="video/webm">
-  <track kind="subtitles" src="../assets/video/walkthrough-el.vtt" srclang="el" label="Ελληνικά" default>
-  Ο φυλλομετρητής σας δεν μπορεί να παίξει το βίντεο. <a href="../assets/video/walkthrough-el.webm">Κατεβάστε το</a>.
+  <source src="../../assets/video/walkthrough-el.webm" type="video/webm">
+  <track kind="subtitles" src="../../assets/video/walkthrough-el.vtt" srclang="el" label="Ελληνικά" default>
+  Ο φυλλομετρητής σας δεν μπορεί να παίξει το βίντεο. <a href="../../assets/video/walkthrough-el.webm">Κατεβάστε το</a>.
 </video>
 
 ## Άνοιγμα της πλατφόρμας { #open-the-platform }
