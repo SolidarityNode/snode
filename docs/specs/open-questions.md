@@ -64,7 +64,7 @@
 | OQ-54 | zone type layer (urban, peri-urban, rural): source and rules, §3, §5 | decided (2026-12-11) |
 | OQ-55 | population of the analysis year: projecting the census by age | open |
 | OQ-56 | all-residents demand composed from age groups | open |
-| OQ-57 | rule for the suggested facility: travel time and facility coverage, §5.4a | open |
+| OQ-57 | rule for the suggested facility: travel time and facility coverage, §5.4a | decided (2026-12-13) |
 | OQ-58 | a postal code that spans two municipalities | decided (2026-12-13) |
 
 Future-work notes (`N-…`): N-2a 3SFCA, N-2b constrained allocation for sensitivity, N-2c constrained allocation in Paper 4, N-8a intensity of hidden need, N-8b small area estimation, N-8c direct validation of hidden need, N-24a severity weighting, N-24b breadth as BN parent.
@@ -513,7 +513,7 @@ Future-work notes (`N-…`): N-2a 3SFCA, N-2b constrained allocation for sensiti
 - **Other uses, not decided here.** The zone type as a node in the Paper 1 BBN (OQ-50); zone type as a similarity criterion when observations are pooled across units in Paper 2 (OQ-8); `T₀` per zone type (OQ-3 levels).
 - **Spec impact.** Spec 01 §4.2, data needed; DP-003; ADR 0013; `docs/data-sources.md`; #208, #210.
 
-**OQ-57 (rule for the suggested facility, §5.4a; raised 2026-12-11).** The service search (ADR 0025) suggests a facility. The nearest open one is simple, but a person is better served by a facility that is less burdened. OQ-46 gives the coverage of each facility in a typical week. How travel time and coverage are weighed is not specified. Status: open. (#240)
+**OQ-57 (rule for the suggested facility, §5.4a; raised 2026-12-11).** The service search (ADR 0025) suggests a facility. The nearest open one is simple, but a person is better served by a facility that is less burdened. OQ-46 gives the coverage of each facility in a typical week. How travel time and coverage are weighed is not specified. **Status: decided (2026-12-13).** (#240)
 
 - **Options.**
   1. **Nearest open facility only**: simple; ignores that it may be overloaded.
@@ -521,7 +521,14 @@ Future-work notes (`N-…`): N-2a 3SFCA, N-2b constrained allocation for sensiti
   3. **One score** adding travel time and an expected wait: needs waiting times per facility, which Paper 1 does not give.
 - **Recommendation (maintainer's direction, 2026-12-11).** Option 2, with `X` set by the user and a default given by the municipality; until a default exists, 0 (the nearest only). The page says "less burdened" (EL «λιγότερο επιβαρυμένη»), not that a facility "has places". Example (invented): A 8 min, coverage 55 %; B 14 min, 95 %; C 10 min, 80 %. With `X` = 10, B is suggested; with `X` = 5, C.
 - **To decide.** The rule; the default of `X` and who sets it; the wording and the limits shown to the user (coverage is a typical week, not today's queue; if everyone is sent to one facility its coverage no longer holds).
-- **Spec impact.** ADR 0025; Spec 01 R19 (coverage); #241.
+- **Decision (maintainer, 2026-12-13).**
+  1. **Rule: option 2.** Keep the open facilities offering the service that are at most `X` minutes further than the nearest one (same mode as the search); among them suggest the one with the best facility coverage category (90 % and above, 70–90 %, below 70 %; OQ-46); on a tie, the nearest.
+  2. **`X`:** the person searching can change it each time; the municipality gives the default in the installation's settings; until it does, `X` = 0, the nearest only.
+  3. **Category from the interval:** the most likely category of the facility's coverage, as on the maps of OQ-46, from the Paper 1 run of the current situation on the active data. Without such a run, the nearest is suggested and the page says why.
+  4. **Wording and limits:** the page says "less burdened" (EL «λιγότερο επιβαρυμένη»), never that a facility "has places", and states two limits: coverage describes a typical week, not today's queue; if everyone is sent to the same facility, its picture changes.
+- **Rationale.** Nobody is sent more than `X` minutes further than the nearest facility, so the rule never trades much travel for a small gain; categories rather than numbers, because coverage has an interval; `X` = 0 keeps today's behaviour until the municipality chooses.
+- **Rejected.** The nearest only (ignores burden); one score of travel time plus expected wait (needs waiting times per facility, which Paper 1 does not give).
+- **Spec impact.** ADR 0025; Spec 01 R19 (coverage); implemented in #241.
 
 ## Paper 2 (hidden need)
 
