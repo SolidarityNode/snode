@@ -3207,14 +3207,14 @@ obsolete <code>crs</code> member, which RFC 7946 does not allow; schema 2.0 repl
 </tr>
 <tr>
 <td><code>layers.gpkg</code> table <code>network_nodes</code></td>
-<td>network nodes</td>
+<td>network nodes, with <code>elevation_m</code> (schema 2.1, #63)</td>
 <td>12 / 12</td>
 <td><code>node_id</code>, <code>unit_id</code></td>
 </tr>
 <tr>
 <td><code>layers.gpkg</code> table <code>network_edges</code></td>
-<td>network edges; times from → to (<code>travel_time_&lt;mode&gt;_min</code>) and to → from (<code>travel_time_&lt;mode&gt;_tf_min</code>, empty = not passable; ADR 0024, schema 2.1)</td>
-<td>13 / 13</td>
+<td>network edges; times from → to (<code>travel_time_&lt;mode&gt;_min</code>) and to → from (<code>travel_time_&lt;mode&gt;_tf_min</code>, empty = not passable; ADR 0024, schema 2.1); <code>steps</code> (E14, a flight of steps with no car times; E10 drawn with a bend as a winding road; schema 2.1, #63)</td>
+<td>14 / 14</td>
 <td><code>edge_id</code>, <code>from_node_id</code>, <code>to_node_id</code>, <code>closable</code></td>
 </tr>
 <tr>
@@ -3243,8 +3243,8 @@ obsolete <code>crs</code> member, which RFC 7946 does not allow; schema 2.0 repl
 </tr>
 <tr>
 <td><code>checks/hand_check_travel_times.csv</code></td>
-<td>expected times, both directions</td>
-<td>192 / 192</td>
+<td>expected times, both directions; with <code>closed_edges</code> <code>E14</code> on foot, the times avoiding the steps (#63)</td>
+<td>240 / 240</td>
 <td><code>closed_edges</code>, <code>mode</code>, <code>direction</code>, <code>unit_id</code>, <code>facility_id</code></td>
 </tr>
 </tbody>

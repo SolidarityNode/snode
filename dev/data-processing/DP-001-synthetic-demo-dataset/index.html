@@ -3204,14 +3204,14 @@ same tooling is exercised. The grid origin (130000, 3880000) lies in open sea (a
 </tr>
 <tr>
 <td><code>network_nodes.csv</code>, <code>network_edges.csv</code></td>
-<td>network, with a time per direction (<code>travel_time_min</code> from → to, <code>travel_time_tf_min</code> to → from, empty = not passable; ADR 0024): E11 one-way for cars (B2 → B1 only), walking E04 9 min F4 → B1 and 6 min back</td>
-<td>12 nodes, 13 edges × 2 modes</td>
+<td>network, with a time per direction (<code>travel_time_min</code> from → to, <code>travel_time_tf_min</code> to → from, empty = not passable; ADR 0024): E11 one-way for cars (B2 → B1 only), walking E04 9 min F4 → B1 and 6 min back; placeholder <code>elevation_m</code> per node (the land rises to the north, a hill at A4; F2 lies 40 m below A6); E10 a winding road from F2 up to A6 (900 m) and E14 a straight flight of steps between them for people on foot only (500 m, 8 %, <code>steps</code> true, no car times; #63, OQ-36)</td>
+<td>12 nodes, 14 edges × 2 modes</td>
 <td><code>node_id</code>, <code>edge_id</code>, <code>mode</code></td>
 </tr>
 <tr>
 <td><code>hand_check_travel_times.csv</code></td>
-<td>expected travel times, unit → facility and facility → unit</td>
-<td>256 rows (2 directions × 2 scenarios × 2 modes × 8 units × 4 facilities)</td>
+<td>expected travel times, unit → facility and facility → unit; scenario <code>steps_avoided</code>: walking with the steps closed, as the mobility-limited group will (#63)</td>
+<td>320 rows (2 directions × (2 scenarios × 2 modes + steps avoided on foot) × 8 units × 4 facilities)</td>
 <td><code>scenario_id</code>, <code>mode</code>, <code>direction</code>, <code>unit_id</code>, <code>facility_id</code></td>
 </tr>
 <tr>
@@ -3234,6 +3234,7 @@ same tooling is exercised. The grid origin (130000, 3880000) lies in open sea (a
 <li>[x] Estimated demand at the central values of the parameter set (PERT most likely, Beta mean): no group exceeds all residents in any unit and service (Spec 01 R7; core test <code>test_demo_has_no_group_above_the_total_at_central_values</code>). The all-residents home-care rate is Beta(6, 994), mean 0.6 % per week (#67; it was 0.3 %, which put older people's demand above all residents' demand in every unit).</li>
 <li>[x] Capacity fields (OQ-42): every facility and service has staff hours, opening hours and source levels; with the most likely productivities only F2 / S-SD delivers more than the bottleneck rule allows (min(45 h × 2, 50 h × 2) = 90 &lt; 100), the case for the R18 warning (core test <code>test_capacity_fields_and_one_facility_over_the_bottleneck_rule</code>).</li>
 <li>[x] Gap states (#219; Spec 01 R25, R26; OQ-7): with the chain of #66–#70 on the demo (2,000 joint draws, seed 2026), Low, Medium and High each occur in at least 10 % of core-unit draws for every group and service (smallest share about 12 % over ten seeds; core test <code>test_every_gap_state_occurs_in_the_demo_draws</code>). To get there the social services desk rates were halved (all residents Beta(3, 197), mean 1.5 % per week), F2 and F4 open the desk Mo-Fr 08:00-18:00 with 45 and 55 staff hours, and home care has about two thirds of its staff hours (F1 130, F3 90, F4 105) with throughputs 100, 70 and 80 below the rule. Units A1 and A4 have no desk within walking <code>T₀</code>, so the desk stays High there in every draw.</li>
+<li>[x] Elevation and steps (#63; OQ-36, R13): every node has an elevation; the only steps are E14, with no car times; on foot A6 reaches F2 in 6 min by the steps and in 10.8 min avoiding them by the road E10 (core tests <code>test_elevation_on_every_node_and_one_flight_of_steps</code>, <code>test_avoiding_the_steps_takes_the_road</code>). Walking times are unchanged (the steps keep the 500 m of the old E10); car times through E10 grow by 0.8 min (E10 is now 900 m), so the Paper 1 known answers were regenerated (<code>scripts/paper1_known_answers.py</code>) and the gap states of #219 still hold. The demo follows the rule that examples are realistic, simple and small (maintainer, 2026-12-13).</li>
 <li>[x] Running the generator twice gives byte-identical files.</li>
 </ul>
 <h2 id="assumptions-and-limitations">Assumptions and limitations<a class="headerlink" href="#assumptions-and-limitations" title="Permanent link">&para;</a></h2>
