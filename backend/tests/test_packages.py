@@ -155,11 +155,11 @@ def test_capacity_fields_per_oq42_are_read() -> None:
     """Staff hours, opening hours, declared maximum and source levels (OQ-42, #62)."""
     facilities = read_package(PACKAGES / "demo-1.1.0").features["facilities"]
     f1 = facilities["F1"][0]["services"]["S-HC"]
-    assert f1["staff_hours_week"] == 200
+    assert f1["staff_hours_week"] == 130
     assert f1["opening_hours"] == "Mo-Fr 08:00-16:00"
     assert f1["opening_hours_week"] == 40
     assert f1["declared_max_week"] is None
-    assert f1["throughput"] == 160
+    assert f1["throughput"] == 100
     assert f1["sources"] == {
         "places": "facility_data",
         "staff": "facility_data",
@@ -182,13 +182,13 @@ def _edit_capacity(pkg: Path, old: str, new: str) -> None:
 @pytest.mark.parametrize(
     ("old", "new", "message"),
     [
-        ("Mo-Fr 09:00-14:00", "Mo-Fr 9-14", "opening_hours 'Mo-Fr 9-14' cannot be read"),
+        ("Mo-Fr 08:00-18:00", "Mo-Fr 8-18", "opening_hours 'Mo-Fr 8-18' cannot be read"),
         (
             "regulatory,facility_data,facility_data,",
             "licence,facility_data,facility_data,",
             "places_source 'licence' is not a source level",
         ),
-        ("F2,S-SD,8,2,100,30,", "F2,S-SD,8,2,100,-30,", "staff_hours_week must not be negative"),
+        ("F2,S-SD,8,2,100,45,", "F2,S-SD,8,2,100,-45,", "staff_hours_week must not be negative"),
         (
             "facility_data,facility_data,facility_data,\nF1,S-SD",
             "facility_data,facility_data,facility_data,declared\nF1,S-SD",

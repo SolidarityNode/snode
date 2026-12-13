@@ -73,13 +73,13 @@ def _value(values: IndexedValues, **labels: Hashable) -> float:
     ("group", "service", "expected"),
     [
         # All residents of A1: 1450 people.
-        (ALL_RESIDENTS, "S-SD", 1450 * 0.03 * 1),  # 43.5 appointments per week
+        (ALL_RESIDENTS, "S-SD", 1450 * 0.015 * 1),  # 21.75 appointments per week
         (ALL_RESIDENTS, "S-HC", 1450 * 0.006 * 3),  # 26.1 hours per week
         # Groups of A1: 310 older, 95 mobility-limited, 220 low income.
-        ("G-OLD", "S-SD", 310 * 0.04 * 1),  # 12.4
+        ("G-OLD", "S-SD", 310 * 0.02 * 1),  # 6.2
         ("G-OLD", "S-HC", 310 * 0.012 * 4),  # 14.88
         ("G-MOB", "S-HC", 95 * 0.02 * 5),  # 9.5
-        ("G-LOW", "S-SD", 220 * 0.05 * 1),  # 11.0
+        ("G-LOW", "S-SD", 220 * 0.025 * 1),  # 5.5
     ],
 )
 def test_demo_known_answers(group: str, service: str, expected: float) -> None:
