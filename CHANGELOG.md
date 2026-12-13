@@ -6,6 +6,10 @@ Every pull request that changes behaviour adds a line under **Unreleased** (AGEN
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-13
+
+Documentation fix only: no change to the platform, no migration, nothing to do when upgrading from 0.2.0.
+
 ### Fixed
 
 - The video did not play on the Greek home page and the Greek user guide (the player stayed empty): the pages are one folder deeper (`el/`), so their relative link to the video pointed to a missing file.
@@ -206,6 +210,7 @@ First version: the **platform foundation** of a municipal installation, on synth
 
 - First release: install from scratch (`make setup`, then `make up` and `make create-admin`, or `make uat` for a test machine). Runs queued before an upgrade fail with "Start the run again".
 
-[Unreleased]: https://github.com/SolidarityNode/snode/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/SolidarityNode/snode/compare/v0.2.1...HEAD
+[0.2.1]: https://github.com/SolidarityNode/snode/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/SolidarityNode/snode/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/SolidarityNode/snode/commits/v0.1.0
