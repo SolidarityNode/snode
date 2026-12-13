@@ -81,6 +81,7 @@ flowchart LR
 | Physical and functional capacity | partly implemented | bottleneck rule, source ladder (facility data, declaration, regulatory, expert), declared maximum, availability, bottleneck component and throughput warnings, with draws (`capacity.physical`); not yet used by results | R15–R18 | OQ-45 (widths per level) |
 | 2SFCA allocation and supply | partly implemented | all-residents competition over all package units, demand per car-access class, facilities no demand reaches reported (`capacity.allocation`); not yet used by results | R19, R20 | — |
 | Service gap and ratio | partly implemented | gap per class and origin summed to the unit, ratio (not computable when demand is 0), core units only (`service_gap.gap`); not yet used by results. Not yet: gap states (R25) | R13a, R21, R22 | — |
+| `paper1-service-gap` model | partly implemented | the steps above joined into one registered model, 0.1.0 (`service_gap.paper1`, #71): demand, capacity, class weights, 2SFCA, gap and ratio per class for core units, `ALL` and each group, with joint draws; demo known answers. Not yet used by runs: the backend passes it the parameter set with #72. Not yet: scenarios (#78) | §8.2, R1–R23 | — |
 | Monte Carlo | partly implemented | every run keeps its draws; median and 90 % interval per cell; totals draw by draw; joint draws of the parameter set, one random stream per row, the most specific row per cell (`uncertainty.sampling`), not yet used by results | R23, R24 | OQ-45 |
 | Low / Medium / High states, BBN | specified | — | R25, R26 | OQ-7 (engine), OQ-50 |
 | Sensitivity | specified | — | R27 | — |
@@ -89,4 +90,4 @@ flowchart LR
 
 ## What results show today
 
-Every run uses the diagnostic model `diagnostic-v0`. It applies the scenario, computes the shortest walking and car times to the nearest facility of each service, and adds random noise so that intervals can be shown. It checks the platform; **its numbers are not accessibility, demand, supply, a service gap, need, vulnerability or resilience**, and every result page says so. The first model that computes the Paper 1 chain is `paper1-service-gap` ([Spec 01 §8.2](01-accessibility-capacity.md#82-model-registry)).
+Every run uses the diagnostic model `diagnostic-v0`. It applies the scenario, computes the shortest walking and car times to the nearest facility of each service, and adds random noise so that intervals can be shown. It checks the platform; **its numbers are not accessibility, demand, supply, a service gap, need, vulnerability or resilience**, and every result page says so. The first model that computes the Paper 1 chain, `paper1-service-gap` ([Spec 01 §8.2](01-accessibility-capacity.md#82-model-registry)), is registered but not yet used by runs.

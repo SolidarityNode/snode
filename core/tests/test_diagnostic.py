@@ -211,9 +211,9 @@ def test_references_to_missing_or_closed_features_are_reported() -> None:
         apply_overlay(packages.load("1.1.0"), scenario)
 
 
-def test_registry_holds_only_the_diagnostic_model() -> None:
+def test_registry_holds_the_diagnostic_and_paper1_models() -> None:
     registry = get_registry()
-    assert registry.ids() == ("diagnostic-v0",)
+    assert registry.ids() == ("diagnostic-v0", "paper1-service-gap")
     spec = registry.get("diagnostic-v0")
     assert spec.diagnostic is True
     assert spec.version == "0.3.2"

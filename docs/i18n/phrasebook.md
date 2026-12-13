@@ -36,6 +36,11 @@ Each indicator has three phrases: **increase**, **decrease** and **same**. Keys:
 | `facilities_affected` | το σενάριο αλλάζει {amount} περισσότερες δομές που προσφέρουν «{service}» … | … {amount} λιγότερες δομές … | καμία δομή αυτής της υπηρεσίας δεν αλλάζει εδώ |
 | `closed_edges` | κλείνουν {amount} περισσότερα τμήματα δικτύου που αγγίζουν τη χωρική μονάδα | κλείνουν {amount} λιγότερα τμήματα … | κανένα τμήμα δικτύου που αγγίζει τη χωρική μονάδα δεν κλείνει |
 | `diagnostic_noise` | ο διαγνωστικός θόρυβος αυξάνεται κατά {amount} (δεν έχει νόημα· …) | … μειώνεται κατά {amount} … | ο διαγνωστικός θόρυβος δεν αλλάζει |
+| `estimated_demand` | η εκτιμώμενη ζήτηση για «{service}» αυξάνεται κατά {amount} | … μειώνεται κατά {amount} | η εκτιμώμενη ζήτηση για αυτή την υπηρεσία δεν αλλάζει |
+| `supply` | η προσφορά «{service}» προς τη χωρική μονάδα αυξάνεται κατά {amount} | … μειώνεται κατά {amount} | η προσφορά αυτής της υπηρεσίας δεν αλλάζει |
+| `service_gap` | το κενό εξυπηρέτησης για «{service}» μεγαλώνει κατά {amount}: περισσότερα αιτήματα μένουν ανικανοποίητα | … μικραίνει κατά {amount}: λιγότερα αιτήματα … | το κενό εξυπηρέτησης αυτής της υπηρεσίας δεν αλλάζει |
+| `service_gap_ratio` | το μερίδιο της ζήτησης για «{service}» που μένει ανικανοποίητο αυξάνεται κατά {amount} | … μειώνεται κατά {amount} | το μερίδιο της ζήτησης που μένει ανικανοποίητο δεν αλλάζει |
+| `service_gap_car`, `service_gap_no_car` | για τους κατοίκους με (χωρίς) αυτοκίνητο, το κενό εξυπηρέτησης για «{service}» μεγαλώνει κατά {amount} | … μικραίνει κατά {amount} | … το κενό εξυπηρέτησης δεν αλλάζει |
 
 **Example for a future Paper 1 indicator** (probability of a high service gap, not implemented yet): increase «η πιθανότητα αδυναμίας εξυπηρέτησης αυξάνεται κατά {amount}», decrease «… μειώνεται κατά {amount}», same «η πιθανότητα αδυναμίας εξυπηρέτησης δεν αλλάζει». The ticket that adds the indicator adds its phrases; the test above enforces it.
 
@@ -50,6 +55,11 @@ Above every value map the legend says **what the colour shows and which way is b
 | `facilities_affected` | Colour shows how many facilities that offer {service} the scenario changes in each unit: the darker the grey, the more. This number has no better or worse. |
 | `closed_edges` | Colour shows how many closed network edges touch each unit: the darker the grey, the more. This number has no better or worse. |
 | `diagnostic_noise` | Colour shows the diagnostic noise: a random number that only checks that the platform works. It has no meaning, and no better or worse. |
+| `estimated_demand` | Colour shows the estimated demand for {service} in each spatial unit each week (hours or appointments, depending on the service): the darker the grey, the more. This number has no better or worse. |
+| `supply` | Colour shows the supply of {service} each spatial unit receives each week (hours or appointments, depending on the service): orange is little, blue a lot. More supply is better. |
+| `service_gap` | Colour shows the service gap for {service}: the demand left unmet each week (hours or appointments, depending on the service). Blue is a small gap, orange a large one. A smaller gap is better. |
+| `service_gap_ratio` | Colour shows the share of the demand for {service} left unmet: blue is a small share, orange a large one. A smaller share is better. |
+| `service_gap_car`, `service_gap_no_car` | The same as the service gap, for residents with (without) a car. |
 
 ## Adding an indicator
 

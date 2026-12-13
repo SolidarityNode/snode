@@ -4,8 +4,9 @@ A :class:`StudyArea` is the content of **one data package version** as the model
 and buffer units, groups, services, the facilities that are open in that version, the network
 and the package's hand-check table. It is built by the caller (the backend reads it from the
 database); ``core`` does no I/O. Buffer units are included so models can use cross-border
-facilities and network; results are reported for core units only (OQ-28: whether buffer demand
-competes for capacity is open).
+facilities and network; results are reported for core units only, while buffer demand competes
+for capacity (OQ-28, Spec 01 R1). Models that read the Paper 1 parameter set also need
+:class:`Paper1Inputs` (ADR 0021).
 """
 
 from __future__ import annotations
@@ -25,7 +26,7 @@ from solidaritynode_core.model.entities import (
 )
 from solidaritynode_core.model.ids import FacilityId, UnitId
 
-__all__ = ["HandCheck", "NetworkEdge", "NodeId", "StudyArea", "UnitRole"]
+__all__ = ["HandCheck", "NetworkEdge", "NodeId", "Paper1Inputs", "StudyArea", "UnitRole"]
 
 type NodeId = str
 """Stable network node identifier (Spec 00 §3, Stable identifiers)."""
@@ -121,6 +122,42 @@ class HandCheck:
 
 
 @dataclass(frozen=True, slots=True)
+class Paper1Inputs:
+    """Inputs of a package version that only the Paper 1 model reads (Spec 01 §4.1, §8.3).
+
+    Rows are the text rows of the package files, as written (ADR 0021; schema 2.1): the model
+    parses them, so this container stays free of the modules that interpret them.
+
+    Attributes:
+        parameter_set_version: Version of the effective parameter set,
+            ``<package_id> <package version>+local.<N>`` (ADR 0021).
+        parameter_rows: Rows of ``parameters/values.csv`` (package rows plus local overrides).
+        service_rows: Rows of ``parameters/services.csv``: who travels, visit length and the
+            capacity components that apply, per service.
+        facility_service_rows: Rows of ``tables/facility_services.csv`` with the OQ-42 columns
+            (staff hours, opening hours, declared maximum, source levels), for open facilities.
+        total_population: Persons per unit, all residents (Spec 01 R5; OQ-6).
+        unit_municipality: Municipality of each unit, to match an ``area_id`` of the parameter
+            set (ADR 0021, "Which row applies").
+    """
+
+    parameter_set_version: str
+    parameter_rows: tuple[Mapping[str, str], ...]
+    service_rows: tuple[Mapping[str, str], ...]
+    facility_service_rows: tuple[Mapping[str, str], ...]
+    total_population: Mapping[UnitId, float]
+    unit_municipality: Mapping[UnitId, str]
+
+    def __post_init__(self) -> None:
+        """Check populations and freeze the mappings."""
+        for unit, count in self.total_population.items():
+            if not math.isfinite(count) or count < 0:
+                raise ValueError(f"population of unit {unit!r} must be finite and >= 0")
+        for name in ("total_population", "unit_municipality"):
+            object.__setattr__(self, name, MappingProxyType(dict(getattr(self, name))))
+
+
+@dataclass(frozen=True, slots=True)
 class StudyArea:
     """Inputs of one data package version, as handed to a model (Spec 00 §3).
 
@@ -139,6 +176,7 @@ class StudyArea:
         node_units: Spatial unit containing each network node.
         edges: Network edges.
         hand_checks: Expected travel times shipped with the package, if any.
+        paper1: Inputs of the Paper 1 model, when the caller provides them (#72).
     """
 
     package_id: str
@@ -154,6 +192,7 @@ class StudyArea:
     node_units: Mapping[NodeId, UnitId]
     edges: tuple[NetworkEdge, ...]
     hand_checks: tuple[HandCheck, ...] = field(default=())
+    paper1: Paper1Inputs | None = None
 
     def __post_init__(self) -> None:
         """Check that every unit and facility is placed on the network."""

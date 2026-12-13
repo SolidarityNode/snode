@@ -15,7 +15,7 @@ Public API:
 * Opening hours (OQ-39, weekly pattern only): :class:`WeeklyHours`, :class:`OpeningHoursError`,
   :func:`parse_opening_hours`, :func:`canonical_opening_hours`.
 * Study area of one data package version: :class:`StudyArea`, :class:`NetworkEdge`,
-  :class:`HandCheck` (Spec 00 §3).
+  :class:`HandCheck` (Spec 00 §3), :class:`Paper1Inputs` (Spec 01 §8.3).
 * Model registry (Spec 00 §3, Run): :class:`ModelSpec`, :class:`ModelResult`,
   :class:`ResultCell`, :class:`CellSamples`, :class:`IndicatorSpec`, :func:`get_registry`.
 """
@@ -79,7 +79,14 @@ from solidaritynode_core.model.registry import (
     ResultCell,
     get_registry,
 )
-from solidaritynode_core.model.study_area import HandCheck, NetworkEdge, NodeId, StudyArea, UnitRole
+from solidaritynode_core.model.study_area import (
+    HandCheck,
+    NetworkEdge,
+    NodeId,
+    Paper1Inputs,
+    StudyArea,
+    UnitRole,
+)
 from solidaritynode_core.model.tickets import TICKET_FIELDS, Period, RecordingCoverage, Ticket
 from solidaritynode_core.model.trajectory import RecoveryTrajectory, TrajectoryKind
 from solidaritynode_core.model.uncertain import (
@@ -125,6 +132,7 @@ __all__ = [
     "NewFacility",
     "NodeId",
     "OpeningHoursError",
+    "Paper1Inputs",
     "Period",
     "PointValue",
     "PopulationChange",
