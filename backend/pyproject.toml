@@ -1,6 +1,6 @@
 [project]
 name = "solidaritynode-backend"
-version = "0.2.0"
+version = "0.2.1"
 description = "SolidarityNode API: scenario and run management, anonymous request logging."
 readme = "README.md"
 license = "AGPL-3.0-or-later"

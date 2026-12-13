@@ -10,7 +10,7 @@ authors:
 repository-code: "https://github.com/SolidarityNode/snode"
 url: "https://solidaritynode.github.io/snode/"
 license: AGPL-3.0-or-later
-version: "0.2.0"
+version: "0.2.1"
 date-released: 2026-12-13
 abstract: >-
   SolidarityNode estimates accessibility, latent social need, social vulnerability and the
