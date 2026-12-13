@@ -52,8 +52,8 @@ Values are per week, in the unit of the service (hours or appointments). Each va
 
     ![The route of A3 on the run map](../uat/screenshots/01-platform/21-run-route.png)
 
-5. A **sentence** above the table says what changes with the scenario, for example: "With the scenario, “Shortest walking time …” changes in 1 of the 6 local communities (ΤΚ): Unit A3, from 30 min to 66 min (+36 min (worse)). It does not change in the other 5."
-6. The **table** gives, per local community (ΤΚ), its name and code, the value **With the scenario**, the value **Without the scenario**, the **Difference** (with "better" or "worse" when the indicator has a direction, and under it a sentence on what it means, for example "on foot, people need 36 min more to reach the nearest facility offering Home care") and **Notes**: "⚠ at the municipality's edge" ([edge effect](faq.md#what-is-the-edge-effect)) and a small mark for estimated or open data. Hover over a note for its explanation. The first column is named after the spatial units of the data package: "Local community (ΤΚ)" in Greek municipalities, otherwise "Spatial unit".
+5. A **sentence** above the table says what changes with the scenario, for example: "With the scenario, “Shortest walking time …” changes in 1 of the 6 postal codes (ΤΚ): Unit A3, from 30 min to 66 min (+36 min (worse)). It does not change in the other 5."
+6. The **table** gives, per postal code (ΤΚ), its name and code, the value **With the scenario**, the value **Without the scenario**, the **Difference** (with "better" or "worse" when the indicator has a direction, and under it a sentence on what it means, for example "on foot, people need 36 min more to reach the nearest facility offering Home care") and **Notes**: "⚠ at the municipality's edge" ([edge effect](faq.md#what-is-the-edge-effect)) and a small mark for estimated or open data. Hover over a note for its explanation. The first column is named after the spatial units of the data package: "Postal code (ΤΚ)" in Greek municipalities, otherwise "Spatial unit".
 
 **Uncertainty is always shown.** When an indicator is uncertain, a value reads `18 min (most likely 15–22)`: the most likely value (the median of the draws) and the range that holds it in 90 % of the draws; hover over it for the explanation. When an indicator has no uncertainty (for example a travel time on the network), the value is shown alone, and one note above the table says "This indicator is computed exactly from the data, with no uncertainty."
 
@@ -67,7 +67,7 @@ Values are per week, in the unit of the service (hours or appointments). Each va
 Below the table:
 
 - **Hand-check of travel times**: the diagnostic travel times are checked against hand-computed values from the data package.
-- **What the scenario changes, per local community (ΤΚ)**: each change in words, with the names of the facilities and services, for example "Community centre 1: Home care: staff from 4 to 4.8" or "network edge E02 is closed".
+- **What the scenario changes, per postal code (ΤΚ)**: each change in words, with the names of the facilities and services, for example "Community centre 1: Home care: staff from 4 to 4.8" or "network edge E02 is closed".
 - **Recorded, but not used by the results yet**: changes the platform keeps but does not apply yet ([Scenario editor](scenario-editor.md#what-has-an-effect-today)).
 
 ## Reproducibility

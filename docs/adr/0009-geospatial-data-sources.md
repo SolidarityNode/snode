@@ -6,7 +6,7 @@
 
 ## Context
 
-Accessibility (Paper 1 §5) needs spatial units, population by group, facilities, per-mode transport networks (road, pedestrian, public transport) and a DEM. The first application uses Greek Local Communities (ΤΚ), but code must stay generic (OQ-22). Every third-party source must be attributed and its licence respected.
+Accessibility (Paper 1 §5) needs spatial units, population by group, facilities, per-mode transport networks (road, pedestrian, public transport) and a DEM. The first application uses Greek postal codes (ΤΚ, ταχυδρομικός κώδικας; read as Local Communities until #201, 2026-12-13), but code must stay generic (OQ-22). Every third-party source must be attributed and its licence respected.
 
 ## Options to evaluate
 

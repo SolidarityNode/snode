@@ -10,7 +10,7 @@ from typing import NewType
 
 __all__ = ["FacilityId", "GroupId", "ScenarioId", "ServiceId", "UnitId"]
 
-#: Spatial unit ``i`` (first application: Local Community, Greek ΤΚ; OQ-22 terminology open).
+#: Spatial unit ``i`` (first application: the postal code, Greek ΤΚ, #201; OQ-58).
 UnitId = NewType("UnitId", str)
 #: Facility ``f``.
 FacilityId = NewType("FacilityId", str)

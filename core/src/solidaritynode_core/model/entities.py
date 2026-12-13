@@ -74,7 +74,7 @@ class SpatialUnit:
     """Spatial unit ``i`` (Spec 00 §3; Paper 1 §4; OQ-1, OQ-22).
 
     Demand, supply and gap belong to the spatial unit (OQ-1). The code stays generic; the first
-    application uses the Greek Local Community (ΤΚ).
+    application uses the Greek postal code (ΤΚ, ταχυδρομικός κώδικας; #201, OQ-58).
 
     Attributes:
         id: Unit identifier.

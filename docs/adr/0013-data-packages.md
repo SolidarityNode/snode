@@ -142,10 +142,11 @@ stay as given. Both columns are optional: a package without them keeps its meani
 elevation, no steps). Elevation must be a finite number, steps a boolean.
 
 **Schema 2.1 (2026-12-04, #162): spatial unit type.** The optional manifest key
-`spatial_unit_type` says what the spatial units are, for screens: `local_community` (a Greek
-Τοπική Κοινότητα, ΤΚ) or `spatial_unit` (the default, also when the key is absent). Any other
-value is refused. The demo packages and the hub's packages (ELSTAT ΤΚ, DP-003) say
-`local_community`; OQ-37 may give large municipalities another unit.
+`spatial_unit_type` says what the spatial units are, for screens: `postal_code` (a Greek
+postal code, ΤΚ, ταχυδρομικός κώδικας; #201), `local_community` (a Τοπική Κοινότητα, valid for
+packages made before #201) or `spatial_unit` (the default, also when the key is absent). Any
+other value is refused. The demo packages and the hub's packages say `postal_code` (2026-12-13,
+#201; they said `local_community` before); OQ-37 may give large municipalities another unit.
 
 **Schema 2.1 (2026-12-03, #62): capacity fields (OQ-42).** `tables/facility_services.csv` may
 carry, per facility and service, `staff_hours_week`, `opening_hours` (the template's text form,

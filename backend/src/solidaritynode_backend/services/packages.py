@@ -107,9 +107,10 @@ TABLE_FILES = {
     "hand_checks": "checks/hand_check_travel_times.csv",
 }
 REQUIRED_TABLES = ("groups", "services", "population")
-SPATIAL_UNIT_TYPES = ("local_community", "spatial_unit")
+SPATIAL_UNIT_TYPES = ("postal_code", "local_community", "spatial_unit")
 """What the spatial units of a package are, for screens (schema 2.1, optional; default
-``spatial_unit``): ``local_community`` is a Greek Τοπική Κοινότητα (ΤΚ)."""
+``spatial_unit``): ``postal_code`` is a Greek postal code (ΤΚ, ταχυδρομικός κώδικας; #201);
+``local_community`` (a Τοπική Κοινότητα) stays valid for packages made before #201."""
 PARAMETER_TABLES = ("parameter_values", "parameter_services")
 PARAMETER_FILES = tuple(TABLE_FILES[t] for t in PARAMETER_TABLES)
 COVERAGE_LAYERS = ("boundaries", "population", "network", "facilities", "transit")

@@ -2507,8 +2507,9 @@
           },
           "unit_type": {
             "default": "spatial_unit",
-            "description": "What the spatial units of the run's data are (data package manifest spatial_unit_type): local_community (\u03a4\u039a) or a generic spatial unit",
+            "description": "What the spatial units of the run's data are (data package manifest spatial_unit_type): postal_code (\u03a4\u039a, #201), local_community (packages made before #201) or a generic spatial unit",
             "enum": [
+              "postal_code",
               "local_community",
               "spatial_unit"
             ],

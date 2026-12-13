@@ -314,7 +314,7 @@ describe("RunPage readable results (#162)", () => {
       deterministic: true,
       better: "lower",
     };
-    const readable = run("r1", [walk], { unit_type: "local_community" });
+    const readable = run("r1", [walk], { unit_type: "postal_code" });
     const row = (unit: string, value: number, before: number) => ({
       ...result(unit, value, value, value),
       indicator: "travel_time_walk_min",

@@ -120,6 +120,7 @@ reprojected with PostGIS `ST_Transform` while it is read; the report lists it
 - [x] Rerun with the same sources changes nothing (test `test_rerun_is_idempotent_and_neighbours_reuse_ids`)
 
 ## Assumptions and limitations
+- The spatial units of a real municipality are postal codes (ΤΚ, #201). The census is not published per postal code, so the population source must already be aggregated to the postal-code polygons (from building blocks or settlements), with its own processing note and quality label. A postal code with residents in two municipalities is split at the boundary (OQ-58); the step that does it is #274.
 - Unit nodes by nearest node (step 6) when the source gives none.
 - Transit, DEM and susceptibility sources can be registered but are not processed yet; the slope comes from the elevation of the nodes (#91), a DEM along the edges with #105.
 - A changed source is detected only when the base step is run again for a municipality.

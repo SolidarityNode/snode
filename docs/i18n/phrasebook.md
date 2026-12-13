@@ -21,7 +21,7 @@ The texts themselves live in the UI catalogues (`frontend/src/i18n/en.json`, `el
 | difference, direction | +36 min (worse), −10 min (better), no change | +36 λεπτά (χειρότερα), −10 λεπτά (καλύτερα), καμία αλλαγή |
 | more time / less time | needs 36 min more; arrives 10 min sooner | χρειάζεται 36 λεπτά περισσότερα· φτάνει 10 λεπτά νωρίτερα |
 | edge effect | at the municipality's edge | στα όρια του δήμου |
-| units reported | only the municipality's own local communities (ΤΚ) | μόνο οι ΤΚ του δήμου |
+| units reported | only the municipality's own postal codes (ΤΚ) | μόνο οι ΤΚ του δήμου |
 | recorded only | recorded, but not used by the results yet | καταγράφεται, δεν επηρεάζει ακόμη τα αποτελέσματα |
 | probability of being unable to serve (Paper 1, future indicator) | the probability that the service cannot serve | η πιθανότητα αδυναμίας εξυπηρέτησης |
 

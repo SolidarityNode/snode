@@ -25,7 +25,7 @@ def test_rows_carry_the_difference_and_the_run_its_unit_type(  # type: ignore[no
     as_admin, as_analyst, worker
 ) -> None:
     run = _run(as_admin, as_analyst, worker)
-    assert run["unit_type"] == "local_community"
+    assert run["unit_type"] == "postal_code"
     walk = next(i for i in run["indicators"] if i["id"] == WALK)
     assert walk["better"] == "lower"
     noise = next(i for i in run["indicators"] if i["id"] == "diagnostic_noise")

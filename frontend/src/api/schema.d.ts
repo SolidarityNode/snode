@@ -2225,11 +2225,11 @@ export interface components {
       status: "queued" | "running" | "succeeded" | "failed" | "cancelled";
       /**
        * Unit Type
-       * @description What the spatial units of the run's data are (data package manifest spatial_unit_type): local_community (ΤΚ) or a generic spatial unit
+       * @description What the spatial units of the run's data are (data package manifest spatial_unit_type): postal_code (ΤΚ, #201), local_community (packages made before #201) or a generic spatial unit
        * @default spatial_unit
        * @enum {string}
        */
-      unit_type: "local_community" | "spatial_unit";
+      unit_type: "postal_code" | "local_community" | "spatial_unit";
     };
     /**
      * RunSummary

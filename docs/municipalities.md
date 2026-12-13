@@ -6,7 +6,7 @@ SolidarityNode helps the social services of a municipality see **who can reach w
 
 - **A map of your area** with the facilities of each service, the population and the road network, and the quality of every dataset.
 - **"What if" scenarios**: for example, a facility closes, a team gets one more person, or a new facility opens. You run the scenario and compare it with the current situation.
-- **Results per local community, population group and service**, each with its uncertainty, as maps and tables you can export.
+- **Results per postal code (ΤΚ), population group and service**, each with its uncertainty, as maps and tables you can export.
 - **Your data stays with you.** The platform runs in the municipality's own installation.
 
 ## What it does not do
@@ -21,7 +21,7 @@ What comes next: [roadmap](roadmap.md).
 
 A municipality does not collect its data alone. A central installation, the **hub**, prepares a **data package** for each municipality from open sources:
 
-- boundaries and population of local communities, from the census;
+- the areas of the postal codes (ΤΚ) and their population, from the census;
 - the road and walking network, from OpenStreetMap;
 - the facilities of each service, from public registers.
 

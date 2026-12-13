@@ -546,10 +546,11 @@ class RunOut(BaseModel):
         description="Reference period of the run's quantities (ISO 8601 duration, P1W = one "
         "week; Spec 01 R4); null for models without one",
     )
-    unit_type: Literal["local_community", "spatial_unit"] = Field(
+    unit_type: Literal["postal_code", "local_community", "spatial_unit"] = Field(
         default="spatial_unit",
         description="What the spatial units of the run's data are (data package manifest "
-        "spatial_unit_type): local_community (ΤΚ) or a generic spatial unit",
+        "spatial_unit_type): postal_code (ΤΚ, #201), local_community (packages made before "
+        "#201) or a generic spatial unit",
     )
     samples_state: Literal["none", "available", "deleted", "recomputing"] = Field(
         default="none",

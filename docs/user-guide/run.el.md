@@ -1,5 +1,5 @@
 ---
-translated_from_sha256: 8547a70c4469c46f37d565443304db17b6a2993540913d07e752fc66bce8019d
+translated_from_sha256: 99b7285e4ee1f83d07dd2ebd663a35d12ffecc35607129a487e3ceba45364ce0
 ---
 
 # Εκτέλεση { #run }
