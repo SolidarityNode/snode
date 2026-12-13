@@ -20,6 +20,8 @@ import numpy as np
 import pytest
 
 from solidaritynode_core.model import (
+    CellSamples,
+    InputDraws,
     ModelResult,
     NetworkDisruption,
     Scenario,
@@ -35,7 +37,7 @@ from solidaritynode_core.service_gap.paper1 import (
     PAPER1_MODEL_VERSION,
     run_paper1_service_gap,
 )
-from solidaritynode_core.uncertainty import MissingParameterError
+from solidaritynode_core.uncertainty import MissingParameterError, ParameterSetSampler
 from tests.fixtures import packages
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -243,3 +245,27 @@ def _closing(*edges: str) -> Scenario:
     )
     with pytest.raises(ValueError, match="n_samples"):
         run_paper1_service_gap(area, None, {"n_samples": 0}, 1, lambda _: None)
+
+
+def test_the_result_carries_the_draws_of_every_input(area: StudyArea) -> None:
+    """R26 (#75): draw i of every parameter row, the same index as the samples."""
+    assert area.paper1 is not None
+    result = _run(area, n=30, seed=4)
+    expected = ParameterSetSampler.from_csv(area.paper1.parameter_rows).sample(30, 4)
+    assert len(result.input_draws) == len(expected.rows) == len(area.paper1.parameter_rows)
+    for got, row in zip(result.input_draws, expected.rows, strict=True):
+        assert (got.parameter, dict(got.key)) == (row.parameter, dict(row.key))
+        assert np.array_equal(got.values, expected.draws[row.label])
+    assert {len(d.values) for d in result.input_draws} == {len(result.samples[0].values)}
+
+
+def test_input_draws_and_samples_must_line_up() -> None:
+    with pytest.raises(ValueError, match="same number of draws"):
+        ModelResult(
+            "m",
+            "0",
+            (),
+            (),
+            samples=(CellSamples("A", "G", "S", "static", "x", np.zeros(3)),),
+            input_draws=(InputDraws("t0", {"mode": "walk"}, np.zeros(2)),),
+        )

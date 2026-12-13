@@ -59,6 +59,17 @@ Results are indexed by `unit × group × service × time` plus scenario and Mont
   `run_results`; model tables (`travel_times`, `unit_changes`) as JSON in `run_tables`.
 - Files are written to a temporary name and renamed, so a crash never leaves a partial file
   referenced by a run.
+- **Input draws (2026-12-13, #75; Spec 01 R26).** A model that reports the draws of its inputs
+  (`ModelResult.input_draws`; `paper1-service-gap`) gets a second file next to the samples,
+  `<results_dir>/runs/<run_id>/inputs.parquet`, columns `parameter, group_id, service_id, mode,
+  component, area_id, facility_id, sample, value`: the key columns of the parameter set row
+  (ADR 0021; empty where the row leaves them out) and the value of that row in joint draw
+  `sample`, the same index as in `samples.parquet`. Values are `float64`, the draws as used; id
+  columns dictionary-encoded; rows sorted by row key and sample; zstd; the same metadata keys
+  plus `content = input draws`. Its SHA-256 is stored on the run (`runs.inputs_sha256`, migration
+  0016), verified on export, and the file follows the samples' retention: deleted with them,
+  recomputed and checked with them, added to the "Download samples" archive. The per-draw values
+  of the BBN nodes (R26) are added by the stories that learn the CPTs (#53, #89).
 
 ## Consequences
 

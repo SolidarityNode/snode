@@ -54,6 +54,7 @@ from solidaritynode_core.model import (
     GroupId,
     IndexedValues,
     IndicatorSpec,
+    InputDraws,
     ModelResult,
     ModelSpec,
     Paper1Inputs,
@@ -483,6 +484,9 @@ def run_paper1_service_gap(
         cells=tuple(cells),
         samples=tuple(samples),
         tables={"capacity": tuple(explanations)},
+        input_draws=tuple(
+            InputDraws(row.parameter, dict(row.key), draws.draws[row.label]) for row in draws.rows
+        ),
         diagnostics={
             "parameter_set_version": inputs.parameter_set_version,
             "reference_period": "P1W",

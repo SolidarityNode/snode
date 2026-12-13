@@ -354,7 +354,7 @@ Uncertain parameters (Spec 01 §4.2) and service configuration (who travels, com
 - **Map and table**: supply, estimated demand, gap and gap ratio per core unit, group and service, with intervals; the overall (all residents) result first, then groups (§15.4); class breakdown in the unit's details; edge-effect and source-quality markers (frontend AGENTS.md).
 - **Explanations**: capacity bottleneck per facility ("limited by staff"), source-ladder level, throughput warnings, buffer `T₀` warning, "no public transport data" note, BBN explanation queries after OQ-7.
 - **First slice**: walking and car with the same travel times for all groups (OQ-36), Gaussian `w` with `T₀` per mode, car-access classes, all-residents competition, continuous gap with its interval on the demo data. No Low / Medium / High until OQ-7.
-- **Reproduction**: R32; totals draw by draw (ADR 0017); per-draw input states stored next to the samples (R26; an extension of the ADR 0008 samples layout, to be specified with the story).
+- **Reproduction**: R32; totals draw by draw (ADR 0017); per-draw input states stored next to the samples (R26): the draws of every parameter row in `inputs.parquet` (ADR 0008, #75); the per-draw BBN node values follow with #53 and #89.
 
 ## 9. Validation
 

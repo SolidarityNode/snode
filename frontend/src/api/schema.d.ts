@@ -2111,6 +2111,11 @@ export interface components {
       /** Input Hash */
       input_hash: string;
       /**
+       * Inputs Sha256
+       * @description SHA-256 of inputs.parquet, the draws of every uncertain input of the run (R26); null when the model reports none
+       */
+      inputs_sha256?: string | null;
+      /**
        * Interval Quantiles
        * @description Quantile levels of every result's low and high bounds (for example [0.05, 0.95], a 90 % interval); null for runs recorded before they were stored.
        */

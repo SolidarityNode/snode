@@ -2266,6 +2266,18 @@
             "title": "Input Hash",
             "type": "string"
           },
+          "inputs_sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "SHA-256 of inputs.parquet, the draws of every uncertain input of the run (R26); null when the model reports none",
+            "title": "Inputs Sha256"
+          },
           "interval_quantiles": {
             "anyOf": [
               {

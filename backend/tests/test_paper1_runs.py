@@ -10,9 +10,19 @@ from __future__ import annotations
 import io
 import json
 import zipfile
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
 
+import numpy as np
+import pyarrow.parquet as pq
+from solidaritynode_core.uncertainty import ParameterSetSampler
+from solidaritynode_core.uncertainty.sampling import KEY_COLUMNS
+
+from solidaritynode_backend.services.packages import read_package
 from solidaritynode_backend.services.parameter_set import parameter_set_sha256
-from tests.conftest import CLOSE_E02, import_version
+from solidaritynode_backend.services.retention import expire_samples
+from solidaritynode_backend.services.samples import file_sha256
+from tests.conftest import CLOSE_E02, PACKAGES, import_version
 
 
 def _baselines(client) -> dict[str, dict]:  # type: ignore[no-untyped-def,type-arg]
@@ -117,3 +127,52 @@ def test_the_scenario_list_links_to_the_paper1_baseline(as_admin, as_analyst, wo
     paper1 = _baselines(as_analyst)["paper1-service-gap"]
     baseline = next(s for s in as_analyst.get("/scenarios").json() if s["is_baseline"])
     assert baseline["latest_run"]["id"] == paper1["id"]
+
+
+def _inputs(settings, run_id: str) -> Path:  # type: ignore[no-untyped-def]
+    return Path(settings.results_dir) / "runs" / run_id / "inputs.parquet"
+
+
+def test_the_run_stores_the_draws_of_every_input(as_admin, as_analyst, worker, settings) -> None:  # type: ignore[no-untyped-def]
+    """R26 (#75): inputs.parquet holds draw i of every parameter row, as the run used it."""
+    import_version(as_admin, "1.0.0")
+    worker.run_until_idle()
+    run = _baselines(as_analyst)["paper1-service-gap"]
+    path = _inputs(settings, run["id"])
+    assert file_sha256(path) == run["inputs_sha256"]
+    table = pq.read_table(path).to_pylist()
+    n = run["config"]["n_samples"]
+    rows = [
+        {k: str(v) for k, v in r.items()}
+        for r in read_package(PACKAGES / "demo-1.0.0").records["parameter_values"]
+    ]
+    expected = ParameterSetSampler.from_csv(rows).sample(n, run["seed"])
+    assert len(table) == len(expected.rows) * n
+    by_label: dict[str, list[float]] = {}
+    for r in table:
+        key = {c: r[c] for c in KEY_COLUMNS if r[c]}
+        label = "|".join([r["parameter"], *(f"{c}={key[c]}" for c in KEY_COLUMNS if c in key)])
+        by_label.setdefault(label, []).append((r["sample"], r["value"]))  # type: ignore[arg-type]
+    for row in expected.rows:
+        got = [v for _, v in sorted(by_label[row.label])]
+        assert np.array_equal(np.asarray(got), expected.draws[row.label]), row.label
+    diagnostic = _baselines(as_analyst)["diagnostic-v0"]
+    assert diagnostic["inputs_sha256"] is None
+    assert not _inputs(settings, diagnostic["id"]).exists()
+
+
+def test_input_draws_are_exported_expired_and_recomputed_with_the_samples(  # type: ignore[no-untyped-def]
+    as_admin, as_analyst, worker, settings, engine
+) -> None:
+    import_version(as_admin, "1.0.0")
+    worker.run_until_idle()
+    run = _baselines(as_analyst)["paper1-service-gap"]
+    export = as_analyst.get(f"/runs/{run['id']}/export", params={"samples": "true"})
+    with zipfile.ZipFile(io.BytesIO(export.content)) as archive:
+        assert archive.read("inputs.parquet") == _inputs(settings, run["id"]).read_bytes()
+
+    expire_samples(engine, settings, now=datetime.now(UTC) + timedelta(days=31))
+    assert not _inputs(settings, run["id"]).exists()
+    assert as_analyst.post(f"/runs/{run['id']}/samples/recompute").status_code == 200
+    worker.run_until_idle()
+    assert file_sha256(_inputs(settings, run["id"])) == run["inputs_sha256"]

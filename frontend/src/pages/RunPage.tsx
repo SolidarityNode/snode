@@ -694,6 +694,8 @@ export function RunPage() {
             ["config", JSON.stringify(run.config)],
             ["hash", run.input_hash],
             ["samples", run.samples_sha256 ?? "—"],
+            // The draws of every input (R26, #75), for the runs that store them.
+            ...(run.inputs_sha256 ? ([["inputs", run.inputs_sha256]] as const) : []),
             [
               "environment",
               run.environment

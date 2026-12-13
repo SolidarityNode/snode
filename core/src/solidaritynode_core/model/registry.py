@@ -29,6 +29,7 @@ __all__ = [
     "STATIC_TIME",
     "CellSamples",
     "IndicatorSpec",
+    "InputDraws",
     "ModelFn",
     "ModelRegistry",
     "ModelResult",
@@ -124,6 +125,25 @@ class CellSamples:
     values: npt.NDArray[np.float64]
 
 
+@dataclass(frozen=True, slots=True, eq=False)
+class InputDraws:
+    """The draws of one uncertain input of a run, for storage next to the samples (R26; #75).
+
+    ``values[i]`` is the value the run used in joint draw ``i`` (the same index as
+    :class:`CellSamples`), so every result can be traced back to the inputs that produced it.
+
+    Attributes:
+        parameter: Parameter code (``demand_rate``, ``t0``, …; ADR 0021).
+        key: The filled key columns of its row (``group_id``, ``service_id``, ``mode``,
+            ``component``, ``area_id``, ``facility_id``).
+        values: One-dimensional array of draws.
+    """
+
+    parameter: str
+    key: Mapping[str, str]
+    values: npt.NDArray[np.float64]
+
+
 @dataclass(frozen=True, slots=True)
 class ModelResult:
     """Everything a model returns for one run.
@@ -137,6 +157,8 @@ class ModelResult:
             is the same joint draw in every cell (see :class:`CellSamples`).
         tables: Model-specific tables as rows of JSON-compatible values.
         diagnostics: JSON-compatible checks and messages.
+        input_draws: The draws of every uncertain input (may be empty), with the same number of
+            draws as ``samples``.
     """
 
     model_id: str
@@ -146,14 +168,18 @@ class ModelResult:
     samples: tuple[CellSamples, ...] = ()
     tables: Mapping[str, tuple[Mapping[str, Any], ...]] = field(default_factory=dict)
     diagnostics: Mapping[str, Any] = field(default_factory=dict)
+    input_draws: tuple[InputDraws, ...] = ()
 
     def __post_init__(self) -> None:
-        """Check that every cell uses a described indicator."""
+        """Check that every cell uses a described indicator and that draws line up."""
         known = {i.id for i in self.indicators}
         if unknown := {c.indicator for c in self.cells} - known:
             raise ValueError(f"cells use undescribed indicators: {sorted(unknown)}")
         if len({len(s.values) for s in self.samples}) > 1:
             raise ValueError("all samples must have the same number of draws (joint draws)")
+        counts = {len(s.values) for s in self.samples} | {len(d.values) for d in self.input_draws}
+        if len(counts) > 1:
+            raise ValueError("input draws and samples must have the same number of draws")
         object.__setattr__(self, "tables", MappingProxyType(dict(self.tables)))
         object.__setattr__(self, "diagnostics", MappingProxyType(dict(self.diagnostics)))
 

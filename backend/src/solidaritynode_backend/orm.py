@@ -199,3 +199,4 @@ class Run(Base):
     parameter_set_version: Mapped[str | None] = mapped_column(Text)
     parameter_set_sha256: Mapped[str | None] = mapped_column(Text)
     reference_period: Mapped[str | None] = mapped_column(Text)
+    inputs_sha256: Mapped[str | None] = mapped_column(Text)

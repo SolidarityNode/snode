@@ -47,6 +47,7 @@ from solidaritynode_backend.services.packages import (
     staged_path,
 )
 from solidaritynode_backend.services.retention import expires_at, samples_state
+from solidaritynode_backend.services.samples import inputs_path
 from solidaritynode_backend.services.study_area import is_open
 from solidaritynode_backend.services.submissions import mark_imported
 
@@ -220,7 +221,8 @@ def storage(_: Admin, db: Db, settings: Config) -> StorageOut:
         runs_with_samples=int(
             db.scalar(text("SELECT count(*) FROM runs WHERE samples_path IS NOT NULL")) or 0
         ),
-        samples_files=len(files),
+        # One samples file per run; the bytes also count each run's input draws (#75).
+        samples_files=sum(1 for p in files if p.name == "samples.parquet"),
         samples_bytes=sum(p.stat().st_size for p in files),
         total_bytes=usage.total if usage else None,
         free_bytes=usage.free if usage else None,
@@ -244,7 +246,10 @@ def _stored_runs(db: Session, settings: Settings) -> list[StoredRunOut]:
                 scenario_name=version.name if version else "",
                 package_version=run.package_version,
                 created_at=run.created_at,
-                samples_bytes=path.stat().st_size
+                # The samples and, next to them, the input draws (#75).
+                samples_bytes=sum(
+                    f.stat().st_size for f in (path, inputs_path(path)) if f.is_file()
+                )
                 if state == "available" and path and path.is_file()
                 else None,
                 samples_state=state,
