@@ -1,5 +1,5 @@
 ---
-translated_from_sha256: 430f60a793a0b96c02c54f6c848d3b70173031d5671554b6d984e44375cca281
+translated_from_sha256: 7d9c9c2896ef355f31baae409843fac2f3dfaabfbd17de8378ec0cf6298dba51
 ---
 
 <div align="center" markdown>
@@ -89,7 +89,7 @@ flowchart LR
 Η μέθοδος έχει ανοιχτά ζητήματα· ο κώδικας δεν τα λύνει ποτέ ([πώς αντιμετωπίζονται](../CONTRIBUTING.md#how-open-questions-are-handled), στα αγγλικά). Από τον πίνακα του [`open-questions.md`](specs/open-questions.md) (στα αγγλικά):
 
 <!-- BEGIN GENERATED: oq-counts-el (scripts/docs_indexes.py) -->
-55 ζητήματα: **26 αποφασισμένα**, 6 εν μέρει αποφασισμένα, 1 προτεινόμενο, **22 ανοιχτά**.
+57 ζητήματα: **32 αποφασισμένα**, 5 εν μέρει αποφασισμένα, 1 προτεινόμενο, **19 ανοιχτά**.
 <!-- END GENERATED: oq-counts-el -->
 
 Οι πηγές πίσω από τις αποφάσεις: [βιβλιογραφία](specs/references.md) (στα αγγλικά).
