@@ -2955,7 +2955,7 @@ how to get a clean, repeatable test environment. Each PR has its own checklist: 
 <strong>"How to test (UAT)"</strong> section of the PR, and for larger changes a file in this folder
 (for example <a href="00-bootstrap/"><code>00-bootstrap.md</code></a>).</p>
 <p>Everything runs on your own machine and listens on <code>127.0.0.1</code> only. The database contains
-<strong>synthetic data only</strong> (<a href="https://github.com/SolidarityNode/snode/blob/v0.2.0/data/synthetic/packages/README.md"><code>data/synthetic/packages/</code></a>).</p>
+<strong>synthetic data only</strong> (<a href="https://github.com/SolidarityNode/snode/blob/v0.2.1/data/synthetic/packages/README.md"><code>data/synthetic/packages/</code></a>).</p>
 <p>New to the platform? <a href="../concepts/"><code>docs/concepts.md</code></a> explains in plain language what a
 data package, a scenario, a run and a data version are, and who does what.</p>
 <h2 id="1-one-time-setup-on-a-fresh-machine-windows-with-wsl2-and-podman">1. One-time setup on a fresh machine (Windows with WSL2 and Podman)<a class="headerlink" href="#1-one-time-setup-on-a-fresh-machine-windows-with-wsl2-and-podman" title="Permanent link">&para;</a></h2>
@@ -3207,8 +3207,8 @@ locks before they expire:</p>
 <li>Never paste real personal data, passwords or the contents of <code>.env</code> into issues or comments.</li>
 </ul>
 <h2 id="7-regenerating-the-user-guide-screenshots">7. Regenerating the user-guide screenshots<a class="headerlink" href="#7-regenerating-the-user-guide-screenshots" title="Permanent link">&para;</a></h2>
-<p>The user guide shows the screens of UAT 01 (<a href="https://github.com/SolidarityNode/snode/tree/v0.2.0/docs/uat/screenshots/01-platform"><code>screenshots/01-platform/</code></a>)
-and UAT 02 (<a href="https://github.com/SolidarityNode/snode/tree/v0.2.0/docs/uat/screenshots/02-hub-onboarding"><code>screenshots/02-hub-onboarding/</code></a>), in English, and
+<p>The user guide shows the screens of UAT 01 (<a href="https://github.com/SolidarityNode/snode/tree/v0.2.1/docs/uat/screenshots/01-platform"><code>screenshots/01-platform/</code></a>)
+and UAT 02 (<a href="https://github.com/SolidarityNode/snode/tree/v0.2.1/docs/uat/screenshots/02-hub-onboarding"><code>screenshots/02-hub-onboarding/</code></a>), in English, and
 in Greek in their <code>el/</code> folders. After a UI change, regenerate them with one command:</p>
 <div class="highlight"><pre><span></span><code>make<span class="w"> </span>uat-screenshots<span class="w">                    </span><span class="c1"># UAT 01 and UAT 02, English and Greek</span>
 make<span class="w"> </span>uat-screenshots-01<span class="w">                 </span><span class="c1"># UAT 01 only (about 10 minutes)</span>
@@ -3227,12 +3227,12 @@ the states of its checklist with Playwright and removes the stacks:</p>
 </thead>
 <tbody>
 <tr>
-<td>UAT 01, <a href="https://github.com/SolidarityNode/snode/blob/v0.2.0/frontend/e2e/uat-01.shots.ts"><code>uat-01.shots.ts</code></a></td>
+<td>UAT 01, <a href="https://github.com/SolidarityNode/snode/blob/v0.2.1/frontend/e2e/uat-01.shots.ts"><code>uat-01.shots.ts</code></a></td>
 <td><code>solidaritynode-shots</code> (18280, 18200, 15434)</td>
 <td>imports demo package 1.0.0, walks UAT 01, imports 1.1.0 on the way</td>
 </tr>
 <tr>
-<td>UAT 02, <a href="https://github.com/SolidarityNode/snode/blob/v0.2.0/frontend/e2e/uat-02.shots.ts"><code>uat-02.shots.ts</code></a></td>
+<td>UAT 02, <a href="https://github.com/SolidarityNode/snode/blob/v0.2.1/frontend/e2e/uat-02.shots.ts"><code>uat-02.shots.ts</code></a></td>
 <td>hub <code>solidaritynode-shots-hub</code> (18380, 18300, 15436) and an empty municipal installation <code>solidaritynode-shots-municipality</code> (18480, 18400, 15437), linked on the network <code>solidaritynode-shots-hub-link</code></td>
 <td>registers the synthetic sources (DP-005), then follows UAT 02: onboarding, facility files, packages 1.0.0 to 1.2.0, submissions with a conflict; the data is set up through the API in the checklist's order, so changeset and facility numbers match it</td>
 </tr>
@@ -3366,7 +3366,7 @@ next; everything else is the same. Commit first: with uncommitted changes the fo
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      SolidarityNode 0.2.0 · AGPL-3.0-or-later · synthetic data only in this repository
+      SolidarityNode 0.2.1 · AGPL-3.0-or-later · synthetic data only in this repository
     </div>
   
   

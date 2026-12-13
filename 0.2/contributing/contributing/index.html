@@ -3433,7 +3433,7 @@
     
       
     
-    <a href="https://github.com/SolidarityNode/snode/raw/v0.2.0/CONTRIBUTING.md" title="View source of this page" class="md-content__button md-icon">
+    <a href="https://github.com/SolidarityNode/snode/raw/v0.2.1/CONTRIBUTING.md" title="View source of this page" class="md-content__button md-icon">
       
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M17 18c.56 0 1 .44 1 1s-.44 1-1 1-1-.44-1-1 .44-1 1-1m0-3c-2.73 0-5.06 1.66-6 4 .94 2.34 3.27 4 6 4s5.06-1.66 6-4c-.94-2.34-3.27-4-6-4m0 6.5a2.5 2.5 0 0 1-2.5-2.5 2.5 2.5 0 0 1 2.5-2.5 2.5 2.5 0 0 1 2.5 2.5 2.5 2.5 0 0 1-2.5 2.5M9.27 20H6V4h7v5h5v4.07c.7.08 1.36.25 2 .49V8l-6-6H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h4.5a8.2 8.2 0 0 1-1.23-2"/></svg>
     </a>
@@ -3442,12 +3442,12 @@
 
 <h1 id="contributing-to-solidaritynode">Contributing to SolidarityNode<a class="headerlink" href="#contributing-to-solidaritynode" title="Permanent link">&para;</a></h1>
 <p>Thank you for your interest. SolidarityNode is early-stage research software: code, methodological review, documentation and synthetic test data are all welcome.</p>
-<p>By participating you agree to the <a href="https://github.com/SolidarityNode/snode/blob/v0.2.0/CODE_OF_CONDUCT.md">Code of Conduct</a>. Report security issues privately as described in <a href="https://github.com/SolidarityNode/snode/blob/v0.2.0/SECURITY.md">SECURITY.md</a>.</p>
+<p>By participating you agree to the <a href="https://github.com/SolidarityNode/snode/blob/v0.2.1/CODE_OF_CONDUCT.md">Code of Conduct</a>. Report security issues privately as described in <a href="https://github.com/SolidarityNode/snode/blob/v0.2.1/SECURITY.md">SECURITY.md</a>.</p>
 <h2 id="before-you-start">Before you start<a class="headerlink" href="#before-you-start" title="Permanent link">&para;</a></h2>
 <p>Read, in this order:</p>
 <ol>
 <li><a href="../agents/"><code>AGENTS.md</code></a>: domain invariants, architecture rules and conventions. They apply to every contributor, human or AI (Claude Code, Codex, Cursor and other coding agents all read this file).</li>
-<li>Also read the <code>AGENTS.md</code> of the folder you work in (<a href="https://github.com/SolidarityNode/snode/blob/v0.2.0/core/AGENTS.md"><code>core/</code></a>, <a href="https://github.com/SolidarityNode/snode/blob/v0.2.0/backend/AGENTS.md"><code>backend/</code></a>, <a href="https://github.com/SolidarityNode/snode/blob/v0.2.0/frontend/AGENTS.md"><code>frontend/</code></a>, <a href="https://github.com/SolidarityNode/snode/blob/v0.2.0/data-processing/AGENTS.md"><code>data-processing/</code></a>). The root file always applies; if the two conflict, the root wins and the conflict should be reported.</li>
+<li>Also read the <code>AGENTS.md</code> of the folder you work in (<a href="https://github.com/SolidarityNode/snode/blob/v0.2.1/core/AGENTS.md"><code>core/</code></a>, <a href="https://github.com/SolidarityNode/snode/blob/v0.2.1/backend/AGENTS.md"><code>backend/</code></a>, <a href="https://github.com/SolidarityNode/snode/blob/v0.2.1/frontend/AGENTS.md"><code>frontend/</code></a>, <a href="https://github.com/SolidarityNode/snode/blob/v0.2.1/data-processing/AGENTS.md"><code>data-processing/</code></a>). The root file always applies; if the two conflict, the root wins and the conflict should be reported.</li>
 <li>The same area rules with short explanations and examples are in <a href="../../conventions/"><code>docs/conventions/</code></a>.</li>
 <li><code>CLAUDE.md</code> files only import <code>AGENTS.md</code> for Claude Code; they never contain rules.</li>
 <li><a href="../../specs/"><code>docs/specs/README.md</code></a>: how the specification is organised.</li>
@@ -3469,7 +3469,7 @@ make<span class="w"> </span>down
 </code></pre></div>
 <p><code>make help</code> lists all targets. Optional local hooks: <code>uvx pre-commit install</code>.</p>
 <h2 id="configuration">Configuration<a class="headerlink" href="#configuration" title="Permanent link">&para;</a></h2>
-<p>All configuration comes from <code>.env</code> (git-ignored), created by <code>make setup</code> from <a href="https://github.com/SolidarityNode/snode/blob/v0.2.0/.env.example"><code>.env.example</code></a>. <code>make setup</code> also warns when <code>.env</code> lacks a key that <code>.env.example</code> defines. Defaults are safe for local development; secrets are <code>change-me</code> placeholders, which the backend <strong>refuses</strong> when <code>APP_ENV</code> is anything other than <code>development</code> or <code>test</code> (check with <code>make check-config APP_ENV=production</code>). Production values are never committed.</p>
+<p>All configuration comes from <code>.env</code> (git-ignored), created by <code>make setup</code> from <a href="https://github.com/SolidarityNode/snode/blob/v0.2.1/.env.example"><code>.env.example</code></a>. <code>make setup</code> also warns when <code>.env</code> lacks a key that <code>.env.example</code> defines. Defaults are safe for local development; secrets are <code>change-me</code> placeholders, which the backend <strong>refuses</strong> when <code>APP_ENV</code> is anything other than <code>development</code> or <code>test</code> (check with <code>make check-config APP_ENV=production</code>). Production values are never committed.</p>
 <table>
 <thead>
 <tr>
@@ -3942,7 +3942,7 @@ make<span class="w"> </span>down
 <li>Diagrams are Mermaid code blocks, updated in the same PR as the change they describe. Reason: they render on GitHub and on the site, and they can be reviewed as text.</li>
 <li>Link instead of copying: issues and plans live in GitHub (<a href="https://github.com/orgs/SolidarityNode/projects/6">Kintsugi</a>), decisions in <code>docs/adr/</code>, open questions in <code>docs/specs/open-questions.md</code>.</li>
 <li>Generated blocks and files (ADR index, specs index, open-question counts, <code>docs/architecture/dependencies.md</code>) are rebuilt with <code>make docs-generate</code> and <code>make deps-report</code>; CI fails when they are stale.</li>
-<li>Preview the site with <code>make docs</code> (http://127.0.0.1:8001); <code>make docs-build</code> builds it with <code>--strict</code>. Navigation is in <a href="https://github.com/SolidarityNode/snode/blob/v0.2.0/mkdocs.yml"><code>mkdocs.yml</code></a>; never move a file only for the site.</li>
+<li>Preview the site with <code>make docs</code> (http://127.0.0.1:8001); <code>make docs-build</code> builds it with <code>--strict</code>. Navigation is in <a href="https://github.com/SolidarityNode/snode/blob/v0.2.1/mkdocs.yml"><code>mkdocs.yml</code></a>; never move a file only for the site.</li>
 <li>The site is bilingual (<a href="../../adr/0019-bilingual-documentation-site/">ADR 0019</a>): the home page, the user guide, concepts and the roadmap have a Greek file <code>page.el.md</code> next to the English <code>page.md</code>; everything else is in English only. When you change one of these English pages, update the Greek page with the terms of the <a href="../../i18n/glossary/">glossary</a> and the button names of the Greek UI, then record it with <code>make docs-stamp PAGE=docs/user-guide/run.el.md</code> (this writes the SHA-256 of the English page into the Greek page's front matter). If you cannot translate it, say in the PR that the Greek page is stale. <code>make lint</code> lists stale Greek pages as a warning and fails if a user-guide page has no Greek version. Reason: municipal staff read the Greek pages, and a Greek page that silently disagrees with the English one is worse than a known stale one.</li>
 <li>Site pages say what is, briefly: the home page, user guide, concepts, For municipalities and News posts say what the platform does now and what it does not do. What is pending, and what a next version will bring, is only on the <a href="../../roadmap/">roadmap</a>; the other pages link to it instead of announcing plans. No history of decisions, no arguments for them, no comments on them, and no detail the reader does not need to use the page (operating details go to the administrator and operations pages, method to the specs, reasons to the ADRs and OQs). One idea per paragraph; when in doubt, cut. Reason: readers come to find out what they can do now; plans change and belong in one place, and a long page hides what matters. Example: "Cancel run stops the run at its next step; no results are kept." rather than a paragraph on why runs are immutable, and "Public transport is not used yet (<a href="../../roadmap/">roadmap</a>)." rather than when and how it will come. There is no automatic check; reviewers judge the quality.</li>
 <li>Releases: <a href="../../releasing/"><code>docs/releasing.md</code></a>.</li>
@@ -4021,7 +4021,7 @@ make<span class="w"> </span>down
 <li>The synthetic demo dataset (<code>data/synthetic/demo/</code>, DP-001) is generated by <code>scripts/generate_demo_data.py</code>; regenerate it rather than editing files by hand.</li>
 </ul>
 <h2 id="licence">Licence<a class="headerlink" href="#licence" title="Permanent link">&para;</a></h2>
-<p>By contributing you agree that your contributions are licensed under the <a href="https://github.com/SolidarityNode/snode/blob/v0.2.0/LICENSE">AGPL-3.0</a>. The project name is covered by <a href="https://github.com/SolidarityNode/snode/blob/v0.2.0/TRADEMARK.md">TRADEMARK.md</a>, not by the licence.</p>
+<p>By contributing you agree that your contributions are licensed under the <a href="https://github.com/SolidarityNode/snode/blob/v0.2.1/LICENSE">AGPL-3.0</a>. The project name is covered by <a href="https://github.com/SolidarityNode/snode/blob/v0.2.1/TRADEMARK.md">TRADEMARK.md</a>, not by the licence.</p>
 
 
 
@@ -4097,7 +4097,7 @@ make<span class="w"> </span>down
       <div class="md-copyright">
   
     <div class="md-copyright__highlight">
-      SolidarityNode 0.2.0 · AGPL-3.0-or-later · synthetic data only in this repository
+      SolidarityNode 0.2.1 · AGPL-3.0-or-later · synthetic data only in this repository
     </div>
   
   
