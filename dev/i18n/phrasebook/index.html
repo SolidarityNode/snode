@@ -3100,6 +3100,36 @@
 <td>… μειώνεται κατά {amount} …</td>
 <td>ο διαγνωστικός θόρυβος δεν αλλάζει</td>
 </tr>
+<tr>
+<td><code>estimated_demand</code></td>
+<td amount>η εκτιμώμενη ζήτηση για «{service}» αυξάνεται κατά</td>
+<td amount>… μειώνεται κατά</td>
+<td>η εκτιμώμενη ζήτηση για αυτή την υπηρεσία δεν αλλάζει</td>
+</tr>
+<tr>
+<td><code>supply</code></td>
+<td amount>η προσφορά «{service}» προς τη χωρική μονάδα αυξάνεται κατά</td>
+<td amount>… μειώνεται κατά</td>
+<td>η προσφορά αυτής της υπηρεσίας δεν αλλάζει</td>
+</tr>
+<tr>
+<td><code>service_gap</code></td>
+<td>το κενό εξυπηρέτησης για «{service}» μεγαλώνει κατά {amount}: περισσότερα αιτήματα μένουν ανικανοποίητα</td>
+<td>… μικραίνει κατά {amount}: λιγότερα αιτήματα …</td>
+<td>το κενό εξυπηρέτησης αυτής της υπηρεσίας δεν αλλάζει</td>
+</tr>
+<tr>
+<td><code>service_gap_ratio</code></td>
+<td amount>το μερίδιο της ζήτησης για «{service}» που μένει ανικανοποίητο αυξάνεται κατά</td>
+<td amount>… μειώνεται κατά</td>
+<td>το μερίδιο της ζήτησης που μένει ανικανοποίητο δεν αλλάζει</td>
+</tr>
+<tr>
+<td><code>service_gap_car</code>, <code>service_gap_no_car</code></td>
+<td amount>για τους κατοίκους με (χωρίς) αυτοκίνητο, το κενό εξυπηρέτησης για «{service}» μεγαλώνει κατά</td>
+<td amount>… μικραίνει κατά</td>
+<td>… το κενό εξυπηρέτησης δεν αλλάζει</td>
+</tr>
 </tbody>
 </table>
 <p><strong>Example for a future Paper 1 indicator</strong> (probability of a high service gap, not implemented yet): increase «η πιθανότητα αδυναμίας εξυπηρέτησης αυξάνεται κατά {amount}», decrease «… μειώνεται κατά {amount}», same «η πιθανότητα αδυναμίας εξυπηρέτησης δεν αλλάζει». The ticket that adds the indicator adds its phrases; the test above enforces it.</p>
@@ -3132,6 +3162,26 @@
 <tr>
 <td><code>diagnostic_noise</code></td>
 <td>Colour shows the diagnostic noise: a random number that only checks that the platform works. It has no meaning, and no better or worse.</td>
+</tr>
+<tr>
+<td><code>estimated_demand</code></td>
+<td>Colour shows the estimated demand for {service} in each spatial unit each week (hours or appointments, depending on the service): the darker the grey, the more. This number has no better or worse.</td>
+</tr>
+<tr>
+<td><code>supply</code></td>
+<td>Colour shows the supply of {service} each spatial unit receives each week (hours or appointments, depending on the service): orange is little, blue a lot. More supply is better.</td>
+</tr>
+<tr>
+<td><code>service_gap</code></td>
+<td>Colour shows the service gap for {service}: the demand left unmet each week (hours or appointments, depending on the service). Blue is a small gap, orange a large one. A smaller gap is better.</td>
+</tr>
+<tr>
+<td><code>service_gap_ratio</code></td>
+<td>Colour shows the share of the demand for {service} left unmet: blue is a small share, orange a large one. A smaller share is better.</td>
+</tr>
+<tr>
+<td><code>service_gap_car</code>, <code>service_gap_no_car</code></td>
+<td>The same as the service gap, for residents with (without) a car.</td>
 </tr>
 </tbody>
 </table>

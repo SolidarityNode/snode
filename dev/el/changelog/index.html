@@ -2829,6 +2829,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#added" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Added
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#changed" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3085,6 +3096,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#added" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Added
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#changed" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3326,6 +3348,10 @@
 <p>All notable changes are documented here. The format follows <a href="https://keepachangelog.com/en/1.1.0/">Keep a Changelog</a> and the project uses <a href="https://semver.org/">Semantic Versioning</a> (while 0.x, see <a href="../releasing/">docs/releasing.md</a>).</p>
 <p>Every pull request that changes behaviour adds a line under <strong>Unreleased</strong> (AGENTS.md). Each release section also states known limitations and upgrade notes for installations.</p>
 <h2 id="unreleased"><a href="https://github.com/SolidarityNode/snode/compare/v0.2.1...HEAD">Unreleased</a><a class="headerlink" href="#unreleased" title="Permanent link">&para;</a></h2>
+<h3 id="added">Added<a class="headerlink" href="#added" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Paper 1 model <code>paper1-service-gap</code> 0.1.0 in <code>core</code> (#71): estimated demand, supply, service gap, gap ratio and the gap with and without a car, for the municipality's spatial units, all residents and each group, with intervals from joint Monte Carlo draws; hand-computed known answers on the demo. Runs do not use it yet; English and Greek words for its indicators are in the phrasebook.</li>
+</ul>
 <h3 id="changed">Changed<a class="headerlink" href="#changed" title="Permanent link">&para;</a></h3>
 <ul>
 <li>Demo data: new placeholder capacities, opening hours and social services desk demand rates, so that the service gap is Low, Medium or High in different draws for every group and service (#219, DP-001). Demo packages 1.0.0 and 1.1.0 are rebuilt; an installation that already imported them keeps the old values until it is reset (<code>make reset</code>).</li>
