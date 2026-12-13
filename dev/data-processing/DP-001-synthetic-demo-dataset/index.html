@@ -3174,6 +3174,18 @@ same tooling is exercised. The grid origin (130000, 3880000) lies in open sea (a
 </tr>
 <tr>
 <td><code>demo.gpkg</code></td>
+<td><code>residential_areas</code></td>
+<td>9 (one per settlement; two in A5)</td>
+<td><code>area_id</code>, <code>unit_id</code></td>
+</tr>
+<tr>
+<td><code>demo.gpkg</code></td>
+<td><code>origins</code></td>
+<td>9: the origin of each settlement, its network node and <code>population_share</code> (ποσοστό κατοίκων); shares of a unit sum to 1; A5: central village 0.8 at <code>N-A5</code>, hamlet 0.2 at <code>N-A5-H</code> (#193, OQ-51)</td>
+<td><code>origin_id</code>, <code>unit_id</code>, <code>node_id</code></td>
+</tr>
+<tr>
+<td><code>demo.gpkg</code></td>
 <td><code>facilities</code></td>
 <td>4 (1 in buffer)</td>
 <td><code>facility_id</code>, <code>node_id</code>, <code>role</code></td>
@@ -3205,7 +3217,7 @@ same tooling is exercised. The grid origin (130000, 3880000) lies in open sea (a
 <tr>
 <td><code>network_nodes.csv</code>, <code>network_edges.csv</code></td>
 <td>network, with a time per direction (<code>travel_time_min</code> from → to, <code>travel_time_tf_min</code> to → from, empty = not passable; ADR 0024): E11 one-way for cars (B2 → B1 only), walking E04 9 min F4 → B1 and 6 min back; placeholder <code>elevation_m</code> per node (the land rises to the north, a hill at A4; F2 lies 40 m below A6); E10 a winding road from F2 up to A6 (900 m) and E14 a straight flight of steps between them for people on foot only (500 m, 8 %, <code>steps</code> true, no car times; #63, OQ-36)</td>
-<td>12 nodes, 14 edges × 2 modes</td>
+<td>13 nodes, 15 edges × 2 modes (the hamlet of A5, <code>N-A5-H</code> at 150 m, joined to <code>N-A5</code> by the local road E15, 1.2 km, a dead end)</td>
 <td><code>node_id</code>, <code>edge_id</code>, <code>mode</code></td>
 </tr>
 <tr>
@@ -3235,6 +3247,7 @@ same tooling is exercised. The grid origin (130000, 3880000) lies in open sea (a
 <li>[x] Capacity fields (OQ-42): every facility and service has staff hours, opening hours and source levels; with the most likely productivities only F2 / S-SD delivers more than the bottleneck rule allows (min(45 h × 2, 50 h × 2) = 90 &lt; 100), the case for the R18 warning (core test <code>test_capacity_fields_and_one_facility_over_the_bottleneck_rule</code>).</li>
 <li>[x] Gap states (#219; Spec 01 R25, R26; OQ-7): with the chain of #66–#70 on the demo (2,000 joint draws, seed 2026), Low, Medium and High each occur in at least 10 % of core-unit draws for every group and service (smallest share about 12 % over ten seeds; core test <code>test_every_gap_state_occurs_in_the_demo_draws</code>). To get there the social services desk rates were halved (all residents Beta(3, 197), mean 1.5 % per week), F2 and F4 open the desk Mo-Fr 08:00-18:00 with 45 and 55 staff hours, and home care has about two thirds of its staff hours (F1 130, F3 90, F4 105) with throughputs 100, 70 and 80 below the rule. Units A1 and A4 have no desk within walking <code>T₀</code>, so the desk stays High there in every draw.</li>
 <li>[x] Elevation and steps (#63; OQ-36, R13): every node has an elevation; the only steps are E14, with no car times; on foot A6 reaches F2 in 6 min by the steps and in 10.8 min avoiding them by the road E10 (core tests <code>test_elevation_on_every_node_and_one_flight_of_steps</code>, <code>test_avoiding_the_steps_takes_the_road</code>). Walking times are unchanged (the steps keep the 500 m of the old E10); car times through E10 grow by 0.8 min (E10 is now 900 m), so the Paper 1 known answers were regenerated (<code>scripts/paper1_known_answers.py</code>) and the gap states of #219 still hold. The demo follows the rule that examples are realistic, simple and small (maintainer, 2026-12-13).</li>
+<li>[x] Settlements (#193; OQ-51, R13a): every unit has at least one origin and its shares sum to 1; one residential part per origin. <code>scripts/origins_known_answers.py</code> computes by hand, at the central values, the demand, supply and gap of every origin and their sum per unit; the core chain gives the same table (core test <code>test_demo_origins.py</code>). On foot the hamlet reaches the desk F1 in 32.4 min, beyond the 30 min <code>T₀</code>, so its residents without a car are all unmet: A5's gap for the desk is 5.15 appointments a week, against 4.32 with one point for the unit. E15 is a dead end, so no other result changes.</li>
 <li>[x] Running the generator twice gives byte-identical files.</li>
 </ul>
 <h2 id="assumptions-and-limitations">Assumptions and limitations<a class="headerlink" href="#assumptions-and-limitations" title="Permanent link">&para;</a></h2>
