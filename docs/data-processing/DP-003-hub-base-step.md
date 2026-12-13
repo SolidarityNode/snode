@@ -72,6 +72,14 @@ reprojected with PostGIS `ST_Transform` while it is read; the report lists it
    `hub.base.no_direction` (info); one-way edges per mode are counted (`hub.base.one_way`).
    The rules for preparing such a field in QGIS, and for checking a package's network there,
    are in [Networks in QGIS](network-qgis.md).
+5b. **Elevation, steps and slope** (#91; OQ-36, Spec 01 R13). A node's elevation is the source
+   column `elevation_m` (metres; empty: unknown). An edge is a flight of steps when the source
+   has a true `steps` column or the OpenStreetMap tag `highway=steps`. The slope of an edge is
+   `100 × (elevation of to_node − elevation of from_node) / length_m`, in % from → to, empty
+   unless both ends have an elevation; the package carries it as `slope_pct` and the steps as
+   `steps` (ADR 0013). A slope measured along the edge from a DEM is #105. An edge with no time
+   for a mode either way is not passable by that mode (a footpath, a flight of steps); an edge
+   needs a time for at least one mode.
 6. **Unit nodes**: `centroid_node_code` of the source if present; otherwise the network node
    nearest to `ST_PointOnSurface(unit)`. *Assumption*, reported as `hub.base.centroid_rule`.
 7. **Ids**: official codes of the source (`municipality_code`, `unit_code`, `node_code`,
@@ -93,10 +101,13 @@ reprojected with PostGIS `ST_Transform` while it is read; the report lists it
 - [x] CRS of every source table is an EPSG code (error otherwise); reprojection reported
 - [x] Geometry validity of municipalities and units (`ST_IsValid`; error)
 - [x] Duplicate unit codes (error); nodes without code (error); edges with missing or negative
-      length or travel times, or a mode with no time in either direction (error)
+      length or negative travel times, or no mode with a time in either direction (error)
 - [x] Direction values not recognised (warning, taken as both directions); no direction
       information in the source (info); one-way edges per mode (info)
 - [x] The core municipality has at least one unit (error)
+- [x] Steps found (info, `hub.base.steps`, also when none: OpenStreetMap often lacks steps,
+      so check where they matter); nodes without elevation (info, `hub.base.no_elevation`: their
+      edges have no slope); an elevation that is not a number (error)
 - [x] Network connectivity per mode, respecting one-way edges (ADR 0024): number of strongly
       connected parts (info); units whose node is outside the largest part, with whether it
       reaches the main network but cannot come back (`hub.base.unit_no_return`), can be reached
@@ -110,7 +121,7 @@ reprojected with PostGIS `ST_Transform` while it is read; the report lists it
 
 ## Assumptions and limitations
 - Unit nodes by nearest node (step 6) when the source gives none.
-- Transit, DEM and susceptibility sources can be registered but are not processed in v0.2.
+- Transit, DEM and susceptibility sources can be registered but are not processed yet; the slope comes from the elevation of the nodes (#91), a DEM along the edges with #105.
 - A changed source is detected only when the base step is run again for a municipality.
 
 ## Open issues

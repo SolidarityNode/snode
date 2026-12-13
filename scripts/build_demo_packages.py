@@ -137,6 +137,8 @@ LAYER_SPECS: dict[str, tuple[str, tuple[tuple[str, str], ...]]] = {
             ("closable", "BOOLEAN"),
             # The walking way is a flight of steps (schema 2.1, #63; OQ-36, R13).
             ("steps", "BOOLEAN"),
+            # Slope in % from → to, from the elevation of the two ends (schema 2.1, #91).
+            ("slope_pct", "REAL"),
             *_META_COLUMNS,
         ),
     ),
@@ -332,6 +334,9 @@ def build_layers(v: Version) -> dict[str, Any]:
             "travel_time_car_tf_min": car_tf,
             "closable": closable,
             "steps": (eid, "walk") in demo.STEPS,
+            "slope_pct": round(
+                100 * (demo.ELEVATION_M[b] - demo.ELEVATION_M[a]) / length, 3
+            ),
             **_meta(mun, role, "open_data"),
         }
         line = [_xy(table[a][0], table[a][1]), _xy(table[b][0], table[b][1])]

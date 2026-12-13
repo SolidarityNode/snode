@@ -113,7 +113,7 @@ def test_a_one_way_dead_end_is_reported_per_mode(
 ) -> None:
     """E13 (drawn A4 → A5) one-way for cars: A4, C1 and C2 can leave but not come back.
 
-    C1 and C2 lie behind A4 (E14, E15), so they share its fate.
+    C1 and C2 lie behind A4 (E21, E22), so they share its fate.
     """
     _register(
         hub_db,

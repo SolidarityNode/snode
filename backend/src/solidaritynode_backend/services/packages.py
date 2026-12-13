@@ -202,6 +202,33 @@ def _check_steps(eid: str, props: dict[str, Any]) -> None:
     props["steps"] = bool(value)
 
 
+def _check_slope(
+    eid: str, props: dict[str, Any], nodes: dict[str, tuple[dict[str, Any], bytes]]
+) -> None:
+    """Refuse a slope that is not a number, or flatter than its two ends allow (#91).
+
+    ``slope_pct`` is the slope in % from ``from_node_id`` to ``to_node_id`` (schema 2.1). Where
+    both ends have an elevation, it cannot be flatter than their difference over the length; it
+    may be steeper (a slope measured along the edge, #105).
+    """
+    slope = props.get("slope_pct")
+    if slope is None:
+        return
+    if isinstance(slope, bool) or not isinstance(slope, int | float) or not math.isfinite(slope):
+        raise PackageError(f"network_edges/{eid}: slope_pct must be a number or empty")
+    a = nodes[props["from_node_id"]][0].get("elevation_m")
+    b = nodes[props["to_node_id"]][0].get("elevation_m")
+    length = props.get("length_m")
+    if a is None or b is None or not length:
+        return
+    ends = 100 * (b - a) / length
+    if abs(slope) < abs(ends) - 0.01:
+        raise PackageError(
+            f"network_edges/{eid}: slope_pct {slope:g} is flatter than its ends allow "
+            f"({ends:.3f} % from {props['from_node_id']} to {props['to_node_id']})"
+        )
+
+
 class PackageError(ValueError):
     """The package is invalid or cannot be imported."""
 
@@ -553,6 +580,7 @@ def read_package(directory: Path) -> PackageContent:
                 raise PackageError(f"network_edges/{eid}: {end} not in the network")
         _check_edge_times(eid, props)
         _check_steps(eid, props)
+        _check_slope(eid, props, nodes)
     for n, row in enumerate(tables.get("hand_checks", []), start=2):
         if row.get("direction", "") not in HAND_CHECK_DIRECTIONS:
             raise PackageError(

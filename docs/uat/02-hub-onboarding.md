@@ -287,7 +287,7 @@ Type `yes` when asked. ☐
 
 *Expected:* the preview "Package study-area-a 1.0.0 (schema 2.1)", "Active data: none",
 "Status: new", added: municipalities 3, spatial_units 10 (A1–A6, B1, B2, C1, C2), facilities 4
-(HF-000001 … HF-000004), network_nodes 14, network_edges 15 (E01–E15); then "Imported as data
+(HF-000001 … HF-000004), network_nodes 15, network_edges 17 (E01–E15, E21, E22); then "Imported as data
 version 1 (now active)." and a baseline run id.
 
 **31.** Open <http://127.0.0.1:8280>, sign in as `demo-admin`. ☐

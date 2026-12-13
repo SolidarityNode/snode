@@ -293,7 +293,7 @@ def test_an_unedited_export_imports_again_without_changes(
         content, _, name = facilities_export(hub_db, "M-A", kind)
         if kind == "csv":
             assert "'+30 2100000000" in content.decode()  # still escaped
-            assert ",S-HC,20,4,160,hour," in content.decode()  # whole numbers without .0
+            assert ",S-HC,20,4,100,hour," in content.decode()  # whole numbers without .0
         again = _import(hub_db, hub_settings, name, data=content)
         changed = [
             (i["facility_id"], i["fields"]) for i in again["items"] if i["action"] != "unchanged"
@@ -337,7 +337,7 @@ def test_manual_edit_creates_the_same_kind_of_changeset(hub_db: Session, hub_set
             "service_id": "S-HC",
             "places": 12,
             "staff": 3,
-            "throughput": 110,
+            "throughput": 70,
             "throughput_unit": "hour",
         }
     ]

@@ -27,7 +27,12 @@ EPSG:2100, as DP-001 (fictional grid in open sea).
 1. Municipalities A (0–6 × 0–4 km) and B (6–8 × 0–4 km) with their units, population, groups,
    services, facilities and network are those of DP-001. **C** (0–3 × 4–6 km, units C1, C2)
    touches A4 and A5 only; **D** (8–10 × 0–4 km, units D1, D2) touches B only.
-2. Five edges are added: E14 (A4–C1), E15 (C1–C2), E16 (B1–D1), E17 (D1–D2), E18 (B2–D2).
+2. Five edges are added, numbered from E21 so that they never collide with the edges of DP-001:
+   E21 (A4–C1), E22 (C1–C2), E23 (B1–D1), E24 (D1–D2), E25 (B2–D2). The node of the hamlet of
+   A5 (`N-A5-H`, DP-001) is in the network. Every node has `elevation_m` (DP-001's, and invented
+   for C1, C2, D1, D2); every edge has an OpenStreetMap-style `highway` tag, `steps` on E14 (the
+   flight of steps of DP-001, with no car time; `oneway_car` `no`), `residential` elsewhere
+   (#91).
    Direction (ADR 0024) as in DP-001, in the two forms a source may use (DP-003 step 5a):
    walking as times per direction (`travel_time_walk_tf_min`; E04 9 min F4 → B1, 6 back) and
    cars as an OSM-style field `oneway_car` (`-1` on E11: only B2 → B1; `no` elsewhere).

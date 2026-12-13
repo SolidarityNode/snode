@@ -72,12 +72,15 @@ POPULATION = {
 }
 EDGES = [
     *demo.EDGES,
-    ("E14", "N-A4", "N-C1", 2000, False),  # crosses the boundary A/C
-    ("E15", "N-C1", "N-C2", 1500, False),
-    ("E16", "N-B1", "N-D1", 2000, False),  # crosses the boundary B/D
-    ("E17", "N-D1", "N-D2", 2000, False),
-    ("E18", "N-B2", "N-D2", 2000, False),
+    # Hub-only edges from E21, so they never collide with the demo's own edge codes.
+    ("E21", "N-A4", "N-C1", 2000, False),  # crosses the boundary A/C
+    ("E22", "N-C1", "N-C2", 1500, False),
+    ("E23", "N-B1", "N-D1", 2000, False),  # crosses the boundary B/D
+    ("E24", "N-D1", "N-D2", 2000, False),
+    ("E25", "N-B2", "N-D2", 2000, False),
 ]
+# Elevation of the hub-only nodes (placeholders): M-C beyond the hill of A4, M-D east of B.
+ELEVATION_M = {**demo.ELEVATION_M, "N-C1": 210, "N-C2": 180, "N-D1": 85, "N-D2": 130}
 FACILITY_NODES = {node: (x, y) for _, _, _, _, _, node, (x, y) in demo.FACILITIES}
 
 # Facility files (import template columns, docs/data-processing/facility-import.md).
@@ -121,6 +124,8 @@ def _ring(box: Sequence[float]) -> list[list[float]]:
 def _nodes() -> dict[str, tuple[float, float]]:
     out = {f"N-{uid}": ((b[0] + b[2]) / 2, (b[1] + b[3]) / 2) for uid, _, b in UNITS}
     out.update(FACILITY_NODES)
+    for _, _, _, node, x, y, *_ in demo.SETTLEMENTS:  # the hamlet of A5 (#193)
+        out.setdefault(node, (x, y))
     return out
 
 
@@ -174,7 +179,7 @@ def write_sources(out: Path) -> None:
     )
     nodes = _nodes()
     node_rows = [
-        ({"type": "Point", "coordinates": list(_xy(x, y))}, [nid])
+        ({"type": "Point", "coordinates": list(_xy(x, y))}, [nid, float(ELEVATION_M[nid])])
         for nid, (x, y) in sorted(nodes.items())
     ]
     edge_rows = []
@@ -184,7 +189,12 @@ def write_sources(out: Path) -> None:
         # direction, cars as an OSM-style one-way field ("-1": only against the drawing order).
         walk, walk_back = demo.edge_times(eid, "walk", length)
         car, car_back = demo.edge_times(eid, "car", length)
-        oneway_car = "-1" if car is None else ("yes" if car_back is None else "no")
+        # "-1": cars only against the drawing order; "no" also where cars cannot pass at all
+        # (no car time either way, a flight of steps).
+        if car is None and car_back is None:
+            oneway_car = "no"
+        else:
+            oneway_car = "-1" if car is None else ("yes" if car_back is None else "no")
         edge_rows.append(
             (
                 {"type": "LineString", "coordinates": line},
@@ -198,6 +208,8 @@ def write_sources(out: Path) -> None:
                     walk_back,
                     oneway_car,
                     1 if closable else 0,
+                    # Steps as OpenStreetMap tags them (DP-003; #91): highway=steps.
+                    "steps" if (eid, "walk") in demo.STEPS else "residential",
                 ],
             )
         )
@@ -210,7 +222,7 @@ def write_sources(out: Path) -> None:
                 "POINT",
                 demo.SRID,
                 "Synthetic network nodes",
-                (("node_code", "TEXT"),),
+                (("node_code", "TEXT"), ("elevation_m", "REAL")),
                 node_rows,
             ),
             (
@@ -228,6 +240,7 @@ def write_sources(out: Path) -> None:
                     ("travel_time_walk_tf_min", "REAL"),
                     ("oneway_car", "TEXT"),
                     ("closable", "BOOLEAN"),
+                    ("highway", "TEXT"),
                 ),
                 edge_rows,
             ),

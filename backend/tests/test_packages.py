@@ -560,3 +560,21 @@ def test_a_package_without_elevation_or_steps_still_imports(tmp_path: Path) -> N
     _rechecksum(pkg)
     content = read_package(pkg)
     assert all(p.get("steps") is None for p, _ in content.features["network_edges"].values())
+
+
+def test_slope_is_read_and_checked_against_the_ends(tmp_path: Path) -> None:
+    """Schema 2.1 (#91): slope_pct from → to; never flatter than the two ends allow."""
+    content = read_package(_copy(tmp_path))
+    e14 = content.features["network_edges"]["E14"][0]
+    assert e14["slope_pct"] == 8.0  # 85 m up to 125 m in 500 m
+    pkg = _copy(tmp_path / "flat")
+    with sqlite3.connect(pkg / "layers.gpkg") as db:
+        db.execute("UPDATE network_edges SET slope_pct = 2 WHERE edge_id = 'E14'")
+    _rechecksum(pkg)
+    with pytest.raises(PackageError, match=r"network_edges/E14: slope_pct 2 is flatter"):
+        read_package(pkg)
+    steeper = _copy(tmp_path / "steep")
+    with sqlite3.connect(steeper / "layers.gpkg") as db:  # measured along the edge (#105)
+        db.execute("UPDATE network_edges SET slope_pct = 9.5 WHERE edge_id = 'E14'")
+    _rechecksum(steeper)
+    assert read_package(steeper).features["network_edges"]["E14"][0]["slope_pct"] == 9.5

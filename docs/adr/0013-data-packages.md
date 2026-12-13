@@ -128,6 +128,12 @@ travelled by that mode; a missing column means the same time both ways, so every
 package keeps its meaning. Edge times must be numbers of minutes ≥ 0 or empty. The hand-check
 table may have a `direction` column (`to_facility`, the default, or `from_facility`).
 
+**Schema 2.1 (2026-12-13, #91; OQ-36): slope.** `network_edges` may carry `slope_pct`, the
+slope in % from `from_node_id` to `to_node_id` (from `to_node_id` back: the same with the other
+sign), computed by the hub (DP-003). Where both ends have an elevation, the import refuses a slope
+flatter than their difference over the length; a steeper one is accepted, so that a slope
+measured along the edge from a DEM (#105) fits. Optional: without it, no slope.
+
 **Schema 2.1 (2026-12-13, #63; OQ-36): elevation and steps.** `network_nodes` may carry
 `elevation_m`, the elevation of the node in metres (empty: unknown), and `network_edges` may
 carry `steps`, true when walking along the edge means climbing a flight of steps (Spec 01 R13:
