@@ -16,6 +16,11 @@
    of (1) are added after it and made into its kind of file. The language switcher links are
    made relative to the page: the plugin's links on the home pages are absolute from
    ``site_url`` and would miss the mike version folder (``/snode/dev/el/``).
+5. Raw HTML (``<video>``, ``<source>``, ``<track>``, ``<img>``, ``<a>``) is not rewritten by
+   Markdown or by the i18n plugin. Its relative ``src`` and ``href`` to a file under ``docs/``
+   (not a page) are written relative to the source file, as the link check reads them, and are
+   made relative to the built page here: a Greek page is built one folder deeper (``el/``),
+   while static files are built once, at their own path.
 """
 
 from __future__ import annotations
@@ -42,6 +47,7 @@ ROOT_PAGES = {
 
 _LINK = re.compile(r"(!?\[[^\]\n]*\]\()(<?)([^)\s>]+)(>?)((?:\s+\"[^\"]*\")?\))")
 _FENCE = re.compile(r"^(```|~~~)", re.MULTILINE)
+_HTML_ATTR = re.compile(r"(<(?:video|source|track|img|a)\b[^>]*?\s(?:src|href)=\")([^\"]+)(\")")
 
 
 def _root(config: MkDocsConfig) -> Path:
@@ -156,6 +162,22 @@ def _rewrite(target: str, page: Page, config: MkDocsConfig, files: Files) -> str
     return f"{REPO_URL}/{kind}/{ref}/{resolved}" + sep + anchor
 
 
+def _rewrite_html(target: str, page: Page, config: MkDocsConfig) -> str:
+    """Make a raw-HTML link to a static file under ``docs/`` relative to the built page (5)."""
+    if re.match(r"^[a-z][a-z0-9+.-]*:", target, re.IGNORECASE) or target.startswith(("#", "/")):
+        return target
+    path, sep, anchor = target.partition("#")
+    if not path or path.endswith(".md"):
+        return target
+    base = posixpath.dirname(_repo_path(page, config))
+    resolved = posixpath.normpath(posixpath.join(base, path))
+    prefix = _docs_prefix(config) + "/"
+    if not resolved.startswith(prefix) or not (_root(config) / resolved).is_file():
+        return target
+    page_dir = posixpath.dirname(page.file.dest_uri)
+    return posixpath.relpath(resolved[len(prefix) :], page_dir or ".") + sep + anchor
+
+
 def on_page_markdown(
     markdown: str, page: Page, config: MkDocsConfig, files: Files, **_: Any
 ) -> str:
@@ -179,6 +201,9 @@ def on_page_markdown(
         if inside:
             out.append(part)
         else:
+            part = _HTML_ATTR.sub(
+                lambda m: m.group(1) + _rewrite_html(m.group(2), page, config) + m.group(3), part
+            )
             out.append(
                 _LINK.sub(
                     lambda m: (
