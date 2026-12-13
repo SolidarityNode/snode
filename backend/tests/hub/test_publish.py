@@ -87,6 +87,18 @@ def test_first_package_is_valid_and_immutable(
     assert (e11["travel_time_car_min"], e11["travel_time_car_tf_min"]) == (None, 4.0)
     e04 = content.features["network_edges"]["E04"][0]
     assert (e04["travel_time_walk_min"], e04["travel_time_walk_tf_min"]) == (9.0, 6.0)
+    # Elevation, steps and slope (#91; OQ-36): the slope in % from → to, from the elevations
+    # of the two ends; E14 is a flight of steps people climb on foot from F2 (85 m) to A6
+    # (125 m) in 500 m; E10 is the winding road between them (900 m); no car on the steps.
+    nodes = content.features["network_nodes"]
+    assert (nodes["N-F2"][0]["elevation_m"], nodes["N-A6"][0]["elevation_m"]) == (85, 125)
+    e14 = content.features["network_edges"]["E14"][0]
+    assert (e14["steps"], e14["slope_pct"]) == (True, 8.0)
+    assert (e14["travel_time_car_min"], e14["travel_time_car_tf_min"]) == (None, None)
+    e10 = content.features["network_edges"]["E10"][0]
+    assert (e10["steps"], e10["slope_pct"]) == (False, pytest.approx(4.444, abs=1e-3))
+    steps = [e for e, (p, _) in content.features["network_edges"].items() if p["steps"]]
+    assert steps == ["E14"]
     status = hub_db.execute(
         text("SELECT status FROM hub_onboarding WHERE municipality_id = 'M-A'")
     ).scalar_one()

@@ -64,7 +64,18 @@ HUB_MESSAGES: Final[Mapping[str, str]] = MappingProxyType(
         "hub.base.no_units": "municipality {municipality} has no spatial units in the source",
         "hub.base.node_without_code": "a network node without node_code was found",
         "hub.base.edges_outside": "{count} edge(s) with an end outside the area were left out",
-        "hub.base.edge_values": "edge {id}: length or travel times missing or negative",
+        "hub.base.edge_values": (
+            "edge {id}: length missing or negative, a travel time negative, or no mode with a "
+            "travel time"
+        ),
+        "hub.base.elevation_value": "network node {id}: elevation_m is not a number of metres",
+        "hub.base.no_elevation": (
+            "{count} network node(s) have no elevation: the slope of their edges is left empty"
+        ),
+        "hub.base.steps": (
+            "{count} edge(s) are flights of steps; OpenStreetMap often lacks steps, so check "
+            "where they matter"
+        ),
         "hub.base.centroid_rule": (
             "{count} spatial unit(s) were linked to the network node nearest to a point inside "
             "them (DP-003)"

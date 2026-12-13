@@ -116,7 +116,12 @@ LAYER_COLUMNS: dict[str, tuple[tuple[str, str], ...]] = {
         ("status", "TEXT"),
         ("notes", "TEXT"),
     ),
-    "network_nodes": (("node_id", "TEXT"), ("kind", "TEXT"), ("unit_id", "TEXT")),
+    "network_nodes": (
+        ("node_id", "TEXT"),
+        ("kind", "TEXT"),
+        ("unit_id", "TEXT"),
+        ("elevation_m", "REAL"),  # metres; empty: unknown (schema 2.1, #63)
+    ),
     "network_edges": (
         ("edge_id", "TEXT"),
         ("from_node_id", "TEXT"),
@@ -128,6 +133,9 @@ LAYER_COLUMNS: dict[str, tuple[tuple[str, str], ...]] = {
         ("travel_time_walk_tf_min", "REAL"),
         ("travel_time_car_tf_min", "REAL"),
         ("closable", "BOOLEAN"),
+        # A flight of steps on foot (#63) and the slope in % from → to (#91); schema 2.1.
+        ("steps", "BOOLEAN"),
+        ("slope_pct", "REAL"),
     ),
 }
 _SOURCE_OF_LAYER = {

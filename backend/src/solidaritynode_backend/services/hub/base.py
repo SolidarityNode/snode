@@ -41,6 +41,7 @@ import hashlib
 import io
 import json
 import logging
+import math
 import re
 from collections import defaultdict
 from collections.abc import Iterator, Mapping
@@ -355,10 +356,12 @@ def _base(
         "ON COMMIT DROP",
         "CREATE TEMP TABLE hb_unit (code text, key text, name text, mun text, centroid text, "
         "geom geometry) ON COMMIT DROP",
-        "CREATE TEMP TABLE hb_node (code text, kind text, geom geometry) ON COMMIT DROP",
+        "CREATE TEMP TABLE hb_node (code text, kind text, elevation double precision, "
+        "geom geometry) ON COMMIT DROP",
         "CREATE TEMP TABLE hb_edge (code text, key text, a text, b text, len double precision, "
         "walk double precision, car double precision, walk_tf double precision, "
-        "car_tf double precision, closable boolean, geom geometry) ON COMMIT DROP",
+        "car_tf double precision, closable boolean, steps boolean, geom geometry) "
+        "ON COMMIT DROP",
     ):
         db.execute(text(ddl))
 
@@ -514,8 +517,15 @@ def _base(
         if not code or wkb is None:
             out.checks.append(check("hub.base.node_without_code", "error"))
             continue
-        rows.append({"c": code, "k": str(attrs.get("kind") or "junction"), "g": wkb})
-    _insert(db, f"INSERT INTO hb_node VALUES (:c, :k, {_geom_sql(n_srid, hub)})", rows)
+        try:  # metres (schema 2.1; #91); absent or empty: unknown
+            elevation = _optional_float(attrs.get("elevation_m"))
+        except (TypeError, ValueError):
+            out.checks.append(check("hub.base.elevation_value", "error", id=code))
+            continue
+        rows.append(
+            {"c": code, "k": str(attrs.get("kind") or "junction"), "e": elevation, "g": wkb}
+        )
+    _insert(db, f"INSERT INTO hb_node VALUES (:c, :k, :e, {_geom_sql(n_srid, hub)})", rows)
     seen_nodes = {r["c"] for r in rows}
     box = _bbox(db, "(SELECT ST_Collect(geom) FROM hb_unit)", e_srid, {})
     rows = []
@@ -560,12 +570,13 @@ def _base(
                 "wtf": direction.times["walk"][1],
                 "ctf": direction.times["car"][1],
                 "cl": bool(attrs.get("closable") or False),
+                "st": _is_steps(attrs),
                 "g": wkb,
             }
         )
     _insert(
         db,
-        "INSERT INTO hb_edge VALUES (:c, :k, :a, :b, :l, :w, :car, :wtf, :ctf, :cl, "
+        "INSERT INTO hb_edge VALUES (:c, :k, :a, :b, :l, :w, :car, :wtf, :ctf, :cl, :st, "
         f"{_geom_sql(e_srid, hub)})",
         rows,
     )
@@ -590,8 +601,10 @@ def _base(
         out.checks.append(check("hub.base.edges_outside", "info", count=len(dropped)))
     for (code,) in db.execute(
         text(
+            # An edge carries at least one mode; a mode with no time either way does not use it
+            # (a footpath or a flight of steps has no car times; #91).
             "SELECT coalesce(code, key) FROM hb_edge WHERE len IS NULL OR len < 0 "
-            "OR (walk IS NULL AND walk_tf IS NULL) OR (car IS NULL AND car_tf IS NULL) "
+            "OR (walk IS NULL AND walk_tf IS NULL AND car IS NULL AND car_tf IS NULL) "
             "OR walk < 0 OR car < 0 OR walk_tf < 0 OR car_tf < 0 ORDER BY 1"
         )
     ):
@@ -691,18 +704,40 @@ def _base(
             {"sel": selected},
         )
     }
-    for code, kind, geom in db.execute(
-        text("SELECT code, kind, ST_AsEWKB(geom) FROM hb_node ORDER BY code")
+    for code, kind, elevation, geom in db.execute(
+        text("SELECT code, kind, elevation, ST_AsEWKB(geom) FROM hb_node ORDER BY code")
     ):
         mun, unit = node_mun[str(code)]
-        props = {"node_id": code, "kind": kind, "unit_id": unit_ids.get(unit or "", unit)}
+        props = {
+            "node_id": code,
+            "kind": kind,
+            "unit_id": unit_ids.get(unit or "", unit),
+            "elevation_m": _float(elevation),
+        }
         upsert.feature("network_nodes", code, mun, props, bytes(geom), quality["network"])
-    for code, key, a, b, length, walk, car, walk_tf, car_tf, closable, geom in db.execute(
+    node_elevation: dict[str, float | None] = {
+        str(c): e for c, e in db.execute(text("SELECT code, elevation FROM hb_node"))
+    }
+    edges = db.execute(
         text(
-            "SELECT code, key, a, b, len, walk, car, walk_tf, car_tf, closable, "
+            "SELECT code, key, a, b, len, walk, car, walk_tf, car_tf, closable, steps, "
             "ST_AsEWKB(geom) FROM hb_edge ORDER BY coalesce(code, key)"
         )
-    ):
+    ).all()
+    steps = sum(1 for e in edges if e[10])
+    # OpenStreetMap often lacks flights of steps: say how many were found, also none (#91).
+    out.checks.append(check("hub.base.steps", "info", count=steps))
+    if missing := sum(1 for e in node_elevation.values() if e is None):
+        out.checks.append(check("hub.base.no_elevation", "info", count=missing))
+    for code, key, a, b, length, walk, car, walk_tf, car_tf, closable, is_steps, geom in edges:
+        ea, eb = node_elevation.get(str(a)), node_elevation.get(str(b))
+        # Slope in % from → to (to → from: the same with the other sign), from the elevation of
+        # the two ends; empty without both (R13, OQ-36; a DEM along the edge follows with #105).
+        slope = (
+            round(100 * (eb - ea) / float(length), 3)
+            if ea is not None and eb is not None and length
+            else None
+        )
         fid = code or upsert.assigned("network_edges", key, "HE")
         props = {
             "edge_id": fid,
@@ -715,6 +750,8 @@ def _base(
             "travel_time_walk_tf_min": _float(walk_tf),
             "travel_time_car_tf_min": _float(car_tf),
             "closable": bool(closable),
+            "steps": bool(is_steps),
+            "slope_pct": slope,
             "_source_key": key,
         }
         upsert.feature(
@@ -877,6 +914,29 @@ def _public(props: Mapping[str, Any]) -> dict[str, Any]:
 
 def _float(value: object) -> float | None:
     return None if value is None else float(str(value))
+
+
+def _optional_float(value: object) -> float | None:
+    """A number, or ``None`` for an absent or empty value; refuses anything else."""
+    if value is None or str(value).strip() == "":
+        return None
+    number = float(str(value))
+    if not math.isfinite(number):
+        raise ValueError(value)
+    return number
+
+
+_TRUE = frozenset({"1", "true", "yes"})
+
+
+def _is_steps(attrs: Mapping[str, Any]) -> bool:
+    """Whether a source edge is a flight of steps (#91; OQ-36).
+
+    A true ``steps`` column, or the OpenStreetMap tag ``highway=steps``.
+    """
+    if str(attrs.get("steps") or "").strip().lower() in _TRUE:
+        return True
+    return str(attrs.get("highway") or "").strip().lower() == "steps"
 
 
 def _connectivity(db: Session) -> list[Check]:
