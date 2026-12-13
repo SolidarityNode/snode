@@ -6,6 +6,10 @@ Every pull request that changes behaviour adds a line under **Unreleased** (AGEN
 
 ## [Unreleased]
 
+### Fixed
+
+- The video did not play on the Greek home page and the Greek user guide (the player stayed empty): the pages are one folder deeper (`el/`), so their relative link to the video pointed to a missing file.
+
 ## [0.2.0] - 2026-12-13
 
 Second version: **hub onboarding**. A hub prepares study areas and data packages for municipalities, which send corrections back; sign-in by e-mail without passwords; the directed road network; **Find a service**; readable results (words as well as numbers, the route of a unit); the first Paper 1 building blocks in `core` (not yet used by results). Synthetic data and the diagnostic model only. Milestone [v0.2 Hub onboarding](https://github.com/SolidarityNode/snode/milestone/2?closed=1).
