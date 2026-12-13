@@ -2940,6 +2940,17 @@
   <code>run_results</code>; model tables (<code>travel_times</code>, <code>unit_changes</code>) as JSON in <code>run_tables</code>.</li>
 <li>Files are written to a temporary name and renamed, so a crash never leaves a partial file
   referenced by a run.</li>
+<li><strong>Input draws (2026-12-13, #75; Spec 01 R26).</strong> A model that reports the draws of its inputs
+  (<code>ModelResult.input_draws</code>; <code>paper1-service-gap</code>) gets a second file next to the samples,
+  <code>&lt;results_dir&gt;/runs/&lt;run_id&gt;/inputs.parquet</code>, columns <code>parameter, group_id, service_id, mode,
+  component, area_id, facility_id, sample, value</code>: the key columns of the parameter set row
+  (ADR 0021; empty where the row leaves them out) and the value of that row in joint draw
+  <code>sample</code>, the same index as in <code>samples.parquet</code>. Values are <code>float64</code>, the draws as used; id
+  columns dictionary-encoded; rows sorted by row key and sample; zstd; the same metadata keys
+  plus <code>content = input draws</code>. Its SHA-256 is stored on the run (<code>runs.inputs_sha256</code>, migration
+  0016), verified on export, and the file follows the samples' retention: deleted with them,
+  recomputed and checked with them, added to the "Download samples" archive. The per-draw values
+  of the BBN nodes (R26) are added by the stories that learn the CPTs (#53, #89).</li>
 </ul>
 <h2 id="consequences">Consequences<a class="headerlink" href="#consequences" title="Permanent link">&para;</a></h2>
 <ul>

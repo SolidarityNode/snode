@@ -3164,7 +3164,7 @@
 <ul>
 <li><strong>Export CSV</strong>: a zip with <code>results.csv</code> (median, interval, mean), the model's tables (travel times and changes per spatial unit, or, for a Paper 1 run, the capacity of each facility) and <code>metadata.json</code> with every reproducibility field. For a Paper 1 run, <code>metadata.json</code> also holds the parameter set the run drew from.</li>
 <li><strong>Export GeoPackage</strong>: a <code>results</code> layer of spatial unit polygons, for QGIS or other GIS software.</li>
-<li><strong>Download samples (Parquet)</strong>: the same zip as Export CSV, plus <code>samples.parquet</code> with every Monte Carlo draw of the run, for your own analysis (other intervals, totals draw by draw).</li>
+<li><strong>Download samples (Parquet)</strong>: the same zip as Export CSV, plus <code>samples.parquet</code> with every Monte Carlo draw of the run, for your own analysis (other intervals, totals draw by draw). A Paper 1 run adds <code>inputs.parquet</code>: the value of every uncertain parameter in each draw, so each result can be traced back to the inputs that gave it.</li>
 </ul>
 <h3 id="samples-are-kept-30-days">Samples are kept 30 days<a class="headerlink" href="#samples-are-kept-30-days" title="Permanent link">&para;</a></h3>
 <p>The samples (every draw of the run) are kept <strong>30 days</strong>; the line next to <strong>Download samples</strong> says until when. An administrator can keep them with no expiry date. After they are deleted, the results, maps, intervals and exports <strong>stay</strong>; only what needs the draws is locked (🔒).</p>
