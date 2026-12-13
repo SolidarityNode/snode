@@ -241,11 +241,12 @@ def test_parameter_set_covers_every_cell_with_placeholders() -> None:
         assert keys(parameter, "group_id", "service_id") == cells
     # T0 per mode with no group or service: the fallback every cell can reach (R9).
     general_t0 = {r["mode"] for r in values if r["parameter"] == "t0" and not r["group_id"]}
-    assert general_t0 == {"walk", "car"}
+    assert general_t0 == {"walk", "car", "public_transport"}
     staff = {s for s, r in config.items() if r["who_travels"] == "staff"}
-    # Staff T0 per mode: the staff use the fastest of walking and car (R12, OQ-52).
+    # Staff T0 per mode: the staff use the fastest of walking, car and public transport (R12,
+    # OQ-52).
     assert keys("t0_staff", "service_id", "mode") == {
-        (s, m) for s in staff for m in ("walk", "car")
+        (s, m) for s in staff for m in ("walk", "car", "public_transport")
     }
     assert all(float(r["visit_length_min"]) > 0 for r in config.values())
     assert ("ALL", "") in keys("car_access_share", "group_id", "area_id")

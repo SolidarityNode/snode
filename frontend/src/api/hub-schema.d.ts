@@ -271,6 +271,28 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/data-versions/{data_version_id}/transit": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Transit
+     * @description Return the public transport lines of a data version: stops, days and trips (#64).
+     *
+     *     Empty when the package has no timetable (the class without a car then walks, R11).
+     */
+    get: operations["transit_data_versions__data_version_id__transit_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/health": {
     parameters: {
       query?: never;
@@ -3713,6 +3735,43 @@ export interface components {
       token: string;
     };
     /**
+     * TransitLineOut
+     * @description A public transport line of a data version (GTFS route; schema 2.1, #64).
+     */
+    TransitLineOut: {
+      /**
+       * Days
+       * @description Days with at least one trip: mo, tu, we, th, fr, sa, su
+       */
+      days: string[];
+      /** Long Name */
+      long_name: string;
+      /** Route Id */
+      route_id: string;
+      /** Short Name */
+      short_name: string;
+      /**
+       * Stops
+       * @description Stops in order, along the outward direction
+       */
+      stops: components["schemas"]["TransitStopOut"][];
+      /**
+       * Trips Per Week
+       * @description Trips in a week in which the calendar runs
+       */
+      trips_per_week: number;
+    };
+    /**
+     * TransitStopOut
+     * @description A public transport stop of a line.
+     */
+    TransitStopOut: {
+      /** Name */
+      name: string;
+      /** Stop Id */
+      stop_id: string;
+    };
+    /**
      * UnitRouteOut
      * @description A unit's nearest facility and route without the scenario and with it.
      *
@@ -4254,6 +4313,37 @@ export interface operations {
           "application/json": {
             [key: string]: unknown;
           };
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  transit_data_versions__data_version_id__transit_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        data_version_id: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TransitLineOut"][];
         };
       };
       /** @description Validation Error */

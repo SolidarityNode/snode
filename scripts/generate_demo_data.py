@@ -21,6 +21,7 @@ import csv
 import hashlib
 import heapq
 import json
+import math
 import struct
 import sys
 from collections.abc import Iterable, Sequence
@@ -30,6 +31,7 @@ OUT = Path(__file__).resolve().parent.parent / "data" / "synthetic" / "demo"
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "backend" / "src"))
 
 from solidaritynode_backend.gpkg import Srs, write_geopackage  # noqa: E402  (standard library only)
+
 GENERATED = "2026-11-24"
 PACKAGE_VERSION = "0.1.0"
 
@@ -227,6 +229,17 @@ PARAMETER_VALUES = [
     # Home-care staff walk or drive to clients, whichever is faster; T0 per mode (R12, OQ-52).
     _row("t0_staff", "pert", _pert(15, 20, 30), "minutes", mode="walk", service_id="S-HC"),
     _row("t0_staff", "pert", _pert(20, 30, 40), "minutes", mode="car", service_id="S-HC"),
+    # Public transport: T0 of the round trip, outward plus return with their waiting (OQ-52 point
+    # 2 and 6); for the staff as well (point 7). Used once the model reads timetables (#94).
+    _row("t0", "pert", _pert(60, 90, 120), "minutes", mode="public_transport"),
+    _row(
+        "t0_staff",
+        "pert",
+        _pert(45, 60, 90),
+        "minutes",
+        mode="public_transport",
+        service_id="S-HC",
+    ),
     # Car access: a national share for everyone, an area share for older people in M-A, and a
     # national share for the other two groups (OQ-5). A group without its own row is not
     # computed (ADR 0021); older people therefore have no result in the buffer municipality M-B.
@@ -354,11 +367,43 @@ FACILITY_CAPACITY_COLUMNS = (
     "declared_source",
 )
 FACILITY_CAPACITY = {
-    ("F1", "S-HC"): (130, "Mo-Fr 08:00-16:00", None, "facility_data", "facility_data", "facility_data", ""),
-    ("F1", "S-SD"): (70, "Mo-Fr 08:00-20:00", None, "facility_data", "facility_data", "facility_data", ""),
-    ("F2", "S-SD"): (45, "Mo-Fr 08:00-18:00", None, "regulatory", "facility_data", "facility_data", ""),
+    ("F1", "S-HC"): (
+        130,
+        "Mo-Fr 08:00-16:00",
+        None,
+        "facility_data",
+        "facility_data",
+        "facility_data",
+        "",
+    ),
+    ("F1", "S-SD"): (
+        70,
+        "Mo-Fr 08:00-20:00",
+        None,
+        "facility_data",
+        "facility_data",
+        "facility_data",
+        "",
+    ),
+    ("F2", "S-SD"): (
+        45,
+        "Mo-Fr 08:00-18:00",
+        None,
+        "regulatory",
+        "facility_data",
+        "facility_data",
+        "",
+    ),
     ("F3", "S-HC"): (90, "Mo-Fr 08:00-15:00", None, "expert", "regulatory", "facility_data", ""),
-    ("F4", "S-HC"): (105, "Mo-Sa 08:00-16:00", 140, "facility_data", "facility_data", "facility_data", "regulatory"),
+    ("F4", "S-HC"): (
+        105,
+        "Mo-Sa 08:00-16:00",
+        140,
+        "facility_data",
+        "facility_data",
+        "facility_data",
+        "regulatory",
+    ),
     ("F4", "S-SD"): (55, "Mo-Fr 08:00-18:00", None, "facility_data", "expert", "facility_data", ""),
 }
 
@@ -370,11 +415,30 @@ def facility_service_rows(
     out: list[tuple[object, ...]] = []
     for fid, sid, places, staff, throughput in rows:
         hours, opening, declared, *sources = FACILITY_CAPACITY[(fid, sid)]
-        out.append((fid, sid, places, staff, throughput, hours, opening, "" if declared is None else declared, *sources))
+        out.append(
+            (
+                fid,
+                sid,
+                places,
+                staff,
+                throughput,
+                hours,
+                opening,
+                "" if declared is None else declared,
+                *sources,
+            )
+        )
     return out
 
 
-FACILITY_SERVICE_COLUMNS = ["facility_id", "service_id", "places", "staff", "throughput", *FACILITY_CAPACITY_COLUMNS]
+FACILITY_SERVICE_COLUMNS = [
+    "facility_id",
+    "service_id",
+    "places",
+    "staff",
+    "throughput",
+    *FACILITY_CAPACITY_COLUMNS,
+]
 
 # Edges, drawn from the first node to the second: id, from, to, length in metres, closable.
 # Time per mode is length × MIN_PER_KM, the same in both directions, except as DIRECTED says.
@@ -458,6 +522,249 @@ ELEVATION_M = {
 STEPS = {("E14", "walk")}
 STEPS_AVOIDED = "steps_avoided"
 """Hand-check scenario: walking with the steps edges closed, as the mobility-limited group will."""
+
+
+# --- Public transport (OQ-52, R11; #64) -------------------------------------------------------
+# A GTFS subset (stops, routes, trips, stop_times, calendar) for two fictional bus lines, and the
+# link of every stop to the walking network. All times are placeholders.
+#
+# Line 1, the town bus: A1 – A2 – community centre F1, every 30 minutes on weekdays and every
+# hour on Saturday mornings. Line 2, the village bus (like a rural KTEL line): from the hill
+# village A4 down through A5 and A6 to the service desk F2 and the town A3, on Monday,
+# Wednesday and Friday only: down at 07:30 and 10:00, back up at 11:00 and 13:30.
+GTFS_AGENCY = ("DEMO-BUS", "Demo bus operator (fictional)", "https://example.org/", "Europe/Athens")
+# stop id, name, linked walking node, walking minutes between stop and node, offset in km from
+# the node (the stop lies walk_min / 12 km away, so the link fits the walking speed).
+TRANSIT_STOPS = [
+    ("ST-A1", "A1 square (fictional)", "N-A1", 1, (0.0, -1 / 12)),
+    ("ST-A2", "A2 (fictional)", "N-A2", 1, (0.0, -1 / 12)),
+    ("ST-F1", "Community centre 1 (fictional)", "N-F1", 1, (0.0, -1 / 12)),
+    # The village bus stops on the road below A4, not in the village: 250 m, 3 minutes on foot.
+    ("ST-A4", "A4 crossroads (fictional)", "N-A4", 3, (0.25, 0.0)),
+    ("ST-A5", "A5 village (fictional)", "N-A5", 1, (0.0, -1 / 12)),
+    ("ST-A6", "A6 (fictional)", "N-A6", 1, (0.0, -1 / 12)),
+    ("ST-F2", "Service desk 2 (fictional)", "N-F2", 1, (-1 / 12, 0.0)),
+    ("ST-A3", "A3 (fictional)", "N-A3", 1, (0.0, -1 / 12)),
+]
+# calendar: service id → days it runs (Mo … Su as 1/0)
+TRANSIT_CALENDAR = {
+    "WD": (1, 1, 1, 1, 1, 0, 0),
+    "SA": (0, 0, 0, 0, 0, 1, 0),
+    "MWF": (1, 0, 1, 0, 1, 0, 0),
+}
+CALENDAR_DATES = ("20260101", "20261231")
+# route id, short name, long name
+TRANSIT_ROUTES = [
+    ("L1", "1", "A1 – A2 – Community centre 1 (fictional)"),
+    ("L2", "2", "A4 – A5 – A6 – Service desk 2 – A3 (fictional)"),
+]
+# Stop patterns: (route, direction id, headsign, [(stop, minutes after the first stop)]). The
+# riding minutes follow the roads: E01 2 km in 6, E07 0.5 km in 2; E13 (5 km, winding) in 12,
+# E05 2 km in 5, E10 0.9 km in 3, E09 1.5 km in 4.
+_PATTERNS = {
+    ("L1", 0): ("Community centre 1", [("ST-A1", 0), ("ST-A2", 6), ("ST-F1", 8)]),
+    ("L1", 1): ("A1", [("ST-F1", 0), ("ST-A2", 2), ("ST-A1", 8)]),
+    ("L2", 0): ("A3", [("ST-A4", 0), ("ST-A5", 12), ("ST-A6", 17), ("ST-F2", 20), ("ST-A3", 24)]),
+    ("L2", 1): ("A4", [("ST-A3", 0), ("ST-F2", 4), ("ST-A6", 7), ("ST-A5", 12), ("ST-A4", 24)]),
+}
+
+
+def _every(first: str, last: str, step: int) -> list[str]:
+    start, end = (int(t[:2]) * 60 + int(t[3:]) for t in (first, last))
+    return [f"{m // 60:02d}:{m % 60:02d}" for m in range(start, end + 1, step)]
+
+
+# Trips: (route, direction, calendar, first departure)
+TRANSIT_TRIPS = [
+    *(("L1", 0, "WD", t) for t in _every("07:00", "19:00", 30)),
+    *(("L1", 1, "WD", t) for t in _every("07:15", "19:15", 30)),
+    *(("L1", 0, "SA", t) for t in _every("08:00", "13:00", 60)),
+    *(("L1", 1, "SA", t) for t in _every("08:15", "13:15", 60)),
+    *(("L2", 0, "MWF", t) for t in ("07:30", "10:00")),
+    *(("L2", 1, "MWF", t) for t in ("11:00", "13:30")),
+]
+# Hand-check cases (OQ-52): (unit, facility, service). A1 → F1: frequent buses both ways, but
+# the last bus back leaves F1 at 19:15 while the desk is open until 20:00, so at the last two
+# examined times there is no return. A4 → F2: two buses a day on three days a week; early in the
+# morning the return is hours after the visit, after 13:03 there is none, and on Tuesday and
+# Thursday no bus runs.
+TRANSIT_CASES = [("A1", "F1", "S-SD"), ("A4", "F2", "S-SD")]
+TRANSIT_STEP_MIN = 30  # examined times: a run setting, 30 minutes by default (OQ-52 point 1)
+
+
+def trip_rows() -> list[tuple[str, str, str, int, str, list[tuple[str, int]]]]:
+    """Return ``(trip_id, route, calendar, direction, headsign, [(stop, minute of day)])``."""
+    out = []
+    for route, direction, calendar, first in TRANSIT_TRIPS:
+        headsign, pattern = _PATTERNS[(route, direction)]
+        start = int(first[:2]) * 60 + int(first[3:])
+        trip = f"{route}-{calendar}-{direction}-{first.replace(':', '')}"
+        out.append(
+            (trip, route, calendar, direction, headsign, [(s, start + m) for s, m in pattern])
+        )
+    return out
+
+
+# Greek Grid (EPSG:2100) to WGS 84 longitude and latitude, for GTFS ``stops.txt``: inverse
+# transverse Mercator on GRS 1980, then the datum shift TOWGS84 of the CRS (Snyder 1987, §8).
+_A, _F = 6378137.0, 1 / 298.257222101
+_A84, _F84 = 6378137.0, 1 / 298.257223563
+_TOWGS84 = (-199.87, 74.79, 246.62)
+
+
+def lon_lat(x: float, y: float) -> tuple[float, float]:
+    """Return ``(lon, lat)`` in degrees (WGS 84) of a point in EPSG:2100 metres."""
+
+    e2 = _F * (2 - _F)
+    ep2 = e2 / (1 - e2)
+    k0, lon0, fe = 0.9996, math.radians(24.0), 500000.0
+    m = y / k0
+    mu = m / (_A * (1 - e2 / 4 - 3 * e2**2 / 64 - 5 * e2**3 / 256))
+    e1 = (1 - math.sqrt(1 - e2)) / (1 + math.sqrt(1 - e2))
+    phi1 = (
+        mu
+        + (3 * e1 / 2 - 27 * e1**3 / 32) * math.sin(2 * mu)
+        + (21 * e1**2 / 16 - 55 * e1**4 / 32) * math.sin(4 * mu)
+        + (151 * e1**3 / 96) * math.sin(6 * mu)
+        + (1097 * e1**4 / 512) * math.sin(8 * mu)
+    )
+    s, c, t = math.sin(phi1), math.cos(phi1), math.tan(phi1)
+    c1, t1 = ep2 * c**2, t**2
+    n1 = _A / math.sqrt(1 - e2 * s**2)
+    r1 = _A * (1 - e2) / (1 - e2 * s**2) ** 1.5
+    d = (x - fe) / (n1 * k0)
+    lat = phi1 - (n1 * t / r1) * (
+        d**2 / 2
+        - (5 + 3 * t1 + 10 * c1 - 4 * c1**2 - 9 * ep2) * d**4 / 24
+        + (61 + 90 * t1 + 298 * c1 + 45 * t1**2 - 252 * ep2 - 3 * c1**2) * d**6 / 720
+    )
+    lon = (
+        lon0
+        + (
+            d
+            - (1 + 2 * t1 + c1) * d**3 / 6
+            + (5 - 2 * c1 + 28 * t1 - 3 * c1**2 + 8 * ep2 + 24 * t1**2) * d**5 / 120
+        )
+        / c
+    )
+    # Datum shift: geodetic → geocentric, + TOWGS84, → geodetic on WGS 84.
+    n = _A / math.sqrt(1 - e2 * math.sin(lat) ** 2)
+    gx = n * math.cos(lat) * math.cos(lon) + _TOWGS84[0]
+    gy = n * math.cos(lat) * math.sin(lon) + _TOWGS84[1]
+    gz = n * (1 - e2) * math.sin(lat) + _TOWGS84[2]
+    e2w = _F84 * (2 - _F84)
+    p = math.hypot(gx, gy)
+    lat84 = math.atan2(gz, p * (1 - e2w))
+    for _ in range(10):
+        nw = _A84 / math.sqrt(1 - e2w * math.sin(lat84) ** 2)
+        lat84 = math.atan2(gz + e2w * nw * math.sin(lat84), p)
+    return math.degrees(math.atan2(gy, gx)), math.degrees(lat84)
+
+
+def stop_xy() -> dict[str, tuple[float, float]]:
+    """Return the position of every stop in EPSG:2100 metres (its node plus the offset)."""
+    node_xy = {n: (x, y) for n, x, y, _ in nodes()}
+    return {
+        sid: (node_xy[node][0] + dx * KM, node_xy[node][1] + dy * KM)
+        for sid, _, node, _, (dx, dy) in TRANSIT_STOPS
+    }
+
+
+def _hhmm(minute: int) -> str:
+    return f"{minute // 60:02d}:{minute % 60:02d}"
+
+
+def gaussian_weight(t: float, t0: float) -> float:
+    """``w(T)`` of OQ-3 (Gaussian, 0 at ``T0``)."""
+
+    if t > t0:
+        return 0.0
+    edge = math.exp(-0.5)
+    return (math.exp(-0.5 * (t / t0) ** 2) - edge) / (1 - edge)
+
+
+def _service_hours(fid: str, sid: str) -> dict[str, list[tuple[int, int]]]:
+    """Opening intervals per day (minutes of the day) of the simple weekly text of a service."""
+    names = ("Mo", "Tu", "We", "Th", "Fr", "Sa", "Su")
+    out: dict[str, list[tuple[int, int]]] = {}
+    for rule in FACILITY_CAPACITY[(fid, sid)][1].split("; "):
+        span, interval = rule.split(" ")
+        first, _, last = span.partition("-")
+        start, end = (int(t[:2]) * 60 + int(t[3:]) for t in interval.split("-"))
+        for k in range(names.index(first), names.index(last or first) + 1):
+            out.setdefault(names[k], []).append((start, end))
+    return out
+
+
+def transit_round_trips() -> list[tuple[str, ...]]:
+    """Hand-check round trips by public transport (OQ-52), at the central T0 of the parameter set.
+
+    For each case and each examined time ``τ`` of each opening day (from opening to closing
+    minus the visit length, every ``TRANSIT_STEP_MIN`` minutes): the **outward** time runs from
+    leaving the origin node (walking to a stop) to ``τ``, on the latest trip that, with the walk
+    from the alighting stop, arrives by ``τ``; the **return** runs from the end of the visit
+    (``τ`` + visit length) to arriving back at the origin node, on the first trip that can be
+    reached after the visit. One trip per direction, no change of bus. The walking legs are the
+    stop links only: a person boards and alights at the stops linked to the origin's node and to
+    the facility's node (how far someone walks to another stop is left to the model, #94). No
+    outward or no return trip: weight 0.
+    """
+    link = {sid: (node, minutes) for sid, _, node, minutes, _ in TRANSIT_STOPS}
+    inf = float("inf")
+    trips = trip_rows()
+    visit = {row[0]: int(row[2]) for row in SERVICE_CONFIG}
+    mode_col, ml_col = PARAMETER_COLUMNS.index("mode"), PARAMETER_COLUMNS.index("most_likely")
+    t0 = next(
+        float(r[ml_col])
+        for r in PARAMETER_VALUES
+        if r[0] == "t0" and r[mode_col] == "public_transport"
+    )
+    days = ("Mo", "Tu", "We", "Th", "Fr", "Sa", "Su")
+    rows: list[tuple[str, ...]] = []
+    for uid, fid, sid in TRANSIT_CASES:
+        home = f"N-{uid}"
+        fnode = next(node for f, *_, node, _ in FACILITIES if f == fid)
+        at_home = {s: m if n == home else inf for s, (n, m) in link.items()}  # stop ↔ home
+        at_fac = {s: m if n == fnode else inf for s, (n, m) in link.items()}  # stop ↔ facility
+        weights = []
+        for d, day in enumerate(days):
+            rides = [
+                (a, dep, b, arr)
+                for _, _, calendar, _, _, calls in trips
+                if TRANSIT_CALENDAR[calendar][d]
+                for k, (a, dep) in enumerate(calls)
+                for b, arr in calls[k + 1 :]
+            ]
+            for open_min, close_min in _service_hours(fid, sid).get(day, []):
+                for tau in range(open_min, close_min - visit[sid] + 1, TRANSIT_STEP_MIN):
+                    end = tau + visit[sid]
+                    leave = max(
+                        (dep - at_home[a] for a, dep, b, arr in rides if arr + at_fac[b] <= tau),
+                        default=None,
+                    )
+                    back = min(
+                        (arr + at_home[b] for a, dep, b, arr in rides if dep >= end + at_fac[a]),
+                        default=None,
+                    )
+                    out = None if leave is None or leave == -inf else tau - leave
+                    ret = None if back is None or back == inf else back - end
+                    total = None if out is None or ret is None else out + ret
+                    w = 0.0 if total is None else gaussian_weight(total, t0)
+                    weights.append(w)
+                    rows.append(
+                        (
+                            uid,
+                            fid,
+                            sid,
+                            day,
+                            _hhmm(tau),
+                            *("" if v is None else _fmt(v) for v in (out, ret, total)),
+                            f"{w:.6f}",
+                        )
+                    )
+        mean = sum(weights) / len(weights)
+        rows.append((uid, fid, sid, "week", "mean", "", "", "", f"{mean:.6f}"))
+    return rows
 
 
 def edge_times(eid: str, mode: str, length: float) -> tuple[float | None, float | None]:
@@ -562,7 +869,10 @@ def write_gpkg(path: Path) -> None:
                 *lifecycle,
             ],
             (
-                (_square(box), (uid, f"Unit {uid} (fictional)", mid, role, "synthetic", VALID_FROM, None))
+                (
+                    _square(box),
+                    (uid, f"Unit {uid} (fictional)", mid, role, "synthetic", VALID_FROM, None),
+                )
                 for uid, mid, role, box in UNITS
             ),
         ),
@@ -602,10 +912,7 @@ def write_gpkg(path: Path) -> None:
             SRID,
             "Residential parts of the spatial units, one per settlement (OQ-51; #193, #210)",
             [("area_id", "TEXT NOT NULL UNIQUE"), ("unit_id", "TEXT"), ("name", "TEXT")],
-            (
-                (_square(box), (oid, uid, name))
-                for oid, uid, name, _, _, _, _, box in SETTLEMENTS
-            ),
+            ((_square(box), (oid, uid, name)) for oid, uid, name, _, _, _, _, box in SETTLEMENTS),
         ),
         (
             "origins",
@@ -660,14 +967,7 @@ def _dijkstra(
     return best
 
 
-def shortest_times(
-    mode: str, closed: frozenset[str], direction: str = "to_facility"
-) -> dict[str, dict[str, tuple[float, list[str]]]]:
-    """Dijkstra on the directed network (ADR 0024).
-
-    ``to_facility``: from every unit centroid, ``{unit node: {node: (minutes, path)}}``.
-    ``from_facility``: from every facility node, ``{facility node: {node: (minutes, path)}}``.
-    """
+def _adjacency(mode: str, closed: frozenset[str]) -> dict[str, list[tuple[str, float]]]:
     adjacency: dict[str, list[tuple[str, float]]] = {}
     for eid, a, b, length, _ in EDGES:
         if eid in closed:
@@ -677,6 +977,18 @@ def shortest_times(
             adjacency.setdefault(a, []).append((b, there))
         if back is not None:
             adjacency.setdefault(b, []).append((a, back))
+    return adjacency
+
+
+def shortest_times(
+    mode: str, closed: frozenset[str], direction: str = "to_facility"
+) -> dict[str, dict[str, tuple[float, list[str]]]]:
+    """Dijkstra on the directed network (ADR 0024).
+
+    ``to_facility``: from every unit centroid, ``{unit node: {node: (minutes, path)}}``.
+    ``from_facility``: from every facility node, ``{facility node: {node: (minutes, path)}}``.
+    """
+    adjacency = _adjacency(mode, closed)
     if direction == "to_facility":
         return {f"N-{uid}": _dijkstra(adjacency, f"N-{uid}") for uid, *_ in UNITS}
     return {node: _dijkstra(adjacency, node) for *_, node, _ in FACILITIES}
@@ -774,17 +1086,97 @@ def write_tables(out: Path) -> None:
                             start, end = end, start
                         minutes, path = table[start][end]
                         rows.append(
-                            (scenario_id, mode, direction, uid, fid, _fmt(minutes), " > ".join(path))
+                            (
+                                scenario_id,
+                                mode,
+                                direction,
+                                uid,
+                                fid,
+                                _fmt(minutes),
+                                " > ".join(path),
+                            )
                         )
     _write_csv(
         out / "hand_check_travel_times.csv",
         ["scenario_id", "mode", "direction", "unit_id", "facility_id", "travel_time_min", "path"],
         rows,
     )
+    write_gtfs(out / "gtfs")
+    _write_csv(
+        out / "transit_stop_links.csv",
+        ["stop_id", "node_id", "walk_min"],
+        ((sid, node, minutes) for sid, _, node, minutes, _ in TRANSIT_STOPS),
+    )
+    _write_csv(
+        out / "hand_check_transit.csv",
+        [
+            "unit_id",
+            "facility_id",
+            "service_id",
+            "day",
+            "examined_time",
+            "outward_min",
+            "return_min",
+            "round_trip_min",
+            "weight",
+        ],
+        transit_round_trips(),
+    )
     (out / "scenarios").mkdir(exist_ok=True)
     (out / "scenarios" / f"{SCENARIO['id']}.json").write_text(
         json.dumps(SCENARIO, indent=2) + "\n", encoding="utf-8"
     )
+
+
+GTFS_HEADERS = {
+    "agency.txt": ["agency_id", "agency_name", "agency_url", "agency_timezone"],
+    "stops.txt": ["stop_id", "stop_name", "stop_lat", "stop_lon"],
+    "routes.txt": ["route_id", "agency_id", "route_short_name", "route_long_name", "route_type"],
+    "trips.txt": ["route_id", "service_id", "trip_id", "trip_headsign", "direction_id"],
+    "stop_times.txt": ["trip_id", "arrival_time", "departure_time", "stop_id", "stop_sequence"],
+    "calendar.txt": [
+        "service_id",
+        "monday",
+        "tuesday",
+        "wednesday",
+        "thursday",
+        "friday",
+        "saturday",
+        "sunday",
+        "start_date",
+        "end_date",
+    ],
+}
+"""The GTFS subset of the demo (#64): the required columns of each file, nothing else."""
+
+
+def gtfs_rows() -> dict[str, list[tuple[object, ...]]]:
+    """Rows of each GTFS file (``routes.txt``, …; GTFS Schedule reference, required columns)."""
+    xy = stop_xy()
+    stops = []
+    for sid, name, *_ in TRANSIT_STOPS:
+        lon, lat = lon_lat(*xy[sid])
+        stops.append((sid, name, f"{lat:.6f}", f"{lon:.6f}"))
+    trips = trip_rows()
+    return {
+        "agency.txt": [GTFS_AGENCY],
+        "stops.txt": stops,
+        "routes.txt": [(r, GTFS_AGENCY[0], short, long, 3) for r, short, long in TRANSIT_ROUTES],
+        "trips.txt": [(route, cal, trip, head, d) for trip, route, cal, d, head, _ in trips],
+        "stop_times.txt": [
+            (trip, f"{_hhmm(m)}:00", f"{_hhmm(m)}:00", stop, k)
+            for trip, *_, calls in trips
+            for k, (stop, m) in enumerate(calls, start=1)
+        ],
+        "calendar.txt": [(c, *days, *CALENDAR_DATES) for c, days in TRANSIT_CALENDAR.items()],
+    }
+
+
+def write_gtfs(out: Path) -> None:
+    """Write the GTFS subset (CSV files with the ``.txt`` names of GTFS)."""
+    out.mkdir(exist_ok=True)
+    for name, rows in gtfs_rows().items():
+        _write_csv(out / name, GTFS_HEADERS[name], rows)
 
 
 def write_manifest(out: Path) -> None:
@@ -813,13 +1205,18 @@ def write_manifest(out: Path) -> None:
             "buffer_rule": "whole neighbouring municipality (demo only; OQ-28 is open)",
         },
         "coverage": {
-            m: {layer: "synthetic" for layer in ("boundaries", "population", "facilities", "network")}
+            m: {
+                layer: "synthetic"
+                for layer in ("boundaries", "population", "facilities", "network")
+            }
             for m in ("M-A", "M-B")
         },
         "processing_notes": ["DP-001"],
         "provenance": "Generated by scripts/generate_demo_data.py (standard library, no randomness).",
         "licence": "AGPL-3.0-or-later (synthetic data, part of the repository)",
-        "changelog": [{"version": PACKAGE_VERSION, "date": GENERATED, "changes": "Initial demo dataset."}],
+        "changelog": [
+            {"version": PACKAGE_VERSION, "date": GENERATED, "changes": "Initial demo dataset."}
+        ],
         "files": [
             {
                 "path": p.relative_to(out).as_posix(),

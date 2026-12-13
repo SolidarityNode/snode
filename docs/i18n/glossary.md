@@ -57,6 +57,8 @@ concept's term the same everywhere; do not translate one concept two ways.
 | access weight w(T) (OQ-3) | βάρος πρόσβασης | decided (Paper 1) | Paper 1 Greek text; Spec 01 |
 | cut-off T₀ (OQ-3) | όριο χρόνου | decided (Paper 1) | Paper 1 Greek text; Spec 01 |
 | steps (OSM `highway=steps`; package `steps`, OQ-36) | σκαλοπάτια (never «σκάλα», which also reads as a map scale) | decided (maintainer, 2026-12-13) | study area map legend and details (#63) |
+| public transport (layer, mode `public_transport`) | δημόσιες συγκοινωνίες (στάση συγκοινωνίας, γραμμή συγκοινωνίας: for one stop or line) | proposed (#64) | study area: coverage, map, list of lines |
+| stop / line / trip (GTFS) | στάση / γραμμή / δρομολόγιο («δρομολόγια την εβδομάδα»; the timetable: «δρομολόγια») | proposed (#64) | study area: list of lines |
 | population share of an origin (OQ-51, R13a) | ποσοστό κατοίκων (for example «Κεντρικό χωριό: 80 % των κατοίκων»; the place keeps its own name) | decided (maintainer, 2026-12-13) | unit details (#193) |
 | car-access class: with / without car (OQ-5) | τάξη πρόσβασης σε αυτοκίνητο: με / χωρίς αυτοκίνητο | decided (Paper 1) | Paper 1 Greek text; Spec 01 |
 | (Monte Carlo) draw | κλήρωση | decided (Paper 1) | Paper 1 Greek text; Spec 01 |

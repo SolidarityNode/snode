@@ -1,0 +1,3 @@
+route_id,agency_id,route_short_name,route_long_name,route_type
+L1,DEMO-BUS,1,A1 – A2 – Community centre 1 (fictional),3
+L2,DEMO-BUS,2,A4 – A5 – A6 – Service desk 2 – A3 (fictional),3

@@ -224,6 +224,24 @@ class CatalogOut(BaseModel):
     services: list[ServiceOut]
 
 
+class TransitStopOut(BaseModel):
+    """A public transport stop of a line."""
+
+    stop_id: str
+    name: str
+
+
+class TransitLineOut(BaseModel):
+    """A public transport line of a data version (GTFS route; schema 2.1, #64)."""
+
+    route_id: str
+    short_name: str
+    long_name: str
+    days: list[str] = Field(description="Days with at least one trip: mo, tu, we, th, fr, sa, su")
+    trips_per_week: int = Field(description="Trips in a week in which the calendar runs")
+    stops: list[TransitStopOut] = Field(description="Stops in order, along the outward direction")
+
+
 class AvailablePackage(BaseModel):
     """A package offered for import from the server's package directory."""
 

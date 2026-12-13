@@ -141,6 +141,20 @@ impassable for the mobility-limited group). `steps` describes the walking way on
 stay as given. Both columns are optional: a package without them keeps its meaning (no
 elevation, no steps). Elevation must be a finite number, steps a boolean.
 
+**Schema 2.1 (2026-12-13, #64; OQ-52): public transport.** A package may carry a public
+transport timetable as a GTFS subset in `transit/`, with the GTFS file names and columns:
+`routes.txt` (`route_id`, `route_type`, and `route_short_name`, `route_long_name`),
+`trips.txt` (`route_id`, `service_id`, `trip_id`, and `trip_headsign`, `direction_id`),
+`stop_times.txt` (`trip_id`, `arrival_time`, `departure_time`, `stop_id`, `stop_sequence`) and
+`calendar.txt` (`service_id`, one 0/1 column per weekday, `start_date`, `end_date` as
+`YYYYMMDD`). The stops are the layer `transit_stops` of `layers.gpkg` (points in the package
+CRS, `stop_id`, `name`, `node_id`, `walk_min`): each stop is linked to a walking network node
+with the walking minutes between them, computed by the processing that converts a GTFS feed
+(#195). The four tables come together, with the layer; every reference must resolve, times are
+`H:MM:SS` (past 24:00 for trips after midnight) and never go back along a trip. Optional: a
+package without them keeps its meaning (the class without a car walks, R11). The hand-check
+table `checks/hand_check_transit.csv` may give expected round trips.
+
 **Schema 2.1 (2026-12-04, #162): spatial unit type.** The optional manifest key
 `spatial_unit_type` says what the spatial units are, for screens: `postal_code` (a Greek
 postal code, ΤΚ, ταχυδρομικός κώδικας; #201), `local_community` (a Τοπική Κοινότητα, valid for

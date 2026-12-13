@@ -1,0 +1,67 @@
+route_id,service_id,trip_id,trip_headsign,direction_id
+L1,WD,L1-WD-0-0700,Community centre 1,0
+L1,WD,L1-WD-0-0730,Community centre 1,0
+L1,WD,L1-WD-0-0800,Community centre 1,0
+L1,WD,L1-WD-0-0830,Community centre 1,0
+L1,WD,L1-WD-0-0900,Community centre 1,0
+L1,WD,L1-WD-0-0930,Community centre 1,0
+L1,WD,L1-WD-0-1000,Community centre 1,0
+L1,WD,L1-WD-0-1030,Community centre 1,0
+L1,WD,L1-WD-0-1100,Community centre 1,0
+L1,WD,L1-WD-0-1130,Community centre 1,0
+L1,WD,L1-WD-0-1200,Community centre 1,0
+L1,WD,L1-WD-0-1230,Community centre 1,0
+L1,WD,L1-WD-0-1300,Community centre 1,0
+L1,WD,L1-WD-0-1330,Community centre 1,0
+L1,WD,L1-WD-0-1400,Community centre 1,0
+L1,WD,L1-WD-0-1430,Community centre 1,0
+L1,WD,L1-WD-0-1500,Community centre 1,0
+L1,WD,L1-WD-0-1530,Community centre 1,0
+L1,WD,L1-WD-0-1600,Community centre 1,0
+L1,WD,L1-WD-0-1630,Community centre 1,0
+L1,WD,L1-WD-0-1700,Community centre 1,0
+L1,WD,L1-WD-0-1730,Community centre 1,0
+L1,WD,L1-WD-0-1800,Community centre 1,0
+L1,WD,L1-WD-0-1830,Community centre 1,0
+L1,WD,L1-WD-0-1900,Community centre 1,0
+L1,WD,L1-WD-1-0715,A1,1
+L1,WD,L1-WD-1-0745,A1,1
+L1,WD,L1-WD-1-0815,A1,1
+L1,WD,L1-WD-1-0845,A1,1
+L1,WD,L1-WD-1-0915,A1,1
+L1,WD,L1-WD-1-0945,A1,1
+L1,WD,L1-WD-1-1015,A1,1
+L1,WD,L1-WD-1-1045,A1,1
+L1,WD,L1-WD-1-1115,A1,1
+L1,WD,L1-WD-1-1145,A1,1
+L1,WD,L1-WD-1-1215,A1,1
+L1,WD,L1-WD-1-1245,A1,1
+L1,WD,L1-WD-1-1315,A1,1
+L1,WD,L1-WD-1-1345,A1,1
+L1,WD,L1-WD-1-1415,A1,1
+L1,WD,L1-WD-1-1445,A1,1
+L1,WD,L1-WD-1-1515,A1,1
+L1,WD,L1-WD-1-1545,A1,1
+L1,WD,L1-WD-1-1615,A1,1
+L1,WD,L1-WD-1-1645,A1,1
+L1,WD,L1-WD-1-1715,A1,1
+L1,WD,L1-WD-1-1745,A1,1
+L1,WD,L1-WD-1-1815,A1,1
+L1,WD,L1-WD-1-1845,A1,1
+L1,WD,L1-WD-1-1915,A1,1
+L1,SA,L1-SA-0-0800,Community centre 1,0
+L1,SA,L1-SA-0-0900,Community centre 1,0
+L1,SA,L1-SA-0-1000,Community centre 1,0
+L1,SA,L1-SA-0-1100,Community centre 1,0
+L1,SA,L1-SA-0-1200,Community centre 1,0
+L1,SA,L1-SA-0-1300,Community centre 1,0
+L1,SA,L1-SA-1-0815,A1,1
+L1,SA,L1-SA-1-0915,A1,1
+L1,SA,L1-SA-1-1015,A1,1
+L1,SA,L1-SA-1-1115,A1,1
+L1,SA,L1-SA-1-1215,A1,1
+L1,SA,L1-SA-1-1315,A1,1
+L2,MWF,L2-MWF-0-0730,A3,0
+L2,MWF,L2-MWF-0-1000,A3,0
+L2,MWF,L2-MWF-1-1100,A4,1
+L2,MWF,L2-MWF-1-1330,A4,1

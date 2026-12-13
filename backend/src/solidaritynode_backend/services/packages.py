@@ -21,6 +21,7 @@ from __future__ import annotations
 import csv
 import hashlib
 import io
+import itertools
 import json
 import math
 import re
@@ -94,6 +95,7 @@ FEATURE_LAYERS: dict[str, str] = {
     "facilities": "facility_id",
     "network_nodes": "node_id",
     "network_edges": "edge_id",
+    "transit_stops": "stop_id",
 }
 REQUIRED_LAYERS = ("municipalities", "spatial_units", "network_nodes", "network_edges")
 TABLE_FILES = {
@@ -105,7 +107,15 @@ TABLE_FILES = {
     "parameter_services": "parameters/services.csv",
     "facility_services": "tables/facility_services.csv",
     "hand_checks": "checks/hand_check_travel_times.csv",
+    # Public transport timetable, a GTFS subset with the GTFS file names (schema 2.1, #64).
+    "transit_routes": "transit/routes.txt",
+    "transit_trips": "transit/trips.txt",
+    "transit_stop_times": "transit/stop_times.txt",
+    "transit_calendar": "transit/calendar.txt",
+    "hand_check_transit": "checks/hand_check_transit.csv",
 }
+TRANSIT_TABLES = ("transit_routes", "transit_trips", "transit_stop_times", "transit_calendar")
+GTFS_DAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
 REQUIRED_TABLES = ("groups", "services", "population")
 SPATIAL_UNIT_TYPES = ("postal_code", "local_community", "spatial_unit")
 """What the spatial units of a package are, for screens (schema 2.1, optional; default
@@ -128,6 +138,24 @@ TABLE_COLUMNS: dict[str, tuple[str, ...]] = {
     "parameter_services": SERVICE_COLUMNS,
     "facility_services": ("facility_id", "service_id", "places", "staff", "throughput"),
     "hand_checks": ("closed_edges", "mode", "unit_id", "facility_id", "travel_time_min"),
+    "transit_routes": ("route_id", "route_type"),
+    "transit_trips": ("route_id", "service_id", "trip_id"),
+    "transit_stop_times": (
+        "trip_id",
+        "arrival_time",
+        "departure_time",
+        "stop_id",
+        "stop_sequence",
+    ),
+    "transit_calendar": ("service_id", *GTFS_DAYS, "start_date", "end_date"),
+    "hand_check_transit": (
+        "unit_id",
+        "facility_id",
+        "service_id",
+        "day",
+        "examined_time",
+        "weight",
+    ),
 }
 NUMERIC_COLUMNS: dict[str, tuple[tuple[str, bool], ...]] = {  # (column, optional)
     "population": (("population", False),),
@@ -141,7 +169,12 @@ NUMERIC_COLUMNS: dict[str, tuple[tuple[str, bool], ...]] = {  # (column, optiona
         ("declared_max_week", True),
     ),
     "hand_checks": (("travel_time_min", False),),
+    "transit_routes": (("route_type", False),),
+    "transit_stop_times": (("stop_sequence", False),),
+    "hand_check_transit": (("weight", False),),
 }
+_GTFS_TIME = re.compile(r"^(\d{1,2}):([0-5]\d):([0-5]\d)$")
+_GTFS_DATE = re.compile(r"^\d{8}$")
 _NUMBER = re.compile(r"^-?\d+(\.\d+)?([eE][-+]?\d+)?$")
 _COMMA_DECIMAL = re.compile(r"^-?\d+,\d+$")
 META_KEYS = ("municipality_id", "role", "quality", "valid_from", "valid_to", "processing_note")
@@ -178,6 +211,94 @@ def _check_edge_times(eid: str, props: dict[str, Any]) -> None:
                 f"network_edges/{eid}: {column} must be a number of minutes >= 0 or empty, "
                 f"got {value!r}"
             )
+
+
+def _gtfs_seconds(where: str, value: str) -> int:
+    """Seconds after midnight of a GTFS time (``H:MM:SS``; past 24:00 for trips after midnight)."""
+    match = _GTFS_TIME.match(value.strip())
+    if not match:
+        raise PackageError(f"{where}: {value!r} is not a time HH:MM:SS")
+    h, m, sec = (int(g) for g in match.groups())
+    return h * 3600 + m * 60 + sec
+
+
+def _check_transit(
+    tables: dict[str, list[dict[str, Any]]],
+    stops: dict[str, tuple[dict[str, Any], bytes]],
+    nodes: dict[str, tuple[dict[str, Any], bytes]],
+) -> None:
+    """Check the public transport timetable and stops (schema 2.1, #64; OQ-52).
+
+    The four GTFS tables come together, with the ``transit_stops`` layer; every reference
+    resolves; a trip calls at its stops in ``stop_sequence`` order with times that never go
+    back; the calendar has 0 or 1 per weekday and dates ``YYYYMMDD``. A stop links to a network
+    node with the walking minutes between them.
+    """
+    for sid, (props, _) in stops.items():
+        if props.get("node_id") not in nodes:
+            raise PackageError(
+                f"transit_stops/{sid}: node {props.get('node_id')} not in the network"
+            )
+        minutes = props.get("walk_min")
+        if (
+            isinstance(minutes, bool)
+            or not isinstance(minutes, int | float)
+            or not math.isfinite(minutes)
+            or minutes < 0
+        ):
+            raise PackageError(
+                f"transit_stops/{sid}: walk_min must be a number of minutes >= 0, got {minutes!r}"
+            )
+    present = [t for t in TRANSIT_TABLES if tables.get(t)]
+    if not present:
+        return
+    if missing := [TABLE_FILES[t] for t in TRANSIT_TABLES if t not in present]:
+        raise PackageError(f"public transport timetable incomplete: missing {', '.join(missing)}")
+    if not stops:
+        raise PackageError("public transport timetable without the transit_stops layer")
+    calendar: set[str] = set()
+    for n, row in enumerate(tables["transit_calendar"], start=2):
+        where = f"{TABLE_FILES['transit_calendar']} line {n}"
+        if any(row[d] not in ("0", "1") for d in GTFS_DAYS):
+            raise PackageError(f"{where}: weekday columns must be 0 or 1")
+        for d in ("start_date", "end_date"):
+            if not _GTFS_DATE.match(row[d]):
+                raise PackageError(f"{where}, {d}: {row[d]!r} is not a date YYYYMMDD")
+        calendar.add(row["service_id"])
+    routes = {row["route_id"] for row in tables["transit_routes"]}
+    trips: set[str] = set()
+    for n, row in enumerate(tables["transit_trips"], start=2):
+        where = f"{TABLE_FILES['transit_trips']} line {n}"
+        if row["route_id"] not in routes:
+            raise PackageError(f"{where}: unknown route_id {row['route_id']!r}")
+        if row["service_id"] not in calendar:
+            raise PackageError(f"{where}: service_id {row['service_id']!r} not in the calendar")
+        if row["trip_id"] in trips:
+            raise PackageError(f"{where}: trip {row['trip_id']} listed twice")
+        trips.add(row["trip_id"])
+    calls: dict[str, list[tuple[int, int, int, str]]] = {}
+    for n, row in enumerate(tables["transit_stop_times"], start=2):
+        where = f"{TABLE_FILES['transit_stop_times']} line {n}"
+        if row["trip_id"] not in trips:
+            raise PackageError(f"{where}: unknown trip_id {row['trip_id']!r}")
+        if row["stop_id"] not in stops:
+            raise PackageError(f"{where}: stop {row['stop_id']!r} not in transit_stops")
+        arrival = _gtfs_seconds(f"{where}, arrival_time", row["arrival_time"])
+        departure = _gtfs_seconds(f"{where}, departure_time", row["departure_time"])
+        if departure < arrival:
+            raise PackageError(f"{where}: departure before arrival")
+        calls.setdefault(row["trip_id"], []).append(
+            (int(float(row["stop_sequence"])), arrival, departure, where)
+        )
+    for trip, rows in calls.items():
+        rows.sort()
+        for (seq_a, _, dep_a, _), (seq_b, arr_b, _, where) in itertools.pairwise(rows):
+            if seq_a == seq_b:
+                raise PackageError(f"{where}: trip {trip} has stop_sequence {seq_b} twice")
+            if arr_b < dep_a:
+                raise PackageError(f"{where}: trip {trip} arrives before it left the stop before")
+    if without := sorted(trips - set(calls)):
+        raise PackageError(f"public transport: trips without stop times: {', '.join(without[:5])}")
 
 
 def _check_elevation(nid: str, props: dict[str, Any]) -> None:
@@ -582,6 +703,7 @@ def read_package(directory: Path) -> PackageContent:
         _check_edge_times(eid, props)
         _check_steps(eid, props)
         _check_slope(eid, props, nodes)
+    _check_transit(tables, features["transit_stops"], nodes)
     for n, row in enumerate(tables.get("hand_checks", []), start=2):
         if row.get("direction", "") not in HAND_CHECK_DIRECTIONS:
             raise PackageError(

@@ -10,7 +10,7 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from fastapi.concurrency import run_in_threadpool
-from sqlalchemy import select, text
+from sqlalchemy import bindparam, select, text
 from sqlalchemy.orm import Session
 
 from solidaritynode_backend.auth import CurrentUser, Principal, require_role
@@ -31,9 +31,11 @@ from solidaritynode_backend.schemas.api import (
     RevalidationOut,
     StorageOut,
     StoredRunOut,
+    TransitLineOut,
 )
 from solidaritynode_backend.services.packages import (
     FEATURE_LAYERS,
+    TRANSIT_TABLES,
     PackageError,
     activate_version,
     active_package_id,
@@ -50,6 +52,7 @@ from solidaritynode_backend.services.retention import expires_at, samples_state
 from solidaritynode_backend.services.samples import inputs_path
 from solidaritynode_backend.services.study_area import is_open
 from solidaritynode_backend.services.submissions import mark_imported
+from solidaritynode_backend.services.transit import transit_lines
 
 router = APIRouter(tags=["data"])
 
@@ -157,6 +160,35 @@ def catalog(data_version_id: int, _: CurrentUser, db: Db) -> CatalogOut:
             {k: (v or None) if k == "max_acceptable_wait" else v for k, v in props.items()}
         )
     return CatalogOut.model_validate(out)
+
+
+@router.get("/data-versions/{data_version_id}/transit", response_model=list[TransitLineOut])
+def transit(data_version_id: int, _: CurrentUser, db: Db) -> list[TransitLineOut]:
+    """Return the public transport lines of a data version: stops, days and trips (#64).
+
+    Empty when the package has no timetable (the class without a car then walks, R11).
+    """
+    _get_dv(db, data_version_id)
+    tables: dict[str, list[dict[str, Any]]] = {}
+    for table, props in db.execute(
+        text(
+            "SELECT table_name, properties FROM data_records WHERE data_version_id = :dv "
+            "AND table_name IN :tables ORDER BY table_name, row_no"
+        ).bindparams(bindparam("tables", expanding=True)),
+        {"dv": data_version_id, "tables": list(TRANSIT_TABLES)},
+    ):
+        tables.setdefault(table, []).append(props)
+    names = {
+        fid: str(props.get("name") or fid)
+        for fid, props in db.execute(
+            text(
+                "SELECT feature_id, properties FROM data_features WHERE data_version_id = :dv "
+                "AND layer = 'transit_stops'"
+            ),
+            {"dv": data_version_id},
+        )
+    }
+    return [TransitLineOut.model_validate(line) for line in transit_lines(tables, names)]
 
 
 # Data imported before #250 stored the edge-effect warning as an English sentence.

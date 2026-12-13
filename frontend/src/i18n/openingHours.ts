@@ -41,3 +41,45 @@ export function formatOpeningHours(text: string, t: Translate): string {
   }
   return rules.join(t("hours.separator"));
 }
+
+const DAYS = ["mo", "tu", "we", "th", "fr", "sa", "su"] as const;
+
+/** Days (codes `mo` … `su`) in the interface language: runs of three or more as a range. */
+export function formatDays(days: readonly string[], t: Translate): string {
+  const on = DAYS.map((d) => days.includes(d));
+  const parts: string[] = [];
+  let i = 0;
+  while (i < DAYS.length) {
+    if (!on[i]) {
+      i += 1;
+      continue;
+    }
+    let j = i;
+    while (j + 1 < DAYS.length && on[j + 1]) j += 1;
+    const name = (k: number) => t(`hours.day.${DAYS[k] ?? "mo"}` as MessageKey);
+    if (j - i >= 2) parts.push(`${name(i)}–${name(j)}`);
+    else for (let k = i; k <= j; k += 1) parts.push(name(k));
+    i = j + 1;
+  }
+  return parts.join(", ");
+}
+
+/** One row per weekday of a weekly pattern (`{"mo": [["08:00", "16:00"]], …}`, OQ-39). */
+export function openingDays(
+  pattern: string,
+  t: Translate,
+): { day: string; hours: string }[] | null {
+  let week: Record<string, [string, string][]>;
+  try {
+    week = JSON.parse(pattern) as Record<string, [string, string][]>;
+  } catch {
+    return null;
+  }
+  return DAYS.map((d) => {
+    const spans = week[d] ?? [];
+    return {
+      day: t(`hours.day.${d}` as MessageKey),
+      hours: spans.length === 0 ? t("hours.closed") : spans.map(([a, b]) => `${a}–${b}`).join(", "),
+    };
+  });
+}

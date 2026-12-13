@@ -264,9 +264,9 @@ Each requirement cites its source. "First slice" marks what the first vertical s
 | Population per unit, **all residents** | yes (placeholder totals, each at least every group of the unit; needed for R5, R6, R19, OQ-6) | ELSTAT census per building block or settlement, aggregated to the postal codes (the census is not published per postal code; #201, OQ-58) | DP-001, DP-002 (demo, `total_population.csv`, #60); new note for the real dataset |
 | Population per unit and group | yes (3 placeholder groups) | ELSTAT categories (group definitions: OQ-6 open part) | DP-001; new note for the real dataset |
 | Walking and car networks | yes (12 nodes, 13 edges) | OpenStreetMap (ODbL) | DP-001; DP-003 (hub); new note for the real network |
-| Public transport (GTFS) | no (demo: no-car class walks) | open GTFS feeds where they exist (for example OASA) | new note when first used |
+| Public transport (GTFS) | demo: two synthetic bus lines, a GTFS subset with stops linked to the walking network (#64); the model reads them in #94 | open GTFS feeds where they exist (for example OASA) | DP-001, DP-002 (demo); new note for a real feed (#195) |
 | Elevation (DEM) and slope per edge | elevation per node yes (placeholders, #63); slope is computed later (R13) | Copernicus DEM; possibly Hellenic Cadastre DEM, to check | DP-001 (demo gains elevation, OQ-36); new note for the real DEM |
-| Steps (`highway=steps`) and their completeness | yes: the walking way of E10 (#63; `steps`, schema 2.1) | OpenStreetMap | DP-001 (demo); new note for the real data |
+| Steps (`highway=steps`) and their completeness | yes: E14, a stairway next to the road E10 (#63; `steps`, schema 2.1) | OpenStreetMap | DP-001 (demo); new note for the real data |
 | Facilities, services offered, status | yes (F1–F4) | municipal registers, EETAA programme lists, municipal websites | DP-001, DP-004 (hub imports), DP-005 (synthetic hub sources) |
 | Places, staff (persons) | yes | operating licences; Diavgeia hiring decisions and approved posts (counts only, never names); Government Gazette; ESPA calls | DP-001; DP-004; one new note per scraped source (OQ-42) |
 | Staff hours per week, declared maximum capacity, source per component | demo yes (placeholders, #62); hub template to extend (OQ-42) | as above | DP-001, DP-004, DP-005, `facility-import.md` |
