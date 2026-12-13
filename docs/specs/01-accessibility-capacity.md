@@ -264,8 +264,8 @@ Each requirement cites its source. "First slice" marks what the first vertical s
 | Population per unit and group | yes (3 placeholder groups) | ELSTAT categories (group definitions: OQ-6 open part) | DP-001; new note for the real dataset |
 | Walking and car networks | yes (12 nodes, 13 edges) | OpenStreetMap (ODbL) | DP-001; DP-003 (hub); new note for the real network |
 | Public transport (GTFS) | no (demo: no-car class walks) | open GTFS feeds where they exist (for example OASA) | new note when first used |
-| Elevation (DEM) and slope per edge | **no**: needed for R13 | Copernicus DEM; possibly Hellenic Cadastre DEM, to check | DP-001 (demo gains elevation, OQ-36); new note for the real DEM |
-| Steps (`highway=steps`) and their completeness | **no**: one flight of steps to add (OQ-36) | OpenStreetMap | DP-001 (demo); new note for the real data |
+| Elevation (DEM) and slope per edge | elevation per node yes (placeholders, #63); slope is computed later (R13) | Copernicus DEM; possibly Hellenic Cadastre DEM, to check | DP-001 (demo gains elevation, OQ-36); new note for the real DEM |
+| Steps (`highway=steps`) and their completeness | yes: the walking way of E10 (#63; `steps`, schema 2.1) | OpenStreetMap | DP-001 (demo); new note for the real data |
 | Facilities, services offered, status | yes (F1–F4) | municipal registers, EETAA programme lists, municipal websites | DP-001, DP-004 (hub imports), DP-005 (synthetic hub sources) |
 | Places, staff (persons) | yes | operating licences; Diavgeia hiring decisions and approved posts (counts only, never names); Government Gazette; ESPA calls | DP-001; DP-004; one new note per scraped source (OQ-42) |
 | Staff hours per week, declared maximum capacity, source per component | demo yes (placeholders, #62); hub template to extend (OQ-42) | as above | DP-001, DP-004, DP-005, `facility-import.md` |

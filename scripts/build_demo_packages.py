@@ -113,7 +113,14 @@ LAYER_SPECS: dict[str, tuple[str, tuple[tuple[str, str], ...]]] = {
     ),
     "network_nodes": (
         "POINT",
-        (("node_id", "TEXT"), ("kind", "TEXT"), ("unit_id", "TEXT"), *_META_COLUMNS),
+        (
+            ("node_id", "TEXT"),
+            ("kind", "TEXT"),
+            ("unit_id", "TEXT"),
+            # Metres (schema 2.1, #63; OQ-36): empty where unknown.
+            ("elevation_m", "REAL"),
+            *_META_COLUMNS,
+        ),
     ),
     "network_edges": (
         "LINESTRING",
@@ -128,6 +135,8 @@ LAYER_SPECS: dict[str, tuple[str, tuple[tuple[str, str], ...]]] = {
             ("travel_time_walk_tf_min", "REAL"),
             ("travel_time_car_tf_min", "REAL"),
             ("closable", "BOOLEAN"),
+            # The walking way is a flight of steps (schema 2.1, #63; OQ-36, R13).
+            ("steps", "BOOLEAN"),
             *_META_COLUMNS,
         ),
     ),
@@ -232,6 +241,10 @@ def _feature(fid: str, props: dict[str, Any], geometry: dict[str, Any]) -> dict[
     return {"type": "Feature", "id": fid, "properties": props, "geometry": geometry}
 
 
+# Display vertices of winding roads (km): E10 curves east of the straight steps E14 (#63).
+_BENDS = {"E10": ((5.15, 2.55), (5.25, 2.65), (5.3, 2.75), (5.25, 2.85), (5.15, 2.95))}
+
+
 def _node_table() -> dict[str, tuple[float, float, str, str]]:
     """Return ``node -> (x_km, y_km, kind, unit_id)``."""
     out: dict[str, tuple[float, float, str, str]] = {}
@@ -291,7 +304,13 @@ def build_layers(v: Version) -> dict[str, Any]:
     nodes = []
     for nid, (x, y, kind, uid) in table.items():
         mun, role = _municipality_of_unit(uid)
-        props = {"node_id": nid, "kind": kind, "unit_id": uid, **_meta(mun, role, "open_data")}
+        props = {
+            "node_id": nid,
+            "kind": kind,
+            "unit_id": uid,
+            "elevation_m": demo.ELEVATION_M[nid],
+            **_meta(mun, role, "open_data"),
+        }
         nodes.append(_feature(nid, props, {"type": "Point", "coordinates": _xy(x, y)}))
     edges = []
     for eid, a, b, length, closable in demo.EDGES:
@@ -308,9 +327,12 @@ def build_layers(v: Version) -> dict[str, Any]:
             "travel_time_walk_tf_min": walk_tf,
             "travel_time_car_tf_min": car_tf,
             "closable": closable,
+            "steps": (eid, "walk") in demo.STEPS,
             **_meta(mun, role, "open_data"),
         }
         line = [_xy(table[a][0], table[a][1]), _xy(table[b][0], table[b][1])]
+        if eid in _BENDS:  # a winding road, drawn with a bend (its length_m stays authoritative)
+            line[1:1] = [_xy(x, y) for x, y in _BENDS[eid]]
         edges.append(_feature(eid, props, {"type": "LineString", "coordinates": line}))
 
     population = [
@@ -330,7 +352,13 @@ def build_layers(v: Version) -> dict[str, Any]:
         for row in csv.DictReader(fh):
             if row["facility_id"] not in open_facilities:
                 continue
-            closed = "" if row["scenario_id"] == "baseline" else "E02"
+            # Closed edges of the row: none, the reference scenario's E02, or the steps avoided
+            # on foot (the mobility-limited group, #63).
+            closed = {
+                "baseline": "",
+                demo.SCENARIO["id"]: "E02",
+                demo.STEPS_AVOIDED: ";".join(sorted(e for e, m in demo.STEPS if m == "walk")),
+            }[row["scenario_id"]]
             checks.append(
                 (
                     closed,

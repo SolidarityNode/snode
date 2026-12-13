@@ -1,5 +1,5 @@
 ---
-translated_from_sha256: dc4f85e14562065e8de4cc27a4b76bdce5923d1828953ed8d0dc5309223ad2fd
+translated_from_sha256: 95741a9384e5109cc5c85a8cd4fd28d703f51e2be8ec2649de0c021afe0c68e8
 ---
 
 # Νέα

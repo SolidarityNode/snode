@@ -78,7 +78,7 @@ def test_worked_examples_from_the_demo_readme() -> None:
     walk = shortest_travel_times(area, WALK)
     assert walk[(UnitId("A1"), FacilityId("F3"))] == 6
     assert walk[(UnitId("A1"), FacilityId("F2"))] == 66
-    assert shortest_travel_times(area, CAR)[(UnitId("A4"), FacilityId("F2"))] == 15
+    assert shortest_travel_times(area, CAR)[(UnitId("A4"), FacilityId("F2"))] == pytest.approx(15.8)
     closed = shortest_travel_times(area, WALK, frozenset({"E02"}))
     assert closed[(UnitId("A1"), FacilityId("F2"))] == 78
 
@@ -88,7 +88,7 @@ def test_closing_e02_changes_exactly_the_expected_times() -> None:
     expected_changed = {
         (h.mode, h.unit, h.facility)
         for h in area.hand_checks
-        if h.closed_edges and h.direction == "to_facility"
+        if h.closed_edges == {"E02"} and h.direction == "to_facility"
         for b in area.hand_checks
         if not b.closed_edges
         and (b.mode, b.direction, b.unit, b.facility) == (h.mode, h.direction, h.unit, h.facility)

@@ -516,3 +516,47 @@ def test_package_of_another_study_area_needs_its_id_typed(as_admin, tmp_path: Pa
     )
     assert imported.status_code == 200, imported.text
     assert as_admin.get("/data-versions/active").json()["package_id"] == "other-study-area"
+
+
+def test_elevation_and_steps_are_read(tmp_path: Path) -> None:
+    """Schema 2.1 (#63; OQ-36): node elevation in metres and the steps flag of an edge."""
+    content = read_package(_copy(tmp_path))
+    nodes = {k: p for k, (p, _) in content.features["network_nodes"].items()}
+    edges = {k: p for k, (p, _) in content.features["network_edges"].items()}
+    assert (nodes["N-A6"]["elevation_m"], nodes["N-F2"]["elevation_m"]) == (125, 85)
+    assert [eid for eid, p in edges.items() if p["steps"]] == ["E14"]
+    assert edges["E14"]["travel_time_car_min"] is None  # steps: people on foot only
+    assert all(p["steps"] in (True, False) for p in edges.values())
+
+
+@pytest.mark.parametrize(
+    ("statement", "message"),
+    [
+        (
+            "UPDATE network_nodes SET elevation_m = 'high' WHERE node_id = 'N-A1'",
+            r"network_nodes row 1 elevation_m: REAL column holds str 'high'",
+        ),
+        (
+            "UPDATE network_edges SET steps = 2 WHERE edge_id = 'E01'",
+            r"network_edges row 1 steps: BOOLEAN value must be 0 or 1, got 2",
+        ),
+    ],
+)
+def test_bad_elevation_or_steps_is_refused(tmp_path: Path, statement: str, message: str) -> None:
+    pkg = _copy(tmp_path)
+    with sqlite3.connect(pkg / "layers.gpkg") as db:
+        db.execute(statement)
+    _rechecksum(pkg)
+    with pytest.raises(PackageError, match=message):
+        read_package(pkg)
+
+
+def test_a_package_without_elevation_or_steps_still_imports(tmp_path: Path) -> None:
+    """Both columns are optional: an earlier schema 2.1 package keeps its meaning."""
+    pkg = _copy(tmp_path)
+    with sqlite3.connect(pkg / "layers.gpkg") as db:
+        db.execute("UPDATE network_nodes SET elevation_m = NULL")
+        db.execute("UPDATE network_edges SET steps = NULL")
+    _rechecksum(pkg)
+    content = read_package(pkg)
+    assert all(p.get("steps") is None for p, _ in content.features["network_edges"].values())

@@ -128,6 +128,13 @@ travelled by that mode; a missing column means the same time both ways, so every
 package keeps its meaning. Edge times must be numbers of minutes ≥ 0 or empty. The hand-check
 table may have a `direction` column (`to_facility`, the default, or `from_facility`).
 
+**Schema 2.1 (2026-12-13, #63; OQ-36): elevation and steps.** `network_nodes` may carry
+`elevation_m`, the elevation of the node in metres (empty: unknown), and `network_edges` may
+carry `steps`, true when walking along the edge means climbing a flight of steps (Spec 01 R13:
+impassable for the mobility-limited group). `steps` describes the walking way only; car times
+stay as given. Both columns are optional: a package without them keeps its meaning (no
+elevation, no steps). Elevation must be a finite number, steps a boolean.
+
 **Schema 2.1 (2026-12-04, #162): spatial unit type.** The optional manifest key
 `spatial_unit_type` says what the spatial units are, for screens: `local_community` (a Greek
 Τοπική Κοινότητα, ΤΚ) or `spatial_unit` (the default, also when the key is absent). Any other

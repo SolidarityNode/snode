@@ -8,12 +8,25 @@ import { Legend } from "../components/Legend";
 import { label } from "../components/labels";
 import { useT } from "../i18n/context";
 import { MapView, type MapLayer } from "../map/MapView";
-import { COLOURS, edgeStyle, facilityPoint, qualityOverlay, unitStyle } from "../map/styles";
+import {
+  COLOURS,
+  edgeStyle,
+  facilityPoint,
+  nodePoint,
+  qualityOverlay,
+  unitStyle,
+} from "../map/styles";
 import { formatDate } from "../components/dates";
 import { platformText } from "../i18n/server";
 import { formatOpeningHours } from "../i18n/openingHours";
 
-const LAYERS = ["municipalities", "spatial_units", "network_edges", "facilities"] as const;
+const LAYERS = [
+  "municipalities",
+  "spatial_units",
+  "network_edges",
+  "network_nodes",
+  "facilities",
+] as const;
 type LayerName = (typeof LAYERS)[number];
 
 const HIDDEN = new Set([
@@ -103,6 +116,15 @@ export function StudyAreaPage() {
         onSelect: select("network_edges"),
       });
     }
+    if (layers.network_nodes) {
+      out.push({
+        id: "nodes",
+        data: layers.network_nodes,
+        point: () => nodePoint(),
+        tooltip: name,
+        onSelect: select("network_nodes"),
+      });
+    }
     if (layers.facilities) {
       out.push({
         id: "facilities",
@@ -116,7 +138,7 @@ export function StudyAreaPage() {
     if (selected) {
       const one: FeatureCollection = { type: "FeatureCollection", features: [selected.feature] };
       out.push(
-        selected.layer === "facilities"
+        selected.layer === "facilities" || selected.layer === "network_nodes"
           ? {
               id: "selected",
               data: one,
@@ -202,6 +224,9 @@ export function StudyAreaPage() {
           { pattern: "hatch", label: t("legend.estimated") },
           { pattern: "dots", label: t("legend.open_data") },
           { colour: "#cfe3f1", outline: COLOURS.purple, label: t("legend.edge_effect") },
+          { colour: COLOURS.dark, shape: "line", label: t("legend.network") },
+          { colour: COLOURS.dark, shape: "line", steps: true, label: t("legend.steps") },
+          { colour: COLOURS.dark, outline: COLOURS.dark, shape: "dot", label: t("legend.node") },
           {
             colour: COLOURS.blue,
             outline: COLOURS.blue,
@@ -252,7 +277,7 @@ export function StudyAreaPage() {
         </table>
       </div>
       <h3>{t("study.features_title")}</h3>
-      {(["spatial_units", "facilities", "network_edges"] as const).map((l) => (
+      {(["spatial_units", "facilities", "network_edges", "network_nodes"] as const).map((l) => (
         <details key={l}>
           <summary>
             {label(t, "layer", l)} ({layers[l]?.features.length ?? 0})
@@ -352,7 +377,9 @@ function FeatureAttributes({ layer, feature }: { layer: LayerName; feature: Feat
                       )
                     : k === "quality"
                       ? label(t, k, show(v))
-                      : show(v)}
+                      : k === "kind" && layer === "network_nodes"
+                        ? label(t, "node_kind", show(v))
+                        : show(v)}
               </dd>
             </div>
           ))}

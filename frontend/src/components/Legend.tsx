@@ -7,6 +7,8 @@ interface Item {
   shape?: "line" | "dot";
   /** A wider line under a `line`, as the dark casing under the yellow route on the map. */
   casing?: string;
+  /** A `line` drawn as rungs, as a flight of steps on the map (#63). */
+  steps?: boolean;
   label: string;
 }
 
@@ -29,8 +31,8 @@ export function Legend({ title, items }: { title: string; items: Item[] }) {
                   x2="21"
                   y2="7"
                   stroke={item.colour}
-                  strokeWidth={item.casing ? 3 : item.dashed ? 3 : 2}
-                  strokeDasharray={item.dashed ? "4 3" : undefined}
+                  strokeWidth={item.steps ? 6 : item.casing ? 3 : item.dashed ? 3 : 2}
+                  strokeDasharray={item.steps ? "2 3" : item.dashed ? "4 3" : undefined}
                 />
               )}
               {item.shape === "dot" && (

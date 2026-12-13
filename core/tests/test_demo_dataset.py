@@ -159,10 +159,12 @@ def test_hand_check_table_matches_the_network() -> None:
     closed_by = {
         "baseline": set(),
         scenario["id"]: set(scenario["network_disruption"]["affected_link_ids"]),
+        "steps_avoided": {e["edge_id"] for e in _edges("walk") if e["steps"] == "true"},
     }
     node_of_facility = {f["facility_id"]: f["node_id"] for f in demo.read_layer("facilities")}
     rows = demo.read_csv("hand_check_travel_times.csv")
-    assert len(rows) == 2 * 2 * 2 * 8 * 4  # directions × scenarios × modes × units × facilities
+    # directions × (scenarios × modes + steps avoided on foot) × units × facilities
+    assert len(rows) == 2 * (2 * 2 + 1) * 8 * 4
     for r in rows:
         unit, facility = f"N-{r['unit_id']}", node_of_facility[r["facility_id"]]
         start, end = (unit, facility) if r["direction"] == "to_facility" else (facility, unit)
@@ -187,7 +189,7 @@ def test_a_one_way_edge_and_a_time_per_direction_change_only_the_times_from_faci
         for r in rows
     }
     assert times["baseline", "car", "to_facility", "B2", "F4"] == 5
-    assert times["baseline", "car", "from_facility", "B2", "F4"] == 11  # around the one-way
+    assert times["baseline", "car", "from_facility", "B2", "F4"] == pytest.approx(11.8)  # one-way
     assert times["baseline", "walk", "to_facility", "B1", "F4"] == 6
     assert times["baseline", "walk", "from_facility", "B1", "F4"] == 9
 
@@ -196,7 +198,7 @@ def test_closing_the_edge_lengthens_some_trips() -> None:
     rows = demo.read_csv("hand_check_travel_times.csv")
     key = lambda r: (r["mode"], r["direction"], r["unit_id"], r["facility_id"])  # noqa: E731
     base = {key(r): float(r["travel_time_min"]) for r in rows if r["scenario_id"] == "baseline"}
-    ref = {key(r): float(r["travel_time_min"]) for r in rows if r["scenario_id"] != "baseline"}
+    ref = {key(r): float(r["travel_time_min"]) for r in rows if r["scenario_id"] == "C-DEMO-REF"}
     assert all(ref[k] >= base[k] for k in base)
     assert any(ref[k] > base[k] for k in base)
 
@@ -295,3 +297,34 @@ def test_capacity_fields_and_one_facility_over_the_bottleneck_rule() -> None:
         if float(r["throughput"]) > rule:
             over.append((r["facility_id"], r["service_id"], rule))
     assert over == [("F2", "S-SD", 90.0)]
+
+
+def test_elevation_on_every_node_and_one_flight_of_steps() -> None:
+    """OQ-36, R13 in the demo (DP-001, #63): placeholder elevations and a stairway on foot.
+
+    E10 winds up the slope from F2 to A6 (900 m, cars and people on foot); E14 is a straight
+    flight of steps between the same places (500 m), for people on foot only.
+    """
+    nodes = demo.read_csv("network_nodes.csv")
+    assert all(float(n["elevation_m"]) >= 0 for n in nodes)
+    elevation = {n["node_id"]: float(n["elevation_m"]) for n in nodes}
+    assert elevation["N-A6"] - elevation["N-F2"] == 40
+    edges = {(e["edge_id"], e["mode"]): e for e in demo.read_csv("network_edges.csv")}
+    assert [k for k, e in edges.items() if e["steps"] == "true"] == [("E14", "walk")]
+    car = edges["E14", "car"]
+    assert (car["travel_time_min"], car["travel_time_tf_min"]) == ("", "")  # no car on steps
+    assert (edges["E10", "walk"]["length_m"], edges["E14", "walk"]["length_m"]) == ("900", "500")
+
+
+def test_avoiding_the_steps_takes_the_road() -> None:
+    """On foot A6 reaches F2 in 6 min by the steps; avoiding them, in 10.8 min by the road."""
+    times = {
+        (r["scenario_id"], r["mode"], r["direction"], r["unit_id"], r["facility_id"]): float(
+            r["travel_time_min"]
+        )
+        for r in demo.read_csv("hand_check_travel_times.csv")
+    }
+    assert times["baseline", "walk", "to_facility", "A6", "F2"] == 6
+    assert times["steps_avoided", "walk", "to_facility", "A6", "F2"] == pytest.approx(10.8)
+    assert times["baseline", "car", "to_facility", "A6", "F2"] == pytest.approx(1.8)
+    assert not any(k[0] == "steps_avoided" and k[1] == "car" for k in times)
