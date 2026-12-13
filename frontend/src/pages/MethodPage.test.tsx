@@ -10,17 +10,24 @@ afterEach(() => {
 });
 
 describe("MethodPage", () => {
-  it("names the model of new runs and says its results are not research results", () => {
+  it("names the model of each kind of run; only the diagnostic one is flagged", () => {
     renderWithSession(<MethodPage />);
     expect(screen.getByRole("heading", { name: "The method" })).toBeVisible();
     const model = screen.getByTestId("method-model");
-    expect(model).toHaveTextContent("New runs use the model diagnostic-v0, version 0.3.2.");
-    expect(model).toHaveTextContent("its numbers are not research results");
+    expect(model).toHaveTextContent(
+      "Runs of the current situation use the model paper1-service-gap, version 0.1.0",
+    );
+    expect(model).not.toHaveTextContent("not research results");
+    const scenarios = screen.getByTestId("method-scenario-model");
+    expect(scenarios).toHaveTextContent(
+      "Runs of scenarios that change something use the model diagnostic-v0, version 0.3.2.",
+    );
+    expect(scenarios).toHaveTextContent("its numbers are not research results");
   });
 
   it("lists what is computed and the next steps, each linking to the roadmap", () => {
     renderWithSession(<MethodPage />);
-    expect(within(screen.getByTestId("method-computed")).getAllByRole("listitem")).toHaveLength(6);
+    expect(within(screen.getByTestId("method-computed")).getAllByRole("listitem")).toHaveLength(7);
     expect(screen.getByRole("heading", { name: "Next steps" })).toBeVisible();
     const next = within(screen.getByTestId("method-next"));
     expect(next.getAllByRole("listitem")).toHaveLength(4);

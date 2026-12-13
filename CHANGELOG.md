@@ -8,6 +8,7 @@ Every pull request that changes behaviour adds a line under **Unreleased** (AGEN
 
 ### Added
 
+- The run of the current situation uses the Paper 1 model `paper1-service-gap` when the data package has a parameter set (#72): estimated demand, supply, service gap and its ratio, with and without a car, for all residents (listed first) and each group. The run records its parameter set (version and SHA-256) and the reference period `P1W`; the CSV export adds the parameter set to `metadata.json`. Scenarios that change something keep `diagnostic-v0`, and the import also queues a diagnostic run of the current situation for their comparisons; only runs of the same model are compared. **Upgrade:** migration `0015` adds three columns to `runs`; existing runs keep their model; run "Baseline (no changes)" again (**Run** in the Scenarios list) to get a Paper 1 run of the active data.
 - Paper 1 model `paper1-service-gap` 0.1.0 in `core` (#71): estimated demand, supply, service gap, gap ratio and the gap with and without a car, for the municipality's spatial units, all residents and each group, with intervals from joint Monte Carlo draws; hand-computed known answers on the demo. Runs do not use it yet; English and Greek words for its indicators are in the phrasebook.
 
 ### Changed

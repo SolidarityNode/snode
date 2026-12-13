@@ -2,9 +2,9 @@
 
 > Describes platform version **0.1.0**.
 
-## Why does every result say "diagnostic model"?
+## Why do some results say "diagnostic model"? { #why-does-every-result-say-diagnostic-model }
 
-Because no research method is implemented yet. The only model, `diagnostic-v0`, computes simple things (travel times on the network after the scenario's changes, and random noise) to check that the platform works: scenarios are applied, runs are reproducible, uncertainty is stored and displayed, exports are complete. **Its numbers are not accessibility, need, vulnerability or resilience**, and every page says so. Plans are on the [roadmap](../roadmap.md).
+Runs of scenarios that change something use the diagnostic model, because the Paper 1 model does not apply scenario changes. The run of the current situation uses the Paper 1 model and has no banner ([Run](run.md#which-model-a-run-uses)). The diagnostic model, `diagnostic-v0`, computes simple things (travel times on the network after the scenario's changes, and random noise) to check that the platform works: scenarios are applied, runs are reproducible, uncertainty is stored and displayed, exports are complete. **Its numbers are not accessibility, need, vulnerability or resilience**, and every page says so. Plans are on the [roadmap](../roadmap.md).
 
 ## What is the seed?
 

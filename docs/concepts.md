@@ -44,8 +44,9 @@ A run is one execution of one scenario version on one data version.
 - It records everything needed to repeat it: scenario, data, code, model, seed and settings.
 - It **never changes** after it finishes. The same inputs again open the existing run.
 - Results come with their uncertainty: a central value (the median) and an interval.
-- Results come from a **diagnostic model** that only checks that the platform works. They are
-  not research results, and every page says so.
+- The run of the current situation uses the first part of the Paper 1 method. Runs of scenarios
+  that change something use a **diagnostic model** that only checks that the platform works, and
+  their pages say so. All data are synthetic, so no result describes a real place.
 
 ## The method behind the results
 

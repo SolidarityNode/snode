@@ -21,6 +21,9 @@ const HUB_CONFIG = {
   model_id: "diagnostic-v0",
   model_version: "0.3.2",
   model_diagnostic: true,
+  scenario_model_id: "diagnostic-v0",
+  scenario_model_version: "0.3.2",
+  scenario_model_diagnostic: true,
   docs_url: "https://solidaritynode.github.io/snode/dev/",
 };
 const ADMIN = {

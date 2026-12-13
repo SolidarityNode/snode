@@ -16,7 +16,7 @@ from fastapi import APIRouter, Body, Depends, HTTPException, Query, status
 from pydantic import ValidationError
 from solidaritynode_core.model import StudyArea
 from solidaritynode_core.scenarios import check_references
-from sqlalchemy import delete, func, select
+from sqlalchemy import case, delete, func, select
 from sqlalchemy.orm import Session
 
 from solidaritynode_backend.auth import CurrentUser, Principal
@@ -34,6 +34,7 @@ from solidaritynode_backend.schemas.api import (
     ValidationOut,
 )
 from solidaritynode_backend.schemas.scenario import ScenarioBody
+from solidaritynode_backend.services.runs import DEFAULT_MODEL_ID
 from solidaritynode_backend.services.study_area import load_study_area
 
 router = APIRouter(prefix="/scenarios", tags=["scenarios"])
@@ -106,7 +107,10 @@ def _latest_run(
         query = query.where(same if on else ~same)
     elif on:
         return None
-    row = db.execute(query.order_by(Run.created_at.desc()).limit(1)).first()
+    # The list links to the baseline's Paper 1 run, not to its companion diagnostic run (kept
+    # for comparisons with scenario runs, #72).
+    companion = case((Run.is_baseline & (Run.model_id == DEFAULT_MODEL_ID), 1), else_=0)
+    row = db.execute(query.order_by(companion, Run.created_at.desc()).limit(1)).first()
     if row is None:
         return None
     run, job = row

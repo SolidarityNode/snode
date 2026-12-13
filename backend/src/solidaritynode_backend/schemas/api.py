@@ -135,11 +135,22 @@ class AppConfigOut(BaseModel):
     version: str
     git_commit: str
     diagnostic_label: str
-    model_id: str = Field(description="Model that new runs use (for example diagnostic-v0)")
+    model_id: str = Field(
+        description="Model of new runs of the current situation (a scenario without changes) on "
+        "data with a parameter set (for example paper1-service-gap)"
+    )
     model_version: str = Field(description="Version of that model")
     model_diagnostic: bool = Field(
         description="True when that model only checks the platform: its results are not research "
         "results"
+    )
+    scenario_model_id: str = Field(
+        default="diagnostic-v0",
+        description="Model of new runs of scenarios that change something (#72)",
+    )
+    scenario_model_version: str = Field(default="", description="Version of that model")
+    scenario_model_diagnostic: bool = Field(
+        default=True, description="True when that model only checks the platform"
     )
     docs_url: str = Field(
         description="User guide matching the running version (SOLIDARITYNODE_DOCS_BASE_URL + "
@@ -511,6 +522,24 @@ class RunOut(BaseModel):
         default=None,
         description="Why a matching earlier run was not reused (its results file failed the "
         "integrity check)",
+    )
+    all_residents: bool = Field(
+        default=False,
+        description="The run reports all residents as its own lens, group id ALL, before the "
+        "groups (Spec 01 R8, §8.4)",
+    )
+    parameter_set_version: str | None = Field(
+        default=None,
+        description="Version of the effective parameter set the run drew from (ADR 0021): "
+        "<package_id> <package version>+local.<N>; null for models that do not read it",
+    )
+    parameter_set_sha256: str | None = Field(
+        default=None, description="SHA-256 of the effective parameter set rows (ADR 0021)"
+    )
+    reference_period: str | None = Field(
+        default=None,
+        description="Reference period of the run's quantities (ISO 8601 duration, P1W = one "
+        "week; Spec 01 R4); null for models without one",
     )
     unit_type: Literal["local_community", "spatial_unit"] = Field(
         default="spatial_unit",

@@ -36,7 +36,7 @@ from solidaritynode_backend.schemas.api import (
     UserOut,
 )
 from solidaritynode_backend.services.mail import Mailer, get_mailer, sign_in_mail
-from solidaritynode_backend.services.runs import DEFAULT_MODEL_ID
+from solidaritynode_backend.services.runs import BASELINE_MODEL_ID, DEFAULT_MODEL_ID
 from solidaritynode_backend.services.throttle import Throttle, client_address, throttle_keys
 
 TOO_MANY = msg("error.too_many_attempts")
@@ -104,11 +104,15 @@ def send_sign_in(
 @router.get("/config", response_model=AppConfigOut)
 def app_config(settings: Config) -> AppConfigOut:
     """Public configuration: deployment mode, basemap, build, model of new runs and user guide."""
-    model = get_registry().get(DEFAULT_MODEL_ID)
+    model = get_registry().get(BASELINE_MODEL_ID)
+    scenario_model = get_registry().get(DEFAULT_MODEL_ID)
     return AppConfigOut(
         model_id=model.id,
         model_version=model.version,
         model_diagnostic=model.diagnostic,
+        scenario_model_id=scenario_model.id,
+        scenario_model_version=scenario_model.version,
+        scenario_model_diagnostic=scenario_model.diagnostic,
         docs_url=settings.docs_url(solidaritynode_backend.__version__),
         deployment_mode=settings.deployment_mode,
         basemap=settings.basemap,

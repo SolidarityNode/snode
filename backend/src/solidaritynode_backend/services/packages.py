@@ -62,7 +62,12 @@ from solidaritynode_backend.services.parameter_set import (
     check_parameter_set,
     summary_dict,
 )
-from solidaritynode_backend.services.runs import create_run, reference_problems
+from solidaritynode_backend.services.runs import (
+    DEFAULT_MODEL_ID,
+    CreatedRun,
+    create_run,
+    reference_problems,
+)
 
 __all__ = [
     "COVERAGE_LAYERS",
@@ -1025,9 +1030,31 @@ def import_package(
     dv.active = True
     db.flush()
     scenario, version = _baseline(db, dv, user_id)
-    baseline = create_run(db, settings, scenario, version, dv, created_by=user_id)
+    baseline = _queue_baselines(db, settings, scenario, version, dv, user_id)
     revalidation = revalidate_scenarios(db, dv.id)
     return ImportOutcome(dv.id, False, preview, str(baseline.run.id), revalidation)
+
+
+def _queue_baselines(
+    db: Session,
+    settings: Settings,
+    scenario: Scenario,
+    version: ScenarioVersion,
+    dv: DataVersion,
+    user_id: int | None,
+) -> CreatedRun:
+    """Queue the baseline runs of a data version and return the main one (#72).
+
+    The main run uses the model :func:`choose_model` gives (Paper 1 with a parameter set). When
+    that is not the diagnostic model, a second baseline run with ``diagnostic-v0`` is queued:
+    scenario runs with changes still use it, and are compared with it.
+    """
+    main = create_run(db, settings, scenario, version, dv, created_by=user_id)
+    if main.run.model_id != DEFAULT_MODEL_ID:
+        create_run(
+            db, settings, scenario, version, dv, created_by=user_id, model_id=DEFAULT_MODEL_ID
+        )
+    return main
 
 
 def activate_version(
@@ -1053,7 +1080,7 @@ def activate_version(
     dv.active = True
     db.flush()
     scenario, version = _baseline(db, dv, user_id)
-    baseline = create_run(db, settings, scenario, version, dv, created_by=user_id)
+    baseline = _queue_baselines(db, settings, scenario, version, dv, user_id)
     revalidation = revalidate_scenarios(db, dv.id)
     return ImportOutcome(dv.id, False, {}, str(baseline.run.id), revalidation)
 

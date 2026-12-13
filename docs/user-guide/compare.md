@@ -4,6 +4,8 @@
 
 On a succeeded run, **Compare with baseline** opens the **Compare runs** page: run A (yours) next to run B (the baseline, no changes).
 
+Only runs of the same model are compared. B is the run of the current situation made with the same model as A ([Which model a run uses](run.md#which-model-a-run-uses)). Two runs of different models are refused, with a message that names both models.
+
 ![Comparison with the baseline](../uat/screenshots/01-platform/10-compare-baseline.png)
 
 ## What you see

@@ -13,6 +13,8 @@ import { ResultSelectors } from "../components/ResultSelectors";
 import { ScaleLegend } from "../components/ScaleLegend";
 import { defaultSelection, type Selection } from "../components/selection";
 import {
+  legendUnit,
+  displayUnit,
   differenceText,
   intervalLabel,
   intervalText,
@@ -94,7 +96,7 @@ export function ComparePage() {
         setData(c);
         setUnits(u);
         setCatalog(cat);
-        setSelection(defaultSelection(cat, c.run_a.indicators));
+        setSelection(defaultSelection(cat, c.run_a.indicators, c.run_a.all_residents));
       })
       .catch(setError);
   }, [runId, other]);
@@ -113,7 +115,10 @@ export function ComparePage() {
   );
 
   const indicator = data?.run_a.indicators.find((i) => i.id === selection?.indicator);
-  const unit = indicator?.unit ?? "";
+  const unit = displayUnit(
+    indicator?.unit ?? "",
+    catalog?.services.find((s) => s.service_id === selection?.service)?.service_unit,
+  );
   // Interval names per run; the shared one only when both runs use the same quantile levels.
   const { interval, intervalA, intervalB } = useMemo(() => {
     const levelsA = data?.run_a.interval_quantiles;
@@ -259,7 +264,7 @@ export function ComparePage() {
 
   const indicatorName = label(t, "indicator", selection.indicator);
   // The unit of measure in words («λεπτά», not "min"; docs/i18n/phrasebook.md).
-  const unitWords = measure(t, unit) || unit;
+  const unitWords = legendUnit(t, unit);
   const serviceName =
     catalog.services.find((s) => s.service_id === selection.service)?.name ?? selection.service;
   // The ends of the difference legend in words: "shorter time in A than in B (by up to 6 min)
@@ -321,6 +326,7 @@ export function ComparePage() {
         indicators={data.run_a.indicators}
         value={selection}
         onChange={setSelection}
+        allResidents={data.run_a.all_residents}
       />
       <MapOptions value={options} onChange={setOptions} />
       <div className="compare-grid">
