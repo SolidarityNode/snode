@@ -6,6 +6,10 @@ Every pull request that changes behaviour adds a line under **Unreleased** (AGEN
 
 ## [Unreleased]
 
+### Changed
+
+- Demo data: new placeholder capacities, opening hours and social services desk demand rates, so that the service gap is Low, Medium or High in different draws for every group and service (#219, DP-001). Demo packages 1.0.0 and 1.1.0 are rebuilt; an installation that already imported them keeps the old values until it is reset (`make reset`).
+
 ## [0.2.1] - 2026-12-13
 
 Documentation fix only: no change to the platform, no migration, nothing to do when upgrading from 0.2.0.

@@ -176,16 +176,16 @@ PARAMETER_VALUES = [
         service_id="S-HC",
     ),
     _row(
-        "demand_rate", "beta", {"alpha": 6, "beta": 194}, _RATE, group_id="ALL", service_id="S-SD"
+        "demand_rate", "beta", {"alpha": 3, "beta": 197}, _RATE, group_id="ALL", service_id="S-SD"
     ),
     _row(
-        "demand_rate", "pert", _pert(0.02, 0.04, 0.07), _RATE, group_id="G-OLD", service_id="S-SD"
+        "demand_rate", "pert", _pert(0.01, 0.02, 0.035), _RATE, group_id="G-OLD", service_id="S-SD"
     ),
     _row(
-        "demand_rate", "pert", _pert(0.02, 0.035, 0.06), _RATE, group_id="G-MOB", service_id="S-SD"
+        "demand_rate", "pert", _pert(0.01, 0.0175, 0.03), _RATE, group_id="G-MOB", service_id="S-SD"
     ),
     _row(
-        "demand_rate", "pert", _pert(0.03, 0.05, 0.08), _RATE, group_id="G-LOW", service_id="S-SD"
+        "demand_rate", "pert", _pert(0.015, 0.025, 0.04), _RATE, group_id="G-LOW", service_id="S-SD"
     ),
     # Intensity k: hours of home care, one appointment at the desk.
     _row("intensity", "pert", _pert(2, 3, 5), _INTENSITY, group_id="ALL", service_id="S-HC"),
@@ -328,11 +328,11 @@ FACILITIES = [
 
 # Placeholder capacity inputs per facility and service: places, staff, throughput.
 FACILITY_SERVICES = [
-    ("F1", "S-HC", 20, 4, 160),
+    ("F1", "S-HC", 20, 4, 100),
     ("F1", "S-SD", 10, 2, 120),
     ("F2", "S-SD", 8, 2, 100),
-    ("F3", "S-HC", 12, 3, 110),
-    ("F4", "S-HC", 15, 3, 130),
+    ("F3", "S-HC", 12, 3, 70),
+    ("F4", "S-HC", 15, 3, 80),
     ("F4", "S-SD", 6, 1, 60),
 ]
 
@@ -342,7 +342,8 @@ FACILITY_SERVICES = [
 # declared maximum: declared (by the municipality), facility_data, regulatory, expert.
 # ``throughput`` above is the number of services actually delivered in a typical week: a check,
 # never capacity (R18). With the most likely productivities of the parameter set, only F2 /
-# S-SD delivers more than the bottleneck rule allows: min(30 h x 2, 25 h x 2) = 50 < 100.
+# S-SD delivers more than the bottleneck rule allows: min(45 h x 2, 50 h x 2) = 90 < 100.
+# Values chosen so that every gap state occurs in the demo draws (#219; DP-001).
 FACILITY_CAPACITY_COLUMNS = (
     "staff_hours_week",
     "opening_hours",
@@ -353,12 +354,12 @@ FACILITY_CAPACITY_COLUMNS = (
     "declared_source",
 )
 FACILITY_CAPACITY = {
-    ("F1", "S-HC"): (200, "Mo-Fr 08:00-16:00", None, "facility_data", "facility_data", "facility_data", ""),
+    ("F1", "S-HC"): (130, "Mo-Fr 08:00-16:00", None, "facility_data", "facility_data", "facility_data", ""),
     ("F1", "S-SD"): (70, "Mo-Fr 08:00-20:00", None, "facility_data", "facility_data", "facility_data", ""),
-    ("F2", "S-SD"): (30, "Mo-Fr 09:00-14:00", None, "regulatory", "facility_data", "facility_data", ""),
-    ("F3", "S-HC"): (140, "Mo-Fr 08:00-15:00", None, "expert", "regulatory", "facility_data", ""),
-    ("F4", "S-HC"): (165, "Mo-Sa 08:00-16:00", 140, "facility_data", "facility_data", "facility_data", "regulatory"),
-    ("F4", "S-SD"): (35, "Mo-Fr 08:00-14:00", None, "facility_data", "expert", "facility_data", ""),
+    ("F2", "S-SD"): (45, "Mo-Fr 08:00-18:00", None, "regulatory", "facility_data", "facility_data", ""),
+    ("F3", "S-HC"): (90, "Mo-Fr 08:00-15:00", None, "expert", "regulatory", "facility_data", ""),
+    ("F4", "S-HC"): (105, "Mo-Sa 08:00-16:00", 140, "facility_data", "facility_data", "facility_data", "regulatory"),
+    ("F4", "S-SD"): (55, "Mo-Fr 08:00-18:00", None, "facility_data", "expert", "facility_data", ""),
 }
 
 

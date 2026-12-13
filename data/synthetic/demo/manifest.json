@@ -45,13 +45,13 @@
   "files": [
     {
       "path": "demo.gpkg",
-      "sha256": "b4e00379018dbe9406bc73001aba76c140910a1489534da96b2142f887b59841",
+      "sha256": "1ab98ac1535d6be1dec35fd7c3d768676c3022c86c8b905177caf0f9a8511cd4",
       "bytes": 65536
     },
     {
       "path": "facility_services.csv",
-      "sha256": "4f5fcf47f56fe31df39d57b499f0d2374d025ea15927f739ec53f25db5a6bf08",
-      "bytes": 637
+      "sha256": "92de9bfe4fa83f067d15ac79ef27f8b7b40ea9a93df23d404c8995b7fe563ea8",
+      "bytes": 634
     },
     {
       "path": "groups.csv",
@@ -80,8 +80,8 @@
     },
     {
       "path": "parameters/values.csv",
-      "sha256": "6f58c47f417c5db258e95832f4f499754f766913d394f198ae30ddc06b3a86ef",
-      "bytes": 4511
+      "sha256": "abe01af15a6725ea30a9ef99114407a5b689598dbe3eef7ad0804d4d1eed0b88",
+      "bytes": 4515
     },
     {
       "path": "population.csv",

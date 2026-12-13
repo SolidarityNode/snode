@@ -275,10 +275,9 @@ def test_capacity_fields_and_one_facility_over_the_bottleneck_rule() -> None:
     weekly_hours = {
         "Mo-Fr 08:00-16:00": 40,
         "Mo-Fr 08:00-20:00": 60,
-        "Mo-Fr 09:00-14:00": 25,
         "Mo-Fr 08:00-15:00": 35,
         "Mo-Sa 08:00-16:00": 48,
-        "Mo-Fr 08:00-14:00": 30,
+        "Mo-Fr 08:00-18:00": 50,
     }
     over = []
     for r in rows:
@@ -295,4 +294,4 @@ def test_capacity_fields_and_one_facility_over_the_bottleneck_rule() -> None:
         rule = min(inputs[c] * productivity[(r["service_id"], c)] for c in used)
         if float(r["throughput"]) > rule:
             over.append((r["facility_id"], r["service_id"], rule))
-    assert over == [("F2", "S-SD", 50.0)]
+    assert over == [("F2", "S-SD", 90.0)]

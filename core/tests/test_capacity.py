@@ -247,12 +247,12 @@ def demo_capacity():  # type: ignore[no-untyped-def]
 @pytest.mark.parametrize(
     ("facility", "service", "physical", "functional", "bottleneck"),
     [
-        ("F1", "S-HC", 200 * 0.8, 160 * 0.9, STAFF),  # 160 hours; 144
+        ("F1", "S-HC", 130 * 0.8, 104 * 0.9, STAFF),  # 104 hours; 93.6
         ("F1", "S-SD", 60 * 2, 120 * 0.9, HOURS),  # min(70 × 2, 60 × 2) = 120
-        ("F2", "S-SD", 25 * 2, 50 * 0.75, HOURS),  # min(30 × 2, 25 × 2) = 50; F2 availability 0.75
-        ("F3", "S-HC", 140 * 0.8, 112 * 0.9, STAFF),
-        ("F4", "S-HC", 165 * 0.8, 132 * 0.9, STAFF),  # declared 140 is regulatory: rule kept
-        ("F4", "S-SD", 30 * 2, 60 * 0.9, HOURS),
+        ("F2", "S-SD", 45 * 2, 90 * 0.75, STAFF),  # min(45 × 2, 50 × 2) = 90; F2 availability 0.75
+        ("F3", "S-HC", 90 * 0.8, 72 * 0.9, STAFF),
+        ("F4", "S-HC", 105 * 0.8, 84 * 0.9, STAFF),  # declared 140 is regulatory: rule kept
+        ("F4", "S-SD", 50 * 2, 100 * 0.9, HOURS),  # min(55 × 2, 50 × 2) = 100
     ],
 )
 def test_demo_known_answers(  # type: ignore[no-untyped-def]

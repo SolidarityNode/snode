@@ -3,10 +3,10 @@ demand_rate,ALL,S-HC,,,,,beta,,,,6,994,,,,share per week,SolidarityNode syntheti
 demand_rate,G-OLD,S-HC,,,,,pert,0.005,0.012,0.02,,,,,,share per week,SolidarityNode synthetic demo dataset,,placeholder
 demand_rate,G-MOB,S-HC,,,,,pert,0.01,0.02,0.035,,,,,,share per week,SolidarityNode synthetic demo dataset,,placeholder
 demand_rate,G-LOW,S-HC,,,,,pert,0.002,0.004,0.007,,,,,,share per week,SolidarityNode synthetic demo dataset,,placeholder
-demand_rate,ALL,S-SD,,,,,beta,,,,6,194,,,,share per week,SolidarityNode synthetic demo dataset,,placeholder
-demand_rate,G-OLD,S-SD,,,,,pert,0.02,0.04,0.07,,,,,,share per week,SolidarityNode synthetic demo dataset,,placeholder
-demand_rate,G-MOB,S-SD,,,,,pert,0.02,0.035,0.06,,,,,,share per week,SolidarityNode synthetic demo dataset,,placeholder
-demand_rate,G-LOW,S-SD,,,,,pert,0.03,0.05,0.08,,,,,,share per week,SolidarityNode synthetic demo dataset,,placeholder
+demand_rate,ALL,S-SD,,,,,beta,,,,3,197,,,,share per week,SolidarityNode synthetic demo dataset,,placeholder
+demand_rate,G-OLD,S-SD,,,,,pert,0.01,0.02,0.035,,,,,,share per week,SolidarityNode synthetic demo dataset,,placeholder
+demand_rate,G-MOB,S-SD,,,,,pert,0.01,0.0175,0.03,,,,,,share per week,SolidarityNode synthetic demo dataset,,placeholder
+demand_rate,G-LOW,S-SD,,,,,pert,0.015,0.025,0.04,,,,,,share per week,SolidarityNode synthetic demo dataset,,placeholder
 intensity,ALL,S-HC,,,,,pert,2,3,5,,,,,,service units per person per week,SolidarityNode synthetic demo dataset,,placeholder
 intensity,G-OLD,S-HC,,,,,pert,3,4,6,,,,,,service units per person per week,SolidarityNode synthetic demo dataset,,placeholder
 intensity,G-MOB,S-HC,,,,,pert,3,5,8,,,,,,service units per person per week,SolidarityNode synthetic demo dataset,,placeholder
