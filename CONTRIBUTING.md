@@ -293,6 +293,7 @@ The texts of Papers 1–4 and any draft wording for them (arguments written for 
 ## Data and privacy
 
 - Never commit real personal or operational data. Synthetic data only, under `core/tests/fixtures/` and `data/synthetic/`.
+- Synthetic data must be realistic: demo data and examples are realistic, simple and at a small spatial scale, so they stay light. Never model a feature that could not exist on the ground; model separate ways for separate uses, with lengths that fit their geometry, even if known answers must be regenerated. *Why:* the demo shows the method on situations a municipality would recognise, and a convenient but impossible shortcut misleads readers and reviewers. *Example:* the steps between F2 and A6 are a separate walking way (E14) next to the winding road (E10), not a road that is steps on foot (#63). Two checks run as core tests (`test_demo_dataset.py`): an edge with steps has no car times, and no edge is shorter than the straight line between its ends.
 - Request tickets are anonymous by design: spatial unit of origin, social group, service, facility (OQ-29) and timestamps only (see OQ-21).
 - No secrets in the repository. Use `.env` (gitignored) and keep `.env.example` current.
 - Attribute third-party data and record it in [`docs/data-sources.md`](docs/data-sources.md).

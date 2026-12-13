@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import hashlib
 import heapq
+import math
 import re
 from collections import Counter
 from datetime import timedelta
@@ -328,3 +329,24 @@ def test_avoiding_the_steps_takes_the_road() -> None:
     assert times["steps_avoided", "walk", "to_facility", "A6", "F2"] == pytest.approx(10.8)
     assert times["baseline", "car", "to_facility", "A6", "F2"] == pytest.approx(1.8)
     assert not any(k[0] == "steps_avoided" and k[1] == "car" for k in times)
+
+
+def test_demo_network_is_physically_possible() -> None:
+    """Synthetic data must be realistic (AGENTS.md, Data and privacy rules).
+
+    Two checks a person would otherwise make by eye: a flight of steps carries no cars, and no
+    edge is shorter than the straight line between its ends (a winding road may be longer).
+    """
+    nodes = {
+        n["node_id"]: (float(n["x"]), float(n["y"])) for n in demo.read_csv("network_nodes.csv")
+    }
+    for e in demo.read_csv("network_edges.csv"):
+        if e.get("steps") == "true":
+            car = [
+                c
+                for c in demo.read_csv("network_edges.csv")
+                if c["edge_id"] == e["edge_id"] and c["mode"] == "car"
+            ]
+            assert all(not c["travel_time_min"] and not c["travel_time_tf_min"] for c in car), e
+        (x0, y0), (x1, y1) = nodes[e["from_node_id"]], nodes[e["to_node_id"]]
+        assert float(e["length_m"]) >= math.hypot(x1 - x0, y1 - y0) - 1e-6, e
