@@ -3145,7 +3145,7 @@
 </tr>
 <tr>
 <td>Date</td>
-<td>2026-11-24 (schema 2.0: 2026-11-25; public transport: 2026-12-13)</td>
+<td>2026-11-24 (schema 2.0: 2026-11-25; public transport: 2026-12-13; 1.1.0 parameter: 2026-12-14)</td>
 </tr>
 <tr>
 <td>Municipality / study area</td>
@@ -3220,7 +3220,10 @@ obsolete <code>crs</code> member, which RFC 7946 does not allow; schema 2.0 repl
 <li><strong>Version 1.1.0</strong>: add F4 (<code>verified_by_municipality</code>); F2 / S-SD throughput 100 → 90
    (correction); F3 <code>valid_to = 2026-12-01</code> (closed, kept). Coverage: facilities
    <code>verified_by_municipality</code> for both
-   municipalities, layer version <code>1.1.0</code>.</li>
+   municipalities, layer version <code>1.1.0</code>. In <code>parameters/values.csv</code> the walking <code>T₀</code> of older
+   people is revised from PERT 15, 20, 30 to 15, 22, 30 minutes (placeholder), so that a local
+   override of that row is reported after the update (#120, ADR 0021); every other parameter
+   row is the same as in 1.0.0.</li>
 <li><strong>Hand-check table</strong>: copy <code>data/synthetic/demo/hand_check_travel_times.csv</code>, keep only rows
    whose facility is open in the version, and replace <code>scenario_id</code> by the set of closed edges
    (<code>""</code> for the baseline, <code>E02</code> for <code>C-DEMO-REF</code>); keep <code>direction</code> (<code>to_facility</code>,
