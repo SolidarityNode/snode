@@ -119,15 +119,15 @@ INDICATORS: tuple[IndicatorSpec, ...] = (
         "service_gap_no_car", "Service gap, without a car", _WEEKLY, False, True, better="lower"
     ),
     IndicatorSpec(
-        "accessibility_walk", "Demand coverage, on foot", "share", False, True, better="higher"
+        "accessibility_walk", "Demand coverage, on foot", "coverage", False, True, better="higher"
     ),
     IndicatorSpec(
-        "accessibility_car", "Demand coverage, by car", "share", False, True, better="higher"
+        "accessibility_car", "Demand coverage, by car", "coverage", False, True, better="higher"
     ),
     IndicatorSpec(
         "accessibility_staff",
         "Demand coverage, staff travel (fastest mode)",
-        "share",
+        "coverage",
         False,
         True,
         better="higher",
@@ -135,12 +135,17 @@ INDICATORS: tuple[IndicatorSpec, ...] = (
 )
 """Indicators per unit, group and service (Spec 01 §8.2, R14); gap states follow with S18.
 
+The unit ``coverage`` is a share of the demand that, unlike ``share``, may exceed 1 (spare
+capacity), so screens do not read it on a 0–1 scale.
+
 ``accessibility_<mode>`` is the demand coverage of OQ-46 for services residents travel to;
 ``accessibility_staff`` the coverage of staff-travel services, with the staff's fastest mode
 (R12). Public transport joins with #94."""
 
 FACILITY_INDICATORS: tuple[IndicatorSpec, ...] = (
-    IndicatorSpec("facility_coverage", "Facility coverage", "share", False, False, better="higher"),
+    IndicatorSpec(
+        "facility_coverage", "Facility coverage", "coverage", False, False, better="higher"
+    ),
 )
 """Indicators per facility and service (R14): in the run table ``facility_coverage``, not in
 the unit cells, so they are declared by the model but not by its results."""
@@ -418,7 +423,7 @@ def _facility_coverage(
                 "median": float(np.median(values)) if reached else None,
                 "low": float(low) if low is not None else None,
                 "high": float(high) if high is not None else None,
-                "unit": "share",
+                "unit": "coverage",
             }
         )
     return rows

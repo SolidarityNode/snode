@@ -33,12 +33,13 @@ export function displayUnit(unit: string, serviceUnit: string | null | undefined
 /** The unit in a legend title: the unit in words, or what a share is (#72). */
 export function legendUnit(t: Translate, unit: string): string {
   if (unit === "share") return t("legend.unit_share");
+  if (unit === "coverage") return t("legend.unit_coverage");
   return measure(t, unit) || unit;
 }
 
 /** The unit of measure of an indicator in words ("min" → "min" / «λεπτά»); empty for shares. */
 export function measure(t: Translate, unit: string): string {
-  if (!unit || ["1", "probability", "count", "share"].includes(unit)) return "";
+  if (!unit || ["1", "probability", "count", "share", "coverage"].includes(unit)) return "";
   return label(t, "measure", unit);
 }
 

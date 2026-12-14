@@ -117,7 +117,8 @@ def demand_coverage(ratio: IndexedValues, weights: IndexedValues) -> IndexedValu
 
     Returns:
         The share of demand that could be covered, dims of ``weights`` without ``facility``;
-        unit ``share`` (above 1: spare capacity). Several origins are not averaged here.
+        unit ``coverage``: a share of the demand, where above 1 means spare capacity.
+        Several origins are not averaged here.
 
     Raises:
         ValueError: If either input lacks ``facility`` or ``service``, or their labels differ.
@@ -137,7 +138,7 @@ def demand_coverage(ratio: IndexedValues, weights: IndexedValues) -> IndexedValu
     head = [d for d in w.dims if d not in (Dim.FACILITY.value, Dim.SAMPLE.value)]
     covered = covered.transpose(*head, *tail)
     covered.name = "demand_coverage"
-    covered.attrs = {"unit": "share", "period": "P1W"}
+    covered.attrs = {"unit": "coverage", "period": "P1W"}
     return IndexedValues.from_dataarray(covered)
 
 

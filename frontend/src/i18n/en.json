@@ -575,6 +575,7 @@
   "legend.title": "Legend",
   "legend.transit_line": "Public transport line",
   "legend.uncertainty_title": "Uncertainty of {indicator}: how wide the range is ({interval}, {unit})",
+  "legend.unit_coverage": "a share of the demand: 1 is all of it, above 1 spare capacity",
   "legend.unit_share": "a share from 0 to 1",
   "legend.value_title": "{indicator}, most likely value ({unit})",
   "link.active": "Active here: {version}.",

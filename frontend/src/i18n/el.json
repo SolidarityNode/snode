@@ -575,6 +575,7 @@
   "legend.title": "Υπόμνημα",
   "legend.transit_line": "Γραμμή συγκοινωνίας",
   "legend.uncertainty_title": "Αβεβαιότητα του δείκτη {indicator}: πόσο φαρδύ είναι το εύρος ({interval}, {unit})",
+  "legend.unit_coverage": "μερίδιο της ζήτησης: 1 είναι όλη, πάνω από 1 περισσεύουν θέσεις",
   "legend.unit_share": "μερίδιο από 0 έως 1",
   "legend.value_title": "{indicator}, πιθανότερη τιμή ({unit})",
   "link.active": "Ενεργή εδώ: {version}.",

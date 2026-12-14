@@ -88,7 +88,7 @@ def test_ka2_demand_coverage_on_foot() -> None:
     assert ratio == pytest.approx(0.669534, abs=1e-6)
     covered = demand_coverage(allocation.ratio, per_mode).to_dataarray()
     assert covered.dims == ("unit", "group", "mode", "service")
-    assert covered.attrs["unit"] == "share"
+    assert covered.attrs["unit"] == "coverage"
     at = {"group": "ALL", "mode": "walk", "service": "S"}
     assert float(covered.sel(unit="U1", **at)) == pytest.approx(0.669534, abs=1e-6)
     assert float(covered.sel(unit="U2", **at)) == pytest.approx(R_KA2 * 0.49358, abs=5e-5)

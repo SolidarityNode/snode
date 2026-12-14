@@ -181,7 +181,7 @@ def test_demo_facility_coverage(central_result: ModelResult) -> None:
         assert row["reached"] is (value != "")
         for stat in ("mean", "median", "low", "high"):
             assert row[stat] == pytest.approx(float(value), abs=1e-6), (key, stat)
-        assert row["unit"] == "share"
+        assert row["unit"] == "coverage"
 
 
 def test_nearest_facility_matches_the_hand_check_times(central_result: ModelResult) -> None:
