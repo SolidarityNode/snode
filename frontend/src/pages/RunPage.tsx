@@ -40,6 +40,7 @@ import { closedRoads } from "../components/closedRoads";
 import { ColourMark } from "../components/ColourMark";
 import { contextLayers, routeLayers } from "../map/contextLayers";
 import { UnitRoutePanel } from "../components/UnitRoute";
+import { UnitDetails } from "../components/UnitDetails";
 import { routeMode, usePlace, useUnitRoutes } from "../components/routes";
 import { MapView, type MapLayer } from "../map/MapView";
 import {
@@ -212,6 +213,44 @@ export function RunPage() {
     ["estimated", "open_data"].includes(quality.get(r.unit_id) ?? ""),
   ).length;
 
+  // Cells the run could not compute (ADR 0021): a group without a value it needs for a service.
+  const notComputed = useMemo(
+    () =>
+      (run?.diagnostics?.not_computed as
+        | { unit_id: string; group_id: string; service_id: string; parameter: string }[]
+        | undefined) ?? [],
+    [run?.diagnostics],
+  );
+  const disabledGroups = useMemo(() => {
+    const out = new Map<string, string>();
+    const core = (units?.features ?? []).filter(
+      (f) => (f.properties as { role?: string } | null)?.role !== "buffer",
+    );
+    const municipality = new Map(
+      core.map((f) => [
+        String(f.id),
+        (f.properties as { municipality_id?: string } | null)?.municipality_id ?? "",
+      ]),
+    );
+    for (const g of catalog?.groups ?? []) {
+      const cells = notComputed.filter(
+        (c) => c.group_id === g.group_id && c.service_id === selection?.service,
+      );
+      if (core.length === 0 || new Set(cells.map((c) => c.unit_id)).size < core.length) continue;
+      out.set(
+        g.group_id,
+        t("results.not_computed_reason", {
+          parameters: [...new Set(cells.map((c) => label(t, "parameter", c.parameter)))].join(", "),
+          places: [...new Set(cells.map((c) => municipality.get(c.unit_id) ?? c.unit_id))]
+            .sort()
+            .join(", "),
+        }),
+      );
+    }
+    return out;
+  }, [notComputed, catalog, units, selection?.service, t]);
+  const paper1 = run?.indicators.some((i) => i.id === "service_gap_car") ?? false;
+
   const mode = routeMode(selection?.indicator ?? "");
   const routes = useUnitRoutes(succeeded ? run.id : undefined, selection?.service ?? "", mode);
   const place = usePlace();
@@ -382,6 +421,9 @@ export function RunPage() {
       </h2>
       {run.diagnostic && <DiagnosticBanner />}
       <RunStatus run={run} onCancel={() => void cancel()} cancelling={cancelling} />
+      <p className="muted" data-testid="run-model">
+        {t("run.model_line", { model: run.model_id, version: run.model_version })}
+      </p>
       <ErrorMessage error={error} />
       {run.code_version_dirty && (
         <p className="banner banner--warning" role="note" data-testid="dirty-code">
@@ -449,7 +491,17 @@ export function RunPage() {
             value={selection}
             onChange={setSelection}
             allResidents={run.all_residents}
+            disabledGroups={disabledGroups}
           />
+          {run.all_residents && <p className="muted">{t("results.groups_note")}</p>}
+          {disabledGroups.has(selection.group) && (
+            <p className="banner banner--warning" role="note" data-testid="group-not-computed">
+              {t("results.group_disabled", {
+                group: groupName ?? selection.group,
+                reason: disabledGroups.get(selection.group) ?? "",
+              })}
+            </p>
+          )}
           {run.edge_effect_units.length > 0 && (
             <p className="banner banner--warning" role="note">
               {t("results.edge_effect_units", {
@@ -526,6 +578,22 @@ export function RunPage() {
               mode={mode}
               sentence={routeSentence()}
               note={t("route.run_note")}
+            />
+          )}
+          {paper1 && (
+            <UnitDetails
+              rows={rows}
+              units={visible.map((r) => ({ id: r.unit_id, name: r.unit_name }))}
+              unit={routeUnit}
+              onChange={setRouteUnit}
+              group={selection.group}
+              service={selection.service}
+              indicators={run.indicators}
+              serviceUnit={
+                catalog.services.find((s) => s.service_id === selection.service)?.service_unit
+              }
+              groupName={groupName ?? selection.group}
+              serviceName={serviceName ?? selection.service}
             />
           )}
           {!options.quality && lowQuality > 0 && (

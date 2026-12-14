@@ -42,7 +42,11 @@ For each spatial unit of the municipality, the run shows:
 - **Service gap, residents with a car** and **without a car**: the service gap split by access to a car;
 - **Demand coverage on foot** and **by car**: the share of the demand that could be covered if everyone in the spatial unit used that mode. It counts the facilities' capacity and the other residents who compete for it. Above 100 % means spare capacity. For a service where the staff travel (home care), one **Demand coverage, staff travel** uses the staff's fastest way. **Accessibility maps** shows them by category, with the coverage of each facility ([Accessibility maps](accessibility-maps.md)).
 
-Values are per week, in the unit of the service (hours or appointments); the demand coverage is a share. Each value has its range. Under **Group**, **All residents** comes first; the groups follow. The results of the groups do not add up to those of all residents, because a person can belong to more than one group. These runs have no yellow banner.
+Values are per week, in the unit of the service (hours or appointments); the demand coverage is a share. Each value has its range. Under **Group**, **All residents** comes first; the groups follow. The results of the groups do not add up to those of all residents, because a person can belong to more than one group. These runs have no yellow banner; the line under the status names the model and its version.
+
+A group that the run could not compute stays in the list, greyed out, with the reason, for example "Older people (not computed: no car-access share for this group in M-B)". The data package lacks a value the group needs; all residents are always computed.
+
+**Details of a spatial unit:** click a spatial unit on the map, or choose it under **Details of a spatial unit**, to see all its values for the chosen group and service, each with its range: estimated demand, supply, the service gap and its ratio, and the service gap of residents with a car and without a car. The service gap is the sum of those two.
 
 ## Read the results
 

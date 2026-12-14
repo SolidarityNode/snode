@@ -440,3 +440,97 @@ describe("RunPage readable results (#162)", () => {
     }
   });
 });
+
+describe("RunPage Paper 1 results (#73)", () => {
+  const PAPER1 = run(
+    "r1",
+    ["estimated_demand", "supply", "service_gap", "service_gap_car", "service_gap_no_car"].map(
+      (id) => indicator(id, "service units per week"),
+    ),
+    {
+      model_id: "paper1-service-gap",
+      model_version: "0.3.0",
+      diagnostic: false,
+      is_baseline: true,
+      all_residents: true,
+      diagnostics: {
+        not_computed: [
+          { unit_id: "U1", group_id: "G1", service_id: "S1", parameter: "car_access_share" },
+          { unit_id: "U2", group_id: "G1", service_id: "S1", parameter: "car_access_share" },
+        ],
+      },
+    },
+  );
+  const units = {
+    type: "FeatureCollection",
+    features: ["U1", "U2"].map((id) => ({
+      type: "Feature",
+      id,
+      properties: { role: "core", municipality_id: "M-B" },
+      geometry: null,
+    })),
+  };
+  function value(unit: string, id: string, median: number) {
+    return {
+      ...result(unit, median, median - 1, median + 1),
+      group_id: "ALL",
+      indicator: id,
+    };
+  }
+
+  beforeEach(() => {
+    recorder.current = new MapRecorder();
+    stubApi({
+      "GET /runs/r1": () => PAPER1,
+      "GET /runs": () => [PAPER1],
+      "GET /data-versions/1/layers/spatial_units": () => units,
+      "GET /data-versions/1/catalog": () => CATALOG,
+      "GET /runs/r1/results": () => [
+        value("U1", "service_gap", 9),
+        value("U2", "service_gap", 2),
+        value("U1", "estimated_demand", 20),
+        value("U1", "supply", 11),
+        value("U1", "service_gap_car", 1),
+        value("U1", "service_gap_no_car", 8),
+      ],
+      "GET /runs/r1/tables/unit_changes": () => [],
+    });
+  });
+
+  it("starts with all residents, says groups do not add up, and names the model", async () => {
+    renderWithSession(<RunPage />, { path: "/runs/r1", route: "/runs/:runId" });
+    const group = await screen.findByRole("combobox", { name: "Group" });
+    expect(group).toHaveValue("ALL");
+    expect(
+      screen.getByText(/The results of the groups do not add up to those of all residents/),
+    ).toBeVisible();
+    expect(screen.getByTestId("run-model")).toHaveTextContent("Model: paper1-service-gap 0.3.0");
+  });
+
+  it("keeps a group the run could not compute in the list, disabled, with the reason", async () => {
+    renderWithSession(<RunPage />, { path: "/runs/r1", route: "/runs/:runId" });
+    const group = await screen.findByRole("combobox", { name: "Group" });
+    const option = within(group).getByRole("option", { name: /Group 1/ });
+    expect(option).toBeDisabled();
+    expect(option).toHaveTextContent(
+      "Group 1 (not computed: no car-access share for this group in M-B)",
+    );
+  });
+
+  it("shows a unit's values with the split by car access", async () => {
+    renderWithSession(<RunPage />, { path: "/runs/r1", route: "/runs/:runId" });
+    const details = await screen.findByTestId("unit-details");
+    await userEvent.selectOptions(within(details).getByRole("combobox"), "U1");
+    const table = within(details).getByTestId("unit-details-table");
+    expect(
+      within(table).getByRole("row", { name: /Service gap, residents without a car/ }),
+    ).toHaveTextContent("8 per week (most likely 7–9)");
+    expect(
+      within(table).getByRole("row", { name: /Service gap, residents with a car/ }),
+    ).toHaveTextContent("1 per week (most likely 0–2)");
+    expect(table).toHaveTextContent("Estimated demand");
+    expect(
+      within(details).getByText(/sum of the gaps of residents with a car and without/),
+    ).toBeVisible();
+  });
+});
