@@ -134,7 +134,7 @@
 | @keyv/bigmap | 1.3.1 | MIT | dev only: frontend |
 | @keyv/serialize | 1.1.1 | MIT | dev only: frontend |
 | @oxc-project/types | 0.161.0 | MIT | dev only: frontend |
-| @playwright/test | 1.65.2 | Apache-2.0 | dev only: frontend |
+| @playwright/test | 1.66.0 | Apache-2.0 | dev only: frontend |
 | @redocly/ajv | 8.11.2 | MIT | dev only: frontend |
 | @redocly/config | 0.22.0 | MIT | dev only: frontend |
 | @redocly/openapi-core | 1.34.24 | MIT | dev only: frontend |
@@ -144,7 +144,7 @@
 | @testing-library/dom | 10.4.2 | MIT | dev only: frontend |
 | @testing-library/jest-dom | 8.0.0 | MIT | dev only: frontend |
 | @testing-library/react | 16.3.3 | MIT | dev only: frontend |
-| @testing-library/user-event | 14.6.14 | MIT | dev only: frontend |
+| @testing-library/user-event | 14.6.15 | MIT | dev only: frontend |
 | @types/aria-query | 5.0.4 | MIT | dev only: frontend |
 | @types/chai | 5.2.3 | MIT | dev only: frontend |
 | @types/deep-eql | 4.0.2 | MIT | dev only: frontend |
@@ -153,7 +153,7 @@
 | @types/geojson | 7946.0.16 | MIT | dev only: frontend |
 | @types/json-schema | 7.0.15 | MIT | dev only: frontend |
 | @types/leaflet | 1.9.23 | MIT | dev only: frontend |
-| @types/node | 26.6.11 | MIT | dev only: frontend |
+| @types/node | 26.6.12 | MIT | dev only: frontend |
 | @types/react | 19.3.3 | MIT | dev only: frontend |
 | @types/react-dom | 19.3.0 | MIT | dev only: frontend |
 | @typescript-eslint/eslint-plugin | 8.75.0 | MIT | dev only: frontend |
@@ -184,8 +184,8 @@
 | balanced-match | 1.0.2 | MIT | dev only: frontend |
 | balanced-match | 4.0.4 | MIT | dev only: frontend |
 | baseline-browser-mapping | 2.11.39 | Apache-2.0 | dev only: frontend |
-| bcp-47 | 2.1.2 | MIT | dev only: frontend |
-| bcp-47-match | 2.0.3 | MIT | dev only: frontend |
+| bcp-47 | 3.0.1 | MIT | dev only: frontend |
+| bcp-47-match | 3.0.0 | MIT | dev only: frontend |
 | brace-expansion | 2.1.8 | MIT | dev only: frontend |
 | brace-expansion | 5.0.13 | MIT | dev only: frontend |
 | browserslist | 4.29.6 | MIT | dev only: frontend |
@@ -259,7 +259,7 @@
 | js-levenshtein | 1.1.6 | MIT | dev only: frontend |
 | js-tokens | 4.0.0 | MIT | dev only: frontend |
 | js-yaml | 4.3.2 | MIT | dev only: frontend |
-| jsdom | 31.0.1 | MIT | dev only: frontend |
+| jsdom | 31.1.0 | MIT | dev only: frontend |
 | jsesc | 3.1.0 | MIT | dev only: frontend |
 | json-schema-traverse | 0.4.1 | MIT | dev only: frontend |
 | json-schema-traverse | 1.0.0 | MIT | dev only: frontend |
@@ -271,7 +271,7 @@
 | lightningcss | 1.33.0 | MPL-2.0 | dev only: frontend |
 | lightningcss-linux-x64-gnu | 1.33.0 | MPL-2.0 | dev only: frontend |
 | locate-path | 6.0.0 | MIT | dev only: frontend |
-| lru-cache | 11.5.3 | BlueOak-1.0.0 | dev only: frontend |
+| lru-cache | 11.6.0 | BlueOak-1.0.0 | dev only: frontend |
 | lru-cache | 5.1.1 | ISC | dev only: frontend |
 | lz-string | 1.5.0 | MIT | dev only: frontend |
 | magic-string | 1.4.5 | MIT | dev only: frontend |
@@ -296,8 +296,8 @@
 | path-key | 3.1.1 | MIT | dev only: frontend |
 | picocolors | 1.1.1 | ISC | dev only: frontend |
 | picomatch | 4.0.7 | MIT | dev only: frontend |
-| playwright | 1.65.2 | Apache-2.0 | dev only: frontend |
-| playwright-core | 1.65.2 | Apache-2.0 | dev only: frontend |
+| playwright | 1.66.0 | Apache-2.0 | dev only: frontend |
+| playwright-core | 1.66.0 | Apache-2.0 | dev only: frontend |
 | pluralize | 8.0.0 | MIT | dev only: frontend |
 | postcss | 8.5.34 | MIT | dev only: frontend |
 | prelude-ls | 1.2.1 | MIT | dev only: frontend |
@@ -334,7 +334,7 @@
 | type-fest | 4.41.0 | (MIT OR CC0-1.0) | dev only: frontend |
 | typescript | 6.0.3 | Apache-2.0 | dev only: frontend |
 | typescript-eslint | 8.75.0 | MIT | dev only: frontend |
-| undici | 8.13.1 | MIT | dev only: frontend |
+| undici | 8.14.1 | MIT | dev only: frontend |
 | undici-types | 8.9.0 | MIT | dev only: frontend |
 | update-browserslist-db | 1.4.0 | MIT | dev only: frontend |
 | uri-js | 4.4.1 | BSD-2-Clause | dev only: frontend |
@@ -344,7 +344,7 @@
 | w3c-xmlserializer | 6.0.0 | MIT | dev only: frontend |
 | webidl-conversions | 8.0.1 | BSD-2-Clause | dev only: frontend |
 | whatwg-mimetype | 5.0.0 | MIT | dev only: frontend |
-| whatwg-url | 17.3.0 | MIT | dev only: frontend |
+| whatwg-url | 17.3.2 | MIT | dev only: frontend |
 | which | 2.0.2 | ISC | dev only: frontend |
 | why-is-node-running | 3.2.1 | MIT | dev only: frontend |
 | word-wrap | 1.2.5 | MIT | dev only: frontend |
@@ -368,4 +368,4 @@
 | `docker.io/postgis/postgis` | `18-3.6` | PostgreSQL; PostGIS GPL-2.0-or-later; image MIT | database server (separate program) |
 | `ghcr.io/astral-sh/uv` | `0.13.9` | MIT OR Apache-2.0 | build stage only (backend image) |
 | `ghcr.io/shssoichiro/oxipng` | `v9.1.5` | MIT | screenshot compression only (make uat-screenshots, make compress-screenshots) |
-| `mcr.microsoft.com/playwright` | `v1.65.1-noble` | Apache-2.0 | end-to-end tests only (make test-e2e) |
+| `mcr.microsoft.com/playwright` | `v1.66.0-noble` | Apache-2.0 | end-to-end tests only (make test-e2e) |
