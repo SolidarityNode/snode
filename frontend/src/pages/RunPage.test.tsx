@@ -299,6 +299,31 @@ describe("RunPage details", () => {
     expect(screen.getByTestId("results-table")).toHaveTextContent("Service 1");
   });
 
+  it("says once that nothing was checked when no mode has hand-checked times (#79)", async () => {
+    const none = {
+      ...RUN,
+      diagnostics: {
+        hand_check: {
+          baseline: { available: true, checked: 48, passed: 48 },
+          scenario: { available: false, checked: 0, passed: 0, by_mode: { walk: 0, car: 0 } },
+        },
+      },
+    };
+    stubApi({
+      "GET /runs/r1": () => none,
+      "GET /runs": () => [none],
+      "GET /data-versions/1/layers/spatial_units": () => UNITS,
+      "GET /data-versions/1/catalog": () => CATALOG,
+      "GET /runs/r1/results": () => [],
+      "GET /runs/r1/tables/unit_changes": () => [],
+    });
+    renderWithSession(<RunPage />, { path: "/runs/r1", route: "/runs/:runId" });
+    expect(await screen.findByTestId("hand-check")).toHaveTextContent(
+      "No hand-check times exist for this scenario's network.",
+    );
+    expect(screen.queryByTestId("hand-check-unchecked")).toBeNull();
+  });
+
   it("shows a translated page with a way back when the run does not exist", async () => {
     localStorage.setItem("sn-lang", "el");
     stubApi({

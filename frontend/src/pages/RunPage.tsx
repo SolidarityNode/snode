@@ -609,7 +609,7 @@ export function RunPage() {
                       checked: handCheck.scenario.checked,
                     })
                 : t("run.hand_check_none")}
-              {uncheckedModes.length > 0 && (
+              {handCheck.scenario.available && uncheckedModes.length > 0 && (
                 <>
                   {" "}
                   <span data-testid="hand-check-unchecked">
