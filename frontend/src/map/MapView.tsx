@@ -117,7 +117,8 @@ export function MapView({ label, layers, basemap, height = 420 }: Props) {
     const bounds = g.getBounds();
     if (!fitted.current && bounds.isValid()) {
       m.invalidateSize();
-      m.fitBounds(bounds, { padding: [12, 12] });
+      // No animation: layers may change while it runs, and permanent labels then fail (#85).
+      m.fitBounds(bounds, { padding: [12, 12], animate: false });
       fitted.current = true;
     }
     // The map is rebuilt when the basemap or the language changes (effect above): draw the
