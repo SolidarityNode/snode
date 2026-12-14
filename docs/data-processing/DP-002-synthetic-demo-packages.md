@@ -110,9 +110,10 @@ python3 scripts/build_demo_packages.py
   `test_diagnostic.py`)
 
 ## Assumptions and limitations
-- The buffer is the whole neighbouring municipality, a demo choice only: the buffer definition
-  is open (OQ-28).
+- The manifest declares the buffer rule `travel_time` with `time_limit_min` 45, the upper value
+  of the demo's car `T₀` (OQ-28 decision 1); within it, B1, B2 and F4 interact with M-A, so the
+  buffer is the whole of M-B. No feature changes.
 - Straight edge geometries are for display only.
 
 ## Open issues
-- OQ-28: buffer definition and whether buffer demand competes for capacity.
+- OQ-28: the edge-effect test (decision 3) and neighbours without facility data (decision 4).

@@ -114,12 +114,14 @@ needed) "Onboarding status: **base data ready** · 0 open and 0 closed facilitie
 
 **10.** Look at **Validation report of the base step**. ☐
 
-*Expected:* "Record 1: succeeded (DP-003, …)", "M-A: 42 feature(s) added, 0 changed, 0
-closed.", **no errors or warnings**, and eight lines under **Information (8)**: "Population of
-M-A: 4180 (all groups summed)", the same for M-B (765) and M-C (500); "2 edge(s) with an end
-outside the area were left out."; "car: 1 one-way edge(s)." (E11, ADR 0024); "10 spatial unit(s)
-were linked to the network node nearest to a point inside them (DP-003)"; and, per mode,
-"walking: the network of the area has 1 strongly connected part(s)" and the same for car.
+*Expected:* "Record 1: succeeded (DP-003, …)", "M-A: 49 feature(s) added, 0 changed, 0
+closed.", **no errors or warnings**, and nine lines under **Information (9)**: "Population of
+M-A: 4180 (all groups summed)", the same for M-B (765), M-C (500) and M-D (735): the buffer rule
+is travel time with a 45-minute limit, so the base step loads every municipality a car could
+reach within it (DP-003); "car: 1 one-way edge(s)." (E11, ADR 0024); "12 spatial unit(s)
+were linked to the network node nearest to a point inside them (DP-003)"; per mode,
+"walking: the network of the area has 1 strongly connected part(s)" and the same for car; and
+"1 edge(s) are flights of steps".
 **Inputs** lists the six sources
 with versions and SHA-256.
 
@@ -132,8 +134,8 @@ processing record 1".
 
 *Expected:* only **M-A** ("base data ready"): boundaries, spatial units, population and network
 "open data", "version 2026-11", updated today; facilities, public transport and susceptibility
-indicators **missing**. With **Show** "all municipalities", **M-B** and **M-C** also have base
-layers (they are A's buffer) but stay "not started"; **M-D** is all missing.
+indicators **missing**. With **Show** "all municipalities", **M-B**, **M-C** and **M-D** also
+have base layers (candidates for A's buffer) but stay "not started".
 
 ## D. Facilities of A: errors, personal data, extension
 
@@ -209,16 +211,17 @@ name `Study area A (fictional)`, core municipality **M-A**, buffer rule "hub def
 **Create study area**. ☐
 
 *Expected:* the card **Study area A (fictional) (study-area-a)**: "core: M-A · buffer: M-B,
-M-C (whole neighbouring municipalities)", "not published yet", "Next version: 1.0.0 (first
+M-C, M-D (travel time, limit 45 min)": within 45 car minutes every demo unit reaches a facility
+of A, "not published yet", "Next version: 1.0.0 (first
 version)". **Update available** says "No study area has changes since its last package."
 
 **22.** Click **Publish 1.0.0**. ☐
 
 *Expected:* a progress bar until **succeeded**, then **Package versions** lists **1.0.0**
 "published" with today's date, a SHA-256 and **Download 1.0.0 (.zip)**. **Build report** under
-it says "Public transport: 9 stops, 3 lines and 70 trips in the package.", lists ST-D1 as
-outside the study area, ST-IND (700 m) as farther than 400 m from the walking network, and 1
-trip that runs only on given dates (#195, DP-007). **Onboarding**: M-A is now "published".
+it says "Public transport: 10 stops, 3 lines and 70 trips in the package." (ST-D1 is in: D1
+is within the buffer's 45 minutes), lists ST-IND (700 m) as farther than 400 m from the walking
+network, and 1 trip that runs only on given dates (#195, DP-007). **Onboarding**: M-A is now "published".
 
 **23.** Click **Publish** again? There is no publish button any more: **Publish 1.x.x** appears
 only while the study area has changes not yet published. Check it in the terminal:
@@ -262,8 +265,7 @@ dates as `29/11/2026, 16:49:39` (the UI language), not in the browser's format.
 
 *Expected:* M-A "published", facilities **estimated** (the day centre is estimated: the worst
 quality counts), "changeset 3"; M-B "facilities in progress", facilities **verified by
-the municipality**, "changeset 4"; M-C and M-D "not started", facilities **missing**; M-D
-has base layers now (B's buffer). Switch **Language** to Ελληνικά: the matrix reads «Πίνακας
+the municipality**, "changeset 4"; M-C and M-D "not started", facilities **missing**. Switch **Language** to Ελληνικά: the matrix reads «Πίνακας
 κάλυψης», «λείπει», «επαληθευμένο από τον δήμο», «ανοιχτά δεδομένα», «δέσμη αλλαγών 3», and the
 status of M-B «δομές υπό καταχώριση».
 
@@ -289,8 +291,8 @@ make import-package PKG=hub-exports/study-area-a-1.0.0.zip COMPOSE="podman compo
 Type `yes` when asked. ☐
 
 *Expected:* the preview "Package study-area-a 1.0.0 (schema 2.1)", "Active data: none",
-"Status: new", added: municipalities 3, spatial_units 10 (A1–A6, B1, B2, C1, C2), facilities 4
-(HF-000001 … HF-000004), network_nodes 15, network_edges 17 (E01–E15, E21, E22); then "Imported as data
+"Status: new", added: municipalities 4, spatial_units 12 (A1–A6, B1, B2, C1, C2, D1, D2), facilities 4
+(HF-000001 … HF-000004), network_nodes 17, network_edges 20 (E01–E15, E21–E25); then "Imported as data
 version 1 (now active)." and a baseline run id.
 
 **31.** Open <http://127.0.0.1:8280>, sign in as `demo-admin`. ☐
@@ -360,8 +362,8 @@ seconds". No **New version available** (1.1.0, the hub's latest, is active).
 
 *Expected:* "Submissions to the hub", the sentence that a submission never changes the data of
 this installation, "Last check with the hub: …" with **Check now**, and the form **New
-submission from a file** whose **Municipality** offers only **M-A** (the core municipality; M-B
-and M-C are buffer).
+submission from a file** whose **Municipality** offers only **M-A** (the core municipality; M-B,
+M-C and M-D are buffer).
 
 **39.** Prepare four small files in the terminal: a correction of the opening hours of
 HF-000002 in the template's format (`Mo-Sa 08:00-14:00`, see

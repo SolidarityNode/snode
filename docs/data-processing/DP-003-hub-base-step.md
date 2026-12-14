@@ -39,11 +39,15 @@ reprojected with PostGIS `ST_Transform` while it is read; the report lists it
 
 ## Steps
 1. **Find the municipality** in the boundaries source (streamed row by row).
-2. **Select the area**: the municipality and its buffer (`SOLIDARITYNODE_HUB_BUFFER_RULE`):
-   `whole_neighbouring_municipalities` (default, as in the demo packages) keeps every
-   municipality whose boundary intersects it; `distance` keeps the units within
-   `SOLIDARITYNODE_HUB_BUFFER_DISTANCE_M` of it. **OQ-28 is open**: this is a configurable
-   placeholder, not a method choice. Only rows whose bounding box meets the area are decoded
+2. **Select the area**: the municipality and its buffer (`SOLIDARITYNODE_HUB_BUFFER_RULE`).
+   `travel_time` (default; OQ-28 decision 1, Spec 01 R2) loads the **candidate area**: the
+   municipalities and units within the straight-line distance a car covers in
+   `SOLIDARITYNODE_HUB_BUFFER_TIME_LIMIT_MIN` (default 45) at 130 km/h, the motorway limit
+   (45 min: 97.5 km). No car route reaches farther within the limit, so the candidate area
+   holds the whole buffer; the buffer itself (what interacts through the network) is selected
+   when a package is published (DP-006). The alternatives: `whole_neighbouring_municipalities`
+   keeps every municipality whose boundary intersects it; `distance` keeps the units within
+   `SOLIDARITYNODE_HUB_BUFFER_DISTANCE_M` of it. Only rows whose bounding box meets the area are decoded
    (bounding-box prefilter on the GeoPackage blob header), so national files are never loaded
    whole.
 3. **Spatial units** of the selected municipalities (or within the distance).
@@ -118,12 +122,14 @@ reprojected with PostGIS `ST_Transform` while it is read; the report lists it
       missing a group (warning); total per municipality (info) and the stored total equals the
       source rows read for the same units (error if not)
 - [x] Rerun with the same sources changes nothing (test `test_rerun_is_idempotent_and_neighbours_reuse_ids`)
+- [x] The `travel_time` rule loads the candidate area: on the demo, 45 min at 130 km/h covers M-A to M-D (test `test_base_step_loads_the_candidate_area`)
 
 ## Assumptions and limitations
 - The spatial units of a real municipality are postal codes (ΤΚ, #201). The census is not published per postal code, so the population source must already be aggregated to the postal-code polygons (from building blocks or settlements), with its own processing note and quality label. A postal code with residents in two municipalities is split at the boundary (OQ-58); the step that does it is #274.
 - Unit nodes by nearest node (step 6) when the source gives none.
 - Transit, DEM and susceptibility sources can be registered but are not processed yet; the slope comes from the elevation of the nodes (#91), a DEM along the edges with #105.
 - A changed source is detected only when the base step is run again for a municipality.
+- The candidate area of `travel_time` is wide (about 100 km for 45 min). The hub holds it; packages carry only what the network selection keeps (DP-006).
 
 ## Open issues
-OQ-28 (buffer definition); the choice of spatial unit for large municipalities (Paper 1 spec).
+OQ-28 (edge-effect test, decision 3; neighbours without facility data, decision 4); the choice of spatial unit for large municipalities (Paper 1 spec).

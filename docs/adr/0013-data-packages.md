@@ -49,7 +49,8 @@ with the usual "schema version not supported" message.
 an installation reads one major version and refuses others with a clear message), `package_id`,
 `version` (semantic versioning), `created`, `synthetic`, `description`, `crs` (`EPSG:n`),
 `study_area` (`core_municipalities`, `buffer_municipalities`), `buffer` (`rule`, `description`;
-the definition is open, OQ-28), `coverage` (per municipality and layer `boundaries`,
+rule `travel_time` adds `time_limit_min`, the limit in minutes that installations compare with
+every walking and car `T₀`: OQ-28 decision 1, #74), `coverage` (per municipality and layer `boundaries`,
 `population`, `network`, `facilities`, `transit`: `status` `missing | open_data | estimated |
 verified_by_municipality` and the layer `version`), `layers` (per layer: `table` in
 `layers.gpkg`, `geometry_type`, `licence`, `attribution`; all required), `sources` (name,

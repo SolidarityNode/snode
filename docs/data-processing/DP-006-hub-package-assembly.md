@@ -22,11 +22,21 @@ previous version.
 The hub CRS, declared in every table of `layers.gpkg` and in the manifest.
 
 ## Steps
-1. **Municipalities**: the core ones and the buffer by the study area's rule (OQ-28 open).
-2. **Features valid at the publish date** of those municipalities (units within the distance
-   for the `distance` rule), plus every feature an earlier version had, so the installation's
+1. **Buffer** by the study area's rule. `travel_time` (default; OQ-28 decision 1, Spec 01
+   R2): on the network of the features valid at the publish date, with walking and car times
+   in both directions, keep (a) the facilities the core units reach within the study area's
+   time limit and (b) the units that reach those facilities within it, plus each kept
+   facility's own unit; core units and facilities are always kept
+   (`solidaritynode_core.accessibility.travel_time_buffer`). The buffer municipalities are those
+   of the kept features. The limit (`buffer_time_limit_min` of the study area, default
+   `SOLIDARITYNODE_HUB_BUFFER_TIME_LIMIT_MIN`, the upper value of the car `T₀`) goes into the
+   manifest as `buffer.time_limit_min`. Alternatives: whole neighbouring municipalities, or
+   units within a distance.
+2. **Features valid at the publish date** of those municipalities (the kept units and
+   facilities for `travel_time`; units within the distance for `distance`), plus every feature an earlier version had, so the installation's
    import never sees a feature vanish. Nodes inside the units plus the nodes units and
-   facilities point to; edges with both ends kept. `role` is `core` or `buffer` by
+   facilities point to (for `travel_time` also every node within the limit of a core unit or a
+   kept facility, so every route that counts is in the package); edges with both ends kept. `role` is `core` or `buffer` by
    municipality.
 3. **Write** `layers.gpkg` (reproducible bytes), `tables/*.csv`, `manifest.json` with
    coverage of every municipality and layer (the coverage matrix), layer licences and
@@ -49,6 +59,10 @@ The hub CRS, declared in every table of `layers.gpkg` and in the manifest.
       `test_onboarding_b_marks_a_for_update_and_b_arrives_as_verified_buffer`, e2e test)
 - [x] Shared features have identical ids, geometry and attributes in every package (test
       `test_shared_features_have_the_same_ids_in_every_package`)
+- [x] `travel_time` known answers on the demo: limit 45 keeps B1, B2 and F4 (and C, D, which
+      also reach A's facilities within 45 car minutes); limit 3 keeps only B1 and F4 of the
+      neighbours, with the route A3–F4–B1 (tests `test_default_limit_keeps_b1_b2_and_f4`,
+      `test_short_limit_keeps_only_what_interacts`; core `test_demo_buffer_known_answers`)
 
 ## Assumptions and limitations
 - Version: minor for additions, closures or updates; patch when every change comes from
