@@ -15,12 +15,14 @@ from __future__ import annotations
 
 from solidaritynode_core.uncertainty.sampling import (
     FAMILIES,
+    ROW_SUMMARY_DRAWS,
     MissingParameterError,
     MonteCarloResult,
     ParameterDraws,
     ParameterRow,
     ParameterSampler,
     ParameterSetSampler,
+    describe_row,
     draw_row,
     run_monte_carlo,
 )
@@ -37,6 +39,7 @@ from solidaritynode_core.uncertainty.summary import (
 __all__ = [
     "DEFAULT_INTERVAL",
     "FAMILIES",
+    "ROW_SUMMARY_DRAWS",
     "CellSummary",
     "MissingParameterError",
     "MonteCarloResult",
@@ -46,6 +49,7 @@ __all__ = [
     "ParameterSetSampler",
     "SampleSummary",
     "check_interval",
+    "describe_row",
     "draw_row",
     "run_monte_carlo",
     "summarise",

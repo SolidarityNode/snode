@@ -31,6 +31,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from solidaritynode_backend.orm import DataVersion
+from solidaritynode_backend.services.parameter_overrides import Effective, effective_set
 
 __all__ = ["is_open", "load_study_area", "parameter_set_version"]
 
@@ -82,9 +83,9 @@ def _text(value: object) -> str:
     return str(value)
 
 
-def parameter_set_version(dv: DataVersion) -> str:
-    """Version of the effective parameter set: no local overrides yet (ADR 0021, ``+local.0``)."""
-    return f"{dv.package_id} {dv.version}+local.0"
+def parameter_set_version(dv: DataVersion, override_set: int = 0) -> str:
+    """Version of the effective parameter set (ADR 0021): ``<package> <version>+local.<N>``."""
+    return f"{dv.package_id} {dv.version}+local.{override_set}"
 
 
 def _paper1(
@@ -92,9 +93,10 @@ def _paper1(
     units: list[dict[str, Any]],
     facilities: list[dict[str, Any]],
     records: dict[str, list[dict[str, Any]]],
+    effective: Effective | None,
 ) -> Paper1Inputs | None:
     """Inputs of the Paper 1 model, when the package has a parameter set (Spec 01 §8.3)."""
-    if "parameter_values" not in records:
+    if effective is None:
         return None
     rows = []
     for f in facilities:
@@ -113,13 +115,9 @@ def _paper1(
                 row[column] = str(c.get("sources", {}).get(field, ""))
             rows.append(row)
     return Paper1Inputs(
-        parameter_set_version=parameter_set_version(dv),
-        parameter_rows=tuple(
-            {k: _text(v) for k, v in r.items()} for r in records["parameter_values"]
-        ),
-        service_rows=tuple(
-            {k: _text(v) for k, v in r.items()} for r in records.get("parameter_services", [])
-        ),
+        parameter_set_version=effective.version,
+        parameter_rows=tuple(effective.values),
+        service_rows=tuple(effective.services),
         facility_service_rows=tuple(rows),
         total_population={
             UnitId(u["unit_id"]): float(u["population_total"])
@@ -130,11 +128,12 @@ def _paper1(
     )
 
 
-def load_study_area(db: Session, data_version_id: int) -> StudyArea:
+def load_study_area(db: Session, data_version_id: int, override_set: int = 0) -> StudyArea:
     """Read the study area of ``data_version_id`` (open features only).
 
     With a parameter set in the package, the Paper 1 inputs are filled too (Spec 01 §8.3;
-    ADR 0021): the parameter rows, the service configuration, the capacity fields of the open
+    ADR 0021): the effective parameter rows with local override set ``override_set`` (``0``:
+    the package rows only), the service configuration, the capacity fields of the open
     facilities, all residents per unit and each unit's municipality.
     """
     dv = db.get(DataVersion, data_version_id)
@@ -236,5 +235,11 @@ def load_study_area(db: Session, data_version_id: int) -> StudyArea:
             )
             for r in records.get("hand_checks", [])
         ),
-        paper1=_paper1(dv, units, facilities, records),
+        paper1=_paper1(
+            dv,
+            units,
+            facilities,
+            records,
+            effective_set(db, dv, override_set) if "parameter_values" in records else None,
+        ),
     )

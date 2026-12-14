@@ -29,6 +29,8 @@ __all__ = [
 ]
 
 MUNICIPALITY_ONLY_TABLES: tuple[str, ...] = (
+    "parameter_override_sets",
+    "parameter_override_rows",
     "submissions",
     "submission_events",
     "user_pseudonyms",

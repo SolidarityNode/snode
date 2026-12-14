@@ -298,6 +298,37 @@ class ParameterSetSampler:
         return ParameterDraws(self.rows, draws, n_samples, seed)
 
 
+ROW_SUMMARY_DRAWS = 20_000
+"""Draws used to describe one row in words (median and 90 % interval, #120)."""
+
+
+def describe_row(
+    row: Mapping[str, str], interval: tuple[float, float] = (0.05, 0.95)
+) -> tuple[float, float, float]:
+    """Median and interval of one parameter row, for showing it to people (ADR 0021; #120).
+
+    PERT, triangular and Beta have no closed-form quantiles in the standard library, so the row
+    is drawn :data:`ROW_SUMMARY_DRAWS` times with a fixed seed: the same row always gets the
+    same description. A ``fixed`` row is its value three times.
+
+    Args:
+        row: Text columns of one ``parameters/values.csv`` row (key columns may be empty).
+        interval: Lower and upper quantile, the 90 % interval by default (R30).
+
+    Returns:
+        ``(median, low, high)`` in the parameter's unit.
+
+    Raises:
+        ValueError: If the row's family or columns are invalid.
+
+    Spec: Spec 01 R24, R30; ADR 0021 "Families".
+    """
+    parsed = ParameterRow.from_csv(row)
+    values = draw_row(parsed, ROW_SUMMARY_DRAWS, np.random.default_rng(0))
+    low, median, high = np.quantile(values, (interval[0], 0.5, interval[1]))
+    return float(median), float(low), float(high)
+
+
 @dataclass(frozen=True)
 class MonteCarloResult:
     """Outputs of a Monte Carlo run and the inputs they came from (Spec 01 R23, R26).

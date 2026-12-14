@@ -221,3 +221,29 @@ def test_rows_are_checked() -> None:
     row = ParameterRow("t0", {"mode": "walk"}, "fixed", {"value": 30})
     with pytest.raises(ValueError, match="same key"):
         ParameterSetSampler((row, row))
+
+
+def test_describe_row_gives_the_median_and_interval_of_one_row() -> None:
+    """#120: the screen and the form say a row in numbers; the same row, the same words."""
+    from solidaritynode_core.uncertainty import describe_row
+
+    pert = {
+        "parameter": "t0",
+        "mode": "walk",
+        "family": "pert",
+        "low": "15",
+        "most_likely": "20",
+        "high": "25",
+    }
+    median, low, high = describe_row(pert)
+    assert median == pytest.approx(20, abs=0.2)  # symmetric PERT: the median is the mode
+    assert 15 < low < 18
+    assert 22 < high < 25
+    assert describe_row(pert) == (median, low, high)
+    assert describe_row({"parameter": "t0", "mode": "walk", "family": "fixed", "value": "30"}) == (
+        30.0,
+        30.0,
+        30.0,
+    )
+    with pytest.raises(ValueError, match="low <= most_likely <= high"):
+        describe_row({**pert, "low": "30"})

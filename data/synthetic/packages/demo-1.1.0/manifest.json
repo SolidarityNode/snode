@@ -11,7 +11,7 @@
    "version": "1.0.0"
   },
   {
-   "changes": "M-B onboarded: cross-border facility F4 added (verified). F2: corrected capacity for S-SD (throughput 100 -> 90). F3 closed on 2026-12-01 (valid_to set; kept for history).",
+   "changes": "M-B onboarded: cross-border facility F4 added (verified). F2: corrected capacity for S-SD (throughput 100 -> 90). F3 closed on 2026-12-01 (valid_to set; kept for history). Walking T0 of older people revised (most likely 20 -> 22 min; placeholder).",
    "date": "2026-12-01",
    "version": "1.1.0"
   }
@@ -89,7 +89,7 @@
   {
    "bytes": 4732,
    "path": "parameters/values.csv",
-   "sha256": "08c6f7b8e76915ff4179ec81a4606a584fb0db40e7a095ffedb16a1a3be627bd"
+   "sha256": "ee1d4ee82a0b3a2ec37644cfb461e8575216761cb788644d66cf7184c8cec99c"
   },
   {
    "bytes": 633,

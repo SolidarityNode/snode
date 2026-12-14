@@ -24,7 +24,7 @@ mean_duration,G-OLD,S-SD,,,,,fixed,,,,,,,,1,weeks,SolidarityNode synthetic demo 
 mean_duration,G-MOB,S-SD,,,,,fixed,,,,,,,,1,weeks,SolidarityNode synthetic demo dataset,,placeholder
 mean_duration,G-LOW,S-SD,,,,,fixed,,,,,,,,1,weeks,SolidarityNode synthetic demo dataset,,placeholder
 t0,,,walk,,,,pert,20,30,40,,,,,,minutes,SolidarityNode synthetic demo dataset,,placeholder
-t0,G-OLD,,walk,,,,pert,15,20,30,,,,,,minutes,SolidarityNode synthetic demo dataset,,placeholder: group correction
+t0,G-OLD,,walk,,,,pert,15,22,30,,,,,,minutes,SolidarityNode synthetic demo dataset,,placeholder: group correction
 t0,,,car,,,,pert,20,30,45,,,,,,minutes,SolidarityNode synthetic demo dataset,,placeholder
 t0_staff,,S-HC,walk,,,,pert,15,20,30,,,,,,minutes,SolidarityNode synthetic demo dataset,,placeholder
 t0_staff,,S-HC,car,,,,pert,20,30,40,,,,,,minutes,SolidarityNode synthetic demo dataset,,placeholder

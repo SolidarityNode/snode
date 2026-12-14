@@ -11,7 +11,9 @@ row), every file listed with its SHA-256 checksum, and a licence and attribution
   Neighbour B (``M-B``) is present only as buffer: boundaries, population and network, but
   ``facilities: missing``.
 * **1.1.0**: B is onboarded: its cross-border facility ``F4`` is added as verified; facility
-  ``F2`` gets a corrected capacity; facility ``F3`` is closed (``valid_to`` set, never deleted).
+  ``F2`` gets a corrected capacity; facility ``F3`` is closed (``valid_to`` set, never deleted);
+  the walking ``T₀`` of older people is revised (most likely 20 -> 22 min), so an installation's
+  local override of that row is reported as "package value changed" (#120, ADR 0021).
 
 Everything is synthetic (see ``data/synthetic/demo/README.md``); quality labels and coverage
 statuses are invented to exercise the platform. Geometries and attributes come from the
@@ -172,6 +174,8 @@ class Version:
     capacity: Mapping[tuple[str, str], tuple[float, float, float]] = field(default_factory=dict)
     coverage: Mapping[str, Mapping[str, tuple[str, str]]] = field(default_factory=dict)
     changelog: tuple[tuple[str, str, str], ...] = ()
+    # (parameter, group_id, service_id, mode) -> columns of parameters/values.csv to change
+    parameters: Mapping[tuple[str, str, str, str], Mapping[str, str]] = field(default_factory=dict)
 
 
 _COVERAGE_A = {
@@ -198,7 +202,8 @@ _LOG_110 = (
     "1.1.0",
     "2026-12-01",
     "M-B onboarded: cross-border facility F4 added (verified). F2: corrected capacity for "
-    "S-SD (throughput 100 -> 90). F3 closed on 2026-12-01 (valid_to set; kept for history).",
+    "S-SD (throughput 100 -> 90). F3 closed on 2026-12-01 (valid_to set; kept for history). "
+    "Walking T0 of older people revised (most likely 20 -> 22 min; placeholder).",
 )
 
 VERSIONS = (
@@ -215,6 +220,7 @@ VERSIONS = (
         facilities=("F1", "F2", "F3", "F4"),
         closed={"F3": "2026-12-01"},
         capacity={("F2", "S-SD"): (8, 2, 90)},
+        parameters={("t0", "G-OLD", "", "walk"): {"most_likely": "22"}},
         coverage={
             "M-A": {**_COVERAGE_A, "facilities": (VERIFIED, "1.1.0")},
             "M-B": {**_COVERAGE_B_100, "facilities": (VERIFIED, "1.1.0")},
@@ -284,6 +290,18 @@ def _municipality_of_unit(uid: str) -> tuple[str, str]:
         if u == uid:
             return mun, role
     raise KeyError(uid)
+
+
+def _parameter_values(v: Version) -> list[tuple[str, ...]]:
+    """The demo parameter rows, with the version's revised values (#120)."""
+    columns = list(demo.PARAMETER_COLUMNS)
+    out = []
+    for row in demo.PARAMETER_VALUES:
+        cells = dict(zip(columns, row, strict=True))
+        key = (cells["parameter"], cells["group_id"], cells["service_id"], cells["mode"])
+        cells.update(v.parameters.get(key, {}))
+        out.append(tuple(cells[c] for c in columns))
+    return out
 
 
 def build_layers(v: Version) -> dict[str, Any]:
@@ -425,7 +443,7 @@ def build_layers(v: Version) -> dict[str, Any]:
         "tables/facility_services.csv": (demo.FACILITY_SERVICE_COLUMNS, capacity),
         **{f"transit/{name}": (demo.GTFS_HEADERS[name], gtfs[name]) for name in TRANSIT_FILES},
         "checks/hand_check_transit.csv": _copied("hand_check_transit.csv"),
-        "parameters/values.csv": (list(demo.PARAMETER_COLUMNS), demo.PARAMETER_VALUES),
+        "parameters/values.csv": (list(demo.PARAMETER_COLUMNS), _parameter_values(v)),
         "parameters/services.csv": (list(demo.SERVICE_CONFIG_COLUMNS), demo.SERVICE_CONFIG),
         "checks/hand_check_travel_times.csv": (
             ["closed_edges", "mode", "direction", "unit_id", "facility_id", "travel_time_min"],

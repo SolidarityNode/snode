@@ -43,7 +43,7 @@ from solidaritynode_backend.jobs import JobContext, PostgresJobRunner
 from solidaritynode_backend.messages import msg
 from solidaritynode_backend.orm import DataVersion, Job, Run, Scenario, ScenarioVersion
 from solidaritynode_backend.schemas.scenario import ScenarioBody
-from solidaritynode_backend.services.parameter_set import parameter_set_sha256
+from solidaritynode_backend.services.parameter_overrides import effective_set
 from solidaritynode_backend.services.samples import (
     SamplesIntegrityError,
     as_stored,
@@ -53,7 +53,7 @@ from solidaritynode_backend.services.samples import (
     write_inputs,
     write_samples,
 )
-from solidaritynode_backend.services.study_area import load_study_area, parameter_set_version
+from solidaritynode_backend.services.study_area import load_study_area
 
 __all__ = [
     "BASELINE_MODEL_ID",
@@ -230,19 +230,20 @@ def create_run(
         "seed": seed,
         "config": full_config,
     }
-    parameter_fields: dict[str, str] = {}
+    parameter_fields: dict[str, Any] = {}
     if model.reads_parameter_set:
-        values = parameter_rows(db, data_version.id, "parameter_values")
-        if not values:
+        if not parameter_rows(db, data_version.id, "parameter_values"):
             raise RunInputError([msg("run.no_parameter_set", version=data_version.version)])
+        effective = effective_set(db, data_version)
         parameter_fields = {
-            "parameter_set_version": parameter_set_version(data_version),
-            "parameter_set_sha256": parameter_set_sha256(
-                values, parameter_rows(db, data_version.id, "parameter_services")
-            ),
+            "parameter_set_version": effective.version,
+            "parameter_set_sha256": effective.sha256,
             "reference_period": REFERENCE_PERIOD,
         }
-        fields.update(parameter_fields)
+        # ADR 0021: the hash of what is drawn enters the input hash, not the set's version, so
+        # an override that only corrects a source reuses the earlier run (#120).
+        fields.update({k: v for k, v in parameter_fields.items() if k != "parameter_set_version"})
+        parameter_fields["parameter_override_set"] = effective.override_set
     digest = input_hash(fields)
     reuse_refused = None
     if not force:
@@ -357,7 +358,7 @@ def run_model(
         version = db.get(ScenarioVersion, (run.scenario_id, run.scenario_version))
         if version is None:
             raise RuntimeError("scenario version not found")
-        area = load_study_area(db, run.data_version_id)
+        area = load_study_area(db, run.data_version_id, run.parameter_override_set or 0)
         warned = frozenset(
             row[0]
             for row in db.execute(

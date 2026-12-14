@@ -41,9 +41,10 @@ from solidaritynode_backend.schemas.api import (
     UnitRoutesOut,
 )
 from solidaritynode_backend.services.export import export_csv, export_gpkg, with_samples
+from solidaritynode_backend.services.parameter_overrides import effective_set
 from solidaritynode_backend.services.parameter_set import buffer_limit_warning
 from solidaritynode_backend.services.retention import expires_at, request_recompute, samples_state
-from solidaritynode_backend.services.runs import RunInputError, create_run, parameter_rows
+from solidaritynode_backend.services.runs import RunInputError, create_run
 from solidaritynode_backend.services.samples import (
     SamplesIntegrityError,
     inputs_path,
@@ -142,9 +143,8 @@ def _buffer_warning(db: Session, run: Run) -> BufferWarningOut | None:
     data_version = db.get(DataVersion, run.data_version_id)
     if data_version is None:
         return None
-    warning = buffer_limit_warning(
-        data_version.manifest, parameter_rows(db, run.data_version_id, "parameter_values")
-    )
+    rows = effective_set(db, data_version, run.parameter_override_set or 0).values
+    warning = buffer_limit_warning(data_version.manifest, rows)
     if warning is None:
         return None
     return BufferWarningOut(limit_min=warning.limit_min, t0_max_min=warning.t0_max_min)
@@ -597,10 +597,10 @@ def export_run(
     meta = run_out(db, run, user).model_dump(mode="json", exclude={"can_cancel", "reused"})
     if run.parameter_set_version:
         # The effective rows, so the run can be reproduced without this database (ADR 0021).
-        meta["parameter_set"] = {
-            "values": parameter_rows(db, run.data_version_id, "parameter_values"),
-            "services": parameter_rows(db, run.data_version_id, "parameter_services"),
-        }
+        dv = db.get(DataVersion, run.data_version_id)
+        assert dv is not None
+        effective = effective_set(db, dv, run.parameter_override_set or 0)
+        meta["parameter_set"] = {"values": effective.values, "services": effective.services}
     rows = [r.model_dump() for r in _results(db, run)]
     data = export_csv(db, run, meta, rows) if format == "csv" else export_gpkg(db, run, meta, rows)
     if samples and run.samples_path:
