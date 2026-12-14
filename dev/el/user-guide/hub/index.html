@@ -1873,6 +1873,8 @@
       
         
       
+        
+      
     
     
     
@@ -2082,6 +2084,34 @@
     
   
     DP-006 hub package assembly
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../data-processing/DP-007-hub-gtfs-feed/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DP-007 hub public transport feed
   
 
     
@@ -3053,7 +3083,7 @@
 </table>
 <h2 id="sources">Πηγές<a class="headerlink" href="#sources" title="Permanent link">&para;</a></h2>
 <p><img alt="Πηγές" src="../../../uat/screenshots/02-hub-onboarding/el/03-sources.png" /></p>
-<p>Μια <strong>πρωτογενής πηγή</strong> είναι αρχείο με έκδοση: όρια, χωρικές μονάδες, δίκτυο, πληθυσμός, ομάδες ή υπηρεσίες (ψηφιακό μοντέλο εδάφους, δημόσιες συγκοινωνίες και άλλα αρχεία αποθηκεύονται χωρίς επεξεργασία). Η καταχώριση <strong>αποθηκεύει</strong> το αρχείο και ελέγχει τη δομή του· δεν γίνεται επεξεργασία. Δώστε όνομα, είδος επιπέδου, έκδοση, κάλυψη, άδεια, αναφορά πηγής και σημείωση επεξεργασίας (<code>DP-NNN</code>). Ίδιο όνομα και έκδοση με άλλο περιεχόμενο απορρίπτεται: καταχωρίστε νέα έκδοση.</p>
+<p>Μια <strong>πρωτογενής πηγή</strong> είναι αρχείο με έκδοση: όρια, χωρικές μονάδες, δίκτυο, πληθυσμός, ομάδες, υπηρεσίες ή δημόσιες συγκοινωνίες (ψηφιακό μοντέλο εδάφους και άλλα αρχεία αποθηκεύονται χωρίς επεξεργασία). Η καταχώριση <strong>αποθηκεύει</strong> το αρχείο και ελέγχει τη δομή του· δεν γίνεται επεξεργασία. Δώστε όνομα, είδος επιπέδου, έκδοση, κάλυψη, άδεια, αναφορά πηγής και σημείωση επεξεργασίας (<code>DP-NNN</code>). Ίδιο όνομα και έκδοση με άλλο περιεχόμενο απορρίπτεται: καταχωρίστε νέα έκδοση.</p>
 <p>Ένα δίκτυο μπορεί να δίνει <strong>μονόδρομους</strong>, ως χρόνους ανά φορά ή ως πεδίο κατεύθυνσης (<a href="../../data-processing/network-qgis/">Δίκτυα στο QGIS</a>, στα αγγλικά)· χωρίς αυτά, κάθε ακμή έχει τον ίδιο χρόνο και στις δύο φορές. Μεγάλα αρχεία καταχωρίζονται από το τερματικό:</p>
 <div class="highlight"><pre><span></span><code>make<span class="w"> </span>hub-register-source<span class="w"> </span><span class="nv">FILE</span><span class="o">=</span>/path/boundaries.gpkg<span class="w"> </span><span class="nv">NAME</span><span class="o">=</span><span class="s2">"National boundaries"</span><span class="w"> </span><span class="nv">LAYER</span><span class="o">=</span>boundaries<span class="w"> </span><span class="nv">SOURCE_VERSION</span><span class="o">=</span><span class="m">2026</span>-11<span class="w"> </span><span class="nv">LICENCE</span><span class="o">=</span>CC-BY-4.0<span class="w"> </span><span class="nv">ATTRIBUTION</span><span class="o">=</span><span class="s2">"Source agency"</span><span class="w"> </span><span class="nv">NOTE</span><span class="o">=</span>DP-003
 </code></pre></div>
@@ -3117,6 +3147,7 @@
 <p>Η <strong>Δημοσίευση</strong> συνθέτει την επόμενη έκδοση στο παρασκήνιο: πρώτα <code>1.0.0</code>, μετά <strong>δευτερεύουσα</strong> έκδοση (1.1.0) για προσθήκες, κλεισίματα ή ενημερώσεις, ή έκδοση <strong>διόρθωσης</strong> (1.0.1) μόνο για διορθώσεις. Το πακέτο ελέγχεται με τους ελέγχους εισαγωγής της εγκατάστασης και δεν αλλάζει ποτέ μετά τη δημοσίευση. Η <strong>Λήψη</strong> δίνει το <code>.zip</code> για τον δήμο, ή από το τερματικό:</p>
 <div class="highlight"><pre><span></span><code>make<span class="w"> </span>hub-export-package<span class="w"> </span><span class="nv">STUDY_AREA</span><span class="o">=</span>study-area-a<span class="w"> </span><span class="nv">VERSION</span><span class="o">=</span><span class="m">1</span>.1.0<span class="w"> </span><span class="nv">OUT</span><span class="o">=</span>exports
 </code></pre></div>
+<p><strong>Δημόσιες συγκοινωνίες.</strong> Καταχωρίστε τα δρομολόγια σε μορφή GTFS (αρχείο <code>.zip</code>) ως πηγή με είδος <strong>δημόσιες συγκοινωνίες</strong>. Χρειάζονται τα <code>stops.txt</code>, <code>routes.txt</code>, <code>trips.txt</code>, <code>stop_times.txt</code> και <code>calendar.txt</code>. Ένα αρχείο μόνο με ημερομηνίες (<code>calendar_dates.txt</code> χωρίς <code>calendar.txt</code>) απορρίπτεται, γιατί δεν δίνει τυπική εβδομάδα. Στη δημοσίευση, το πιο πρόσφατο αρχείο κόβεται στην περιοχή μελέτης. Κάθε στάση συνδέεται με τον κοντινότερο κόμβο του δικτύου πεζών. Οι στάσεις εκτός περιοχής, ή πιο μακριά από 400 μ. από το δίκτυο, δεν μπαίνουν στο πακέτο. Η <strong>Αναφορά δημιουργίας</strong> κάτω από το πακέτο δείχνει τι έμεινε έξω. Μια νέα έκδοση των δρομολογίων εμφανίζει την περιοχή μελέτης στη <strong>Διαθέσιμη ενημέρωση</strong>.</p>
 <p>Η <strong>Διαθέσιμη ενημέρωση</strong> δείχνει τις περιοχές μελέτης των οποίων το επόμενο πακέτο θα διέφερε, για παράδειγμα μετά την ένταξη ενός γείτονα, με πρόχειρο ιστορικό αλλαγών. Η δημοσίευση είναι πάντα δική σας απόφαση.</p>
 <h2 id="installations-and-submissions">Εγκαταστάσεις λογισμικού δήμων και υποβολές<a class="headerlink" href="#installations-and-submissions" title="Permanent link">&para;</a></h2>
 <p><img alt="Εγκαταστάσεις λογισμικού δήμων" src="../../../uat/screenshots/02-hub-onboarding/el/46-hub-installations.png" /></p>

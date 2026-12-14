@@ -1917,6 +1917,8 @@
       
         
       
+        
+      
     
     
     
@@ -2126,6 +2128,34 @@
     
   
     DP-006 hub package assembly
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../data-processing/DP-007-hub-gtfs-feed/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DP-007 hub public transport feed
   
 
     
@@ -3158,7 +3188,7 @@ a button <strong>Start onboarding of …</strong>. The footer ends with a <stron
 <p><em>Expected:</em> the link goes to <code>https://solidaritynode.github.io/snode/dev/</code> (a development
 build; a production build links to the platform's <code>major.minor</code>, for example <code>.../0.2/</code>).</p>
 <p><strong>5.</strong> Click <strong>Sources</strong>. ☐</p>
-<p><em>Expected:</em> six sources, all version <code>2026-11</code>, coverage <code>national</code>, licence
+<p><em>Expected:</em> seven sources, all version <code>2026-11</code>, coverage <code>national</code>, licence
 <code>AGPL-3.0-or-later</code>, processing note <code>DP-005</code>, quality "open data", each marked "(synthetic)":</p>
 <table>
 <thead>
@@ -3169,6 +3199,11 @@ build; a production build links to the platform's <code>major.minor</code>, for 
 </tr>
 </thead>
 <tbody>
+<tr>
+<td>Synthetic regional bus timetable (GTFS)</td>
+<td>public transport</td>
+<td><code>58f833e32285</code></td>
+</tr>
 <tr>
 <td>Synthetic services</td>
 <td>services</td>
@@ -3187,7 +3222,7 @@ build; a production build links to the platform's <code>major.minor</code>, for 
 <tr>
 <td>Synthetic national road network</td>
 <td>network</td>
-<td><code>27265f2a77b6</code></td>
+<td><code>cae1845ca27d</code></td>
 </tr>
 <tr>
 <td>Synthetic national spatial units</td>
@@ -3206,7 +3241,7 @@ build; a production build links to the platform's <code>major.minor</code>, for 
 type <strong>boundaries</strong>, version <code>2026-11</code>, coverage <code>national</code>, licence <code>AGPL-3.0-or-later</code>,
 attribution <code>test</code>, processing note <code>DP-005</code>, and click <strong>Register</strong>. ☐</p>
 <p><em>Expected:</em> "Source Synthetic national boundaries 2026-11 was already registered with the same
-content: nothing changed." The list still has six sources.</p>
+content: nothing changed." The list still has seven sources.</p>
 <p><strong>7.</strong> Click <strong>Coverage</strong>. ☐</p>
 <p><em>Expected:</em> the <strong>Coverage matrix</strong> lists M-A … M-D with all seven layers (boundaries, spatial
 units, population, network, facilities, public transport, susceptibility indicators) <strong>missing</strong>
@@ -3293,8 +3328,10 @@ M-C (whole neighbouring municipalities)", "not published yet", "Next version: 1.
 version)". <strong>Update available</strong> says "No study area has changes since its last package."</p>
 <p><strong>22.</strong> Click <strong>Publish 1.0.0</strong>. ☐</p>
 <p><em>Expected:</em> a progress bar until <strong>succeeded</strong>, then <strong>Package versions</strong> lists <strong>1.0.0</strong>
-"published" with today's date, a SHA-256 and <strong>Download 1.0.0 (.zip)</strong>. <strong>Onboarding</strong>: M-A is
-now "published".</p>
+"published" with today's date, a SHA-256 and <strong>Download 1.0.0 (.zip)</strong>. <strong>Build report</strong> under
+it says "Public transport: 9 stops, 3 lines and 70 trips in the package.", lists ST-D1 as
+outside the study area, ST-IND (700 m) as farther than 400 m from the walking network, and 1
+trip that runs only on given dates (#195, DP-007). <strong>Onboarding</strong>: M-A is now "published".</p>
 <p><strong>23.</strong> Click <strong>Publish</strong> again? There is no publish button any more: <strong>Publish 1.x.x</strong> appears
 only while the study area has changes not yet published. Check it in the terminal:</p>
 <div class="highlight"><pre><span></span><code><span class="nv">link</span><span class="o">=</span><span class="k">$(</span>make<span class="w"> </span>-s<span class="w"> </span>hub-login-link<span class="w"> </span><span class="nv">EMAIL</span><span class="o">=</span>demo-admin@example.invalid<span class="w"> </span><span class="p">|</span><span class="w"> </span>tail<span class="w"> </span>-1<span class="k">)</span>

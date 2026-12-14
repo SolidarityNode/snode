@@ -16,7 +16,7 @@
         <link rel="prev" href="../DP-005-synthetic-hub-sources/">
       
       
-        <link rel="next" href="../facility-import/">
+        <link rel="next" href="../DP-007-hub-gtfs-feed/">
       
       
         
@@ -1762,6 +1762,8 @@
       
         
       
+        
+      
     
     
     
@@ -2106,6 +2108,34 @@
   
 </nav>
       
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../DP-007-hub-gtfs-feed/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DP-007 hub public transport feed
+  
+
+    
+  </span>
+  
+  
+
+      </a>
     </li>
   
 
@@ -3102,7 +3132,10 @@ previous version.</p>
 <li><strong>Write</strong> <code>layers.gpkg</code> (reproducible bytes), <code>tables/*.csv</code>, <code>manifest.json</code> with
    coverage of every municipality and layer (the coverage matrix), layer licences and
    attributions, sources with checksums, <code>provenance</code> (processing records), changelog (earlier
-   entries plus a generated entry), file checksums.</li>
+   entries plus a generated entry), file checksums.
+3a. <strong>Public transport</strong> (#195): when a <code>transit</code> source is registered, its latest GTFS feed is
+   converted for the study area (DP-007): the layer <code>transit_stops</code>, the tables of <code>transit/</code>,
+   the coverage <code>transit</code> and a build report.</li>
 <li><strong>Validate</strong> with the installation's reader (<code>services/packages.read_package</code>); a package
    that would not import is not published.</li>
 <li><strong>Store</strong> the directory and a <code>.zip</code> under <code>packages/&lt;study area&gt;/</code>; the row becomes
@@ -3176,13 +3209,13 @@ previous version.</p>
         
         
           
-          <a href="../facility-import/" class="md-footer__link md-footer__link--next" aria-label="Επόμενο: Facility import">
+          <a href="../DP-007-hub-gtfs-feed/" class="md-footer__link md-footer__link--next" aria-label="Επόμενο: DP-007 hub public transport feed">
             <div class="md-footer__title">
               <span class="md-footer__direction">
                 Επόμενο
               </span>
               <div class="md-ellipsis">
-                Facility import
+                DP-007 hub public transport feed
               </div>
             </div>
             <div class="md-footer__button md-icon">

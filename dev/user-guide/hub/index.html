@@ -1873,6 +1873,8 @@
       
         
       
+        
+      
     
     
     
@@ -2082,6 +2084,34 @@
     
   
     DP-006 hub package assembly
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../data-processing/DP-007-hub-gtfs-feed/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DP-007 hub public transport feed
   
 
     
@@ -3053,7 +3083,7 @@
 </table>
 <h2 id="sources">Sources<a class="headerlink" href="#sources" title="Permanent link">&para;</a></h2>
 <p><img alt="Sources" src="../../uat/screenshots/02-hub-onboarding/03-sources.png" /></p>
-<p>A <strong>raw source</strong> is a versioned file: boundaries, spatial units, network, population, groups or services (DEM, public transport and other files are stored but not processed). Registering it <strong>stores</strong> it and checks its structure; nothing is processed. Give name, layer type, version, coverage, licence, attribution and the processing note (<code>DP-NNN</code>). The same name and version with other content is refused: register a new version.</p>
+<p>A <strong>raw source</strong> is a versioned file: boundaries, spatial units, network, population, groups, services or public transport (DEM and other files are stored but not processed). Registering it <strong>stores</strong> it and checks its structure; nothing is processed. Give name, layer type, version, coverage, licence, attribution and the processing note (<code>DP-NNN</code>). The same name and version with other content is refused: register a new version.</p>
 <p>A network may mark <strong>one-way edges</strong>, as times per direction or as a direction field (<a href="../../data-processing/network-qgis/">Networks in QGIS</a>); without them, every edge has the same time both ways. Large files can be registered from the terminal:</p>
 <div class="highlight"><pre><span></span><code>make<span class="w"> </span>hub-register-source<span class="w"> </span><span class="nv">FILE</span><span class="o">=</span>/path/boundaries.gpkg<span class="w"> </span><span class="nv">NAME</span><span class="o">=</span><span class="s2">"National boundaries"</span><span class="w"> </span><span class="nv">LAYER</span><span class="o">=</span>boundaries<span class="w"> </span><span class="nv">SOURCE_VERSION</span><span class="o">=</span><span class="m">2026</span>-11<span class="w"> </span><span class="nv">LICENCE</span><span class="o">=</span>CC-BY-4.0<span class="w"> </span><span class="nv">ATTRIBUTION</span><span class="o">=</span><span class="s2">"Source agency"</span><span class="w"> </span><span class="nv">NOTE</span><span class="o">=</span>DP-003
 </code></pre></div>
@@ -3117,6 +3147,7 @@
 <p><strong>Publish</strong> assembles the next version in the background: <code>1.0.0</code> first, then a <strong>minor</strong> version (1.1.0) for additions, closures or updates, or a <strong>patch</strong> version (1.0.1) for corrections only. A package is checked with the installation's own import checks and never changes after publication. <strong>Download</strong> gives the <code>.zip</code> for the municipality, or from the terminal:</p>
 <div class="highlight"><pre><span></span><code>make<span class="w"> </span>hub-export-package<span class="w"> </span><span class="nv">STUDY_AREA</span><span class="o">=</span>study-area-a<span class="w"> </span><span class="nv">VERSION</span><span class="o">=</span><span class="m">1</span>.1.0<span class="w"> </span><span class="nv">OUT</span><span class="o">=</span>exports
 </code></pre></div>
+<p><strong>Public transport.</strong> Register a public transport feed in GTFS (a <code>.zip</code>) as a source of type <strong>public transport</strong>. It needs <code>stops.txt</code>, <code>routes.txt</code>, <code>trips.txt</code>, <code>stop_times.txt</code> and <code>calendar.txt</code>; a feed with dates only (<code>calendar_dates.txt</code> without <code>calendar.txt</code>) is refused, because it gives no typical week. When you publish, the latest feed is cut to the study area: each stop is linked to the nearest node of the walking network, and stops outside the area or more than 400 m from the network are left out. <strong>Build report</strong> under the package lists what was left out. A new feed version makes the study area <strong>Update available</strong>.</p>
 <p><strong>Update available</strong> lists study areas whose next package would differ, for example after a neighbour was onboarded, with a draft changelog. Publishing is always your decision.</p>
 <h2 id="installations-and-submissions">Installations and submissions<a class="headerlink" href="#installations-and-submissions" title="Permanent link">&para;</a></h2>
 <p><img alt="Installations" src="../../uat/screenshots/02-hub-onboarding/46-hub-installations.png" /></p>
