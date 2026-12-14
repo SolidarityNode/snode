@@ -38,6 +38,13 @@ EPSG:2100, as DP-001 (fictional grid in open sea).
    cars as an OSM-style field `oneway_car` (`-1` on E11: only B2 → B1; `no` elsewhere).
    Facility access nodes N-F1 … N-F4 stay in the network.
 3. Population of C1, C2, D1, D2 is invented.
+3a. **Public transport** (#195): `sources/gtfs.zip`, a regional GTFS feed: the two lines of
+   DP-001 (town bus, village bus) and a regional **line 3** on weekdays, A3 – community centre F4
+   – industrial area of B1 – D1 (two trips each way; riding minutes along the roads, 4 + 3 + 6).
+   The industrial area (`ST-IND`) lies 700 m from the nearest node, on a road the network
+   source lacks; D1 lies in M-D. Exceptions by date (`calendar_dates.txt`): no weekday service
+   on 25 December, and a Christmas Eve bus on line 1 (service `XMAS`) on 24 December only. The
+   zip has fixed file dates and no compression, so its bytes are stable.
 4. `sources/sources.json` holds the registration metadata (version `2026-11`, `DP-005`,
    quality `open_data`, `synthetic: true`).
 5. `imports/`: `facilities-M-A.csv` (F1–F3 of DP-001, verified), `facilities-M-B.csv` (F4),
@@ -47,7 +54,7 @@ EPSG:2100, as DP-001 (fictional grid in open sea).
    `facilities-M-A-update.csv` (HF-000002 throughput 100 → 90, new day centre 5).
 
 ## Output
-`data/synthetic/demo/hub/sources/` (3 GeoPackages, 3 CSV, `sources.json`) and
+`data/synthetic/demo/hub/sources/` (3 GeoPackages, 3 CSV, a GTFS zip, `sources.json`) and
 `data/synthetic/demo/hub/imports/` (5 CSV).
 
 ## Checks

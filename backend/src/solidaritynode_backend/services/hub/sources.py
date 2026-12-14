@@ -18,7 +18,10 @@ Expected structure per layer type (docs/data-processing/DP-003):
 * ``population``: CSV ``unit_code``, ``group_id``, ``population``;
 * ``groups``: CSV ``group_id``, ``name``, ``definition_rule``;
 * ``services``: CSV ``service_id``, ``name``, ``service_unit``, ``max_acceptable_wait``;
-* ``dem``, ``transit``, ``other``: registered and checksummed only (not processed in v0.2).
+* ``transit``: a GTFS feed (``.zip``) with ``stops.txt``, ``routes.txt``, ``trips.txt``,
+  ``stop_times.txt`` and a weekly ``calendar.txt`` (``calendar_dates.txt`` optional); converted
+  when a package is published (:mod:`.transit`, DP-007);
+* ``dem``, ``other``: registered and checksummed only (not processed yet).
 """
 
 from __future__ import annotations
@@ -39,6 +42,7 @@ from sqlalchemy.orm import Session
 from solidaritynode_backend.config import Settings
 from solidaritynode_backend.gpkg import GeoPackageError, LayerInfo, layer_info
 from solidaritynode_backend.services.hub.common import QUALITY, HubError, jsonb
+from solidaritynode_backend.services.hub.transit import inspect_feed
 
 __all__ = [
     "LAYER_TYPES",
@@ -187,6 +191,8 @@ def _inspect(layer_type: str, path: Path, file_name: str) -> dict[str, Any]:
                 columns=", ".join(missing),
             )
         return {"format": "csv", "columns": found_columns}
+    if layer_type == "transit":
+        return inspect_feed(path, file_name)
     return {"format": Path(file_name).suffix.lstrip(".").lower() or "unknown"}
 
 

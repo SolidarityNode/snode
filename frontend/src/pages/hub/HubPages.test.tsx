@@ -384,6 +384,15 @@ describe("propagation list", () => {
               error: null,
               job_id: null,
               requested_at: "2026-11-26T10:00:00Z",
+              checks: [
+                {
+                  code: "hub.transit.far",
+                  severity: "warning",
+                  message:
+                    "1 stop(s) farther than 400 m from the walking network left out (the road may be missing from the network data): ST-IND (700 m)",
+                  params: { count: 1, limit: 400, stops: "ST-IND (700 m)" },
+                },
+              ],
             },
           ],
         },
@@ -402,6 +411,11 @@ describe("propagation list", () => {
     expect(list).not.toHaveTextContent(".;");
     // Dates in the UI language (en-GB), not the browser's default.
     expect(screen.getByRole("row", { name: /^1\.0\.0/ })).toHaveTextContent("26/11/2026");
+    // The build report of a package (#195): stops left out of the public transport.
+    expect(screen.getByText("Build report")).toBeInTheDocument();
+    expect(screen.getByRole("row", { name: /^1\.0\.0/ })).toHaveTextContent(
+      "Stops farther than 400 m from the walking network, left out: 1 (ST-IND (700 m)).",
+    );
     expect(screen.getByRole("button", { name: "Publish 1.1.0" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Download 1.0.0 (.zip)" })).toHaveAttribute(
       "href",

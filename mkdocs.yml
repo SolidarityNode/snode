@@ -194,6 +194,7 @@ nav:
           - DP-004 facility imports: data-processing/DP-004-facility-imports.md
           - DP-005 synthetic hub sources: data-processing/DP-005-synthetic-hub-sources.md
           - DP-006 hub package assembly: data-processing/DP-006-hub-package-assembly.md
+          - DP-007 hub public transport feed: data-processing/DP-007-hub-gtfs-feed.md
           - Facility import: data-processing/facility-import.md
           - Networks in QGIS: data-processing/network-qgis.md
       - Data sources: data-sources.md

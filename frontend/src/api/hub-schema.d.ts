@@ -2602,6 +2602,11 @@ export interface components {
       /** Bytes */
       bytes: number | null;
       /**
+       * Checks
+       * @description Report of the build (for example public transport)
+       */
+      checks?: components["schemas"]["CheckOut"][];
+      /**
        * Created
        * Format: date
        */

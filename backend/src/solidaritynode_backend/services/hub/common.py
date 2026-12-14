@@ -28,6 +28,7 @@ __all__ = [
     "QUALITY",
     "QUALITY_RANK",
     "STATUSES",
+    "TRANSIT_NOTE",
     "VERIFIED",
     "Check",
     "HubError",
@@ -63,6 +64,8 @@ FACILITY_NOTE = "DP-004"
 """Processing note of facility imports and edits."""
 PUBLISH_NOTE = "DP-006"
 """Processing note of package assembly."""
+TRANSIT_NOTE = "DP-007"
+"""Processing note of the conversion of a GTFS feed into a package (#195)."""
 
 Severity = Literal["error", "warning", "info"]
 Check = dict[str, Any]

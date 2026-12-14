@@ -223,6 +223,7 @@ Tobler, W. (1993). Three presentations on geographical analysis and modeling. Na
 Status: **proposed** · Key: `tobler1993`
 
 - **OQ-36**: a walking-speed function of slope (hiking function). Where: *Figure II*
+- **docs/data-processing/DP-007-hub-gtfs-feed.md**: about 5 km/h on flat ground, the value of the same function at slope 0. Where: *Figure II*
 - **docs/specs/01-accessibility-capacity.md**: the walking-speed function of slope used for the edge factor. Where: *Figure II*
 
 ### Wan et al. (2012) { #wan2012 }

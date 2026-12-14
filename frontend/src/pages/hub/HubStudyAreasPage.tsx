@@ -6,6 +6,7 @@ import { useSession } from "../../app/session";
 import { ErrorMessage } from "../../components/ErrorMessage";
 import { JobProgress } from "../../components/JobProgress";
 import { label } from "../../components/labels";
+import { ChecksList } from "./ChecksList";
 import { useT } from "../../i18n/context";
 import { serverText } from "../../i18n/server";
 import { useCoverage } from "./shared";
@@ -154,6 +155,12 @@ export function HubStudyAreasPage() {
                     <td>
                       {label(t, "hub.package_status", p.status)}
                       {p.error && <span className="error"> {serverText(t, p.error)}</span>}
+                      {(p.checks ?? []).length > 0 && (
+                        <details>
+                          <summary>{t("hub.areas.report")}</summary>
+                          <ChecksList checks={p.checks ?? []} />
+                        </details>
+                      )}
                     </td>
                     <td>{formatDateTime(lang, p.published_at)}</td>
                     <td>
