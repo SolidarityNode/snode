@@ -2917,6 +2917,7 @@
 <li>Status: Accepted for v0.1, to be revisited</li>
 <li>Date: 2026-11-24 (accepted for v0.1: 2026-11-25)</li>
 <li>Related: Spec 00 §3 (Scenario), Paper 1 §13, Paper 3 §7–10, OQ-16, OQ-24; ADR 0003, 0013, 0017</li>
+<li>Amended: 2026-12-14 (#79): network changes are applied, no longer recorded only</li>
 </ul>
 <h2 id="context">Context<a class="headerlink" href="#context" title="Permanent link">&para;</a></h2>
 <p>Spec 00 §3: a scenario is a set of <strong>changes relative to the baseline</strong> (an overlay, never a copy of the data): what-if interventions (Paper 1 §13, for example capacity +20 %, new facility) and disruptions (Paper 3: facility severities <code>DS ∈ [0,1]</code>, closed network edges), plus a rationing case (OQ-24) and a reference-scenario flag (OQ-16). Scenarios are <strong>stored as versioned, schema-validated JSON with an owner and visibility</strong> (private, shared). <code>core.model.Scenario</code> already holds the typed form, with <code>CapacityChange</code> and <code>NewFacility</code> as placeholders without behaviour.</p>
@@ -2963,6 +2964,15 @@
   0 minutes, new-edge times &gt; 0): <strong>closing a road uses <code>closed_edges</code></strong>, never a change to zero.
   A new edge that the same scenario also closes is reported on the run ("added, then closed,
   so no net effect", OQ-30), never ignored silently.</li>
+<li><strong>Network changes take effect</strong> (amendment 2026-12-14, #79; Spec 01 R28). New edges and edge
+  changes change the network the travel times are computed on; population changes stay recorded
+  only (#80). A new edge has the same time both ways. An edge change applies to both directions
+  of its mode; a direction the edge cannot be travelled stays closed. A speed in km/h needs the
+  edge's length (<code>length_m</code> of the package); new edges have none, so such a change is refused
+  with a reference problem. New edges are added before edge changes, so a change may refer to a
+  new edge of the same scenario. Runs list each network change under the spatial units its edge
+  touches (<code>unit_changes</code>). Scenarios with changes keep running with <code>diagnostic-v0</code> until #78
+  (maintainer decision, 2026-12-14).</li>
 <li><strong>Order of application</strong> (OQ-30, <em>proposed default</em>, recorded in <code>core.scenarios.overlay</code> and
   <code>core.model.Scenario</code>): interventions first (new facilities, capacity, network, population),
   then disruptions (severities, closed edges), which may also hit the new facilities and new

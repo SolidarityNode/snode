@@ -3547,7 +3547,7 @@ administrator or viewer, so both stay logged in.</p>
 <tr>
 <td>30</td>
 <td>Look at <strong>Reproducibility</strong></td>
-<td>Scenario and version (<code>UAT close E02 (v2)</code>), data package <code>demo-study-area-a 1.0.0</code>, code version (the commit), model <code>diagnostic-v0 0.2.1</code>, seed <code>1</code>, configuration (with <code>n_samples</code>), input hash, samples file (SHA-256), environment (python, numpy, platform; not in the hash), created and finished times. If the code version ends in <code>-dirty</code> (the repository had uncommitted changes when you ran <code>make up</code>), an orange note says the run can be reproduced only on this machine; with a clean checkout there is no note.</td>
+<td>Scenario and version (<code>UAT close E02 (v2)</code>), data package <code>demo-study-area-a 1.0.0</code>, code version (the commit), model <code>diagnostic-v0 0.4.0</code>, seed <code>1</code>, configuration (with <code>n_samples</code>), input hash, samples file (SHA-256), environment (python, numpy, platform; not in the hash), created and finished times. If the code version ends in <code>-dirty</code> (the repository had uncommitted changes when you ran <code>make up</code>), an orange note says the run can be reproduced only on this machine; with a clean checkout there is no note.</td>
 <td>☐</td>
 </tr>
 <tr>
@@ -3571,13 +3571,13 @@ administrator or viewer, so both stay logged in.</p>
 <tr>
 <td>33a</td>
 <td>In the terminal (from the repository folder): <code>link=$(make -s login-link EMAIL=demo-analyst@example.invalid \| tail -1); curl -s -c /tmp/sn-cookie -o /dev/null -H 'Content-Type: application/json' -d "{\"token\":\"${link#*#}\"}" http://127.0.0.1:8080/api/auth/link &amp;&amp; curl -s -b /tmp/sn-cookie -H 'Content-Type: application/json' -d @docs/uat/scenarios/placeholders.json http://127.0.0.1:8080/api/scenarios \| grep -o '"latest_version":[0-9]*'</code></td>
-<td><code>"latest_version":1</code>: the scenario <strong>UAT placeholders</strong> is saved. It has a travel-time change on E01, a new edge E-NEW, a population change in A1, and it closes E-NEW (the editor has no fields for these changes yet, so they are saved through the API).</td>
+<td><code>"latest_version":1</code>: the scenario <strong>UAT placeholders</strong> is saved. It has a travel-time change on E01 (−20 % on foot), a new edge E-NEW (A1–A5, 34 min on foot), a population change in A1, and it closes E-NEW (the editor has no fields for these changes yet, so they are saved through the API).</td>
 <td>☐</td>
 </tr>
 <tr>
 <td>33b</td>
 <td>In the browser, <strong>Scenarios</strong> → open <strong>UAT placeholders</strong></td>
-<td><strong>Changes relative to the baseline</strong> says "3 network or population change(s): recorded only, no effect yet (ADR 0016); kept when you save." and "Closed edges: E-NEW" with <strong>walking</strong> ticked. Validation is green.</td>
+<td><strong>Changes relative to the baseline</strong> says "Network changes (new edges, changes of travel time or speed): 2. They change the travel times of runs; …", "Population changes: 1. Recorded only, no effect yet (ADR 0016); kept when you save." and "Closed edges: E-NEW" with <strong>walking</strong> ticked. Validation is green.</td>
 <td>☐</td>
 </tr>
 <tr>
@@ -3589,13 +3589,25 @@ administrator or viewer, so both stay logged in.</p>
 <tr>
 <td>33d</td>
 <td>Reload the page</td>
-<td>The description is <code>edited in the editor</code> and the line "3 network or population change(s): recorded only, no effect yet …" is still there: saving from the editor kept them.</td>
+<td>The description is <code>edited in the editor</code> and the two lines "Network changes … 2" and "Population changes: 1 …" are still there: saving from the editor kept them.</td>
 <td>☐</td>
 </tr>
 <tr>
 <td>33e</td>
 <td>Click <strong>Run this version</strong> and wait for <strong>succeeded</strong></td>
-<td>A section <strong>Recorded, no effect yet (ADR 0016)</strong> lists four lines: the E01 travel-time change, the new edge E-NEW, the population change in A1 ("(recorded only)"), and "new edge E-NEW is closed by the same scenario: added, then closed, so no net effect (OQ-30)". With Home care and walking, every unit shows <strong>Changed: no</strong> (nothing was applied). The hand-check says "With the scenario: 48 of 48 match (car). Not checked with the scenario: walking. …": the scenario closes E-NEW for walking, and the package has hand-checked times only for no closure and for E02 closed. <strong>What changed per unit</strong> says "No changes: …". In Ελληνικά the four lines are in Greek (for example "τμήμα E01, πεζή: χρόνος διαδρομής -20 % (καταγράφεται μόνο)").</td>
+<td>A section <strong>Recorded, no effect yet (ADR 0016)</strong> lists one line: the population change in A1 ("(recorded only)"). <strong>What changed per unit</strong> lists A1 ("new network edge E-NEW N-A1-N-A5 (walking 34 min)", "network edge E01, walking: 24 → 19.2 min", "New network edge E-NEW is closed by the same scenario: added, then closed, so it has no effect (OQ-30).", "network edge E-NEW is closed"), A2 (the E01 line) and A5 (the E-NEW lines). With Social services desk and walking, <strong>Unit A1</strong> shows <code>25.2 min</code>, <strong>Before the scenario</strong> <code>30</code>, <strong>Changed: changed</strong> (E01 is shorter); with Home care every unit shows <strong>Changed: no</strong>. The hand-check says "With the scenario: 48 of 48 match (car). Not checked with the scenario: walking. …": the package has no hand-checked times for a network with these walking changes. In Ελληνικά the lines are in Greek (for example "τμήμα δικτύου E01, πεζή: 24 → 19.2 λεπτά").</td>
+<td>☐</td>
+</tr>
+<tr>
+<td>33f</td>
+<td>In the terminal: <code>curl -s -b /tmp/sn-cookie -H 'Content-Type: application/json' -d @docs/uat/scenarios/new-road-a4-f1.json http://127.0.0.1:8080/api/scenarios \| grep -o '"latest_version":[0-9]*'</code> (the cookie of step 33a)</td>
+<td><code>"latest_version":1</code>: the scenario <strong>UAT new road A4-F1</strong> is saved: a new road of 2.5 km from A4 to F1, 30 min on foot and 5 min by car.</td>
+<td>☐</td>
+</tr>
+<tr>
+<td>33g</td>
+<td><strong>Scenarios</strong> → open <strong>UAT new road A4-F1</strong> → <strong>Run this version</strong>, wait for <strong>succeeded</strong>; under <strong>Show</strong> choose <strong>Social services desk</strong> and "Walking time to nearest facility (diagnostic)"</td>
+<td><strong>Unit A4</strong> shows <code>30 min</code>, <strong>Before the scenario</strong> <code>78</code>, <strong>Changed: changed</strong>; with "Car time to nearest facility (diagnostic)", <code>5 min</code> before <code>13</code>. The other units do not change. <strong>What changed per unit</strong> lists A4 and A2 (F1 is in A2): "new network edge E-A4-F1 N-A4-N-F1 (car 5 min, walking 30 min)". The hand-check says "No hand-check times exist for this scenario's network."</td>
 <td>☐</td>
 </tr>
 </tbody>
