@@ -31,6 +31,8 @@ concept's term the same everywhere; do not translate one concept two ways.
 | with / without the scenario; difference (better / worse) | με / χωρίς το σενάριο· διαφορά (καλύτερα / χειρότερα) | in use | results table (#162) |
 | most likely (median with its range) | πιθανότατα (π.χ. «18 λεπτά (πιθανότατα 15–22)») | in use | results, compare (#162) |
 | parameter set (ADR 0021) | σύνολο παραμέτρων | in use | package import preview |
+| local override, override set (ADR 0021) | τοπική αλλαγή, έκδοση των τοπικών αλλαγών | proposed (#120) | Parameters page |
+| most likely value and its range (a parameter row) | πιθανότερη τιμή και εύρος («9 φορές στις 10») | proposed (#120) | Parameters page |
 | placeholder (value) | ενδεικτική τιμή | in use | package import preview, demo data |
 | spatial unit | χωρική μονάδα (always in full, never just «μονάδα» / "unit"; the unit of a service or of a measurement keeps its words) | decided (2026-12-12, maintainer, #258) | everywhere |
 | facility | δομή | in use | everywhere |

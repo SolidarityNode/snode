@@ -13,6 +13,7 @@ import { LoginPage } from "./pages/LoginPage";
 import { MethodPage } from "./pages/MethodPage";
 import { ProfilePage } from "./pages/ProfilePage";
 import { RunPage } from "./pages/RunPage";
+import { ParametersPage } from "./pages/ParametersPage";
 import { AccessibilityPage } from "./pages/AccessibilityPage";
 import { ScenarioEditorPage } from "./pages/ScenarioEditorPage";
 import { ScenariosPage } from "./pages/ScenariosPage";
@@ -115,6 +116,14 @@ export function App() {
           element={
             <RequireAuth>
               <RunPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="parameters"
+          element={
+            <RequireAuth>
+              <ParametersPage />
             </RequireAuth>
           }
         />

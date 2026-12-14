@@ -21,7 +21,11 @@ describe("translation catalogues", () => {
   // The spatial unit is always named in full: «χωρική μονάδα» / "spatial unit" (glossary, #258).
   // Placeholders such as {unit} are values, not words, and the unit of a service or of a
   // measurement keeps its own words (listed here).
-  const OTHER_UNIT = new Set(["hub.field.throughput_unit", "server.hub.import.wrong_unit"]);
+  const OTHER_UNIT = new Set([
+    "hub.field.throughput_unit",
+    "server.hub.import.wrong_unit",
+    "params.unit.service units per person per week",
+  ]);
   const words = (text: string) => text.replace(/\{\w+\}/g, "");
 
   it("name the spatial unit in full in English", () => {

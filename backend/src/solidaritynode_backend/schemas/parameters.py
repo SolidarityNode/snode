@@ -103,6 +103,17 @@ class ReconciledOut(BaseModel):
     package_row: dict[str, str] | None
 
 
+class ParameterInfoOut(BaseModel):
+    """What the schema allows for one parameter code (ADR 0021), for the entry form."""
+
+    code: str
+    families: list[str] = Field(description="Distribution families allowed for this parameter")
+    share: bool = Field(description="A share in [0, 1]: shown as a percentage")
+    unit: str = Field(
+        description="Unit; empty for productivity, whose unit depends on the component"
+    )
+
+
 class ParameterSetOut(BaseModel):
     """The effective parameter set of the active data version (ADR 0021)."""
 
@@ -118,6 +129,7 @@ class ParameterSetOut(BaseModel):
     overrides: list[OverrideOut] = Field(description="Rows of the current override set")
     sets: list[OverrideSetOut]
     reconcile: list[ReconciledOut]
+    parameters: list[ParameterInfoOut]
 
 
 class SavedOut(BaseModel):
