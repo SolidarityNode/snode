@@ -717,6 +717,8 @@
       
         
       
+        
+      
     
     
     
@@ -954,6 +956,34 @@
     
   
     Χάρτες προσβασιμότητας
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../user-guide/parameters/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Παράμετροι
   
 
     
@@ -3410,6 +3440,9 @@
 <h2 id="unreleased"><a href="https://github.com/SolidarityNode/snode/compare/v0.2.1...HEAD">Unreleased</a><a class="headerlink" href="#unreleased" title="Permanent link">&para;</a></h2>
 <h3 id="added">Added<a class="headerlink" href="#added" title="Permanent link">&para;</a></h3>
 <ul>
+<li>
+<p><strong>Parameters</strong> page (ADR 0021, #120, second part): everyone signed in sees the parameter set in use, each value with its most likely value and range and the data package's value in words; analysts and administrators change a value by saying how they know it ("I know the exact value", "Lowest, most likely and highest value", "Counted: how many of how many" for shares, "Measured: typical value and how much it varies" where allowed), never a distribution's name, and the form says the numbers in words as they type. Each save is a new version (<code>+local.N</code>), with its history; <strong>Undo my change</strong> goes back to the package's value. After a data update, a box lists the changes whose package value changed or no longer applies, to keep or remove. The API also lists what each parameter allows (<code>parameters</code>).</p>
+</li>
 <li>
 <p>Local overrides of the parameter set, backend (ADR 0021, #120, first part): an installation saves immutable override sets (<code>+local.N</code>), checked like the package's rows with messages naming the row; runs use the effective set and record its version; the API lists the effective set with each row's median and 90 % interval, the history of sets, and, after a package change, the overrides whose package row changed or disappeared or whose key no longer resolves (they do not apply). The screen follows in the second part. Only the hash of what is drawn enters a run's input hash, as ADR 0021 says, so a source-only correction reuses the earlier run. Demo package 1.1.0 revises the walking T₀ of older people (most likely 20 → 22 min, placeholder; DP-002). <strong>Upgrade:</strong> migration <code>0018</code> adds the override tables (municipal installations) and <code>runs.parameter_override_set</code>; the input hash of Paper 1 runs no longer includes the parameter set version, so their next run of the same inputs computes once again.</p>
 </li>

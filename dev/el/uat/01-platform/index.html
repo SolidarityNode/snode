@@ -719,6 +719,8 @@
       
         
       
+        
+      
     
     
     
@@ -956,6 +958,34 @@
     
   
     Χάρτες προσβασιμότητας
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/parameters/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Παράμετροι
   
 
     
@@ -3464,6 +3494,30 @@ administrator or viewer, so both stay logged in.</p>
 <td>All the values of A4 with their ranges. <strong>Service gap, residents with a car</strong> has the most likely value <code>0 appointments per week</code> (its range reaches a few appointments, from the uncertain inputs): the service gap of A4 is in the residents without a car, who cannot walk to a desk within the walking T₀.</td>
 <td>☐</td>
 </tr>
+<tr>
+<td>14f</td>
+<td>Click <strong>Parameters</strong></td>
+<td>The page <strong>Parameter set</strong>: "Version in use: demo-study-area-a 1.0.0+local.0". Every row has its most likely value and range (for example the time limit of the trip, older people, walking: about 20.6 min, most likely 17–25 min) and, under <strong>In the data package</strong>, the value in words ("lowest 15 min, most likely 20 min, highest 30 min").</td>
+<td>☐</td>
+</tr>
+<tr>
+<td>14g</td>
+<td>On that row click <strong>Change</strong>, choose <strong>Lowest, most likely and highest value</strong> and type 15, 20, 25; type a source, for example <code>Local walking survey</code>; <strong>Save as a new version</strong></td>
+<td>No distribution name is asked. While typing, a sentence says "Most likely about 20 min; 9 times in 10 between 16.9 min and 23.2 min." After saving: "Saved: demo-study-area-a 1.0.0+local.1."; the row is marked <strong>local change</strong> next to the package's value; <strong>History of changes</strong> lists version 1.</td>
+<td>☐</td>
+</tr>
+<tr>
+<td>14h</td>
+<td><strong>Scenarios</strong> → <strong>Run</strong> on <strong>Baseline (no changes)</strong></td>
+<td>A new run is computed; its <strong>Reproducibility</strong> says <code>demo-study-area-a 1.0.0+local.1</code>.</td>
+<td>☐</td>
+</tr>
+<tr>
+<td>14i</td>
+<td>Back in <strong>Parameters</strong>, <strong>Change</strong> the same row again with the same numbers and only a different source; save; run the baseline again</td>
+<td>The version is <code>+local.2</code>, but the run of step 14h opens again at once: a source-only change reuses the earlier run.</td>
+<td>☐</td>
+</tr>
 </tbody>
 </table>
 <h2 id="e-scenario-editor">E. Scenario editor<a class="headerlink" href="#e-scenario-editor" title="Permanent link">&para;</a></h2>
@@ -3859,6 +3913,12 @@ administrator or viewer, so both stay logged in.</p>
 <td>48</td>
 <td>Open <strong>Study area</strong></td>
 <td>No edge-effect banner; A3 and A6 have no purple outline. A fourth dot <strong>F4</strong> appears in B. <strong>F3</strong> is white with a grey dashed ring; clicking it shows "Valid to (closed) 2026-12-01" and "Closed true". Coverage: M-B facilities <strong>verified by the municipality</strong>. Below the changelog, <strong>Licences and attribution per layer</strong> lists the five layers, each AGPL-3.0-or-later with its attribution.</td>
+<td>☐</td>
+</tr>
+<tr>
+<td>48a</td>
+<td>Open <strong>Parameters</strong></td>
+<td>"Version in use: demo-study-area-a 1.1.0+local.2": your changes are kept. A box <strong>After the data update</strong> says "time limit of the trip (T₀) (Older people, walking): the package value changed after you changed it. Package now: lowest 15 min, most likely 22 min, highest 30 min." Click <strong>Keep my changes as they are</strong>: the box disappears and the version becomes <code>+local.3</code>.</td>
 <td>☐</td>
 </tr>
 <tr>
