@@ -83,8 +83,8 @@ same tooling is exercised. The grid origin (130000, 3880000) lies in open sea (a
   (OQ-28).
 - Rationing `uniform` in the scenario is a placeholder required by the model (OQ-24).
 - Public transport hand checks: walking only to and from the stops linked to the origin's and
-  the facility's nodes, one bus per direction; how far someone may walk to another stop, and
-  changes of bus, are for the model (#94). The examined times end at closing minus the visit
+  the facility's nodes, one bus per direction; the model uses the rules of OQ-59 (stops on the
+  walking network, every stop within a walking limit, up to three changes; #94). The examined times end at closing minus the visit
   length, and the outward time includes the wait between arriving and the examined time.
 
 ## Open issues

@@ -66,6 +66,7 @@
 | OQ-56 | all-residents demand composed from age groups | open |
 | OQ-57 | rule for the suggested facility: travel time and facility coverage, §5.4a | decided (2026-12-13) |
 | OQ-58 | a postal code that spans two municipalities | decided (2026-12-13) |
+| OQ-59 | public transport stops: link to the walking network, stops a trip may use, changes, §5 | decided (2026-12-14) |
 
 Future-work notes (`N-…`): N-2a 3SFCA, N-2b constrained allocation for sensitivity, N-2c constrained allocation in Paper 4, N-8a intensity of hidden need, N-8b small area estimation, N-8c direct validation of hidden need, N-24a severity weighting, N-24b breadth as BN parent.
 
@@ -468,6 +469,33 @@ Future-work notes (`N-…`): N-2a 3SFCA, N-2b constrained allocation for sensiti
 - **Limitation.** Every examined time counts equally, as if a need could arise at any opening hour with the same probability.
 - **Future work (N-52a).** When installations have operation data, the hub's onboarding steps could ask each facility how its staff travel (for example the share with a car); a weighting by those shares could then replace the fastest mode.
 - **Spec impact.** Spec 01 §4.3, R11, R12, KA-4; Spec 00 §4.1 (travel time); ADR 0021 (`services.csv`: a visit length per service, `T₀` per mode for staff, `staff_mode` no longer selects one mode); Paper 1 §5; #64, #66, #94, #195.
+
+**OQ-59 (public transport stops: link to the walking network, stops a trip may use, changes, §5; raised 2026-12-13).** OQ-52 times a public transport trip from walking to the stop to walking home, without saying how a stop joins the walking network, which stops a person may walk to, or whether a trip may change vehicles. The demo links each stop to one walking node with a number of walking minutes (`transit_stop_links.csv`; the `transit_stops` layer: `node_id`, `walk_min`), and its hand checks use only the stop of the origin's node and the stop of the facility's node, one vehicle per direction (DP-001). A real timetable has many stops, some between nodes and several near one origin. **Status: decided (2026-12-14).** (#279)
+
+- **Options.**
+  1. **Link of a stop to the walking network.**
+     - *Nearest node with a fixed walking time* (as in the demo): simple; the walk to the stop is the same for every group and does not see closed roads, steps or slope (OQ-36).
+     - *Stop on the nearest walking edge*: the edge is split where the stop projects onto it, so the walk to the stop is part of the network and follows the group's rules, closures and scenarios; needs a walking edge near every stop.
+     - *Link given by the data*: the package keeps `node_id` and `walk_min`, and the rule lives in the data preparation (`DP-NNN` note, #210); simplest for the model, but the result depends on how each area is prepared.
+  2. **Stops a trip may use.**
+     - Only the stops linked to the origin's node and the facility's node.
+     - Every stop within a maximum walk on the walking network from the origin and from the facility; the limit is an uncertain parameter (OQ-45), possibly per group; the trip takes the best combination.
+     - Every stop, with no limit of its own: the walk counts in the round trip and the public transport `T₀` bounds it.
+  3. **Changes of vehicle.**
+     - None: one vehicle per direction.
+     - At most one change, at the same stop or a short walk away, with a minimum change time.
+     - Any number (a full timetable search).
+- **Example (invented).** From origin O, stop S1 is 2 minutes away with two buses a day to the facility; stop S2 is 8 minutes away on a line every 15 minutes. With only the origin's own stop, S1 counts and most examined times get a long wait or no trip; with every stop within 10 minutes, S2 gives a short round trip at almost every examined time.
+- **To decide.** One option per point; for a walking limit, its value, its source and whether it depends on the group; for changes, the minimum change time; whether the walk between stops at a change follows the walking network.
+- **Relation.** OQ-52 (the trip at an examined time), OQ-36 (steps and slope on foot), OQ-51 (several origins per unit), OQ-45 (values of uncertain parameters).
+- **Decision (maintainer, 2026-12-14).**
+  1. **Stops on the walking network.** Each stop is placed on the nearest walking edge, which is split where the stop projects onto it. The walk to, from and between stops follows the walking network and the group's rules: steps, slope, closed roads and scenarios (OQ-36). A stop that cannot be placed on a walking edge is reported and not used.
+  2. **Every stop within a walking limit.** At each end, a trip may start or end at every stop within a maximum walk on the walking network from the origin or the facility, and takes the best combination. The limit is an uncertain parameter (OQ-45), the same for every group; the walking time itself already differs by group.
+  3. **Up to three changes of vehicle** per direction. At a change a person may walk to another stop, on the walking network and within the same walking limit. A minimum change time is an uncertain parameter (OQ-45).
+- **Rationale.** On the network, the walk to a stop sees the same steps, slope and closures as every other walk, so a group that cannot use steps is not given a stop it cannot reach. A stop a few minutes further may have far more services than the nearest one. Trips in a town often need a change, and up to three changes cover the journeys within a municipality while keeping the search bounded.
+- **Rejected.** The nearest node with a fixed walking time (the same for every group, blind to steps and closures); a link given by the data (the result depends on how each area is prepared); only the stops of the origin's and the facility's node (hides better stops nearby); every stop with no limit of its own (a search over all stops of a large municipality); no change, or one or two (hide common trips in towns); any number of changes (an unbounded search).
+- **Values.** The walking limit and the minimum change time come from sources, with the other values of OQ-45; the demo uses placeholders.
+- **Spec impact.** Spec 01 §4.3, R11, R13; ADR 0013 and the `transit_stops` layer (the platform computes the link from the stop's position, in place of `node_id` and `walk_min` of schema 2.1); parameter set (ADR 0021: walking limit to a stop, minimum change time); DP-001, DP-002, DP-007 (the hub links each stop to its nearest walking node today, #195); Paper 1 §5; implemented in #94; #210.
 
 **OQ-53 (traffic and parking in car travel times, §5; raised 2026-12-07).** Car travel times come from the network alone. Traffic at busy hours and the time to park can move a facility across the cut-off `T₀`, mostly in town centres. **Status: decided (2026-12-09).** (#203)
 
