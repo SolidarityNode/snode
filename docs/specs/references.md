@@ -25,7 +25,7 @@ Status: **proposed** · Key: `campbell2019`
 
 Ciroth, A., Muller, S., Weidema, B., Lesage, P. (2013). Empirically based uncertainty factors for the pedigree matrix in ecoinvent. *The International Journal of Life Cycle Assessment*, 21(9), 1338–1348. <https://doi.org/10.1007/s11367-013-0670-5>
 
-Status: **proposed** · Key: `ciroth2013`
+Status: **proposed** · DOI checked 2026-12-11 · Key: `ciroth2013`
 
 - **OQ-45**: pedigree uncertainty factors derived from data by comparing samples of different quality. Where: *abstract*
 

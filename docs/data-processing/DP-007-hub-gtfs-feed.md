@@ -73,8 +73,9 @@ bus runs on one date only).
 - [x] The package imports into an installation (DP-006 step 4)
 
 ## Assumptions and limitations
-- One straight link per stop to its nearest walking node; no walking along the network to
-  another stop (the model decides how far people walk to a stop, #94).
+- One straight link per stop to its nearest walking node. OQ-59 (decided 2026-12-14) places
+  each stop on the nearest walking edge instead and lets a trip use every stop within a walking
+  limit; the link changes with #94.
 - `stop_times` without times (GTFS allows interpolated times) are refused by the package check;
   a feed needs a time at every call.
 - Stations (`location_type` 1) and stops no trip calls at are not used.
