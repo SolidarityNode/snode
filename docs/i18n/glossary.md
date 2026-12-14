@@ -61,6 +61,9 @@ concept's term the same everywhere; do not translate one concept two ways.
 | stop / line / trip (GTFS) | στάση / γραμμή / δρομολόγιο («δρομολόγια την εβδομάδα»; the timetable: «δρομολόγια») | proposed (#64) | study area: list of lines |
 | population share of an origin (OQ-51, R13a) | ποσοστό κατοίκων (for example «Κεντρικό χωριό: 80 % των κατοίκων»; the place keeps its own name) | decided (maintainer, 2026-12-13) | unit details (#193) |
 | car-access class: with / without car (OQ-5) | τάξη πρόσβασης σε αυτοκίνητο: με / χωρίς αυτοκίνητο | decided (Paper 1) | Paper 1 Greek text; Spec 01 |
+| car-access share (parameter `car_access_share`) | μερίδιο πρόσβασης σε αυτοκίνητο | proposed (#73) | results: group not computed |
+| demand rate (parameter `demand_rate`) | ποσοστό ζήτησης | proposed (#73) | results: group not computed |
+| service intensity (parameter `intensity`, service units per request) | ένταση της υπηρεσίας | proposed (#73) | results: group not computed |
 | (Monte Carlo) draw | κλήρωση | decided (Paper 1) | Paper 1 Greek text; Spec 01 |
 | disruption / disruption severity (DS) | διαταραχή / σοβαρότητα διαταραχής | in use | scenario editor |
 | rationing case (OQ-24) | περίπτωση κατανομής ελλείμματος | in use | scenario editor |

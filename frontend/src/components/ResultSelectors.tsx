@@ -11,6 +11,8 @@ interface Props {
   onChange: (value: Selection) => void;
   /** The run reports all residents as their own lens, listed first (Spec 01 R8, §8.4). */
   allResidents?: boolean;
+  /** Groups the run could not compute for the chosen service, with the reason (ADR 0021; #73). */
+  disabledGroups?: Map<string, string>;
 }
 
 /** Group, service and indicator selectors shared by the run and compare views. */
@@ -20,6 +22,7 @@ export function ResultSelectors({
   value,
   onChange,
   allResidents = false,
+  disabledGroups,
 }: Props) {
   const { t } = useT();
   return (
@@ -34,11 +37,14 @@ export function ResultSelectors({
           }}
         >
           {allResidents && <option value={ALL_RESIDENTS}>{t("results.all_residents")}</option>}
-          {catalog.groups.map((g) => (
-            <option key={g.group_id} value={g.group_id}>
-              {g.name}
-            </option>
-          ))}
+          {catalog.groups.map((g) => {
+            const reason = disabledGroups?.get(g.group_id);
+            return (
+              <option key={g.group_id} value={g.group_id} disabled={reason !== undefined}>
+                {reason ? t("results.group_disabled", { group: g.name, reason }) : g.name}
+              </option>
+            );
+          })}
         </select>
       </label>
       <label>

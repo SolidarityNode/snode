@@ -3,6 +3,7 @@
 What changed in SolidarityNode and what you can do now, in a few lines. Details are in the [changelog](../../CHANGELOG.md) and the user guide. This page is also in Greek: choose **Ελληνικά** in the language menu.
 
 <!-- BEGIN GENERATED: news-index (scripts/docs_indexes.py; do not edit by hand) -->
+- **14 Dec 2026** · [Paper 1 results of a spatial unit](2026-12-14-paper1-results.md): The run page shows all the Paper 1 values of a spatial unit, with and without a car, and says which groups could not be computed.
 - **14 Dec 2026** · [Scenarios can change the road network](2026-12-14-network-changes.md): A scenario can add a road or change the travel time of a road, and runs use the changed network.
 - **14 Dec 2026** · [Accessibility maps](2026-12-14-accessibility-maps.md): Accessibility maps show, per service, group and mode, how much of the demand of each spatial unit and each facility could be covered.
 - **13 Dec 2026** · [Version 0.2 is released](2026-12-13-release-0-2.md): The hub prepares data for municipalities, sign-in by e-mail, Find a service and results in words.
