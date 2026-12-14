@@ -3160,6 +3160,24 @@
 <td amount>… μικραίνει κατά</td>
 <td>… το κενό εξυπηρέτησης δεν αλλάζει</td>
 </tr>
+<tr>
+<td><code>accessibility_walk</code>, <code>accessibility_car</code></td>
+<td amount>αν όλοι πήγαιναν με τα πόδια (με αυτοκίνητο), το μερίδιο της ζήτησης για «{service}» που μπορεί να καλυφθεί αυξάνεται κατά</td>
+<td amount>… μειώνεται κατά</td>
+<td>το μερίδιο της ζήτησης που μπορεί να καλυφθεί με τα πόδια (με αυτοκίνητο) δεν αλλάζει</td>
+</tr>
+<tr>
+<td><code>accessibility_staff</code></td>
+<td amount>όταν μετακινείται το προσωπικό, το μερίδιο της ζήτησης για «{service}» που μπορεί να καλυφθεί αυξάνεται κατά</td>
+<td amount>… μειώνεται κατά</td>
+<td>το μερίδιο της ζήτησης που μπορεί να καλυφθεί δεν αλλάζει</td>
+</tr>
+<tr>
+<td><code>facility_coverage</code></td>
+<td amount>το μερίδιο της ζήτησης για «{service}» που φτάνει στη δομή και μπορεί να καλύψει αυξάνεται κατά</td>
+<td amount>… μειώνεται κατά</td>
+<td>το μερίδιο της ζήτησης που μπορεί να καλύψει η δομή δεν αλλάζει</td>
+</tr>
 </tbody>
 </table>
 <p><strong>Example for a future Paper 1 indicator</strong> (probability of a high service gap, not implemented yet): increase «η πιθανότητα αδυναμίας εξυπηρέτησης αυξάνεται κατά {amount}», decrease «… μειώνεται κατά {amount}», same «η πιθανότητα αδυναμίας εξυπηρέτησης δεν αλλάζει». The ticket that adds the indicator adds its phrases; the test above enforces it.</p>
@@ -3212,6 +3230,18 @@
 <tr>
 <td><code>service_gap_car</code>, <code>service_gap_no_car</code></td>
 <td>The same as the service gap, for residents with (without) a car.</td>
+</tr>
+<tr>
+<td><code>accessibility_walk</code>, <code>accessibility_car</code></td>
+<td>Colour shows the share of the demand for {service} that could be covered if everyone in the spatial unit walked (went by car): orange is a small share, blue a large one. Above 100 % means spare capacity. A larger share is better.</td>
+</tr>
+<tr>
+<td><code>accessibility_staff</code></td>
+<td>The same, with the staff travelling the fastest way.</td>
+</tr>
+<tr>
+<td><code>facility_coverage</code></td>
+<td>Colour shows, for each facility, the share of the demand for {service} reaching it that it can cover: orange is a small share, blue a large one. Above 100 % means spare capacity. A larger share is better.</td>
 </tr>
 </tbody>
 </table>

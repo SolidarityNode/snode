@@ -3039,6 +3039,8 @@
     NET --&gt; TT["Travel times per mode&lt;br/&gt;&lt;i&gt;partly implemented&lt;/i&gt;"]
     TT --&gt; W["Access weight w(T)&lt;br/&gt;&lt;i&gt;implemented&lt;/i&gt;"]
     W --&gt; CLS["Car-access classes&lt;br/&gt;&lt;i&gt;partly implemented&lt;/i&gt;"]
+    A2 --&gt; ACC["Accessibility: demand and facility coverage&lt;br/&gt;&lt;i&gt;partly implemented&lt;/i&gt;"]
+    W --&gt; ACC
     POP --&gt; D["Estimated demand&lt;br/&gt;&lt;i&gt;partly implemented&lt;/i&gt;"]
     PAR --&gt; D
     FAC --&gt; CAP["Physical and functional capacity&lt;br/&gt;&lt;i&gt;partly implemented&lt;/i&gt;"]
@@ -3054,7 +3056,7 @@
     MC --&gt; SEN["Sensitivity&lt;br/&gt;&lt;i&gt;specified&lt;/i&gt;"]
     MC --&gt; RES["Results with intervals&lt;br/&gt;&lt;i&gt;implemented&lt;/i&gt;"]
     class POP,NET,FAC,W,RES done
-    class TT,MC,PAR,CLS,A2,S,SG,D,CAP partly
+    class TT,MC,PAR,CLS,A2,S,SG,D,CAP,ACC partly
     class BBN,SEN open
     classDef done fill:#d9f2d9,stroke:#2e7d32
     classDef partly fill:#fff4cc,stroke:#8a6d00
@@ -3115,7 +3117,7 @@
 <tr>
 <td>Access weight <code>w(T)</code></td>
 <td>implemented</td>
-<td>Gaussian decay with cut-off <code>T₀</code> and the plain cut-off (<code>accessibility.weight</code>); not yet used by results</td>
+<td>Gaussian decay with cut-off <code>T₀</code> and the plain cut-off (<code>accessibility.weight</code>), used by the Paper 1 model</td>
 <td>§4.3, R9, R10</td>
 <td>—</td>
 </tr>
@@ -3128,8 +3130,8 @@
 </tr>
 <tr>
 <td>Accessibility indicator</td>
-<td>specified</td>
-<td>demand coverage per service, group and mode, and facility coverage (decided in OQ-46)</td>
+<td>partly implemented</td>
+<td>demand coverage per service, group and mode on foot and by car, or with the staff's fastest mode, with draws; facility coverage per facility; the nearest facility per unit, service and mode, there and back (<code>accessibility.coverage</code>, <code>paper1-service-gap</code> 0.2.0, #84). Not yet: the maps and their categories (#85), public transport (#94), several origins (#194)</td>
 <td>R14</td>
 <td>—</td>
 </tr>
@@ -3164,7 +3166,7 @@
 <tr>
 <td><code>paper1-service-gap</code> model</td>
 <td>partly implemented</td>
-<td>the steps above joined into one registered model, 0.1.0 (<code>service_gap.paper1</code>, #71): demand, capacity, class weights, 2SFCA, gap and ratio per class for core units, <code>ALL</code> and each group, with joint draws; demo known answers. Runs of the current situation use it, with the parameter set of the package and the run record of R32 (#72). Not yet: scenarios (#78, #79)</td>
+<td>the steps above joined into one registered model, 0.2.0 (<code>service_gap.paper1</code>, #71, #84): demand, capacity, class weights, 2SFCA, gap and ratio per class, and demand coverage, for core units, <code>ALL</code> and each group, with joint draws; facility coverage and the nearest facility; demo known answers. Runs of the current situation use it, with the parameter set of the package and the run record of R32 (#72). Not yet: scenarios (#78, #79)</td>
 <td>§8.2, R1–R23</td>
 <td>—</td>
 </tr>
