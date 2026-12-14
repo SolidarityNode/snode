@@ -25,9 +25,11 @@ function sameKey(a: Cells, b: Cells): boolean {
 /** A number of a parameter in words: a percentage for shares, else the number and its unit. */
 function amount(t: Translate, lang: string, value: number | null | undefined, info?: Info): string {
   if (value === null || value === undefined) return "—";
-  if (info?.share) return `${num(Math.round(value * 1000) / 10, lang)} %`;
+  // Three significant figures: enough to read a parameter, without the noise of the draws.
+  const shown = (x: number) => num(Number(x.toPrecision(3)), lang);
+  if (info?.share) return `${shown(value * 100)} %`;
   const unit = info?.unit ? label(t, "params.unit", info.unit) : "";
-  return unit ? `${num(value, lang)} ${unit}` : num(value, lang);
+  return unit ? `${shown(value)} ${unit}` : shown(value);
 }
 
 /** How a row is written, in the words of the form (not the family's name). */

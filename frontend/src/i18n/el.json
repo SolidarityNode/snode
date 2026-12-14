@@ -686,6 +686,7 @@
   "method.scenario_model": "Οι εκτελέσεις σεναρίων που αλλάζουν κάτι χρησιμοποιούν το μοντέλο {model}, έκδοση {version}.",
   "method.title": "Η μέθοδος",
   "mode.car": "αυτοκίνητο",
+  "mode.public_transport": "δημόσιες συγκοινωνίες",
   "mode.walk": "πεζή",
   "nav.admin": "Διαχείριση",
   "nav.find_service": "Εύρεση υπηρεσίας",

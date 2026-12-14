@@ -686,6 +686,7 @@
   "method.scenario_model": "Runs of scenarios that change something use the model {model}, version {version}.",
   "method.title": "The method",
   "mode.car": "car",
+  "mode.public_transport": "public transport",
   "mode.walk": "walking",
   "nav.admin": "Admin",
   "nav.find_service": "Find a service",
