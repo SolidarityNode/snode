@@ -1,0 +1,127 @@
+"""API shapes of the parameter set screen and its local overrides (ADR 0021; #120)."""
+
+from __future__ import annotations
+
+from datetime import datetime
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+Cell = str | float | int | bool | None
+
+
+class OverrideIn(BaseModel):
+    """One override row in the columns of ``parameters/values.csv`` or ``services.csv``."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    kind: Literal["values", "services"]
+    row: dict[str, Cell] = Field(description="Column name to value; missing columns are empty")
+    from_operation_data: bool = Field(
+        default=False, description="Computed from the installation's own operation data"
+    )
+
+
+class OverrideSetIn(BaseModel):
+    """A whole override set: saving it creates the next immutable version ``N``."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    overrides: list[OverrideIn] = Field(default_factory=list)
+    note: str = Field(default="", max_length=500)
+
+
+class DescribeIn(BaseModel):
+    """One ``values.csv`` row to describe in words (median and 90 % interval)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    row: dict[str, Cell]
+
+
+class DescribeOut(BaseModel):
+    """Median and 90 % interval of a row, in its unit (Spec 01 R30)."""
+
+    median: float
+    low: float
+    high: float
+
+
+class ProblemsOut(BaseModel):
+    """Problems of an override set, each naming its row; empty when valid."""
+
+    problems: list[str]
+
+
+class OverrideOut(BaseModel):
+    """One row of a saved override set."""
+
+    kind: Literal["values", "services"]
+    row: dict[str, str]
+    from_operation_data: bool
+
+
+class ValueRowOut(BaseModel):
+    """One row of the effective ``values.csv``, with the package row it replaces or adds to."""
+
+    parameter: str
+    key: dict[str, str] = Field(description="The filled key columns")
+    effective: dict[str, str]
+    package: dict[str, str] | None = Field(description="The package row with this key, if any")
+    overridden: bool
+    median: float | None
+    low: float | None
+    high: float | None
+
+
+class ServiceRowOut(BaseModel):
+    """One row of the effective ``services.csv``."""
+
+    service_id: str
+    effective: dict[str, str]
+    package: dict[str, str] | None
+    overridden: bool
+
+
+class OverrideSetOut(BaseModel):
+    """One saved override set (history)."""
+
+    version: int
+    created_at: datetime
+    created_by: str | None
+    note: str
+    rows: int
+
+
+class ReconciledOut(BaseModel):
+    """An override to keep or drop after a package change."""
+
+    row_no: int
+    kind: Literal["values", "services"]
+    row: dict[str, str]
+    status: Literal["changed", "removed", "unresolved"]
+    package_row: dict[str, str] | None
+
+
+class ParameterSetOut(BaseModel):
+    """The effective parameter set of the active data version (ADR 0021)."""
+
+    data_version_id: int
+    package_id: str
+    package_version: str
+    version: str = Field(description="<package_id> <version>+local.<N>")
+    sha256: str
+    override_set: int
+    can_edit: bool
+    values: list[ValueRowOut]
+    services: list[ServiceRowOut]
+    overrides: list[OverrideOut] = Field(description="Rows of the current override set")
+    sets: list[OverrideSetOut]
+    reconcile: list[ReconciledOut]
+
+
+class SavedOut(BaseModel):
+    """The override set just saved."""
+
+    override_set: int
+    version: str

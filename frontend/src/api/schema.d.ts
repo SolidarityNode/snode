@@ -533,6 +533,90 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/parameter-set": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get Parameter Set
+     * @description Return the effective parameter set of the active data version, with its overrides.
+     *
+     *     Each ``values`` row has its median and 90 % interval (Spec 01 R30); the history lists the
+     *     saved override sets; ``reconcile`` lists the overrides whose package row changed,
+     *     disappeared or no longer resolves after a package change.
+     */
+    get: operations["get_parameter_set_parameter_set_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/parameter-set/describe": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Describe
+     * @description Median and 90 % interval of one row, for the form to say the numbers in words.
+     */
+    post: operations["describe_parameter_set_describe_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/parameter-set/overrides": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Save
+     * @description Save the whole override set as the next immutable version ``N`` (ADR 0021).
+     */
+    post: operations["save_parameter_set_overrides_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/parameter-set/validate": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Validate
+     * @description Check an override set against the active data version without saving it.
+     */
+    post: operations["validate_parameter_set_validate_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/requests/status": {
     parameters: {
       query?: never;
@@ -1485,6 +1569,28 @@ export interface components {
       version: string;
     };
     /**
+     * DescribeIn
+     * @description One ``values.csv`` row to describe in words (median and 90 % interval).
+     */
+    DescribeIn: {
+      /** Row */
+      row: {
+        [key: string]: string | number | boolean | null;
+      };
+    };
+    /**
+     * DescribeOut
+     * @description Median and 90 % interval of a row, in its unit (Spec 01 R30).
+     */
+    DescribeOut: {
+      /** High */
+      high: number;
+      /** Low */
+      low: number;
+      /** Median */
+      median: number;
+    };
+    /**
      * DownloadIn
      * @description The package version to download.
      */
@@ -1861,6 +1967,115 @@ export interface components {
       services: components["schemas"]["ServiceCapacityIn"][];
     };
     /**
+     * OverrideIn
+     * @description One override row in the columns of ``parameters/values.csv`` or ``services.csv``.
+     */
+    OverrideIn: {
+      /**
+       * From Operation Data
+       * @description Computed from the installation's own operation data
+       * @default false
+       */
+      from_operation_data: boolean;
+      /**
+       * Kind
+       * @enum {string}
+       */
+      kind: "values" | "services";
+      /**
+       * Row
+       * @description Column name to value; missing columns are empty
+       */
+      row: {
+        [key: string]: string | number | boolean | null;
+      };
+    };
+    /**
+     * OverrideOut
+     * @description One row of a saved override set.
+     */
+    OverrideOut: {
+      /** From Operation Data */
+      from_operation_data: boolean;
+      /**
+       * Kind
+       * @enum {string}
+       */
+      kind: "values" | "services";
+      /** Row */
+      row: {
+        [key: string]: string;
+      };
+    };
+    /**
+     * OverrideSetIn
+     * @description A whole override set: saving it creates the next immutable version ``N``.
+     */
+    OverrideSetIn: {
+      /**
+       * Note
+       * @default
+       */
+      note: string;
+      /** Overrides */
+      overrides?: components["schemas"]["OverrideIn"][];
+    };
+    /**
+     * OverrideSetOut
+     * @description One saved override set (history).
+     */
+    OverrideSetOut: {
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Created By */
+      created_by: string | null;
+      /** Note */
+      note: string;
+      /** Rows */
+      rows: number;
+      /** Version */
+      version: number;
+    };
+    /**
+     * ParameterSetOut
+     * @description The effective parameter set of the active data version (ADR 0021).
+     */
+    ParameterSetOut: {
+      /** Can Edit */
+      can_edit: boolean;
+      /** Data Version Id */
+      data_version_id: number;
+      /** Override Set */
+      override_set: number;
+      /**
+       * Overrides
+       * @description Rows of the current override set
+       */
+      overrides: components["schemas"]["OverrideOut"][];
+      /** Package Id */
+      package_id: string;
+      /** Package Version */
+      package_version: string;
+      /** Reconcile */
+      reconcile: components["schemas"]["ReconciledOut"][];
+      /** Services */
+      services: components["schemas"]["ServiceRowOut"][];
+      /** Sets */
+      sets: components["schemas"]["OverrideSetOut"][];
+      /** Sha256 */
+      sha256: string;
+      /** Values */
+      values: components["schemas"]["ValueRowOut"][];
+      /**
+       * Version
+       * @description <package_id> <version>+local.<N>
+       */
+      version: string;
+    };
+    /**
      * ParameterSetPreview
      * @description Counts of the parameter set layer of a package (ADR 0021, schema 2.1).
      */
@@ -1950,6 +2165,14 @@ export interface components {
       warnings: string[];
     };
     /**
+     * ProblemsOut
+     * @description Problems of an override set, each naming its row; empty when valid.
+     */
+    ProblemsOut: {
+      /** Problems */
+      problems: string[];
+    };
+    /**
      * ProfilePatch
      * @description A user changes their own name or language.
      */
@@ -1970,6 +2193,32 @@ export interface components {
       pseudonym: string;
       /** Role */
       role: string;
+    };
+    /**
+     * ReconciledOut
+     * @description An override to keep or drop after a package change.
+     */
+    ReconciledOut: {
+      /**
+       * Kind
+       * @enum {string}
+       */
+      kind: "values" | "services";
+      /** Package Row */
+      package_row: {
+        [key: string]: string;
+      } | null;
+      /** Row */
+      row: {
+        [key: string]: string;
+      };
+      /** Row No */
+      row_no: number;
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: "changed" | "removed" | "unresolved";
     };
     /**
      * ResultRow
@@ -2310,6 +2559,16 @@ export interface components {
       status: "queued" | "running" | "succeeded" | "failed" | "cancelled";
     };
     /**
+     * SavedOut
+     * @description The override set just saved.
+     */
+    SavedOut: {
+      /** Override Set */
+      override_set: number;
+      /** Version */
+      version: string;
+    };
+    /**
      * ScenarioBody
      * @description The overlay of one scenario version (Spec 00 §3; ADR 0016).
      *
@@ -2533,6 +2792,24 @@ export interface components {
       service_id: string;
       /** Service Unit */
       service_unit: string;
+    };
+    /**
+     * ServiceRowOut
+     * @description One row of the effective ``services.csv``.
+     */
+    ServiceRowOut: {
+      /** Effective */
+      effective: {
+        [key: string]: string;
+      };
+      /** Overridden */
+      overridden: boolean;
+      /** Package */
+      package: {
+        [key: string]: string;
+      } | null;
+      /** Service Id */
+      service_id: string;
     };
     /**
      * SeverityIn
@@ -3076,6 +3353,40 @@ export interface components {
       problems: string[];
       /** Valid */
       valid: boolean;
+    };
+    /**
+     * ValueRowOut
+     * @description One row of the effective ``values.csv``, with the package row it replaces or adds to.
+     */
+    ValueRowOut: {
+      /** Effective */
+      effective: {
+        [key: string]: string;
+      };
+      /** High */
+      high: number | null;
+      /**
+       * Key
+       * @description The filled key columns
+       */
+      key: {
+        [key: string]: string;
+      };
+      /** Low */
+      low: number | null;
+      /** Median */
+      median: number | null;
+      /** Overridden */
+      overridden: boolean;
+      /**
+       * Package
+       * @description The package row with this key, if any
+       */
+      package: {
+        [key: string]: string;
+      } | null;
+      /** Parameter */
+      parameter: string;
     };
     /**
      * Version
@@ -3862,6 +4173,123 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["PreviewOut"];
+        };
+      };
+    };
+  };
+  get_parameter_set_parameter_set_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ParameterSetOut"];
+        };
+      };
+    };
+  };
+  describe_parameter_set_describe_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["DescribeIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DescribeOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  save_parameter_set_overrides_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["OverrideSetIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["SavedOut"];
+        };
+      };
+      /** @description The override set has problems; each names its row */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  validate_parameter_set_validate_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["OverrideSetIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ProblemsOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
         };
       };
     };

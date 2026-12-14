@@ -587,6 +587,64 @@
         "title": "DataVersionRef",
         "type": "object"
       },
+      "DescribeIn": {
+        "additionalProperties": false,
+        "description": "One ``values.csv`` row to describe in words (median and 90 % interval).",
+        "properties": {
+          "row": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Row",
+            "type": "object"
+          }
+        },
+        "required": [
+          "row"
+        ],
+        "title": "DescribeIn",
+        "type": "object"
+      },
+      "DescribeOut": {
+        "description": "Median and 90 % interval of a row, in its unit (Spec 01 R30).",
+        "properties": {
+          "high": {
+            "title": "High",
+            "type": "number"
+          },
+          "low": {
+            "title": "Low",
+            "type": "number"
+          },
+          "median": {
+            "title": "Median",
+            "type": "number"
+          }
+        },
+        "required": [
+          "median",
+          "low",
+          "high"
+        ],
+        "title": "DescribeOut",
+        "type": "object"
+      },
       "DownloadIn": {
         "description": "The package version to download.",
         "properties": {
@@ -1581,6 +1639,236 @@
         "title": "NewFacilityIn",
         "type": "object"
       },
+      "OverrideIn": {
+        "additionalProperties": false,
+        "description": "One override row in the columns of ``parameters/values.csv`` or ``services.csv``.",
+        "properties": {
+          "from_operation_data": {
+            "default": false,
+            "description": "Computed from the installation's own operation data",
+            "title": "From Operation Data",
+            "type": "boolean"
+          },
+          "kind": {
+            "enum": [
+              "values",
+              "services"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "row": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "description": "Column name to value; missing columns are empty",
+            "title": "Row",
+            "type": "object"
+          }
+        },
+        "required": [
+          "kind",
+          "row"
+        ],
+        "title": "OverrideIn",
+        "type": "object"
+      },
+      "OverrideOut": {
+        "description": "One row of a saved override set.",
+        "properties": {
+          "from_operation_data": {
+            "title": "From Operation Data",
+            "type": "boolean"
+          },
+          "kind": {
+            "enum": [
+              "values",
+              "services"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "row": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Row",
+            "type": "object"
+          }
+        },
+        "required": [
+          "kind",
+          "row",
+          "from_operation_data"
+        ],
+        "title": "OverrideOut",
+        "type": "object"
+      },
+      "OverrideSetIn": {
+        "additionalProperties": false,
+        "description": "A whole override set: saving it creates the next immutable version ``N``.",
+        "properties": {
+          "note": {
+            "default": "",
+            "maxLength": 500,
+            "title": "Note",
+            "type": "string"
+          },
+          "overrides": {
+            "items": {
+              "$ref": "#/components/schemas/OverrideIn"
+            },
+            "title": "Overrides",
+            "type": "array"
+          }
+        },
+        "title": "OverrideSetIn",
+        "type": "object"
+      },
+      "OverrideSetOut": {
+        "description": "One saved override set (history).",
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "rows": {
+            "title": "Rows",
+            "type": "integer"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "created_at",
+          "created_by",
+          "note",
+          "rows"
+        ],
+        "title": "OverrideSetOut",
+        "type": "object"
+      },
+      "ParameterSetOut": {
+        "description": "The effective parameter set of the active data version (ADR 0021).",
+        "properties": {
+          "can_edit": {
+            "title": "Can Edit",
+            "type": "boolean"
+          },
+          "data_version_id": {
+            "title": "Data Version Id",
+            "type": "integer"
+          },
+          "override_set": {
+            "title": "Override Set",
+            "type": "integer"
+          },
+          "overrides": {
+            "description": "Rows of the current override set",
+            "items": {
+              "$ref": "#/components/schemas/OverrideOut"
+            },
+            "title": "Overrides",
+            "type": "array"
+          },
+          "package_id": {
+            "title": "Package Id",
+            "type": "string"
+          },
+          "package_version": {
+            "title": "Package Version",
+            "type": "string"
+          },
+          "reconcile": {
+            "items": {
+              "$ref": "#/components/schemas/ReconciledOut"
+            },
+            "title": "Reconcile",
+            "type": "array"
+          },
+          "services": {
+            "items": {
+              "$ref": "#/components/schemas/ServiceRowOut"
+            },
+            "title": "Services",
+            "type": "array"
+          },
+          "sets": {
+            "items": {
+              "$ref": "#/components/schemas/OverrideSetOut"
+            },
+            "title": "Sets",
+            "type": "array"
+          },
+          "sha256": {
+            "title": "Sha256",
+            "type": "string"
+          },
+          "values": {
+            "items": {
+              "$ref": "#/components/schemas/ValueRowOut"
+            },
+            "title": "Values",
+            "type": "array"
+          },
+          "version": {
+            "description": "<package_id> <version>+local.<N>",
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "data_version_id",
+          "package_id",
+          "package_version",
+          "version",
+          "sha256",
+          "override_set",
+          "can_edit",
+          "values",
+          "services",
+          "overrides",
+          "sets",
+          "reconcile"
+        ],
+        "title": "ParameterSetOut",
+        "type": "object"
+      },
       "ParameterSetPreview": {
         "description": "Counts of the parameter set layer of a package (ADR 0021, schema 2.1).",
         "properties": {
@@ -1798,6 +2086,23 @@
         "title": "PreviewOut",
         "type": "object"
       },
+      "ProblemsOut": {
+        "description": "Problems of an override set, each naming its row; empty when valid.",
+        "properties": {
+          "problems": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Problems",
+            "type": "array"
+          }
+        },
+        "required": [
+          "problems"
+        ],
+        "title": "ProblemsOut",
+        "type": "object"
+      },
       "ProfilePatch": {
         "additionalProperties": false,
         "description": "A user changes their own name or language.",
@@ -1856,6 +2161,62 @@
           "role"
         ],
         "title": "PseudonymOut",
+        "type": "object"
+      },
+      "ReconciledOut": {
+        "description": "An override to keep or drop after a package change.",
+        "properties": {
+          "kind": {
+            "enum": [
+              "values",
+              "services"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "package_row": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Package Row"
+          },
+          "row": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Row",
+            "type": "object"
+          },
+          "row_no": {
+            "title": "Row No",
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "changed",
+              "removed",
+              "unresolved"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "row_no",
+          "kind",
+          "row",
+          "status",
+          "package_row"
+        ],
+        "title": "ReconciledOut",
         "type": "object"
       },
       "ResultRow": {
@@ -2641,6 +3002,25 @@
         "title": "RunSummary",
         "type": "object"
       },
+      "SavedOut": {
+        "description": "The override set just saved.",
+        "properties": {
+          "override_set": {
+            "title": "Override Set",
+            "type": "integer"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "override_set",
+          "version"
+        ],
+        "title": "SavedOut",
+        "type": "object"
+      },
       "ScenarioBody": {
         "additionalProperties": false,
         "description": "The overlay of one scenario version (Spec 00 \u00a73; ADR 0016).\n\n``reference_level`` is the reference-scenario flag: ``null`` for an ordinary scenario, or\nthe standardised level it stands for (OQ-16; how reference scenarios are constructed is\nopen). Disruption scenarios (any severity or closed edge) must state a ``rationing`` case\n(OQ-24). ``network_changes`` change the network of runs (#79); ``population_changes`` are\nplaceholders: validated against the data and recorded on runs, without behaviour yet.\nOrder of application: interventions, then disruptions (ADR 0016; OQ-30, proposed).",
@@ -3234,6 +3614,48 @@
           "service_unit"
         ],
         "title": "ServiceOut",
+        "type": "object"
+      },
+      "ServiceRowOut": {
+        "description": "One row of the effective ``services.csv``.",
+        "properties": {
+          "effective": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Effective",
+            "type": "object"
+          },
+          "overridden": {
+            "title": "Overridden",
+            "type": "boolean"
+          },
+          "package": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Package"
+          },
+          "service_id": {
+            "title": "Service Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "service_id",
+          "effective",
+          "package",
+          "overridden"
+        ],
+        "title": "ServiceRowOut",
         "type": "object"
       },
       "SeverityIn": {
@@ -4641,6 +5063,94 @@
         "title": "ValidationOut",
         "type": "object"
       },
+      "ValueRowOut": {
+        "description": "One row of the effective ``values.csv``, with the package row it replaces or adds to.",
+        "properties": {
+          "effective": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Effective",
+            "type": "object"
+          },
+          "high": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "High"
+          },
+          "key": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "The filled key columns",
+            "title": "Key",
+            "type": "object"
+          },
+          "low": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Low"
+          },
+          "median": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median"
+          },
+          "overridden": {
+            "title": "Overridden",
+            "type": "boolean"
+          },
+          "package": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The package row with this key, if any",
+            "title": "Package"
+          },
+          "parameter": {
+            "title": "Parameter",
+            "type": "string"
+          }
+        },
+        "required": [
+          "parameter",
+          "key",
+          "effective",
+          "package",
+          "overridden",
+          "median",
+          "low",
+          "high"
+        ],
+        "title": "ValueRowOut",
+        "type": "object"
+      },
       "Version": {
         "description": "Which build is running, so a tester always knows what is under test.",
         "properties": {
@@ -5688,6 +6198,147 @@
         "summary": "Preview Upload",
         "tags": [
           "data"
+        ]
+      }
+    },
+    "/parameter-set": {
+      "get": {
+        "description": "Return the effective parameter set of the active data version, with its overrides.\n\nEach ``values`` row has its median and 90 % interval (Spec 01 R30); the history lists the\nsaved override sets; ``reconcile`` lists the overrides whose package row changed,\ndisappeared or no longer resolves after a package change.",
+        "operationId": "get_parameter_set_parameter_set_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParameterSetOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Parameter Set",
+        "tags": [
+          "parameters"
+        ]
+      }
+    },
+    "/parameter-set/describe": {
+      "post": {
+        "description": "Median and 90 % interval of one row, for the form to say the numbers in words.",
+        "operationId": "describe_parameter_set_describe_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DescribeIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DescribeOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Describe",
+        "tags": [
+          "parameters"
+        ]
+      }
+    },
+    "/parameter-set/overrides": {
+      "post": {
+        "description": "Save the whole override set as the next immutable version ``N`` (ADR 0021).",
+        "operationId": "save_parameter_set_overrides_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OverrideSetIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "The override set has problems; each names its row"
+          }
+        },
+        "summary": "Save",
+        "tags": [
+          "parameters"
+        ]
+      }
+    },
+    "/parameter-set/validate": {
+      "post": {
+        "description": "Check an override set against the active data version without saving it.",
+        "operationId": "validate_parameter_set_validate_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OverrideSetIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Validate",
+        "tags": [
+          "parameters"
         ]
       }
     },

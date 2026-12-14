@@ -211,6 +211,8 @@ def check_parameter_set(
     areas: Set[str],
     facilities: Set[str],
     sources: Set[str],
+    value_labels: Sequence[str] | None = None,
+    service_labels: Sequence[str] | None = None,
 ) -> ParameterSetSummary:
     """Check the parameter set layer of a package against the ADR 0021 schema.
 
@@ -222,7 +224,11 @@ def check_parameter_set(
         package_services: Service ids of the package.
         areas: Municipality and spatial unit ids of the package (for ``area_id``).
         facilities: Facility ids of the package.
-        sources: ``sources[].name`` of the manifest.
+        sources: ``sources[].name`` of the manifest (and, for an effective set with local
+            overrides, the free-text sources of the override rows; ADR 0021).
+        value_labels: How messages name each row of ``values`` (default: its line in
+            ``parameters/values.csv``); for local overrides, for example "override row 2".
+        service_labels: The same for ``services``.
 
     Returns:
         Counts for the import preview (rows, rows per parameter, rows noted as placeholders).
@@ -246,7 +252,7 @@ def check_parameter_set(
     productivity: set[tuple[str, str]] = set()
     staff_t0: set[tuple[str, str]] = set()
     for n, row in enumerate(values, start=2):
-        where = f"parameters/values.csv line {n}"
+        where = value_labels[n - 2] if value_labels else f"parameters/values.csv line {n}"
         parameter = row["parameter"]
         spec = PARAMETERS.get(parameter)
         if spec is None:
@@ -291,7 +297,7 @@ def check_parameter_set(
 
     seen: set[str] = set()
     for n, row in enumerate(services, start=2):
-        where = f"parameters/services.csv line {n}"
+        where = service_labels[n - 2] if service_labels else f"parameters/services.csv line {n}"
         sid = row["service_id"]
         if sid not in package_services:
             raise ParameterSetError(f"{where}: unknown service_id {sid!r}")

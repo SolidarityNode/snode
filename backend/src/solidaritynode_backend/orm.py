@@ -162,6 +162,32 @@ class Job(Base):
     heartbeat_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
+class ParameterOverrideSet(Base):
+    """One immutable version ``N`` of the installation's local overrides (ADR 0021; #120)."""
+
+    __tablename__ = "parameter_override_sets"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    package_id: Mapped[str] = mapped_column(Text)
+    version: Mapped[int] = mapped_column(Integer)
+    note: Mapped[str] = mapped_column(Text, default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    created_by: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
+
+
+class ParameterOverrideRow(Base):
+    """One row of an override set, in the columns of ``values.csv`` or ``services.csv``."""
+
+    __tablename__ = "parameter_override_rows"
+
+    set_id: Mapped[int] = mapped_column(ForeignKey("parameter_override_sets.id"), primary_key=True)
+    row_no: Mapped[int] = mapped_column(Integer, primary_key=True)
+    kind: Mapped[str] = mapped_column(Text)
+    properties: Mapped[dict[str, Any]] = mapped_column(_JSON)
+    replaces_sha256: Mapped[str | None] = mapped_column(Text)
+    from_operation_data: Mapped[bool] = mapped_column(default=False)
+
+
 class Run(Base):
     """Immutable record of one execution (ADR 0017); lifecycle lives in its job."""
 
@@ -198,5 +224,6 @@ class Run(Base):
     samples_limit_bytes: Mapped[int | None] = mapped_column(BigInteger)
     parameter_set_version: Mapped[str | None] = mapped_column(Text)
     parameter_set_sha256: Mapped[str | None] = mapped_column(Text)
+    parameter_override_set: Mapped[int | None] = mapped_column(Integer)
     reference_period: Mapped[str | None] = mapped_column(Text)
     inputs_sha256: Mapped[str | None] = mapped_column(Text)

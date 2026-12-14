@@ -1,0 +1,174 @@
+"""Local overrides of the parameter set (ADR 0021 "Local overrides in an installation"; #120).
+
+Override sets are immutable and versioned; invalid rows are refused with messages naming them;
+the effective set, its version and its hash follow ADR 0021 (a source-only edit keeps the hash,
+so the run is reused); after a package change, overrides whose package row changed or whose key
+no longer resolves are reported. Demo package 1.1.0 revises the walking T₀ of older people
+(most likely 20 → 22 min) for this purpose (DP-002).
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+from tests.conftest import import_version
+
+T0_OLD = {
+    "parameter": "t0",
+    "group_id": "G-OLD",
+    "mode": "walk",
+    "family": "pert",
+    "low": 15,
+    "most_likely": 20,
+    "high": 25,
+    "source": "Local walking survey",
+}
+
+
+def _override(row: dict[str, Any], **extra: Any) -> dict[str, Any]:
+    return {"kind": "values", "row": {**row, **extra}}
+
+
+def _save(client, *overrides: dict[str, Any], note: str = "") -> Any:  # type: ignore[no-untyped-def]
+    return client.post(
+        "/parameter-set/overrides", json={"overrides": list(overrides), "note": note}
+    )
+
+
+def _row(state: dict[str, Any], parameter: str, **key: str) -> dict[str, Any]:
+    return next(r for r in state["values"] if r["parameter"] == parameter and r["key"] == key)
+
+
+def test_the_screen_shows_the_package_set_with_medians_and_intervals(
+    as_admin,
+    as_viewer,
+    worker,  # type: ignore[no-untyped-def]
+) -> None:
+    import_version(as_admin, "1.0.0")
+    state = as_viewer.get("/parameter-set").json()
+    assert state["version"] == "demo-study-area-a 1.0.0+local.0"
+    assert state["override_set"] == 0
+    assert state["can_edit"] is False
+    t0 = _row(state, "t0", group_id="G-OLD", mode="walk")
+    assert t0["overridden"] is False
+    assert t0["low"] < t0["median"] < t0["high"]  # PERT 15, 20, 30
+    assert as_viewer.post("/parameter-set/overrides", json={"overrides": []}).status_code == 403
+
+
+def test_override_sets_are_immutable_versions(as_admin, as_analyst, worker) -> None:  # type: ignore[no-untyped-def]
+    import_version(as_admin, "1.0.0")
+    first = _save(as_analyst, _override(T0_OLD), note="survey")
+    assert first.status_code == 201, first.text
+    assert first.json() == {"override_set": 1, "version": "demo-study-area-a 1.0.0+local.1"}
+    state = as_analyst.get("/parameter-set").json()
+    t0 = _row(state, "t0", group_id="G-OLD", mode="walk")
+    assert t0["overridden"] is True
+    assert (t0["effective"]["most_likely"], t0["package"]["most_likely"]) == ("20", "20")
+    assert (t0["effective"]["high"], t0["package"]["high"]) == ("25", "30")
+    assert t0["effective"]["unit"] == "minutes"  # filled from the schema
+    second = _save(as_analyst, _override(T0_OLD, high=28))
+    assert second.json()["override_set"] == 2
+    sets = as_analyst.get("/parameter-set").json()["sets"]
+    assert [(s["version"], s["rows"], s["note"]) for s in sets] == [(2, 1, ""), (1, 1, "survey")]
+    assert sets[1]["created_by"] == "analyst"
+
+
+def test_invalid_rows_are_refused_with_their_row(as_admin, as_analyst, worker) -> None:  # type: ignore[no-untyped-def]
+    import_version(as_admin, "1.0.0")
+    cases = [
+        (_override(T0_OLD, low=26), "override row 1: needs low <= most_likely <= high"),
+        (_override(T0_OLD, group_id="G-NONE"), "override row 1: a key column names an id"),
+        (_override(T0_OLD, source=""), "override row 1: source is required"),
+        (
+            _override(
+                {
+                    "parameter": "car_access_share",
+                    "group_id": "G-OLD",
+                    "family": "lognormal",
+                    "median": 0.5,
+                    "gsd": 1.2,
+                    "source": "x",
+                }
+            ),
+            "override row 1: family lognormal is not allowed for car_access_share",
+        ),
+    ]
+    for override, problem in cases:
+        problems = as_analyst.post(
+            "/parameter-set/validate", json={"overrides": [override]}
+        ).json()["problems"]
+        assert any(p.startswith(problem) for p in problems), (problem, problems)
+        assert _save(as_analyst, override).status_code == 422
+    duplicate = as_analyst.post(
+        "/parameter-set/validate", json={"overrides": [_override(T0_OLD), _override(T0_OLD)]}
+    ).json()["problems"]
+    assert duplicate == ["override row 2: the same key as override row 1"]
+    assert as_analyst.get("/parameter-set").json()["override_set"] == 0
+
+
+def test_runs_use_the_effective_set_and_a_source_edit_reuses_the_run(  # type: ignore[no-untyped-def]
+    as_admin, as_analyst, worker
+) -> None:
+    import_version(as_admin, "1.0.0")
+    worker.run_until_idle()
+    baseline = next(s for s in as_analyst.get("/scenarios").json() if s["is_baseline"])
+    _save(as_analyst, _override(T0_OLD))
+    run = as_analyst.post("/runs", json={"scenario_id": baseline["id"], "seed": 7}).json()
+    assert run["reused"] is False
+    worker.run_until_idle()
+    done = as_analyst.get(f"/runs/{run['id']}").json()
+    assert done["status"] == "succeeded"
+    assert done["parameter_set_version"] == "demo-study-area-a 1.0.0+local.1"
+    _save(as_analyst, _override(T0_OLD, source="Local walking survey, corrected name"))
+    assert as_analyst.get("/parameter-set").json()["version"].endswith("+local.2")
+    again = as_analyst.post("/runs", json={"scenario_id": baseline["id"], "seed": 7}).json()
+    assert again["reused"] is True
+    assert again["id"] == run["id"]
+    _save(as_analyst, _override(T0_OLD, high=28))
+    changed = as_analyst.post("/runs", json={"scenario_id": baseline["id"], "seed": 7}).json()
+    assert changed["reused"] is False
+
+
+def test_a_package_change_reports_changed_and_unresolved_overrides(  # type: ignore[no-untyped-def]
+    as_admin, as_analyst, worker
+) -> None:
+    import_version(as_admin, "1.0.0")
+    v1 = as_admin.get("/data-versions/active").json()["id"]
+    import_version(as_admin, "1.1.0")
+    assert as_admin.get("/data-versions/active").json()["version"] == "1.1.0"
+    f4 = _override(
+        {
+            "parameter": "availability",
+            "facility_id": "F4",
+            "service_id": "S-SD",
+            "family": "fixed",
+            "value": 0.9,
+            "source": "F4 records",
+        }
+    )
+    # In 1.1.0 the T₀ row of older people is 15, 22, 30: the override replaces that row.
+    assert _save(as_analyst, _override(T0_OLD), f4).status_code == 201
+    assert as_analyst.get("/parameter-set").json()["reconcile"] == []
+    assert as_admin.post(f"/data-versions/{v1}/activate").status_code == 200
+    worker.run_until_idle()
+    state = as_analyst.get("/parameter-set").json()
+    assert state["version"] == "demo-study-area-a 1.0.0+local.1"  # the overrides are kept
+    found = {(r["row_no"], r["status"]) for r in state["reconcile"]}
+    assert found == {(1, "changed"), (2, "unresolved")}  # 22 -> 20; F4 is not in 1.0.0
+    changed = next(r for r in state["reconcile"] if r["status"] == "changed")
+    assert changed["package_row"]["most_likely"] == "20"
+    # An unresolved override does not apply; the other one does.
+    assert _row(state, "t0", group_id="G-OLD", mode="walk")["overridden"] is True
+    assert not any(r["key"].get("facility_id") == "F4" for r in state["values"])
+
+
+def test_describe_says_a_row_in_numbers(as_admin, as_analyst, worker) -> None:  # type: ignore[no-untyped-def]
+    import_version(as_admin, "1.0.0")
+    out = as_analyst.post("/parameter-set/describe", json={"row": T0_OLD}).json()
+    assert 16 < out["low"] < out["median"] < out["high"] < 24
+    assert (
+        out["median"]
+        == as_analyst.post("/parameter-set/describe", json={"row": T0_OLD}).json()["median"]
+    )
+    bad = as_analyst.post("/parameter-set/describe", json={"row": {**T0_OLD, "low": 30}})
+    assert bad.status_code == 422
