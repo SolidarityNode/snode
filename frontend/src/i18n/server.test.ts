@@ -58,9 +58,12 @@ describe("server message catalogue", () => {
   it("translates errors, nested texts and labelled ids", () => {
     expect(serverText(greek, "run not found")).toBe("Η εκτέλεση δεν βρέθηκε.");
     expect(serverText(english, "run not found")).toBe("Run not found.");
-    expect(
-      serverText(greek, "new edge E-NEW N-A1-N-A5 (car 2 min, walk 10 min) (recorded only)"),
-    ).toBe("νέο τμήμα E-NEW N-A1-N-A5 (αυτοκίνητο 2 λεπτά, πεζή 10 λεπτά) (καταγράφεται μόνο)");
+    expect(serverText(greek, "new edge E-A4-F1 N-A4-N-F1 (car 5 min, walk 30 min)")).toBe(
+      "νέο τμήμα δικτύου E-A4-F1 N-A4-N-F1 (αυτοκίνητο 5 λεπτά, πεζή 30 λεπτά)",
+    );
+    expect(serverText(greek, "edge E04 walk: 9 / 6 -> 13.5 / 9 min")).toBe(
+      "τμήμα δικτύου E04, πεζή: 9 / 6 → 13.5 / 9 λεπτά",
+    );
     expect(serverText(greek, "package.csv: unexpected column x")).toBe(
       "package.csv: unexpected column x",
     );

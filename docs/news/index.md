@@ -3,6 +3,7 @@
 What changed in SolidarityNode and what you can do now, in a few lines. Details are in the [changelog](../../CHANGELOG.md) and the user guide. This page is also in Greek: choose **Ελληνικά** in the language menu.
 
 <!-- BEGIN GENERATED: news-index (scripts/docs_indexes.py; do not edit by hand) -->
+- **14 Dec 2026** · [Scenarios can change the road network](2026-12-14-network-changes.md): A scenario can add a road or change the travel time of a road, and runs use the changed network.
 - **13 Dec 2026** · [Version 0.2 is released](2026-12-13-release-0-2.md): The hub prepares data for municipalities, sign-in by e-mail, Find a service and results in words.
 - **13 Dec 2026** · [Public transport timetables in the data](2026-12-13-public-transport.md): Data packages can now carry public transport timetables, which the hub prepares from a GTFS feed.
 - **13 Dec 2026** · [First results of Paper 1: the service gap](2026-12-13-first-service-gap.md): The current situation now shows estimated demand, supply and the service gap of Paper 1, each with its range.

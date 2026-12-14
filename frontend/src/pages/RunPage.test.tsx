@@ -201,37 +201,8 @@ describe("RunPage buffer limit", () => {
 });
 
 describe("RunPage recorded-only interventions", () => {
-  it("lists placeholders and an edge the scenario adds and then closes", async () => {
-    const lines = [
-      "new edge E-NEW N-A1-N-A5 (walk 10 min) (recorded only)",
-      "new edge E-NEW is closed by the same scenario: added, then closed, so no net effect (OQ-30)",
-    ];
-    const withPlaceholders = { ...RUN, diagnostics: { recorded_only: lines } };
-    stubApi({
-      "GET /runs/r1": () => withPlaceholders,
-      "GET /runs": () => [withPlaceholders],
-      "GET /data-versions/1/layers/spatial_units": () => UNITS,
-      "GET /data-versions/1/catalog": () => CATALOG,
-      "GET /runs/r1/results": () => [],
-      "GET /runs/r1/tables/unit_changes": () => [],
-    });
-    renderWithSession(<RunPage />, { path: "/runs/r1", route: "/runs/:runId" });
-    expect(
-      await screen.findByRole("heading", { name: /Recorded, but not used by the results yet/ }),
-    ).toBeVisible();
-    const items = screen.getByTestId("recorded-only").querySelectorAll("li");
-    expect([...items].map((li) => li.textContent)).toEqual([
-      "new edge E-NEW N-A1-N-A5 (walking 10 min) (recorded only)",
-      lines[1],
-    ]);
-  });
-
-  it("translates the recorded lines and changes per unit into Greek", async () => {
-    localStorage.setItem("sn-lang", "el");
-    const lines = [
-      "edge E01 walk travel_time -20 % (recorded only)",
-      "spatial unit A1 group G-OLD population +50 persons (recorded only)",
-    ];
+  it("lists the population changes it records, and network changes per unit (#79)", async () => {
+    const lines = ["spatial unit A1 group G-OLD population +10 persons (recorded only)"];
     const withPlaceholders = { ...RUN, diagnostics: { recorded_only: lines } };
     stubApi({
       "GET /runs/r1": () => withPlaceholders,
@@ -240,18 +211,56 @@ describe("RunPage recorded-only interventions", () => {
       "GET /data-versions/1/catalog": () => CATALOG,
       "GET /runs/r1/results": () => [],
       "GET /runs/r1/tables/unit_changes": () => [
-        { unit_id: "A2", details: ["F3: S-HC staff 4 -> 5", "edge E02 closed"] },
+        {
+          unit_id: "A1",
+          details: [
+            "new edge E-NEW N-A1-N-A5 (walk 34 min)",
+            "new edge E-NEW is closed by the same scenario: added, then closed, so no net effect (OQ-30)",
+          ],
+        },
+      ],
+    });
+    renderWithSession(<RunPage />, { path: "/runs/r1", route: "/runs/:runId" });
+    expect(
+      await screen.findByRole("heading", { name: /Recorded, but not used by the results yet/ }),
+    ).toBeVisible();
+    const items = screen.getByTestId("recorded-only").querySelectorAll("li");
+    expect([...items].map((li) => li.textContent)).toEqual([
+      "spatial unit A1 group G-OLD population +10 persons (recorded only)",
+    ]);
+    expect(screen.getByTestId("unit-changes")).toHaveTextContent(
+      "new network edge E-NEW N-A1-N-A5 (walking 34 min)",
+    );
+    expect(screen.getByTestId("unit-changes")).toHaveTextContent(
+      "New network edge E-NEW is closed by the same scenario: added, then closed, so it has no effect (OQ-30).",
+    );
+  });
+
+  it("translates the recorded lines and changes per unit into Greek", async () => {
+    localStorage.setItem("sn-lang", "el");
+    const lines = ["spatial unit A1 group G-OLD population +50 persons (recorded only)"];
+    const withPlaceholders = { ...RUN, diagnostics: { recorded_only: lines } };
+    stubApi({
+      "GET /runs/r1": () => withPlaceholders,
+      "GET /runs": () => [withPlaceholders],
+      "GET /data-versions/1/layers/spatial_units": () => UNITS,
+      "GET /data-versions/1/catalog": () => CATALOG,
+      "GET /runs/r1/results": () => [],
+      "GET /runs/r1/tables/unit_changes": () => [
+        {
+          unit_id: "A2",
+          details: ["F3: S-HC staff 4 -> 5", "edge E01 walk: 24 -> 19.2 min", "edge E02 closed"],
+        },
       ],
     });
     try {
       renderWithSession(<RunPage />, { path: "/runs/r1", route: "/runs/:runId" });
       const list = await screen.findByTestId("recorded-only");
       expect([...list.querySelectorAll("li")].map((li) => li.textContent)).toEqual([
-        "τμήμα E01, πεζή: χρόνος διαδρομής -20 % (καταγράφεται μόνο)",
         "χωρική μονάδα A1, ομάδα G-OLD: πληθυσμός +50 άτομα (καταγράφεται μόνο)",
       ]);
       expect(screen.getByTestId("unit-changes")).toHaveTextContent(
-        "A2 κωδ. A2F3: S-HC: προσωπικό από 4 σε 5το τμήμα δικτύου E02 κλείνει",
+        "A2 κωδ. A2F3: S-HC: προσωπικό από 4 σε 5τμήμα δικτύου E01, πεζή: 24 → 19.2 λεπτάτο τμήμα δικτύου E02 κλείνει",
       );
     } finally {
       localStorage.removeItem("sn-lang");
@@ -288,6 +297,31 @@ describe("RunPage details", () => {
     );
     expect(screen.getByTestId("results-table")).toHaveTextContent("Group 1");
     expect(screen.getByTestId("results-table")).toHaveTextContent("Service 1");
+  });
+
+  it("says once that nothing was checked when no mode has hand-checked times (#79)", async () => {
+    const none = {
+      ...RUN,
+      diagnostics: {
+        hand_check: {
+          baseline: { available: true, checked: 48, passed: 48 },
+          scenario: { available: false, checked: 0, passed: 0, by_mode: { walk: 0, car: 0 } },
+        },
+      },
+    };
+    stubApi({
+      "GET /runs/r1": () => none,
+      "GET /runs": () => [none],
+      "GET /data-versions/1/layers/spatial_units": () => UNITS,
+      "GET /data-versions/1/catalog": () => CATALOG,
+      "GET /runs/r1/results": () => [],
+      "GET /runs/r1/tables/unit_changes": () => [],
+    });
+    renderWithSession(<RunPage />, { path: "/runs/r1", route: "/runs/:runId" });
+    expect(await screen.findByTestId("hand-check")).toHaveTextContent(
+      "No hand-check times exist for this scenario's network.",
+    );
+    expect(screen.queryByTestId("hand-check-unchecked")).toBeNull();
   });
 
   it("shows a translated page with a way back when the run does not exist", async () => {

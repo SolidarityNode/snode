@@ -167,7 +167,7 @@ def test_config_names_the_model_of_new_runs(app: Any) -> None:
     assert config["model_diagnostic"] is False
     assert (config["scenario_model_id"], config["scenario_model_version"]) == (
         "diagnostic-v0",
-        "0.3.2",
+        "0.4.0",
     )
     assert config["scenario_model_diagnostic"] is True
 

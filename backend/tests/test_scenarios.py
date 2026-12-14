@@ -152,7 +152,7 @@ PLACEHOLDERS = {
                     "edge_id": "E-NEW",
                     "from_node_id": "N-A1",
                     "to_node_id": "N-A5",
-                    "travel_time_min": {"walk": 10},
+                    "travel_time_min": {"walk": 34},
                 }
             ],
         },
@@ -283,10 +283,22 @@ def test_placeholder_references_are_checked_and_recorded_on_runs(
     done = as_analyst.get(f"/runs/{run['id']}").json()
     assert done["status"] == "succeeded"
     assert done["diagnostics"]["recorded_only"] == [
-        "edge E01 walk travel_time -20 % (recorded only)",
-        "new edge E-NEW N-A1-N-A5 (walk 10 min) (recorded only)",
         "spatial unit A1 group G-OLD population +10 persons (recorded only)",
     ]
+    # Network changes are applied (#79) and listed per spatial unit they touch.
+    changes = {
+        r["unit_id"]: r["details"]
+        for r in as_analyst.get(f"/runs/{run['id']}/tables/unit_changes").json()
+    }
+    assert changes["A1"] == [  # new edges first, then edge changes (ADR 0016)
+        "new edge E-NEW N-A1-N-A5 (walk 34 min)",
+        "edge E01 walk: 24 -> 19.2 min",
+    ]
+    times = {
+        (r["unit_id"], r["facility_id"], r["mode"]): r["after_min"]
+        for r in as_analyst.get(f"/runs/{run['id']}/tables/travel_times").json()
+    }
+    assert times[("A1", "F1", "walk")] == pytest.approx(25.2)  # E01 24 -> 19.2, then E07 6
 
 
 def test_an_edge_added_and_closed_by_the_same_scenario_is_reported(
@@ -305,10 +317,14 @@ def test_an_edge_added_and_closed_by_the_same_scenario_is_reported(
     worker.run_until_idle()
     done = as_analyst.get(f"/runs/{run['id']}").json()
     assert done["status"] == "succeeded"
-    assert done["diagnostics"]["recorded_only"][-1] == (
+    changes = {
+        r["unit_id"]: r["details"]
+        for r in as_analyst.get(f"/runs/{run['id']}/tables/unit_changes").json()
+    }
+    assert (
         "new edge E-NEW is closed by the same scenario: added, then closed, so no net effect "
         "(OQ-30)"
-    )
+    ) in changes["A1"]
 
 
 def test_private_means_hidden_from_other_analysts_and_viewers_not_admins(  # type: ignore[no-untyped-def]

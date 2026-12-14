@@ -50,22 +50,19 @@ CORE_MESSAGES: Final[Mapping[str, str]] = MappingProxyType(
         "scenario.population_negative": (
             "spatial unit {unit}, group {group}: population would become negative"
         ),
-        # Interventions recorded without behaviour yet (ADR 0016; OQ-30)
-        "recorded.edge_change_relative": "edge {edge} {mode} {quantity} {amount} % (recorded only)",
-        "recorded.edge_change_absolute": (
-            "edge {edge} {mode} {quantity} {amount} {unit} (recorded only)"
+        "scenario.edge_length_missing": (
+            "edge {edge}: has no length in the data, so a speed in km/h cannot be applied; "
+            "give the change in percent or in minutes"
         ),
-        "recorded.new_edge": "new edge {edge} {nodes} ({times}) (recorded only)",
-        "recorded.travel_time": "{mode} {minutes:g} min",
+        "scenario.edge_speed_not_positive": (
+            "edge {edge}: {mode} speed would not stay positive; to close a road use closed edges"
+        ),
+        # Interventions recorded without behaviour yet (ADR 0016; OQ-48)
         "recorded.population_relative": (
             "spatial unit {unit} group {group} population {amount} % (recorded only)"
         ),
         "recorded.population_absolute": (
             "spatial unit {unit} group {group} population {amount} persons (recorded only)"
-        ),
-        "recorded.new_edge_closed": (
-            "new edge {edge} is closed by the same scenario: added, then closed, "
-            "so no net effect (OQ-30)"
         ),
         # Changes per facility and unit (overlay; diagnostic unit_changes table)
         "change.new_facility": "new at {node}",
@@ -73,6 +70,14 @@ CORE_MESSAGES: Final[Mapping[str, str]] = MappingProxyType(
         "change.severity": "DS = {severity:g} (recorded only)",
         "change.facility": "{facility}: {detail}",
         "change.edge_closed": "edge {edge} closed",
+        # Network changes the overlay applies (#79; OQ-30)
+        "change.edge_time": "edge {edge} {mode}: {before_min} -> {after_min} min",
+        "change.edge_added": "new edge {edge} {nodes} ({times})",
+        "change.travel_time": "{mode} {minutes:g} min",
+        "change.new_edge_closed": (
+            "new edge {edge} is closed by the same scenario: added, then closed, "
+            "so no net effect (OQ-30)"
+        ),
         "change.edge_closed_one_way": "edge {edge} closed from {start} to {end}",
         # Names of scenarios the platform creates (stored; the UI translates them by template)
         "scenario.baseline_name": "Baseline (no changes)",

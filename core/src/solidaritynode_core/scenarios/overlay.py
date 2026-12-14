@@ -7,16 +7,22 @@ module applies only the mechanical part of the overlay:
   the baseline input value). How inputs become capacity in service units is Paper 1 §7 and is
   not done here;
 * new facilities are added to the study area at an existing network node;
-* edge changes (travel time or speed), new edges and population changes (Paper 1 §13, §15.7)
-  are checked and **recorded only**: they are placeholders without behaviour;
+* network changes (Paper 1 §13, §15.7; Spec 01 R28; #79) change the network the travel times are
+  computed on: a new edge is added between two existing nodes, with the same time both ways; an
+  edge change changes the time of one edge for one mode in both directions, as minutes
+  (absolute) or percent (relative) of the time, or as km/h (absolute, needs the edge's length)
+  or percent of the speed. A direction the edge cannot be travelled stays closed;
+* population changes are checked and **recorded only**: they are placeholders without
+  behaviour (OQ-48, #80);
 * closed network edges are returned so a caller can remove them per mode;
 * disruption severities ``DS_{f,c}`` are **recorded only**. How a severity changes functional
   capacity is a Paper 3 method (§7–10) and is not applied here.
 
 **Order of application** (ADR 0016; OQ-30, a proposed default that touches the method and must
 be confirmed when the Paper 3 spec is written): first the interventions, in the order new
-facilities, capacity changes, network changes (edge changes, then new edges), population
-changes; then the disruptions, severities and closed edges, which may also hit the new
+facilities, capacity changes, network changes (new edges, then edge changes, so that a change
+may refer to a new edge of the same scenario; the two kinds touch different edges otherwise),
+population changes; then the disruptions, severities and closed edges, which may also hit the new
 facilities and new edges of the same scenario.
 
 It also checks references: every facility, service and edge a scenario names must exist in the
@@ -51,6 +57,7 @@ from solidaritynode_core.model.messages import message
 from solidaritynode_core.model.study_area import NetworkEdge, StudyArea
 
 __all__ = [
+    "EdgeRecord",
     "FacilityChange",
     "OverlayResult",
     "ScenarioReferenceError",
@@ -88,18 +95,32 @@ class FacilityChange:
 
 
 @dataclass(frozen=True, slots=True)
+class EdgeRecord:
+    """One network change the overlay applied (#79).
+
+    Attributes:
+        edge: Edge id (an existing edge, or a new edge of the scenario).
+        detail: Human-readable description, for example ``"edge E13 walk: 60 -> 30 min"``.
+    """
+
+    edge: str
+    detail: str
+
+
+@dataclass(frozen=True, slots=True)
 class OverlayResult:
     """The baseline with the overlay applied.
 
     Attributes:
-        area: Study area after capacity changes and new facilities.
+        area: Study area after capacity changes, new facilities and network changes.
         changes: Every facility change, in scenario order.
         closed_edges: Edges closed by the scenario.
         closed_modes: Modes for which those edges are closed.
         closed_directions: Edges of ``closed_edges`` closed one way only (``inDirection`` or
             ``inOppositeDirection``, ADR 0024); the others are closed both ways.
-        recorded: Interventions recorded but not applied (edge changes, new edges, population
-            changes), as human-readable lines in application order, followed by a line for each
+        recorded: Interventions recorded but not applied (population changes), as
+            human-readable lines in application order.
+        network: Network changes applied, in application order, followed by a line for each
             new edge the scenario also closes (added, then closed: no net effect, OQ-30).
     """
 
@@ -108,6 +129,7 @@ class OverlayResult:
     closed_edges: frozenset[str]
     closed_modes: frozenset[TransportMode]
     recorded: tuple[str, ...] = ()
+    network: tuple[EdgeRecord, ...] = ()
     closed_directions: Mapping[str, Literal["inDirection", "inOppositeDirection"]] = field(
         default_factory=dict
     )
@@ -156,10 +178,9 @@ def check_references(area: StudyArea, scenario: Scenario) -> list[str]:
                         message("scenario.new_edge_node_missing", edge=intervention.id, node=node)
                     )
             new_edges[intervention.id] = intervention
+    problems.extend(_network(area, scenario)[2])
     for intervention in scenario.interventions:
-        if isinstance(intervention, EdgeChange):
-            problems.extend(_edge_problems(edges, new_edges, intervention, area.package_version))
-        elif isinstance(intervention, PopulationChange):
+        if isinstance(intervention, PopulationChange):
             problems.extend(_population_problems(area, intervention))
     # Disruptions come after the interventions, so they may hit new facilities and new edges.
     for fid in scenario.facility_severities:
@@ -215,28 +236,140 @@ def _one_way_problems(
     return problems
 
 
-def _edge_problems(
-    edges: dict[str, NetworkEdge], new: dict[str, NewEdge], change: EdgeChange, version: str
-) -> list[str]:
-    times = (
-        edges[change.edge].travel_time_min
-        if change.edge in edges
-        else new[change.edge].travel_time_min
-        if change.edge in new
-        else None
+def _edge(change: NewEdge) -> NetworkEdge:
+    """A new edge of the scenario, the same time both ways (ADR 0016)."""
+    return NetworkEdge(
+        change.id,
+        change.from_node,
+        change.to_node,
+        dict(change.travel_time_min),
+        change.closable,
     )
-    if times is None:
-        return [message("scenario.edge_missing_in", edge=change.edge, version=version)]
-    if change.mode not in times:
-        return [message("scenario.edge_mode_missing", edge=change.edge, mode=change.mode)]
-    if (
-        change.quantity is EdgeQuantity.TRAVEL_TIME
-        and change.change is ChangeMode.ABSOLUTE
-        and times[change.mode] + change.amount <= 0
-    ):
-        return [message("scenario.edge_time_not_positive", edge=change.edge, mode=change.mode)]
-    # An absolute speed change cannot be checked here: edges carry travel times, not speeds.
-    return []
+
+
+def _changed_minutes(edge: NetworkEdge, change: EdgeChange, minutes: float) -> float | None:
+    """The new time of one direction, or ``None`` if it cannot be computed (no length)."""
+    relative = change.change is ChangeMode.RELATIVE
+    if change.quantity is EdgeQuantity.TRAVEL_TIME:
+        return minutes * (1 + change.amount / 100) if relative else minutes + change.amount
+    if minutes == 0:
+        return 0.0  # an edge crossed in no time stays so
+    if relative:
+        return minutes / (1 + change.amount / 100)
+    if edge.length_m is None:
+        return None
+    km = edge.length_m / 1000
+    speed = km / (minutes / 60) + change.amount
+    return 60 * km / speed if speed > 0 else -1.0
+
+
+def _minutes_text(value: float) -> str:
+    return f"{round(value, 2):g}"
+
+
+def _apply_change(edge: NetworkEdge, change: EdgeChange) -> tuple[NetworkEdge, str | None, str]:
+    """Apply one edge change to both directions (ADR 0016; #79).
+
+    A direction that follows the forward time (no time of its own) changes with it; a direction
+    the edge cannot be travelled by the mode stays closed.
+
+    Returns:
+        The changed edge, a problem (``None`` when the change applies) and its description.
+    """
+    mode = change.mode
+    there = dict(edge.travel_time_min)
+    back = dict(edge.reverse_travel_time_min) if edge.reverse_travel_time_min else None
+    olds: list[float] = []
+    news: list[float] = []
+    targets: list[dict[TransportMode, float] | dict[TransportMode, float | None]] = []
+    if (forward := there.get(mode)) is not None:
+        targets.append(there)
+        olds.append(forward)
+    if back is not None and (reverse := back.get(mode)) is not None:
+        targets.append(back)
+        olds.append(reverse)
+    if not olds:
+        return edge, message("scenario.edge_mode_missing", edge=edge.id, mode=mode), ""
+    for target, old in zip(targets, olds, strict=True):
+        new = _changed_minutes(edge, change, old)
+        if new is None:
+            return edge, message("scenario.edge_length_missing", edge=edge.id), ""
+        if new <= 0 < old:
+            code = (
+                "scenario.edge_time_not_positive"
+                if change.quantity is EdgeQuantity.TRAVEL_TIME
+                else "scenario.edge_speed_not_positive"
+            )
+            return edge, message(code, edge=edge.id, mode=mode), ""
+        target[mode] = new
+        news.append(new)
+    if len(set(olds)) == 1 and len(set(news)) == 1:  # the same time both ways: say it once
+        olds, news = olds[:1], news[:1]
+    detail = message(
+        "change.edge_time",
+        edge=edge.id,
+        mode=mode,
+        before_min=" / ".join(_minutes_text(v) for v in olds),
+        after_min=" / ".join(_minutes_text(v) for v in news),
+    )
+    changed = dataclasses.replace(edge, travel_time_min=there, reverse_travel_time_min=back)
+    return changed, None, detail
+
+
+def _network(
+    area: StudyArea, scenario: Scenario
+) -> tuple[tuple[NetworkEdge, ...], list[EdgeRecord], list[str]]:
+    """The network after the scenario's new edges and edge changes, in that order (#79).
+
+    Returns the edges, a record per applied change, and the problems; an edge change that
+    refers to a missing edge or cannot be applied is a problem and changes nothing.
+    """
+    edges: dict[str, NetworkEdge] = {e.id: e for e in area.edges}
+    records: list[EdgeRecord] = []
+    problems: list[str] = []
+    nodes = set(area.node_units)
+    for intervention in scenario.interventions:
+        if (
+            isinstance(intervention, NewEdge)
+            and intervention.id not in edges
+            and {intervention.from_node, intervention.to_node} <= nodes
+        ):
+            edges[intervention.id] = _edge(intervention)
+            times = ", ".join(
+                message("change.travel_time", mode=m, minutes=t)
+                for m, t in sorted(intervention.travel_time_min.items())
+            )
+            records.append(
+                EdgeRecord(
+                    intervention.id,
+                    message(
+                        "change.edge_added",
+                        edge=intervention.id,
+                        nodes=f"{intervention.from_node}-{intervention.to_node}",
+                        times=times,
+                    ),
+                )
+            )
+    for intervention in scenario.interventions:
+        if not isinstance(intervention, EdgeChange):
+            continue
+        edge = edges.get(intervention.edge)
+        if edge is None:
+            problems.append(
+                message(
+                    "scenario.edge_missing_in",
+                    edge=intervention.edge,
+                    version=area.package_version,
+                )
+            )
+            continue
+        changed, problem, detail = _apply_change(edge, intervention)
+        if problem:
+            problems.append(problem)
+            continue
+        edges[edge.id] = changed
+        records.append(EdgeRecord(edge.id, detail))
+    return tuple(edges.values()), records, problems
 
 
 def _population_problems(area: StudyArea, change: PopulationChange) -> list[str]:
@@ -259,28 +392,7 @@ def _population_problems(area: StudyArea, change: PopulationChange) -> list[str]
     return []
 
 
-def _recorded(intervention: EdgeChange | NewEdge | PopulationChange) -> str:
-    if isinstance(intervention, EdgeChange):
-        relative = intervention.change is ChangeMode.RELATIVE
-        return message(
-            "recorded.edge_change_relative" if relative else "recorded.edge_change_absolute",
-            edge=intervention.edge,
-            mode=intervention.mode,
-            quantity=intervention.quantity,
-            amount=f"{intervention.amount:+g}",
-            unit="min" if intervention.quantity is EdgeQuantity.TRAVEL_TIME else "km/h",
-        )
-    if isinstance(intervention, NewEdge):
-        times = ", ".join(
-            message("recorded.travel_time", mode=m, minutes=t)
-            for m, t in sorted(intervention.travel_time_min.items())
-        )
-        return message(
-            "recorded.new_edge",
-            edge=intervention.id,
-            nodes=f"{intervention.from_node}-{intervention.to_node}",
-            times=times,
-        )
+def _recorded(intervention: PopulationChange) -> str:
     return message(
         "recorded.population_relative"
         if intervention.change is ChangeMode.RELATIVE
@@ -337,8 +449,8 @@ def apply_overlay(area: StudyArea, scenario: Scenario) -> OverlayResult:
 
     Returns:
         The changed study area and a record of every change, in the order of application
-        (module docstring; OQ-30 proposed). Severities, edge changes, new edges and population
-        changes are recorded, not applied.
+        (module docstring; OQ-30 proposed). New edges and edge changes are applied to the
+        network (#79); severities and population changes are recorded, not applied.
 
     Raises:
         ScenarioReferenceError: If :func:`check_references` reports any problem.
@@ -401,23 +513,20 @@ def apply_overlay(area: StudyArea, scenario: Scenario) -> OverlayResult:
                 facilities[fid].services,
             )
         )
-    recorded = [
-        _recorded(i)
-        for kind in (EdgeChange, NewEdge, PopulationChange)
-        for i in scenario.interventions
-        if isinstance(i, kind)
-    ]
+    recorded = [_recorded(i) for i in scenario.interventions if isinstance(i, PopulationChange)]
+    network_edges, network, _ = _network(area, scenario)
     disruption = scenario.network_disruption
     new_edges = {i.id for i in scenario.interventions if isinstance(i, NewEdge)}
     for eid in sorted(set(disruption.affected_link_ids) & new_edges if disruption else ()):
         # Interventions before disruptions (OQ-30): the edge is added, then closed. Reported so
         # it is never ignored silently.
-        recorded.append(message("recorded.new_edge_closed", edge=eid))
+        network.append(EdgeRecord(eid, message("change.new_edge_closed", edge=eid)))
     changed = dataclasses.replace(
         area,
         facilities=tuple(facilities.values()),
         facility_nodes=facility_nodes,
         facility_units=facility_units,
+        edges=network_edges,
     )
     return OverlayResult(
         area=changed,
@@ -425,5 +534,6 @@ def apply_overlay(area: StudyArea, scenario: Scenario) -> OverlayResult:
         closed_edges=frozenset(disruption.affected_link_ids) if disruption else frozenset(),
         closed_modes=frozenset(disruption.modes) if disruption else frozenset(),
         recorded=tuple(recorded),
+        network=tuple(network),
         closed_directions=dict(disruption.directions) if disruption else {},
     )

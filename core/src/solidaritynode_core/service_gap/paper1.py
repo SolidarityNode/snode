@@ -525,7 +525,7 @@ def run_paper1_service_gap(
         )
     if scenario is not None:
         overlay = apply_overlay(area, scenario)
-        if overlay.changes or overlay.closed_edges or overlay.recorded:
+        if overlay.changes or overlay.closed_edges or overlay.recorded or overlay.network:
             raise ValueError(
                 f"{PAPER1_MODEL_ID} {PAPER1_MODEL_VERSION} runs the baseline only: "
                 "a scenario with changes runs with diagnostic-v0 until #78 and #79"

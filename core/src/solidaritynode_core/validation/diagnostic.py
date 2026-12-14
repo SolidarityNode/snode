@@ -30,7 +30,11 @@ or times per direction the values are the same as 0.2.1. Version 0.3.1: the hand
 compares the times from the facilities to the units where the package gives them (``direction``
 column; ``by_direction`` counts); the results are unchanged. Version 0.3.2: a scenario may close
 an edge one way only (ADR 0024); hand-check times are compared only for closures in both
-directions; ``closed_directions`` in the diagnostics.
+directions; ``closed_directions`` in the diagnostics. Version 0.4.0: new edges and edge changes
+of a scenario change the network (#79); each spatial unit lists the network changes that touch
+it, and the hand-check with the scenario is skipped for the modes whose network the scenario changes
+(the package's hand-checked times are for its own network); a scenario without network changes gives
+the same values as 0.3.2.
 """
 
 from __future__ import annotations
@@ -49,7 +53,13 @@ from solidaritynode_core.accessibility.network import (
     shortest_route,
     travel_times,
 )
-from solidaritynode_core.model.entities import Scenario, ScenarioKind, TransportMode
+from solidaritynode_core.model.entities import (
+    EdgeChange,
+    NewEdge,
+    Scenario,
+    ScenarioKind,
+    TransportMode,
+)
 from solidaritynode_core.model.ids import FacilityId, GroupId, ScenarioId, ServiceId, UnitId
 from solidaritynode_core.model.messages import message
 from solidaritynode_core.model.registry import (
@@ -78,7 +88,7 @@ __all__ = [
 ]
 
 DIAGNOSTIC_MODEL_ID = "diagnostic-v0"
-DIAGNOSTIC_MODEL_VERSION = "0.3.2"
+DIAGNOSTIC_MODEL_VERSION = "0.4.0"
 DIAGNOSTIC_LABEL = "Diagnostic model: not a research result"
 MODES: tuple[TransportMode, ...] = (TransportMode.WALK, TransportMode.CAR)
 _TOLERANCE = 1e-6
@@ -359,6 +369,12 @@ def run_diagnostic(
     before = {mode: times_before[(mode, "to_facility")] for mode in MODES}
     after = {mode: times_after[(mode, "to_facility")] for mode in MODES}
 
+    changed_modes: set[TransportMode] = set()
+    for intervention in scenario.interventions:
+        if isinstance(intervention, NewEdge):
+            changed_modes |= set(intervention.travel_time_min)
+        elif isinstance(intervention, EdgeChange):
+            changed_modes.add(intervention.mode)
     expected_before: dict[tuple[str, str, str, str], float] = {}
     expected_after: dict[tuple[str, str, str, str], float] = {}
     for check in area.hand_checks:
@@ -367,7 +383,10 @@ def run_diagnostic(
             expected_before[key] = check.travel_time_min
         # The hand-check table has closures in both directions only (DP-002).
         one_way = bool(closed_by_mode[check.mode] & set(overlay.closed_directions))
-        if check.closed_edges == closed_by_mode[check.mode] and not one_way:
+        # Hand-checked times are for the package's network: none for a mode the scenario's
+        # new edges or edge changes touch (#79).
+        same_network = check.mode not in changed_modes
+        if check.closed_edges == closed_by_mode[check.mode] and not one_way and same_network:
             expected_after[key] = check.travel_time_min
     diagnostics: dict[str, Any] = {
         "label": DIAGNOSTIC_LABEL,
@@ -403,14 +422,17 @@ def run_diagnostic(
                     }
                 )
 
-    edges = {e.id: e for e in area.edges}
+    edges = {e.id: e for e in after_area.edges}  # with the scenario's new edges (#79)
     closed_touching: dict[UnitId, list[str]] = {}
     for eid in sorted(overlay.closed_edges):
-        if eid not in edges:
-            continue  # a new edge of the scenario: recorded only, not in the network yet
         edge = edges[eid]
         for unit_id in {area.node_units[edge.from_node], area.node_units[edge.to_node]}:
             closed_touching.setdefault(unit_id, []).append(eid)
+    network_touching: dict[UnitId, list[str]] = {}
+    for record in overlay.network:
+        edge = edges[record.edge]
+        for unit_id in sorted({area.node_units[edge.from_node], area.node_units[edge.to_node]}):
+            network_touching.setdefault(unit_id, []).append(record.detail)
     unit_rows = []
     for unit in area.units:
         changes = [c for c in overlay.changes if c.unit == unit.id]
@@ -425,6 +447,7 @@ def run_diagnostic(
                     message("change.facility", facility=c.facility, detail=c.detail)
                     for c in changes
                 ]
+                + network_touching.get(unit.id, [])
                 + [
                     _closed_text(edges[e], overlay.closed_directions.get(e))
                     for e in closed_touching.get(unit.id, [])

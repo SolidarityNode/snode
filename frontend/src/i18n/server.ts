@@ -61,6 +61,9 @@ const FREE_TEXT = new Set([
   // public transport (#195): stop lists with distances, "ST-IND (700 m), …"
   "stops",
   "example",
+  // network changes (#79): "9 / 6" when the two directions differ
+  "before_min",
+  "after_min",
 ]);
 
 /** Compile `catalogue` into regular expressions, the most specific (most literal text) first. */

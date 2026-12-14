@@ -2,7 +2,8 @@
 
 A scenario is a set of **changes relative to the baseline** (Spec 00 §3): capacity changes
 (absolute or percent), new facilities, network changes (travel time or speed per edge and mode,
-new edges) and population changes (Paper 1 §13, §15.7; placeholders, recorded only), facility
+new edges; applied to the network since #79) and population changes (Paper 1 §13, §15.7;
+placeholders, recorded only), facility
 disruption severities ``DS ∈ [0, 1]`` (Paper 3), closed network edges, the rationing case
 (OQ-24) and the reference-scenario flag (OQ-16). Interventions are applied before disruptions
 (ADR 0016; OQ-30, proposed).
@@ -105,8 +106,9 @@ Mode = Literal["walk", "car", "public_transport"]
 class EdgeChangeIn(_Strict):
     """Change the travel time or speed of one edge for one mode (Paper 1 §13, §15.7).
 
-    A placeholder: checked and recorded, not applied yet. The value must stay strictly
-    positive (a relative change above -100 %); a road is closed with ``closed_edges``.
+    Applied to both directions of the edge (#79); a speed in km/h needs the edge's length. The
+    value must stay strictly positive (a relative change above -100 %); a road is closed with
+    ``closed_edges``.
     """
 
     edge_id: str = _ID
@@ -119,7 +121,7 @@ class EdgeChangeIn(_Strict):
 
 
 class NewEdgeIn(_Strict):
-    """A new network edge between two existing nodes (Paper 1 §13, §15.7; placeholder)."""
+    """A new network edge between two existing nodes, the same time both ways (§13, §15.7; #79)."""
 
     edge_id: str = _ID
     from_node_id: str = _ID
@@ -131,7 +133,7 @@ class NewEdgeIn(_Strict):
 
 
 class NetworkChangesIn(_Strict):
-    """Network interventions: edge changes and new edges (placeholders, recorded only)."""
+    """Network interventions: edge changes and new edges, applied to the network (#79)."""
 
     edge_changes: list[EdgeChangeIn] = Field(default_factory=list)
     new_edges: list[NewEdgeIn] = Field(default_factory=list)
@@ -176,9 +178,9 @@ class ScenarioBody(_Strict):
     ``reference_level`` is the reference-scenario flag: ``null`` for an ordinary scenario, or
     the standardised level it stands for (OQ-16; how reference scenarios are constructed is
     open). Disruption scenarios (any severity or closed edge) must state a ``rationing`` case
-    (OQ-24). ``network_changes`` and ``population_changes`` are placeholders: validated against
-    the data and recorded on runs, without behaviour yet. Order of application: interventions,
-    then disruptions (ADR 0016; OQ-30, proposed).
+    (OQ-24). ``network_changes`` change the network of runs (#79); ``population_changes`` are
+    placeholders: validated against the data and recorded on runs, without behaviour yet.
+    Order of application: interventions, then disruptions (ADR 0016; OQ-30, proposed).
     """
 
     schema_version: Literal["1.0"] = "1.0"

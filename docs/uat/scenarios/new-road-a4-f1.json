@@ -1,0 +1,13 @@
+{
+  "name": "UAT new road A4-F1",
+  "description": "A new road of 2.5 km from A4 to F1: 30 min on foot, 5 min by car (#79)",
+  "visibility": "private",
+  "body": {
+    "schema_version": "1.0",
+    "network_changes": {
+      "new_edges": [
+        {"edge_id": "E-A4-F1", "from_node_id": "N-A4", "to_node_id": "N-F1", "travel_time_min": {"walk": 30, "car": 5}}
+      ]
+    }
+  }
+}

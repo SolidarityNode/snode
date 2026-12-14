@@ -34,8 +34,8 @@ closed", "facility F3 has one more staff member", "a new community centre opens 
 - It has an **owner** and a **visibility**: **private** (its owner and administrators) or
   **shared** (every user).
 - Every save is a new **version**; earlier versions stay.
-- Some changes are **recorded only** (road travel times, new roads, population): saved and
-  listed, with no effect on results.
+- Some changes are **recorded only** (disruption severities, population): saved and listed,
+  with no effect on results.
 
 ## Run: the answer, kept unchanged
 

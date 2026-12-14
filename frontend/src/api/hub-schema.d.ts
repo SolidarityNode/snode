@@ -2106,8 +2106,9 @@ export interface components {
      * EdgeChangeIn
      * @description Change the travel time or speed of one edge for one mode (Paper 1 §13, §15.7).
      *
-     *     A placeholder: checked and recorded, not applied yet. The value must stay strictly
-     *     positive (a relative change above -100 %); a road is closed with ``closed_edges``.
+     *     Applied to both directions of the edge (#79); a speed in km/h needs the edge's length. The
+     *     value must stay strictly positive (a relative change above -100 %); a road is closed with
+     *     ``closed_edges``.
      */
     EdgeChangeIn: {
       /**
@@ -2497,7 +2498,7 @@ export interface components {
     };
     /**
      * NetworkChangesIn
-     * @description Network interventions: edge changes and new edges (placeholders, recorded only).
+     * @description Network interventions: edge changes and new edges, applied to the network (#79).
      */
     NetworkChangesIn: {
       /** Edge Changes */
@@ -2524,7 +2525,7 @@ export interface components {
     };
     /**
      * NewEdgeIn
-     * @description A new network edge between two existing nodes (Paper 1 §13, §15.7; placeholder).
+     * @description A new network edge between two existing nodes, the same time both ways (§13, §15.7; #79).
      */
     NewEdgeIn: {
       /**
@@ -3215,9 +3216,9 @@ export interface components {
      *     ``reference_level`` is the reference-scenario flag: ``null`` for an ordinary scenario, or
      *     the standardised level it stands for (OQ-16; how reference scenarios are constructed is
      *     open). Disruption scenarios (any severity or closed edge) must state a ``rationing`` case
-     *     (OQ-24). ``network_changes`` and ``population_changes`` are placeholders: validated against
-     *     the data and recorded on runs, without behaviour yet. Order of application: interventions,
-     *     then disruptions (ADR 0016; OQ-30, proposed).
+     *     (OQ-24). ``network_changes`` change the network of runs (#79); ``population_changes`` are
+     *     placeholders: validated against the data and recorded on runs, without behaviour yet.
+     *     Order of application: interventions, then disruptions (ADR 0016; OQ-30, proposed).
      */
     ScenarioBody: {
       /** Capacity Changes */

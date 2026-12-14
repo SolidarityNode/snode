@@ -1,4 +1,9 @@
-"""Network and population intervention placeholders and the order of application (ADR 0016)."""
+"""Population placeholders, network changes and the order of application (ADR 0016; #79).
+
+Network changes are applied since #79 (their known answers are in ``test_network_changes.py``);
+population changes are still recorded only (OQ-48, #80). E-NEW joins A1 and A5, 2.8 km apart in
+a straight line: 34 min on foot at the demo's 12 min/km.
+"""
 
 from __future__ import annotations
 
@@ -39,34 +44,36 @@ def _scenario(*interventions: object, close: frozenset[str] = frozenset()) -> Sc
 
 
 EDGE = EdgeChange("E01", WALK, EdgeQuantity.TRAVEL_TIME, ChangeMode.RELATIVE, -20)
-NEW_EDGE = NewEdge("E-NEW", "N-A1", "N-A5", {WALK: 10.0})
+NEW_EDGE = NewEdge("E-NEW", "N-A1", "N-A5", {WALK: 34.0})
 POPULATION = PopulationChange(UnitId("A1"), GroupId("G-OLD"), ChangeMode.ABSOLUTE, 10)
 
 
-def test_placeholders_are_checked_recorded_in_order_and_not_applied() -> None:
+def test_network_changes_apply_in_order_and_population_is_recorded() -> None:
     area = packages.load("1.0.0")
     # Disruptions come after interventions, so the new edge of the scenario can be closed.
     scenario = _scenario(POPULATION, NEW_EDGE, EDGE, close=frozenset({"E-NEW"}))
     assert check_references(area, scenario) == []
     overlay = apply_overlay(area, scenario)
     assert overlay.recorded == (
-        "edge E01 walk travel_time -20 % (recorded only)",
-        "new edge E-NEW N-A1-N-A5 (walk 10 min) (recorded only)",
         "spatial unit A1 group G-OLD population +10 persons (recorded only)",
+    )
+    assert [r.detail for r in overlay.network] == [
+        "new edge E-NEW N-A1-N-A5 (walk 34 min)",
+        "edge E01 walk: 24 -> 19.2 min",
         "new edge E-NEW is closed by the same scenario: added, then closed, so no net effect "
         "(OQ-30)",
-    )
-    assert overlay.area == area  # no behaviour: the network and population are unchanged
+    ]
+    assert overlay.area.units == area.units  # the population is unchanged
     assert overlay.closed_edges == frozenset({"E-NEW"})
     result = run_diagnostic(area, scenario, {"n_samples": 5}, 1, lambda _: None)
     assert result.diagnostics["recorded_only"] == list(overlay.recorded)
-    baseline = shortest_travel_times(area, WALK)
     after = {
         (r["unit_id"], r["facility_id"]): r["after_min"]
         for r in result.tables["travel_times"]
         if r["mode"] == "walk"
     }
-    assert all(after[key] == minutes for key, minutes in baseline.items())
+    assert after[("A1", "F1")] == pytest.approx(19.2 + 6)  # E01 shorter; E-NEW closed
+    assert after[("A5", "F1")] == shortest_travel_times(area, WALK)[("A5", "F1")]
 
 
 def test_scenarios_without_placeholders_keep_their_diagnostics() -> None:
@@ -138,4 +145,5 @@ def test_an_absolute_change_to_zero_travel_time_is_refused() -> None:
 def test_closing_only_baseline_edges_adds_no_extra_line() -> None:
     area = packages.load("1.0.0")
     overlay = apply_overlay(area, _scenario(NEW_EDGE, close=frozenset({"E02"})))
-    assert overlay.recorded == ("new edge E-NEW N-A1-N-A5 (walk 10 min) (recorded only)",)
+    assert [r.detail for r in overlay.network] == ["new edge E-NEW N-A1-N-A5 (walk 34 min)"]
+    assert overlay.recorded == ()

@@ -3,6 +3,7 @@
 - Status: Accepted for v0.1, to be revisited
 - Date: 2026-11-24 (accepted for v0.1: 2026-11-25)
 - Related: Spec 00 §3 (Scenario), Paper 1 §13, Paper 3 §7–10, OQ-16, OQ-24; ADR 0003, 0013, 0017
+- Amended: 2026-12-14 (#79): network changes are applied, no longer recorded only
 
 ## Context
 
@@ -53,6 +54,15 @@ The demo scenario `data/synthetic/demo/scenarios/C-DEMO-REF.json` uses a draft l
   0 minutes, new-edge times > 0): **closing a road uses `closed_edges`**, never a change to zero.
   A new edge that the same scenario also closes is reported on the run ("added, then closed,
   so no net effect", OQ-30), never ignored silently.
+- **Network changes take effect** (amendment 2026-12-14, #79; Spec 01 R28). New edges and edge
+  changes change the network the travel times are computed on; population changes stay recorded
+  only (#80). A new edge has the same time both ways. An edge change applies to both directions
+  of its mode; a direction the edge cannot be travelled stays closed. A speed in km/h needs the
+  edge's length (`length_m` of the package); new edges have none, so such a change is refused
+  with a reference problem. New edges are added before edge changes, so a change may refer to a
+  new edge of the same scenario. Runs list each network change under the spatial units its edge
+  touches (`unit_changes`). Scenarios with changes keep running with `diagnostic-v0` until #78
+  (maintainer decision, 2026-12-14).
 - **Order of application** (OQ-30, *proposed default*, recorded in `core.scenarios.overlay` and
   `core.model.Scenario`): interventions first (new facilities, capacity, network, population),
   then disruptions (severities, closed edges), which may also hit the new facilities and new

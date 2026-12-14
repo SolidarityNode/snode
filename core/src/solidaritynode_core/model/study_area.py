@@ -54,6 +54,8 @@ class NetworkEdge:
             (the default, and every package without the column): the same time both ways. In
             the mapping, ``None`` for a mode means that direction cannot be travelled with it
             (one-way); a mode not in the mapping takes the forward time (or none, if it has none).
+        length_m: Length in metres, when the package gives it. Needed only to apply a speed
+            change in km/h (ADR 0016; #79): the speed is the length over the time.
     """
 
     id: str
@@ -62,9 +64,12 @@ class NetworkEdge:
     travel_time_min: Mapping[TransportMode, float]
     closable: bool = False
     reverse_travel_time_min: Mapping[TransportMode, float | None] | None = None
+    length_m: float | None = None
 
     def __post_init__(self) -> None:
-        """Validate non-negative finite times and freeze the mappings."""
+        """Validate non-negative finite times and length, and freeze the mappings."""
+        if self.length_m is not None and not (math.isfinite(self.length_m) and self.length_m > 0):
+            raise ValueError(f"edge {self.id!r}: length must be > 0 metres")
         for mode, minutes in self.travel_time_min.items():
             if not math.isfinite(minutes) or minutes < 0:
                 raise ValueError(f"edge {self.id!r}: travel time for {mode} must be >= 0")
