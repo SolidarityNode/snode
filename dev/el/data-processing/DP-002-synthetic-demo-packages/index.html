@@ -3321,13 +3321,14 @@ obsolete <code>crs</code> member, which RFC 7946 does not allow; schema 2.0 repl
 </ul>
 <h2 id="assumptions-and-limitations">Assumptions and limitations<a class="headerlink" href="#assumptions-and-limitations" title="Permanent link">&para;</a></h2>
 <ul>
-<li>The buffer is the whole neighbouring municipality, a demo choice only: the buffer definition
-  is open (OQ-28).</li>
+<li>The manifest declares the buffer rule <code>travel_time</code> with <code>time_limit_min</code> 45, the upper value
+  of the demo's car <code>T₀</code> (OQ-28 decision 1); within it, B1, B2 and F4 interact with M-A, so the
+  buffer is the whole of M-B. No feature changes.</li>
 <li>Straight edge geometries are for display only.</li>
 </ul>
 <h2 id="open-issues">Open issues<a class="headerlink" href="#open-issues" title="Permanent link">&para;</a></h2>
 <ul>
-<li>OQ-28: buffer definition and whether buffer demand competes for capacity.</li>
+<li>OQ-28: the edge-effect test (decision 3) and neighbours without facility data (decision 4).</li>
 </ul>
 
 

@@ -3189,11 +3189,15 @@ reprojected with PostGIS <code>ST_Transform</code> while it is read; the report 
 <h2 id="steps">Steps<a class="headerlink" href="#steps" title="Permanent link">&para;</a></h2>
 <ol>
 <li><strong>Find the municipality</strong> in the boundaries source (streamed row by row).</li>
-<li><strong>Select the area</strong>: the municipality and its buffer (<code>SOLIDARITYNODE_HUB_BUFFER_RULE</code>):
-   <code>whole_neighbouring_municipalities</code> (default, as in the demo packages) keeps every
-   municipality whose boundary intersects it; <code>distance</code> keeps the units within
-   <code>SOLIDARITYNODE_HUB_BUFFER_DISTANCE_M</code> of it. <strong>OQ-28 is open</strong>: this is a configurable
-   placeholder, not a method choice. Only rows whose bounding box meets the area are decoded
+<li><strong>Select the area</strong>: the municipality and its buffer (<code>SOLIDARITYNODE_HUB_BUFFER_RULE</code>).
+   <code>travel_time</code> (default; OQ-28 decision 1, Spec 01 R2) loads the <strong>candidate area</strong>: the
+   municipalities and units within the straight-line distance a car covers in
+   <code>SOLIDARITYNODE_HUB_BUFFER_TIME_LIMIT_MIN</code> (default 45) at 130 km/h, the motorway limit
+   (45 min: 97.5 km). No car route reaches farther within the limit, so the candidate area
+   holds the whole buffer; the buffer itself (what interacts through the network) is selected
+   when a package is published (DP-006). The alternatives: <code>whole_neighbouring_municipalities</code>
+   keeps every municipality whose boundary intersects it; <code>distance</code> keeps the units within
+   <code>SOLIDARITYNODE_HUB_BUFFER_DISTANCE_M</code> of it. Only rows whose bounding box meets the area are decoded
    (bounding-box prefilter on the GeoPackage blob header), so national files are never loaded
    whole.</li>
 <li><strong>Spatial units</strong> of the selected municipalities (or within the distance).</li>
@@ -3297,6 +3301,7 @@ reprojected with PostGIS <code>ST_Transform</code> while it is read; the report 
       missing a group (warning); total per municipality (info) and the stored total equals the
       source rows read for the same units (error if not)</li>
 <li>[x] Rerun with the same sources changes nothing (test <code>test_rerun_is_idempotent_and_neighbours_reuse_ids</code>)</li>
+<li>[x] The <code>travel_time</code> rule loads the candidate area: on the demo, 45 min at 130 km/h covers M-A to M-D (test <code>test_base_step_loads_the_candidate_area</code>)</li>
 </ul>
 <h2 id="assumptions-and-limitations">Assumptions and limitations<a class="headerlink" href="#assumptions-and-limitations" title="Permanent link">&para;</a></h2>
 <ul>
@@ -3304,9 +3309,10 @@ reprojected with PostGIS <code>ST_Transform</code> while it is read; the report 
 <li>Unit nodes by nearest node (step 6) when the source gives none.</li>
 <li>Transit, DEM and susceptibility sources can be registered but are not processed yet; the slope comes from the elevation of the nodes (#91), a DEM along the edges with #105.</li>
 <li>A changed source is detected only when the base step is run again for a municipality.</li>
+<li>The candidate area of <code>travel_time</code> is wide (about 100 km for 45 min). The hub holds it; packages carry only what the network selection keeps (DP-006).</li>
 </ul>
 <h2 id="open-issues">Open issues<a class="headerlink" href="#open-issues" title="Permanent link">&para;</a></h2>
-<p>OQ-28 (buffer definition); the choice of spatial unit for large municipalities (Paper 1 spec).</p>
+<p>OQ-28 (edge-effect test, decision 3; neighbours without facility data, decision 4); the choice of spatial unit for large municipalities (Paper 1 spec).</p>
 
 
 

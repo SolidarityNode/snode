@@ -2956,7 +2956,8 @@ with the usual "schema version not supported" message.</p>
 an installation reads one major version and refuses others with a clear message), <code>package_id</code>,
 <code>version</code> (semantic versioning), <code>created</code>, <code>synthetic</code>, <code>description</code>, <code>crs</code> (<code>EPSG:n</code>),
 <code>study_area</code> (<code>core_municipalities</code>, <code>buffer_municipalities</code>), <code>buffer</code> (<code>rule</code>, <code>description</code>;
-the definition is open, OQ-28), <code>coverage</code> (per municipality and layer <code>boundaries</code>,
+rule <code>travel_time</code> adds <code>time_limit_min</code>, the limit in minutes that installations compare with
+every walking and car <code>T₀</code>: OQ-28 decision 1, #74), <code>coverage</code> (per municipality and layer <code>boundaries</code>,
 <code>population</code>, <code>network</code>, <code>facilities</code>, <code>transit</code>: <code>status</code> <code>missing | open_data | estimated |
 verified_by_municipality</code> and the layer <code>version</code>), <code>layers</code> (per layer: <code>table</code> in
 <code>layers.gpkg</code>, <code>geometry_type</code>, <code>licence</code>, <code>attribution</code>; all required), <code>sources</code> (name,

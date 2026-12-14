@@ -3123,11 +3123,21 @@ previous version.</p>
 <p>The hub CRS, declared in every table of <code>layers.gpkg</code> and in the manifest.</p>
 <h2 id="steps">Steps<a class="headerlink" href="#steps" title="Permanent link">&para;</a></h2>
 <ol>
-<li><strong>Municipalities</strong>: the core ones and the buffer by the study area's rule (OQ-28 open).</li>
-<li><strong>Features valid at the publish date</strong> of those municipalities (units within the distance
-   for the <code>distance</code> rule), plus every feature an earlier version had, so the installation's
+<li><strong>Buffer</strong> by the study area's rule. <code>travel_time</code> (default; OQ-28 decision 1, Spec 01
+   R2): on the network of the features valid at the publish date, with walking and car times
+   in both directions, keep (a) the facilities the core units reach within the study area's
+   time limit and (b) the units that reach those facilities within it, plus each kept
+   facility's own unit; core units and facilities are always kept
+   (<code>solidaritynode_core.accessibility.travel_time_buffer</code>). The buffer municipalities are those
+   of the kept features. The limit (<code>buffer_time_limit_min</code> of the study area, default
+   <code>SOLIDARITYNODE_HUB_BUFFER_TIME_LIMIT_MIN</code>, the upper value of the car <code>T₀</code>) goes into the
+   manifest as <code>buffer.time_limit_min</code>. Alternatives: whole neighbouring municipalities, or
+   units within a distance.</li>
+<li><strong>Features valid at the publish date</strong> of those municipalities (the kept units and
+   facilities for <code>travel_time</code>; units within the distance for <code>distance</code>), plus every feature an earlier version had, so the installation's
    import never sees a feature vanish. Nodes inside the units plus the nodes units and
-   facilities point to; edges with both ends kept. <code>role</code> is <code>core</code> or <code>buffer</code> by
+   facilities point to (for <code>travel_time</code> also every node within the limit of a core unit or a
+   kept facility, so every route that counts is in the package); edges with both ends kept. <code>role</code> is <code>core</code> or <code>buffer</code> by
    municipality.</li>
 <li><strong>Write</strong> <code>layers.gpkg</code> (reproducible bytes), <code>tables/*.csv</code>, <code>manifest.json</code> with
    coverage of every municipality and layer (the coverage matrix), layer licences and
@@ -3150,6 +3160,10 @@ previous version.</p>
       <code>test_onboarding_b_marks_a_for_update_and_b_arrives_as_verified_buffer</code>, e2e test)</li>
 <li>[x] Shared features have identical ids, geometry and attributes in every package (test
       <code>test_shared_features_have_the_same_ids_in_every_package</code>)</li>
+<li>[x] <code>travel_time</code> known answers on the demo: limit 45 keeps B1, B2 and F4 (and C, D, which
+      also reach A's facilities within 45 car minutes); limit 3 keeps only B1 and F4 of the
+      neighbours, with the route A3–F4–B1 (tests <code>test_default_limit_keeps_b1_b2_and_f4</code>,
+      <code>test_short_limit_keeps_only_what_interacts</code>; core <code>test_demo_buffer_known_answers</code>)</li>
 </ul>
 <h2 id="assumptions-and-limitations">Assumptions and limitations<a class="headerlink" href="#assumptions-and-limitations" title="Permanent link">&para;</a></h2>
 <ul>

@@ -3771,8 +3771,14 @@ make<span class="w"> </span>down
 <tr>
 <td><code>SOLIDARITYNODE_HUB_BUFFER_RULE</code></td>
 <td>hub</td>
-<td><code>whole_neighbouring_municipalities</code></td>
-<td>Default buffer of onboarding and new study areas: <code>whole_neighbouring_municipalities</code> or <code>distance</code> (OQ-28 is open; a placeholder, not a method)</td>
+<td><code>travel_time</code></td>
+<td>Default buffer of onboarding and new study areas: <code>travel_time</code> (OQ-28), or the alternatives <code>whole_neighbouring_municipalities</code> and <code>distance</code></td>
+</tr>
+<tr>
+<td><code>SOLIDARITYNODE_HUB_BUFFER_TIME_LIMIT_MIN</code></td>
+<td>hub</td>
+<td><code>45</code></td>
+<td>Time limit of the <code>travel_time</code> buffer, in minutes: the upper value of the car <code>T₀</code>; recorded in the package manifest, and installations warn when a <code>T₀</code> exceeds it (OQ-28)</td>
 </tr>
 <tr>
 <td><code>SOLIDARITYNODE_HUB_BUFFER_DISTANCE_M</code></td>
