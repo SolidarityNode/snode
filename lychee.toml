@@ -4,6 +4,9 @@
 max_retries = 3
 retry_wait_time = 5
 timeout = 30
+# A page that answers too slowly is not a broken link (external sites often slow down GitHub's
+# runners): timeouts are listed in the report but do not fail the check. Broken links still do.
+accept_timeouts = true
 # GitHub rate-limits anonymous checks; a 429 means the page exists.
 accept = ["100..=103", "200..=299", "429"]
 
