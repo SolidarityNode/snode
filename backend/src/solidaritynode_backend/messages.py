@@ -446,6 +446,7 @@ BACKEND_MESSAGES: Final[Mapping[str, str]] = MappingProxyType(
             "(it was upgraded or rebuilt before the run started). The run cannot be reproduced "
             "as recorded. Start the run again."
         ),
+        "params.invalid": "the override set has problems; nothing was saved",
         "run.no_parameter_set": (
             "data version {version} has no parameter set (parameters/ layer); the Paper 1 model "
             "needs one"

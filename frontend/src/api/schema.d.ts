@@ -2040,6 +2040,29 @@ export interface components {
       version: number;
     };
     /**
+     * ParameterInfoOut
+     * @description What the schema allows for one parameter code (ADR 0021), for the entry form.
+     */
+    ParameterInfoOut: {
+      /** Code */
+      code: string;
+      /**
+       * Families
+       * @description Distribution families allowed for this parameter
+       */
+      families: string[];
+      /**
+       * Share
+       * @description A share in [0, 1]: shown as a percentage
+       */
+      share: boolean;
+      /**
+       * Unit
+       * @description Unit; empty for productivity, whose unit depends on the component
+       */
+      unit: string;
+    };
+    /**
      * ParameterSetOut
      * @description The effective parameter set of the active data version (ADR 0021).
      */
@@ -2059,6 +2082,8 @@ export interface components {
       package_id: string;
       /** Package Version */
       package_version: string;
+      /** Parameters */
+      parameters: components["schemas"]["ParameterInfoOut"][];
       /** Reconcile */
       reconcile: components["schemas"]["ReconciledOut"][];
       /** Services */

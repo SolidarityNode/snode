@@ -53,6 +53,10 @@ def test_the_screen_shows_the_package_set_with_medians_and_intervals(
     assert t0["overridden"] is False
     assert t0["low"] < t0["median"] < t0["high"]  # PERT 15, 20, 30
     assert as_viewer.post("/parameter-set/overrides", json={"overrides": []}).status_code == 403
+    info = {p["code"]: p for p in state["parameters"]}
+    assert info["car_access_share"]["share"] is True
+    assert "lognormal" not in info["car_access_share"]["families"]
+    assert "lognormal" in info["t0"]["families"]
 
 
 def test_override_sets_are_immutable_versions(as_admin, as_analyst, worker) -> None:  # type: ignore[no-untyped-def]

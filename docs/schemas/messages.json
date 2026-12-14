@@ -192,6 +192,7 @@
   "hub.transit.not_zip": "{file}: a public transport feed must be a GTFS .zip file",
   "hub.transit.outside": "{count} stop(s) outside the study area left out: {stops}",
   "hub.transit.summary": "public transport: {stops} stops, {routes} lines and {trips} trips in the package",
+  "params.invalid": "the override set has problems; nothing was saved",
   "recorded.population_absolute": "spatial unit {unit} group {group} population {amount} persons (recorded only)",
   "recorded.population_relative": "spatial unit {unit} group {group} population {amount} % (recorded only)",
   "route.unknown_service": "Service {service} is not in the data version of this run.",

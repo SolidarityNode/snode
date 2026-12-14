@@ -29,6 +29,7 @@ from solidaritynode_backend.schemas.parameters import (
     OverrideOut,
     OverrideSetIn,
     OverrideSetOut,
+    ParameterInfoOut,
     ParameterSetOut,
     ProblemsOut,
     ReconciledOut,
@@ -47,7 +48,11 @@ from solidaritynode_backend.services.parameter_overrides import (
     save_override_set,
     validate_overrides,
 )
-from solidaritynode_backend.services.parameter_set import KEY_COLUMNS, ParameterSetError
+from solidaritynode_backend.services.parameter_set import (
+    KEY_COLUMNS,
+    PARAMETERS,
+    ParameterSetError,
+)
 
 router = APIRouter(prefix="/parameter-set", tags=["parameters"])
 Db = Annotated[Session, Depends(get_session)]
@@ -163,6 +168,12 @@ def get_parameter_set(user: CurrentUser, db: Db) -> ParameterSetOut:
             )
             for r in reconcile(db, dv)
         ],
+        parameters=[
+            ParameterInfoOut(
+                code=code, families=sorted(spec.families), share=spec.share, unit=spec.unit
+            )
+            for code, spec in PARAMETERS.items()
+        ],
     )
 
 
@@ -184,7 +195,10 @@ def save(body: OverrideSetIn, user: Editor, db: Db) -> SavedOut:
     try:
         n = save_override_set(db, dv, _rows(body), note=body.note, created_by=user.id)
     except ParameterSetError as exc:
-        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(exc).split("\n")) from exc
+        raise HTTPException(
+            status.HTTP_422_UNPROCESSABLE_CONTENT,
+            {"message": msg("params.invalid"), "problems": str(exc).split("\n")},
+        ) from exc
     db.commit()
     return SavedOut(override_set=n, version=f"{dv.package_id} {dv.version}+local.{n}")
 

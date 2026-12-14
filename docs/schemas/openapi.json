@@ -1783,6 +1783,41 @@
         "title": "OverrideSetOut",
         "type": "object"
       },
+      "ParameterInfoOut": {
+        "description": "What the schema allows for one parameter code (ADR 0021), for the entry form.",
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "families": {
+            "description": "Distribution families allowed for this parameter",
+            "items": {
+              "type": "string"
+            },
+            "title": "Families",
+            "type": "array"
+          },
+          "share": {
+            "description": "A share in [0, 1]: shown as a percentage",
+            "title": "Share",
+            "type": "boolean"
+          },
+          "unit": {
+            "description": "Unit; empty for productivity, whose unit depends on the component",
+            "title": "Unit",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "families",
+          "share",
+          "unit"
+        ],
+        "title": "ParameterInfoOut",
+        "type": "object"
+      },
       "ParameterSetOut": {
         "description": "The effective parameter set of the active data version (ADR 0021).",
         "properties": {
@@ -1813,6 +1848,13 @@
           "package_version": {
             "title": "Package Version",
             "type": "string"
+          },
+          "parameters": {
+            "items": {
+              "$ref": "#/components/schemas/ParameterInfoOut"
+            },
+            "title": "Parameters",
+            "type": "array"
           },
           "reconcile": {
             "items": {
@@ -1864,7 +1906,8 @@
           "services",
           "overrides",
           "sets",
-          "reconcile"
+          "reconcile",
+          "parameters"
         ],
         "title": "ParameterSetOut",
         "type": "object"
