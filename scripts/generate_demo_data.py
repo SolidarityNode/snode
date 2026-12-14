@@ -1202,7 +1202,7 @@ def write_manifest(out: Path) -> None:
         "study_area": {
             "core_municipalities": ["M-A"],
             "buffer_municipalities": ["M-B"],
-            "buffer_rule": "whole neighbouring municipality (demo only; OQ-28 is open)",
+            "buffer_rule": "travel time within 45 minutes (OQ-28); the whole of M-B in the demo",
         },
         "coverage": {
             m: {

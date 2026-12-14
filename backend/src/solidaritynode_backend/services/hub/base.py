@@ -1,7 +1,7 @@
 """Base step of onboarding a municipality (Spec 00 §3 Onboarding; DP-003): a background job.
 
-For one municipality plus its buffer (``hub_buffer_rule``; the buffer definition is open,
-OQ-28), the job reads the latest registered sources of boundaries, spatial units, network,
+For one municipality plus the candidate area of its buffer (``hub_buffer_rule``; OQ-28), the
+job reads the latest registered sources of boundaries, spatial units, network,
 population, groups and services **as streams** (a bounding-box prefilter skips rows far from the
 area; national files are never loaded whole), selects the features of the area in PostGIS,
 assigns **stable ids**, runs the checks and upserts the result into ``hub_features`` in **one
@@ -13,9 +13,13 @@ transaction**:
   neighbour's onboarding reuses it. A feature already present (from an earlier onboarding) is
   reused, never duplicated; one whose source data changed is updated; one that disappeared from
   the source is **closed** (``valid_to``), never deleted.
-* **selection**: whole neighbouring municipalities (default) or units within a distance of the
-  core municipality. Spatial units are whatever the registered source holds (communities,
-  census blocks, grid cells); nothing assumes a kind of unit (the choice for large
+* **selection**: for the ``travel_time`` rule (default; OQ-28 decision 1) the **candidate
+  area**: the municipalities and units within the distance a car covers within the time limit
+  at :data:`CANDIDATE_SPEED_KMH`; the buffer itself (what is reachable within the limit on the
+  network) is selected when a package is published (DP-006). Alternatives: whole neighbouring
+  municipalities, or units within a distance of the core municipality. Spatial units are
+  whatever the registered source holds (communities, census blocks, grid cells); nothing
+  assumes a kind of unit (the choice for large
   municipalities is open for the Paper 1 spec, ADR 0013). Network nodes inside the selected
   units are kept, and edges whose two ends are kept.
 * **direction** (ADR 0024, :mod:`.direction`): times per direction, or a direction field per
@@ -112,6 +116,23 @@ class BaseOutcome:
 # --- Starting the job ----------------------------------------------------------------------
 
 
+CANDIDATE_SPEED_KMH = 130.0
+"""Speed bound of the ``travel_time`` rule's candidate area, in km/h (the motorway limit in
+Greece): no car route reaches farther than this within the time limit (DP-003 step 2)."""
+
+
+def candidate_distance_m(time_limit_min: float) -> float:
+    """Straight-line radius of the ``travel_time`` candidate area, in metres (DP-003 step 2).
+
+    Args:
+        time_limit_min: The buffer's time limit in minutes (OQ-28).
+
+    Returns:
+        ``time_limit_min`` at :data:`CANDIDATE_SPEED_KMH`, in metres.
+    """
+    return time_limit_min / 60.0 * CANDIDATE_SPEED_KMH * 1000.0
+
+
 def _table(source: Mapping[str, Any], index: int = 0) -> tuple[str, int]:
     """Return the table name and EPSG code of a registered GeoPackage source."""
     tables = list(source["details"]["tables"].items())
@@ -186,6 +207,9 @@ def start_base(
             "buffer_rule": settings.hub_buffer_rule,
             "buffer_distance_m": settings.hub_buffer_distance_m
             if settings.hub_buffer_rule == "distance"
+            else None,
+            "buffer_time_limit_min": settings.hub_buffer_time_limit_min
+            if settings.hub_buffer_rule == "travel_time"
             else None,
             "crs": settings.hub_crs,
         },
@@ -348,6 +372,10 @@ def _base(
     hub = settings.hub_srid
     rule = str(params.get("buffer_rule") or "whole_neighbouring_municipalities")
     distance = float(params.get("buffer_distance_m") or 0.0)
+    if rule == "travel_time":
+        # The candidate area: as the crow flies, as far as a car gets within the limit.
+        distance = candidate_distance_m(float(params["buffer_time_limit_min"]))
+        rule = "distance"
     out = BaseOutcome()
     ctx.progress(0.02)
 

@@ -88,7 +88,8 @@ All configuration comes from `.env` (git-ignored), created by `make setup` from 
 | `SOLIDARITYNODE_DOCS_BASE_URL` | backend → frontend | `https://solidaritynode.github.io/snode/` | Documentation site; the footer's **User guide** opens `<base><major.minor>/` of the running version, or `<base>dev/` in development. Point it to a local mirror for offline installations |
 | `SOLIDARITYNODE_HUB_STORAGE_DIR` | hub backend, worker | `var/hub` (`/data/hub` volume in compose) | Registered raw sources, uploaded facility files and published packages |
 | `SOLIDARITYNODE_HUB_CRS` | hub | `EPSG:2100` | Projected CRS of curated features and packages; sources in another CRS are reprojected (and the report says so) |
-| `SOLIDARITYNODE_HUB_BUFFER_RULE` | hub | `whole_neighbouring_municipalities` | Default buffer of onboarding and new study areas: `whole_neighbouring_municipalities` or `distance` (OQ-28 is open; a placeholder, not a method) |
+| `SOLIDARITYNODE_HUB_BUFFER_RULE` | hub | `travel_time` | Default buffer of onboarding and new study areas: `travel_time` (OQ-28), or the alternatives `whole_neighbouring_municipalities` and `distance` |
+| `SOLIDARITYNODE_HUB_BUFFER_TIME_LIMIT_MIN` | hub | `45` | Time limit of the `travel_time` buffer, in minutes: the upper value of the car `T₀`; recorded in the package manifest, and installations warn when a `T₀` exceeds it (OQ-28) |
 | `SOLIDARITYNODE_HUB_BUFFER_DISTANCE_M` | hub | `1000` | Distance of the `distance` buffer rule, in metres |
 | `SOLIDARITYNODE_HUB_TRANSIT_MAX_LINK_M` | hub | `400` | A public transport stop farther than this from the walking network is reported and left out of packages, in metres (DP-007) |
 | `SOLIDARITYNODE_HUB_DUPLICATE_DISTANCE_M` | hub | `25` | Facilities closer than this (or with the same name in the municipality) are reported as likely duplicates |

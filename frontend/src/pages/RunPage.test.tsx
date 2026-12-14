@@ -165,6 +165,41 @@ describe("RunPage samples size", () => {
   });
 });
 
+describe("RunPage buffer limit", () => {
+  it("warns when a T0 exceeds the time limit of the package's buffer (OQ-28)", async () => {
+    const warned = {
+      ...RUN,
+      buffer_warning: { code: "buffer_limit_exceeded" as const, limit_min: 40, t0_max_min: 45 },
+    };
+    stubApi({
+      "GET /runs/r1": () => warned,
+      "GET /runs": () => [warned],
+      "GET /data-versions/1/layers/spatial_units": () => UNITS,
+      "GET /data-versions/1/catalog": () => CATALOG,
+      "GET /runs/r1/results": () => [],
+      "GET /runs/r1/tables/unit_changes": () => [],
+    });
+    renderWithSession(<RunPage />, { path: "/runs/r1", route: "/runs/:runId" });
+    expect(await screen.findByTestId("buffer-warning")).toHaveTextContent(
+      "A T₀ of this run reaches 45 minutes, above the 40 minutes",
+    );
+  });
+
+  it("shows nothing when every T0 is within the limit", async () => {
+    stubApi({
+      "GET /runs/r1": () => RUN,
+      "GET /runs": () => [RUN],
+      "GET /data-versions/1/layers/spatial_units": () => UNITS,
+      "GET /data-versions/1/catalog": () => CATALOG,
+      "GET /runs/r1/results": () => [],
+      "GET /runs/r1/tables/unit_changes": () => [],
+    });
+    renderWithSession(<RunPage />, { path: "/runs/r1", route: "/runs/:runId" });
+    await screen.findByRole("heading", { level: 2 });
+    expect(screen.queryByTestId("buffer-warning")).not.toBeInTheDocument();
+  });
+});
+
 describe("RunPage recorded-only interventions", () => {
   it("lists placeholders and an edge the scenario adds and then closes", async () => {
     const lines = [

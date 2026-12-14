@@ -669,6 +669,7 @@ def new_study_area(body: StudyAreaIn, admin: Admin, db: Db, settings: Config) ->
             body.buffer_rule,
             body.buffer_distance_m,
             admin.id,
+            body.buffer_time_limit_min,
         )
     except HubError as exc:
         db.rollback()

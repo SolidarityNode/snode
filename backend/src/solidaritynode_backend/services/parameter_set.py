@@ -372,3 +372,66 @@ def parameter_set_sha256(
         {"values": rows, "services": config}, sort_keys=True, separators=(",", ":")
     )
     return hashlib.sha256(canonical.encode()).hexdigest()
+
+
+BUFFER_T0_MODES = ("walk", "car")
+"""Modes whose ``T₀`` is compared with the buffer's time limit: the hub builds the buffer with
+walking and car times (OQ-28; ``solidaritynode_core.accessibility.BUFFER_MODES``)."""
+
+
+@dataclass(frozen=True)
+class BufferLimitWarning:
+    """A ``T₀`` in use may reach beyond the package's buffer (Spec 01 R2; OQ-28 decision 1).
+
+    Attributes:
+        limit_min: The buffer's time limit in the manifest (``buffer.time_limit_min``), minutes.
+        t0_max_min: The largest ``T₀`` the parameter set can draw for walking or car, minutes;
+            ``None`` when a row has no upper bound (lognormal).
+    """
+
+    limit_min: float
+    t0_max_min: float | None
+
+
+def _upper(row: Mapping[str, Any]) -> float | None:
+    """The largest value a row can draw: ``high`` (PERT, triangular), ``value`` (fixed).
+
+    ``None`` for a lognormal row, which has no upper bound.
+    """
+    family = row.get("family")
+    if family in ("pert", "triangular"):
+        return float(row["high"])
+    if family == "fixed":
+        return float(row["value"])
+    return None
+
+
+def buffer_limit_warning(
+    manifest: Mapping[str, Any], values: Sequence[Mapping[str, Any]]
+) -> BufferLimitWarning | None:
+    """Warn when a walking or car ``T₀`` can exceed the buffer's time limit (Spec 01 R2).
+
+    Args:
+        manifest: The package manifest; ``buffer.time_limit_min`` is the limit (packages
+            without it, built with another buffer rule, never warn).
+        values: Rows of ``parameters/values.csv`` in use.
+
+    Returns:
+        The warning, or ``None`` when every ``t0`` and ``t0_staff`` row for walking or car has
+        an upper bound within the limit.
+    """
+    limit = (manifest.get("buffer") or {}).get("time_limit_min")
+    if limit is None:
+        return None
+    rows = [
+        r
+        for r in values
+        if r.get("parameter") in ("t0", "t0_staff") and r.get("mode") in BUFFER_T0_MODES
+    ]
+    uppers = [_upper(r) for r in rows]
+    if any(u is None for u in uppers):
+        return BufferLimitWarning(float(limit), None)
+    largest = max((u for u in uppers if u is not None), default=None)
+    if largest is not None and largest > float(limit):
+        return BufferLimitWarning(float(limit), largest)
+    return None

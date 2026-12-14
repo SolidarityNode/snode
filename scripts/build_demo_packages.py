@@ -491,8 +491,11 @@ def manifest(v: Version, files: Mapping[str, bytes]) -> dict[str, Any]:
             "buffer_municipalities": ["M-B"],
         },
         "buffer": {
-            "rule": "whole_neighbouring_municipalities",
-            "description": "Whole neighbouring municipality (demo choice only; OQ-28 is open).",
+            "rule": "travel_time",
+            "time_limit_min": 45,
+            "description": "Facilities the core units reach within 45 minutes by walking or by "
+            "car, and the units that reach them (OQ-28 decision 1); the limit is the upper "
+            "value of the demo's car T0. In the demo this is the whole of M-B.",
         },
         "coverage": {
             mun: {layer: {"status": s, "version": ver} for layer, (s, ver) in layers.items()}

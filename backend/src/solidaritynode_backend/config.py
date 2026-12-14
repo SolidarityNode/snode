@@ -28,7 +28,7 @@ __all__ = [
 AppEnv = Literal["development", "test", "production"]
 DeploymentMode = Literal["municipality", "hub"]
 Basemap = Literal["osm", "blank"]
-BufferRule = Literal["whole_neighbouring_municipalities", "distance"]
+BufferRule = Literal["travel_time", "whole_neighbouring_municipalities", "distance"]
 
 PROBLEM_SEPARATOR = "\n  - "
 """Joins configuration problems in one validation error (one problem per line)."""
@@ -128,9 +128,13 @@ class Settings(BaseSettings):
         hub_crs: Hub only: projected CRS of curated features and packages (``EPSG:n``). Sources
             in another CRS are reprojected with PostGIS when they are processed.
         hub_buffer_rule: Hub only: default buffer around an onboarded municipality and of new
-            study areas. ``whole_neighbouring_municipalities`` (default, as in the demo
-            packages) or ``distance`` (units within ``hub_buffer_distance_m``). The buffer
-            definition is open (OQ-28); this is a configurable placeholder, not a method.
+            study areas. ``travel_time`` (default; OQ-28 decision 1, Spec 01 R2): facilities
+            the municipality's residents reach within ``hub_buffer_time_limit_min`` and the
+            units that reach them; ``whole_neighbouring_municipalities`` and ``distance`` (units
+            within ``hub_buffer_distance_m``) remain as alternatives.
+        hub_buffer_time_limit_min: Hub only: time limit of the ``travel_time`` rule of new study
+            areas, in minutes: the upper value of the car ``T₀`` (OQ-28), recorded in the
+            package manifest as ``buffer.time_limit_min``.
         hub_buffer_distance_m: Hub only: distance for the ``distance`` buffer rule, in metres.
         hub_duplicate_distance_m: Hub only: a facility within this distance of another (or with
             the same name in the same municipality) is reported as a likely duplicate.
@@ -206,7 +210,8 @@ class Settings(BaseSettings):
     docs_base_url: str = "https://solidaritynode.github.io/snode/"
     hub_storage_dir: Path = Path("var/hub")
     hub_crs: str = Field(default="EPSG:2100", pattern=r"^EPSG:\d{4,6}$")
-    hub_buffer_rule: BufferRule = "whole_neighbouring_municipalities"
+    hub_buffer_rule: BufferRule = "travel_time"
+    hub_buffer_time_limit_min: float = Field(default=45.0, gt=0)
     hub_buffer_distance_m: float = Field(default=1000.0, gt=0)
     hub_duplicate_distance_m: float = Field(default=25.0, ge=0)
     hub_max_source_mb: float = Field(default=4096.0, gt=0)

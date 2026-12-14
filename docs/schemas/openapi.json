@@ -140,6 +140,40 @@
         "title": "AvailablePackage",
         "type": "object"
       },
+      "BufferWarningOut": {
+        "description": "A ``T\u2080`` of the run can exceed the package's buffer time limit (Spec 01 R2; OQ-28).",
+        "properties": {
+          "code": {
+            "const": "buffer_limit_exceeded",
+            "default": "buffer_limit_exceeded",
+            "title": "Code",
+            "type": "string"
+          },
+          "limit_min": {
+            "description": "Buffer time limit of the package (manifest), minutes",
+            "title": "Limit Min",
+            "type": "number"
+          },
+          "t0_max_min": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Largest walking or car T0 the parameter set can draw, minutes; null when a row has no upper bound (lognormal)",
+            "title": "T0 Max Min"
+          }
+        },
+        "required": [
+          "limit_min",
+          "t0_max_min"
+        ],
+        "title": "BufferWarningOut",
+        "type": "object"
+      },
       "CapacityChangeIn": {
         "additionalProperties": false,
         "description": "Change one capacity input of an existing facility (Paper 1 \u00a713).",
@@ -2149,6 +2183,17 @@
             "description": "The run reports all residents as its own lens, group id ALL, before the groups (Spec 01 R8, \u00a78.4)",
             "title": "All Residents",
             "type": "boolean"
+          },
+          "buffer_warning": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BufferWarningOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A walking or car T0 can exceed the buffer time limit of the package, so the buffer may be too small (OQ-28); null otherwise or for models that do not read T0"
           },
           "can_cancel": {
             "title": "Can Cancel",
