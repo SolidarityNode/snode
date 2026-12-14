@@ -8,12 +8,12 @@ requires-python = ">=3.12,<3.13"
 authors = [{ name = "SolidarityNode contributors" }]
 dependencies = [
   "solidaritynode-core",
-  "fastapi==0.165.2",
+  "fastapi==0.167.0",
   "pydantic==2.14.4",
   "pydantic-settings==2.16.4",
-  "sqlalchemy==2.1.9",
+  "sqlalchemy==2.1.10",
   "alembic==1.20.1",
-  "psycopg[binary]==3.3.9",
+  "psycopg[binary]==3.3.10",
   "uvicorn==0.56.0",
   "pyarrow==26.0.1",
   "openpyxl==3.1.5",
@@ -26,8 +26,8 @@ dev = [
   "mypy==2.4.1",
   "pyarrow-stubs==20.0.0.20260819",
   "pytest==9.2.0",
-  "ruff==0.17.6",
-  "types-openpyxl==3.1.5.20261122",
+  "ruff==0.17.7",
+  "types-openpyxl==3.1.5.20261204",
 ]
 
 [tool.uv.sources]

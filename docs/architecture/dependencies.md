@@ -23,7 +23,7 @@
 | colorama | 0.4.6 | BSD-3-Clause | dev only: docs tooling |
 | defusedxml | 0.7.1 | PSF-2.0 | backend |
 | et-xmlfile | 2.0.0 | MIT | backend |
-| fastapi | 0.165.2 | MIT | backend |
+| fastapi | 0.167.0 | MIT | backend |
 | ghp-import | 2.1.0 | Apache-2.0 | dev only: docs tooling |
 | h11 | 0.16.0 | MIT | backend |
 | httpcore | 1.0.9 | BSD-3-Clause | dev only: backend |
@@ -55,8 +55,8 @@
 | pathspec | 1.1.1 | MPL-2.0 | dev only: backend, core, docs tooling |
 | platformdirs | 4.14.8 | MIT | dev only: docs tooling |
 | pluggy | 1.7.0 | MIT | dev only: backend, core |
-| psycopg | 3.3.9 | LGPL-3.0-only | backend |
-| psycopg-binary | 3.3.9 | LGPL-3.0-only | backend |
+| psycopg | 3.3.10 | LGPL-3.0-only | backend |
+| psycopg-binary | 3.3.10 | LGPL-3.0-only | backend |
 | pyarrow | 26.0.1 | Apache-2.0 | backend |
 | pyarrow-stubs | 20.0.0.20260819 | BSD-2-Clause | dev only: backend |
 | pydantic | 2.14.4 | MIT | backend |
@@ -71,12 +71,11 @@
 | pyyaml | 6.0.4 | MIT | dev only: docs tooling |
 | pyyaml-env-tag | 1.1 | MIT | dev only: docs tooling |
 | requests | 2.34.2 | Apache-2.0 | dev only: docs tooling |
-| ruff | 0.17.6 | MIT | dev only: backend |
-| ruff | 0.17.7 | MIT | dev only: core |
-| sqlalchemy | 2.1.9 | MIT | backend |
+| ruff | 0.17.7 | MIT | dev only: backend, core |
+| sqlalchemy | 2.1.10 | MIT | backend |
 | starlette | 1.10.0 | BSD-3-Clause | backend |
-| types-networkx | 3.6.1.20261126 | Apache-2.0 | dev only: core |
-| types-openpyxl | 3.1.5.20261122 | Apache-2.0 | dev only: backend |
+| types-networkx | 3.6.1.20261204 | Apache-2.0 | dev only: core |
+| types-openpyxl | 3.1.5.20261204 | Apache-2.0 | dev only: backend |
 | typing-extensions | 4.16.0 | PSF-2.0 | backend; dev only: core |
 | typing-inspection | 0.4.5 | MIT | backend |
 | tzdata | 2026.6 | Apache-2.0 | backend, core; dev only: docs tooling |
@@ -309,7 +308,7 @@
 | react | 19.3.1 | MIT | frontend |
 | react-dom | 19.3.1 | MIT | frontend |
 | react-is | 17.0.2 | MIT | dev only: frontend |
-| react-router | 8.5.3 | MIT | frontend |
+| react-router | 8.5.4 | MIT | frontend |
 | redent | 3.0.0 | MIT | dev only: frontend |
 | require-from-string | 2.0.2 | MIT | dev only: frontend |
 | rolldown | 1.4.0 | MIT | dev only: frontend |
