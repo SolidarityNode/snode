@@ -55,8 +55,8 @@
 | pathspec | 1.1.1 | MPL-2.0 | dev only: backend, core, docs tooling |
 | platformdirs | 4.14.8 | MIT | dev only: docs tooling |
 | pluggy | 1.7.0 | MIT | dev only: backend, core |
-| psycopg | 3.3.9 | LGPL-3.0-only | backend |
-| psycopg-binary | 3.3.9 | LGPL-3.0-only | backend |
+| psycopg | 3.3.10 | LGPL-3.0-only | backend |
+| psycopg-binary | 3.3.10 | LGPL-3.0-only | backend |
 | pyarrow | 26.0.1 | Apache-2.0 | backend |
 | pyarrow-stubs | 20.0.0.20260819 | BSD-2-Clause | dev only: backend |
 | pydantic | 2.14.4 | MIT | backend |
