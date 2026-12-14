@@ -32,13 +32,18 @@ import numpy as np
 import xarray as xr
 
 from solidaritynode_core.accessibility import (
+    COVERAGE_CATEGORIES,
+    COVERAGE_THRESHOLDS,
+    GAP_RATIO_THRESHOLDS,
     NO_PUBLIC_TRANSPORT,
     CarAccessClass,
+    CoverageCategory,
     ServiceTravel,
     T0Key,
     TravelDirection,
     WhoTravels,
     access_weights,
+    coverage_category,
     demand_coverage,
     directed_graph,
     mode_weights,
@@ -95,7 +100,7 @@ __all__ = [
 
 PAPER1_MODEL_ID = "paper1-service-gap"
 """Model id recorded on every run (Spec 01 §8.2)."""
-PAPER1_MODEL_VERSION = "0.2.0"
+PAPER1_MODEL_VERSION = "0.3.0"
 """Model version: bump whenever outputs can change (Spec 01 §8.2)."""
 
 _MAX_SAMPLES = 10_000
@@ -393,6 +398,44 @@ def _coverage(
     return out
 
 
+def _category_columns(category: CoverageCategory | None) -> dict[str, Any]:
+    """The most likely coverage category and the share of draws in each (R14; OQ-46)."""
+    shares = category.shares if category else (None, None, None)
+    return {
+        "category": category.category if category else None,
+        **{f"p_{name}": share for name, share in zip(COVERAGE_CATEGORIES, shares, strict=True)},
+    }
+
+
+def _coverage_categories(
+    coverage: Sequence[tuple[str, xr.DataArray]], skipped: set[tuple[str, str, str]]
+) -> list[dict[str, Any]]:
+    """Category of the demand coverage of each reported cell, from its draws (R14; OQ-46).
+
+    The map colours a spatial unit by its most likely category (OQ-46 decision 5).
+    """
+    rows = []
+    for name, values in coverage:
+        for unit in values.coords[Dim.UNIT.value].values.tolist():
+            for group in values.coords[Dim.GROUP.value].values.tolist():
+                for service in values.coords[Dim.SERVICE.value].values.tolist():
+                    if (unit, group, service) in skipped:
+                        continue
+                    draws = values.sel(
+                        {Dim.UNIT.value: unit, Dim.GROUP.value: group, Dim.SERVICE.value: service}
+                    ).values
+                    rows.append(
+                        {
+                            "unit_id": unit,
+                            "group_id": group,
+                            "service_id": service,
+                            "indicator": name,
+                            **_category_columns(coverage_category(draws)),
+                        }
+                    )
+    return rows
+
+
 def _facility_coverage(
     ratio: IndexedValues,
     offered: Sequence[tuple[str, str]],
@@ -414,11 +457,13 @@ def _facility_coverage(
         )
         reached = (facility, service) not in unreached
         low, high = np.quantile(values, DEFAULT_INTERVAL) if reached else (None, None)
+        category = coverage_category(values) if reached else None
         rows.append(
             {
                 "facility_id": facility,
                 "service_id": service,
                 "reached": reached,
+                **_category_columns(category),
                 "mean": float(values.mean()) if reached else None,
                 "median": float(np.median(values)) if reached else None,
                 "low": float(low) if low is not None else None,
@@ -505,7 +550,10 @@ def run_paper1_service_gap(
         bottleneck per facility and service), ``facility_coverage`` (``R_{f,s}`` per facility
         and service: mean, median, 5th–95th percentile; ``None`` and ``reached`` false when no
         demand reaches it, R20) and ``nearest_facility`` (per core unit, service and mode: the
-        nearest facility and the minutes there and back, ``None`` when unreachable);
+        nearest facility and the minutes there and back, ``None`` when unreachable) and
+        ``coverage_categories`` (per reported cell of each ``accessibility_*`` indicator: the
+        most likely category and the share of draws in each, OQ-46); facility rows carry the
+        same category columns;
         diagnostics with the parameter-set version, ``P1W``, the weight
         form, cells not computed, groups above all residents (R7), unreached facilities (R20),
         throughput warnings (R18) and the public transport note.
@@ -674,6 +722,7 @@ def run_paper1_service_gap(
             "capacity": tuple(explanations),
             "facility_coverage": tuple(_facility_coverage(allocation.ratio, offered, unreached)),
             "nearest_facility": tuple(_nearest(times, travel, offered, core)),
+            "coverage_categories": tuple(_coverage_categories(coverage, skipped_cells)),
         },
         input_draws=tuple(
             InputDraws(row.parameter, dict(row.key), draws.draws[row.label]) for row in draws.rows
@@ -693,6 +742,12 @@ def run_paper1_service_gap(
                 {"facility_id": f, "service_id": s} for f, s in allocation.unreached
             ],
             "throughput_warnings": warnings,
+            "coverage_categories": {
+                "categories": list(COVERAGE_CATEGORIES),
+                "thresholds": [round(t, 6) for t in COVERAGE_THRESHOLDS],
+                "gap_ratio_thresholds": list(GAP_RATIO_THRESHOLDS),
+                "basis": "OQ-7 provisional gap thresholds, mirrored (OQ-46)",
+            },
         },
     )
 

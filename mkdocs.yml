@@ -104,6 +104,7 @@ plugins:
             Scenarios list: Λίστα σεναρίων
             Scenario editor: Επεξεργασία σεναρίου
             Run: Εκτέλεση
+            Accessibility maps: Χάρτες προσβασιμότητας
             Compare: Σύγκριση
             The method page: Η σελίδα Μέθοδος
             Admin: Διαχείριση
@@ -160,6 +161,7 @@ nav:
       - Scenarios list: user-guide/scenarios.md
       - Scenario editor: user-guide/scenario-editor.md
       - Run: user-guide/run.md
+      - Accessibility maps: user-guide/accessibility-maps.md
       - Compare: user-guide/compare.md
       - The method page: user-guide/method.md
       - Admin: user-guide/admin.md

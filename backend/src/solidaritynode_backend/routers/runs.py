@@ -390,7 +390,12 @@ def run_summary(
 def run_table(
     run_id: uuid.UUID,
     name: Literal[
-        "travel_times", "unit_changes", "capacity", "facility_coverage", "nearest_facility"
+        "travel_times",
+        "unit_changes",
+        "capacity",
+        "facility_coverage",
+        "nearest_facility",
+        "coverage_categories",
     ],
     user: CurrentUser,
     db: Db,
@@ -398,8 +403,8 @@ def run_table(
     """Model tables of a run.
 
     ``travel_times`` (before/after, hand-check) and ``unit_changes`` of the diagnostic model;
-    ``capacity``, ``facility_coverage`` and ``nearest_facility`` of ``paper1-service-gap``
-    (Spec 01 R14, R15–R18; OQ-46).
+    ``capacity``, ``facility_coverage``, ``nearest_facility`` and ``coverage_categories`` of
+    ``paper1-service-gap`` (Spec 01 R14, R15–R18; OQ-46).
     """
     run = get_visible_run(db, run_id, user)
     _require_succeeded(db, run)

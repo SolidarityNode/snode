@@ -10,6 +10,10 @@ export interface MapLayer {
   style?: (feature: Feature) => L.PathOptions;
   point?: (feature: Feature) => L.CircleMarkerOptions;
   tooltip?: (feature: Feature) => string;
+  /** Text always shown on the feature (for example its value), or null for none (#85). */
+  label?: (feature: Feature) => string | null;
+  /** A symbol instead of a circle for points (for example a ringed mark with ✓, #85). */
+  icon?: (feature: Feature) => L.DivIcon;
   onSelect?: (feature: Feature) => void;
   interactive?: boolean;
 }
@@ -83,9 +87,21 @@ export function MapView({ label, layers, basemap, height = 420 }: Props) {
       const geo = L.geoJSON(layer.data, {
         interactive: layer.interactive ?? true,
         ...(layer.style ? { style: (f) => (f ? (layer.style?.(f as Feature) ?? {}) : {}) } : {}),
-        pointToLayer: (f: Feature, latlng) => L.circleMarker(latlng, layer.point?.(f) ?? {}),
+        pointToLayer: (f: Feature, latlng) =>
+          layer.icon
+            ? L.marker(latlng, { icon: layer.icon(f), keyboard: false })
+            : L.circleMarker(latlng, layer.point?.(f) ?? {}),
         onEachFeature: (f, lyr) => {
-          if (layer.tooltip) {
+          const text = layer.label?.(f as Feature);
+          if (text) {
+            lyr.bindTooltip(text, {
+              permanent: true,
+              direction: "center",
+              className: "map-label",
+            });
+          }
+          // A layer holds one tooltip: a permanent label takes the place of the hover text.
+          if (layer.tooltip && !text) {
             lyr.bindTooltip(layer.tooltip(f as Feature), { sticky: true });
           }
           if (layer.onSelect) {
@@ -101,7 +117,8 @@ export function MapView({ label, layers, basemap, height = 420 }: Props) {
     const bounds = g.getBounds();
     if (!fitted.current && bounds.isValid()) {
       m.invalidateSize();
-      m.fitBounds(bounds, { padding: [12, 12] });
+      // No animation: layers may change while it runs, and permanent labels then fail (#85).
+      m.fitBounds(bounds, { padding: [12, 12], animate: false });
       fitted.current = true;
     }
     // The map is rebuilt when the basemap or the language changes (effect above): draw the

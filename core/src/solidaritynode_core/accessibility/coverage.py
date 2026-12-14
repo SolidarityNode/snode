@@ -35,7 +35,28 @@ from solidaritynode_core.accessibility.weight import gaussian_weight
 from solidaritynode_core.model import IndexedValues, TransportMode
 from solidaritynode_core.model.notation import Dim
 
-__all__ = ["NearestFacility", "demand_coverage", "mode_weights", "nearest_facility"]
+__all__ = [
+    "COVERAGE_CATEGORIES",
+    "COVERAGE_THRESHOLDS",
+    "GAP_RATIO_THRESHOLDS",
+    "CoverageCategory",
+    "NearestFacility",
+    "coverage_category",
+    "demand_coverage",
+    "mode_weights",
+    "nearest_facility",
+]
+
+GAP_RATIO_THRESHOLDS = (0.10, 0.30)
+"""Provisional gap-ratio thresholds of OQ-7 (decided 2026-12-09): Low below 10 %, Medium from
+10 % to 30 %, High above 30 %. Set by the maintainer, to be reviewed with experts."""
+
+COVERAGE_THRESHOLDS = (1 - GAP_RATIO_THRESHOLDS[1], 1 - GAP_RATIO_THRESHOLDS[0])
+"""Coverage category limits, the mirror of :data:`GAP_RATIO_THRESHOLDS` (OQ-46 decision 6):
+below 70 %, 70–90 %, 90 % and above. They change with the gap thresholds."""
+
+COVERAGE_CATEGORIES = ("below_70", "70_to_90", "at_least_90")
+"""Category labels, from the lowest coverage to the highest (OQ-46 decision 6)."""
 
 
 def mode_weights(
@@ -140,6 +161,62 @@ def demand_coverage(ratio: IndexedValues, weights: IndexedValues) -> IndexedValu
     covered.name = "demand_coverage"
     covered.attrs = {"unit": "coverage", "period": "P1W"}
     return IndexedValues.from_dataarray(covered)
+
+
+@dataclass(frozen=True)
+class CoverageCategory:
+    """The coverage category of one cell from its draws (Spec 01 R14; OQ-46 decisions 5–6).
+
+    Attributes:
+        category: The most likely category, one of :data:`COVERAGE_CATEGORIES`: the one that
+            holds the most draws; on a tie, the one that holds the median, or else the lowest
+            of them (the more cautious reading).
+        shares: Share of the draws in each category, in the order of
+            :data:`COVERAGE_CATEGORIES`; they sum to 1.
+    """
+
+    category: str
+    shares: tuple[float, float, float]
+
+
+def coverage_category(
+    draws: npt.ArrayLike, thresholds: tuple[float, float] = COVERAGE_THRESHOLDS
+) -> CoverageCategory:
+    """Classify the draws of a coverage and pick the most likely category (OQ-46).
+
+    A draw below ``thresholds[0]`` is ``below_70``, from ``thresholds[0]`` up to (not including)
+    ``thresholds[1]`` is ``70_to_90``, and ``thresholds[1]`` or above is ``at_least_90``, the
+    mirror of the gap states of OQ-7 (a gap ratio of exactly 10 % is Medium, a coverage of
+    exactly 90 % is ``at_least_90``; the limits are provisional either way).
+
+    Args:
+        draws: Coverage per Monte Carlo draw (unit ``coverage``, a share that may exceed 1);
+            at least one finite value.
+        thresholds: Lower limits of the middle and top categories.
+
+    Returns:
+        The most likely category and the share of draws in each category.
+
+    Raises:
+        ValueError: If there is no draw or a draw is not finite.
+
+    Spec: Spec 01 R14, R30; OQ-46, OQ-7.
+    """
+    values = np.atleast_1d(np.asarray(draws, dtype=np.float64))
+    if values.size == 0 or not np.isfinite(values).all():
+        raise ValueError("coverage draws must be finite and at least one")
+    low, high = thresholds
+    counts = np.array(
+        [(values < low).sum(), ((values >= low) & (values < high)).sum(), (values >= high).sum()]
+    )
+    shares = counts / values.size
+    best = np.flatnonzero(counts == counts.max())
+    median = float(np.median(values))
+    holding = 0 if median < low else 1 if median < high else 2
+    index = holding if holding in best else int(best[0])
+    return CoverageCategory(
+        COVERAGE_CATEGORIES[index], (float(shares[0]), float(shares[1]), float(shares[2]))
+    )
 
 
 @dataclass(frozen=True)

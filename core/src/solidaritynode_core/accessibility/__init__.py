@@ -39,7 +39,12 @@ from solidaritynode_core.accessibility.classes import (
     staff_weight,
 )
 from solidaritynode_core.accessibility.coverage import (
+    COVERAGE_CATEGORIES,
+    COVERAGE_THRESHOLDS,
+    GAP_RATIO_THRESHOLDS,
+    CoverageCategory,
     NearestFacility,
+    coverage_category,
     demand_coverage,
     mode_weights,
     nearest_facility,
@@ -68,11 +73,15 @@ from solidaritynode_core.model import (
 
 __all__ = [
     "BUFFER_MODES",
+    "COVERAGE_CATEGORIES",
+    "COVERAGE_THRESHOLDS",
+    "GAP_RATIO_THRESHOLDS",
     "NO_PUBLIC_TRANSPORT",
     "AccessWeight",
     "AccessibilityModel",
     "CarAccessClass",
     "ClosureDirection",
+    "CoverageCategory",
     "MissingT0Error",
     "NearestFacility",
     "ReachProblem",
@@ -85,6 +94,7 @@ __all__ = [
     "WhoTravels",
     "access_weights",
     "class_weights",
+    "coverage_category",
     "cutoff_weight",
     "demand_coverage",
     "directed_graph",
