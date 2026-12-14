@@ -715,6 +715,8 @@
       
         
       
+        
+      
     
     
     
@@ -924,6 +926,34 @@
     
   
     Run
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../user-guide/accessibility-maps/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Accessibility maps
   
 
     
@@ -3380,6 +3410,9 @@
 <h2 id="unreleased"><a href="https://github.com/SolidarityNode/snode/compare/v0.2.1...HEAD">Unreleased</a><a class="headerlink" href="#unreleased" title="Permanent link">&para;</a></h2>
 <h3 id="added">Added<a class="headerlink" href="#added" title="Permanent link">&para;</a></h3>
 <ul>
+<li>
+<p><strong>Accessibility maps</strong> for Paper 1 runs (Spec 01 R14, OQ-46, #85): a new page, opened from a run of the current situation, with one map per service, group and mode (on foot, by car, or the staff's fastest way). Each spatial unit is tinted by the most likely category of its demand coverage (90 % and above, 70–90 %, below 70 %) and shows its value; each facility is a white circle with a ring and a symbol (✓, !, ✕) for its own coverage. Details give the median and the range, the share of draws in the category and the nearest facility there and back; two tables repeat the values. Colours follow ADR 0026 (OQ-46 amended). <code>paper1-service-gap</code> 0.3.0 adds the run table <code>coverage_categories</code> and the category columns of <code>facility_coverage</code>; the limits are recorded in the run's diagnostics. <strong>Upgrade:</strong> run "Baseline (no changes)" again to get the categories.</p>
+</li>
 <li>
 <p>Network changes of a scenario take effect (Spec 01 R28, ADR 0016, #79): a new edge between two network nodes, and a change of the travel time or speed of an edge for one mode (minutes, percent, or km/h when the data give the edge's length). Runs compute travel times on the changed network, list each change under the spatial units it touches, and compare with the hand-checked times only in the modes the scenario does not change. Population changes stay recorded only. The editor has no fields for network changes yet. Diagnostic model <code>diagnostic-v0</code> 0.4.0; a scenario without network changes gives the same values as 0.3.2. UAT: new steps 33f–33g with the scenario <code>docs/uat/scenarios/new-road-a4-f1.json</code>; the example new edge E-NEW now takes 34 min on foot (2.8 km).</p>
 </li>

@@ -717,6 +717,8 @@
       
         
       
+        
+      
     
     
     
@@ -926,6 +928,34 @@
     
   
     Run
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user-guide/accessibility-maps/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Accessibility maps
   
 
     
@@ -4447,7 +4477,7 @@
 <li>A new model <strong><code>paper1-service-gap</code></strong> (version <code>0.1.0</code> with the first slice; bumped whenever outputs can change) <strong>joins</strong> <code>diagnostic-v0</code>, which stays for checking platform mechanics and keeps its label. Once the first slice is merged, the baseline run queued at package import uses the Paper 1 model (maintainer decision, 2026-12-02).</li>
 <li>Indicators (<code>IndicatorSpec</code>): <code>estimated_demand</code>, <code>supply</code>, <code>service_gap</code>, <code>service_gap_ratio</code> (first slice); <code>service_gap_car</code>, <code>service_gap_no_car</code>; <code>accessibility_&lt;mode&gt;</code> and <code>accessibility_staff</code> (OQ-46; unit <code>coverage</code>: a share of the demand that may exceed 1, spare capacity); <code>facility_coverage</code> (per facility, in the run table of the same name); <code>p_gap_low</code>, <code>p_gap_medium</code>, <code>p_gap_high</code> (unit <code>probability</code>, after OQ-7). The all-residents lens is reported as the reserved group id <code>ALL</code> ("All residents"), as in the parameter set (ADR 0021).</li>
 <li>Implementation: <code>service_gap.paper1</code> (<code>paper1-service-gap</code> 0.1.0, #71): the first-slice indicators and <code>service_gap_car</code>, <code>service_gap_no_car</code>, for core units, <code>ALL</code> and each group, with their draws; known answers on demo package 1.0.0 at the central values of the parameter set (<code>scripts/paper1_known_answers.py</code>, §9). The model declares that it reads the parameter set; the backend passes it (#72).</li>
-<li>Accessibility (<code>paper1-service-gap</code> 0.2.0, #84; R14, OQ-46): the demand coverage <code>Σ_f R_{f,s} · w_if^{g,m}</code> of each core unit, <code>ALL</code> and each group, with its draws, as <code>accessibility_walk</code> and <code>accessibility_car</code> for services residents travel to and <code>accessibility_staff</code> for staff-travel services (the staff weight, R12); <code>R_{f,s}</code> from the run's competition step (R19). Run tables: <code>facility_coverage</code> (<code>R_{f,s}</code> per facility and service: mean, median and 5th–95th percentile, empty and <code>reached</code> false when no demand reaches the facility, R20) and <code>nearest_facility</code> (per core unit, service and mode: the nearest facility offering the service by the outward time, and the minutes there and back; staff-travel services from the facility). Known answers on the demo in <code>scripts/paper1_known_answers.py</code>. One origin per unit until #194 (the population-weighted mean over origins, OQ-51); public transport with #94.</li>
+<li>Accessibility (<code>paper1-service-gap</code> 0.2.0, #84; R14, OQ-46): the demand coverage <code>Σ_f R_{f,s} · w_if^{g,m}</code> of each core unit, <code>ALL</code> and each group, with its draws, as <code>accessibility_walk</code> and <code>accessibility_car</code> for services residents travel to and <code>accessibility_staff</code> for staff-travel services (the staff weight, R12); <code>R_{f,s}</code> from the run's competition step (R19). Run tables: <code>facility_coverage</code> (<code>R_{f,s}</code> per facility and service: mean, median and 5th–95th percentile, empty and <code>reached</code> false when no demand reaches the facility, R20) and <code>nearest_facility</code> (per core unit, service and mode: the nearest facility offering the service by the outward time, and the minutes there and back; staff-travel services from the facility). Known answers on the demo in <code>scripts/paper1_known_answers.py</code>. One origin per unit until #194 (the population-weighted mean over origins, OQ-51); public transport with #94. Since 0.3.0 (#85), the run table <code>coverage_categories</code> gives for every reported cell of an <code>accessibility_*</code> indicator the share of draws below 70 %, from 70 % to 90 %, and 90 % or above, and the most likely category (the one with the most draws; on a tie the one holding the median, or else the lower); facility rows carry the same columns. The limits are the mirror of the provisional OQ-7 gap thresholds and are recorded in the run's diagnostics. The accessibility maps draw them with the colours of ADR 0026.</li>
 <li>Runs (#72, maintainer decision 2026-12-13): a run without scenario changes on a package with a parameter set uses <code>paper1-service-gap</code> and records <code>parameter_set_version</code>, <code>parameter_set_sha256</code> and <code>reference_period</code> (R32); a run whose scenario changes something uses <code>diagnostic-v0</code> until scenario changes take effect in the Paper 1 model (#78, #79). Network changes (new edges, edge changes) are applied by the scenario overlay since #79; scenarios that contain any change keep <code>diagnostic-v0</code> until #78, so the model choice does not depend on the kind of change (maintainer decision, 2026-12-14). The import queues both baseline runs; only runs of the same model are compared.</li>
 </ul>
 <h3 id="83-parameter-set">8.3 Parameter set<a class="headerlink" href="#83-parameter-set" title="Permanent link">&para;</a></h3>
