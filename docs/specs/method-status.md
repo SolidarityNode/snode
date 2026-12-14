@@ -44,6 +44,8 @@ flowchart LR
     NET --> TT["Travel times per mode<br/><i>partly implemented</i>"]
     TT --> W["Access weight w(T)<br/><i>implemented</i>"]
     W --> CLS["Car-access classes<br/><i>partly implemented</i>"]
+    A2 --> ACC["Accessibility: demand and facility coverage<br/><i>partly implemented</i>"]
+    W --> ACC
     POP --> D["Estimated demand<br/><i>partly implemented</i>"]
     PAR --> D
     FAC --> CAP["Physical and functional capacity<br/><i>partly implemented</i>"]
@@ -59,7 +61,7 @@ flowchart LR
     MC --> SEN["Sensitivity<br/><i>specified</i>"]
     MC --> RES["Results with intervals<br/><i>implemented</i>"]
     class POP,NET,FAC,W,RES done
-    class TT,MC,PAR,CLS,A2,S,SG,D,CAP partly
+    class TT,MC,PAR,CLS,A2,S,SG,D,CAP,ACC partly
     class BBN,SEN open
     classDef done fill:#d9f2d9,stroke:#2e7d32
     classDef partly fill:#fff4cc,stroke:#8a6d00
@@ -74,14 +76,14 @@ flowchart LR
 | Facilities and capacity inputs | implemented | places, staff hours, opening hours, declared maximum and source level per facility and service | §4.1, R15 | — |
 | Uncertain parameters | implemented | the parameter set of the package is checked and stored ([ADR 0021](../adr/0021-paper-1-parameter-sets.md)); all values are placeholders | §4.2 | OQ-45 (distributions) |
 | Travel times | partly implemented | shortest times on the directed network per mode, from a unit's node to facilities, after a scenario's closures. Not yet: per group, slope and steps; several origins (OQ-51), public transport by timetable (OQ-52), traffic and parking (OQ-53) | §4.3, R11, R13, R13a | OQ-54 (zone layer) |
-| Access weight `w(T)` | implemented | Gaussian decay with cut-off `T₀` and the plain cut-off (`accessibility.weight`); not yet used by results | §4.3, R9, R10 | — |
+| Access weight `w(T)` | implemented | Gaussian decay with cut-off `T₀` and the plain cut-off (`accessibility.weight`), used by the Paper 1 model | §4.3, R9, R10 | — |
 | `T₀` levels, car-access classes, staff-travel services | partly implemented | `T₀` by level (mode, group, service), class weights and the fastest staff mode for walking and car (`accessibility.classes`); not yet used by results. Not yet: public transport (#94) | R9, R11, R12 | — |
-| Accessibility indicator | specified | demand coverage per service, group and mode, and facility coverage (decided in OQ-46) | R14 | — |
+| Accessibility indicator | partly implemented | demand coverage per service, group and mode on foot and by car, or with the staff's fastest mode, with draws; facility coverage per facility; the nearest facility per unit, service and mode, there and back (`accessibility.coverage`, `paper1-service-gap` 0.2.0, #84). Not yet: the maps and their categories (#85), public transport (#94), several origins (#194) | R14 | — |
 | Estimated demand | partly implemented | `Pop × r × k` for all residents and per group, with draws; a group above all residents is reported, not clipped (`demand.estimate`); not yet used by results | R5–R7 | — |
 | Physical and functional capacity | partly implemented | bottleneck rule, source ladder (facility data, declaration, regulatory, expert), declared maximum, availability, bottleneck component and throughput warnings, with draws (`capacity.physical`); not yet used by results | R15–R18 | OQ-45 (widths per level) |
 | 2SFCA allocation and supply | partly implemented | all-residents competition over all package units, demand per car-access class, facilities no demand reaches reported (`capacity.allocation`); not yet used by results | R19, R20 | — |
 | Service gap and ratio | partly implemented | gap per class and origin summed to the unit, ratio (not computable when demand is 0), core units only (`service_gap.gap`); not yet used by results. Not yet: gap states (R25) | R13a, R21, R22 | — |
-| `paper1-service-gap` model | partly implemented | the steps above joined into one registered model, 0.1.0 (`service_gap.paper1`, #71): demand, capacity, class weights, 2SFCA, gap and ratio per class for core units, `ALL` and each group, with joint draws; demo known answers. Runs of the current situation use it, with the parameter set of the package and the run record of R32 (#72). Not yet: scenarios (#78, #79) | §8.2, R1–R23 | — |
+| `paper1-service-gap` model | partly implemented | the steps above joined into one registered model, 0.2.0 (`service_gap.paper1`, #71, #84): demand, capacity, class weights, 2SFCA, gap and ratio per class, and demand coverage, for core units, `ALL` and each group, with joint draws; facility coverage and the nearest facility; demo known answers. Runs of the current situation use it, with the parameter set of the package and the run record of R32 (#72). Not yet: scenarios (#78, #79) | §8.2, R1–R23 | — |
 | Monte Carlo | partly implemented | every run keeps its draws; median and 90 % interval per cell; totals draw by draw; joint draws of the parameter set, one random stream per row, the most specific row per cell (`uncertainty.sampling`); a Paper 1 run stores the draws of every input next to its samples (`inputs.parquet`, #75) | R23, R24 | OQ-45 |
 | Low / Medium / High states, BBN | specified | — | R25, R26 | OQ-7 (engine), OQ-50 |
 | Sensitivity | specified | — | R27 | — |

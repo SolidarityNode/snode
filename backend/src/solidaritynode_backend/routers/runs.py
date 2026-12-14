@@ -388,9 +388,19 @@ def run_summary(
 
 @router.get("/{run_id}/tables/{name}")
 def run_table(
-    run_id: uuid.UUID, name: Literal["travel_times", "unit_changes"], user: CurrentUser, db: Db
+    run_id: uuid.UUID,
+    name: Literal[
+        "travel_times", "unit_changes", "capacity", "facility_coverage", "nearest_facility"
+    ],
+    user: CurrentUser,
+    db: Db,
 ) -> list[dict[str, object]]:
-    """Model tables: ``travel_times`` (before/after, hand-check) and ``unit_changes``."""
+    """Model tables of a run.
+
+    ``travel_times`` (before/after, hand-check) and ``unit_changes`` of the diagnostic model;
+    ``capacity``, ``facility_coverage`` and ``nearest_facility`` of ``paper1-service-gap``
+    (Spec 01 R14, R15–R18; OQ-46).
+    """
     run = get_visible_run(db, run_id, user)
     _require_succeeded(db, run)
     rows = db.scalar(

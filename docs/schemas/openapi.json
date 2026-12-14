@@ -6402,7 +6402,7 @@
     },
     "/runs/{run_id}/tables/{name}": {
       "get": {
-        "description": "Model tables: ``travel_times`` (before/after, hand-check) and ``unit_changes``.",
+        "description": "Model tables of a run.\n\n``travel_times`` (before/after, hand-check) and ``unit_changes`` of the diagnostic model;\n``capacity``, ``facility_coverage`` and ``nearest_facility`` of ``paper1-service-gap``\n(Spec 01 R14, R15\u2013R18; OQ-46).",
         "operationId": "run_table_runs__run_id__tables__name__get",
         "parameters": [
           {
@@ -6422,7 +6422,10 @@
             "schema": {
               "enum": [
                 "travel_times",
-                "unit_changes"
+                "unit_changes",
+                "capacity",
+                "facility_coverage",
+                "nearest_facility"
               ],
               "title": "Name",
               "type": "string"

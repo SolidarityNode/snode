@@ -39,9 +39,10 @@ For each spatial unit of the municipality, the run shows:
 - **Estimated demand**: the requests expected in a typical week;
 - **Supply**: the part of the facilities' capacity that reaches the spatial unit;
 - **Service gap**: the demand left unmet, and the **service gap ratio**, its share of the demand;
-- **Service gap, residents with a car** and **without a car**: the service gap split by access to a car.
+- **Service gap, residents with a car** and **without a car**: the service gap split by access to a car;
+- **Demand coverage on foot** and **by car**: the share of the demand that could be covered if everyone in the spatial unit used that mode. It counts the facilities' capacity and the other residents who compete for it. Above 100 % means spare capacity. For a service where the staff travel (home care), one **Demand coverage, staff travel** uses the staff's fastest way.
 
-Values are per week, in the unit of the service (hours or appointments). Each value has its range. Under **Group**, **All residents** comes first; the groups follow. The results of the groups do not add up to those of all residents, because a person can belong to more than one group. These runs have no yellow banner.
+Values are per week, in the unit of the service (hours or appointments); the demand coverage is a share. Each value has its range. Under **Group**, **All residents** comes first; the groups follow. The results of the groups do not add up to those of all residents, because a person can belong to more than one group. These runs have no yellow banner.
 
 ## Read the results
 

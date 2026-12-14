@@ -8,7 +8,10 @@ One run draws the parameter set jointly (R23, R24; ADR 0021) and, on all draws a
 3. estimated demand ``Pop × r × k`` for all residents and each group (R5–R7);
 4. functional capacity by the bottleneck rule × availability (R15–R18);
 5. the 2SFCA allocation with all-residents competition over all package units (R1, R19, R20);
-6. the gap per car-access class and the gap ratio of the core units (R21, R22).
+6. the gap per car-access class and the gap ratio of the core units (R21, R22);
+7. the demand coverage ``Σ_f R_{f,s} · w_if^{g,m}`` per mode (residents' services) or with the
+   staff's fastest mode (staff-travel services), the facility coverage ``R_{f,s}`` and the
+   nearest facility per unit, service and mode (R14; OQ-46).
 
 Results are reported for core units only (R1), for all residents (``ALL``) as its own lens and
 for each group; groups are never summed (R8). Every value is in service units of its service per
@@ -30,12 +33,16 @@ import xarray as xr
 
 from solidaritynode_core.accessibility import (
     NO_PUBLIC_TRANSPORT,
+    CarAccessClass,
     ServiceTravel,
     T0Key,
     TravelDirection,
     WhoTravels,
     access_weights,
+    demand_coverage,
     directed_graph,
+    mode_weights,
+    nearest_facility,
     travel_times,
 )
 from solidaritynode_core.capacity import (
@@ -78,6 +85,7 @@ from solidaritynode_core.uncertainty import (
 )
 
 __all__ = [
+    "FACILITY_INDICATORS",
     "INDICATORS",
     "PAPER1_MODEL_ID",
     "PAPER1_MODEL_VERSION",
@@ -87,7 +95,7 @@ __all__ = [
 
 PAPER1_MODEL_ID = "paper1-service-gap"
 """Model id recorded on every run (Spec 01 §8.2)."""
-PAPER1_MODEL_VERSION = "0.1.0"
+PAPER1_MODEL_VERSION = "0.2.0"
 """Model version: bump whenever outputs can change (Spec 01 §8.2)."""
 
 _MAX_SAMPLES = 10_000
@@ -110,8 +118,37 @@ INDICATORS: tuple[IndicatorSpec, ...] = (
     IndicatorSpec(
         "service_gap_no_car", "Service gap, without a car", _WEEKLY, False, True, better="lower"
     ),
+    IndicatorSpec(
+        "accessibility_walk", "Demand coverage, on foot", "coverage", False, True, better="higher"
+    ),
+    IndicatorSpec(
+        "accessibility_car", "Demand coverage, by car", "coverage", False, True, better="higher"
+    ),
+    IndicatorSpec(
+        "accessibility_staff",
+        "Demand coverage, staff travel (fastest mode)",
+        "coverage",
+        False,
+        True,
+        better="higher",
+    ),
 )
-"""Indicators of the first slice (Spec 01 §8.2); gap states follow with S18."""
+"""Indicators per unit, group and service (Spec 01 §8.2, R14); gap states follow with S18.
+
+The unit ``coverage`` is a share of the demand that, unlike ``share``, may exceed 1 (spare
+capacity), so screens do not read it on a 0–1 scale.
+
+``accessibility_<mode>`` is the demand coverage of OQ-46 for services residents travel to;
+``accessibility_staff`` the coverage of staff-travel services, with the staff's fastest mode
+(R12). Public transport joins with #94."""
+
+FACILITY_INDICATORS: tuple[IndicatorSpec, ...] = (
+    IndicatorSpec(
+        "facility_coverage", "Facility coverage", "coverage", False, False, better="higher"
+    ),
+)
+"""Indicators per facility and service (R14): in the run table ``facility_coverage``, not in
+the unit cells, so they are declared by the model but not by its results."""
 
 
 def _municipality(inputs: Paper1Inputs, unit: Hashable) -> str | None:
@@ -141,12 +178,20 @@ def _times(
     )
 
 
+def _t0(draws: ParameterDraws, lenses: Sequence[str], services: Sequence[str]) -> dict[T0Key, Any]:
+    """Residents' ``T₀`` per mode, lens and service, one value per draw (R9)."""
+    return {
+        T0Key(m, g, s): draws.resolve("t0", mode=m.value, group=g, service=s)
+        for g in lenses
+        for s in services
+        for m in _MODES
+    }
+
+
 def _weights(
-    area: StudyArea,
+    times: Mapping[TravelDirection, IndexedValues],
     draws: ParameterDraws,
     travel: Mapping[str, ServiceTravel],
-    units: Sequence[str],
-    facilities: Sequence[str],
     lenses: Sequence[str],
 ) -> IndexedValues:
     """Class weights per unit, facility, lens, class and service (R9, R11, R12)."""
@@ -160,13 +205,7 @@ def _weights(
         services = [s for s, t in travel.items() if t.who_travels is who]
         if not services:
             continue
-        t0 = {
-            T0Key(m, g, s): draws.resolve("t0", mode=m.value, group=g, service=s)
-            for g in lenses
-            for s in services
-            for m in _MODES
-            if who is WhoTravels.RESIDENTS
-        }
+        t0 = _t0(draws, lenses, services) if who is WhoTravels.RESIDENTS else {}
         t0_staff = {
             T0Key(m, None, s): draws.resolve("t0_staff", mode=m.value, service=s)
             for s in services
@@ -175,7 +214,7 @@ def _weights(
         }
         parts.append(
             access_weights(
-                _times(area, direction, units, facilities),
+                times[direction],
                 groups=lenses,
                 services={s: travel[s] for s in services},
                 t0=t0,
@@ -305,6 +344,139 @@ def _cells(
                 cells.append(ResultCell(unit, group, service, STATIC_TIME, name, value, *bounds))
 
 
+def _sel(values: IndexedValues, **labels: object) -> IndexedValues:
+    """A subset of ``values`` by label, keeping the dims given as lists."""
+    return IndexedValues.from_dataarray(values.to_dataarray().sel(labels))
+
+
+def _coverage(
+    ratio: IndexedValues,
+    weights: IndexedValues,
+    times: IndexedValues,
+    draws: ParameterDraws,
+    travel: Mapping[str, ServiceTravel],
+    lenses: Sequence[str],
+    core: Sequence[str],
+) -> list[tuple[str, xr.DataArray]]:
+    """Demand coverage of the core units per indicator (R14; OQ-46).
+
+    Services residents travel to: one coverage per mode, with the mode's own weight. Staff-travel
+    services: one coverage with the staff weight, the same in both classes (R12).
+    """
+    unit = Dim.UNIT.value
+    out: list[tuple[str, xr.DataArray]] = []
+    residents = [s for s, t in travel.items() if t.who_travels is WhoTravels.RESIDENTS]
+    staff = [s for s, t in travel.items() if t.who_travels is WhoTravels.STAFF]
+    if residents:
+        per_mode = mode_weights(
+            times, groups=lenses, services=residents, t0=_t0(draws, lenses, residents)
+        )
+        covered = demand_coverage(
+            _sel(ratio, **{Dim.SERVICE.value: residents}), per_mode
+        ).to_dataarray()
+        for mode in _MODES:
+            out.append(
+                (
+                    f"accessibility_{mode.value}",
+                    covered.sel({Dim.MODE.value: mode.value, unit: list(core)}),
+                )
+            )
+    if staff:
+        staff_weights = _sel(
+            weights,
+            **{Dim.SERVICE.value: staff, Dim.CAR_ACCESS_CLASS.value: CarAccessClass.CAR.value},
+        )
+        covered = demand_coverage(
+            _sel(ratio, **{Dim.SERVICE.value: staff}), staff_weights
+        ).to_dataarray()
+        out.append(("accessibility_staff", covered.sel({unit: list(core)})))
+    return out
+
+
+def _facility_coverage(
+    ratio: IndexedValues,
+    offered: Sequence[tuple[str, str]],
+    unreached: set[tuple[str, str]],
+) -> list[dict[str, Any]]:
+    """Facility coverage ``R_{f,s}`` per facility and service, summarised over draws (R14, R20).
+
+    A facility that no demand reaches in some draw has no coverage (``None``) and is flagged,
+    as R20 reports it.
+    """
+    data = ratio.to_dataarray()
+    rows = []
+    for facility, service in offered:
+        values = np.atleast_1d(
+            np.asarray(
+                data.sel({Dim.FACILITY.value: facility, Dim.SERVICE.value: service}).values,
+                dtype=np.float64,
+            )
+        )
+        reached = (facility, service) not in unreached
+        low, high = np.quantile(values, DEFAULT_INTERVAL) if reached else (None, None)
+        rows.append(
+            {
+                "facility_id": facility,
+                "service_id": service,
+                "reached": reached,
+                "mean": float(values.mean()) if reached else None,
+                "median": float(np.median(values)) if reached else None,
+                "low": float(low) if low is not None else None,
+                "high": float(high) if high is not None else None,
+                "unit": "coverage",
+            }
+        )
+    return rows
+
+
+def _minutes(value: float) -> float | None:
+    return float(value) if np.isfinite(value) else None
+
+
+def _by_facility(
+    data: xr.DataArray, at: Mapping[str, str], facilities: Sequence[str]
+) -> dict[Hashable, float]:
+    return {f: float(data.sel({**at, Dim.FACILITY.value: f})) for f in facilities}
+
+
+def _nearest(
+    times: Mapping[TravelDirection, IndexedValues],
+    travel: Mapping[str, ServiceTravel],
+    offered: Sequence[tuple[str, str]],
+    core: Sequence[str],
+) -> list[dict[str, Any]]:
+    """Nearest facility offering each service, per core unit and mode, both ways (R14; OQ-46).
+
+    Residents' services: the way there is unit → facility; staff-travel services: facility →
+    unit (R12). The way back is the reverse direction (one-way streets, slope; OQ-36).
+    """
+    rows = []
+    to_f = times["to_facility"].to_dataarray()
+    from_f = times["from_facility"].to_dataarray()
+    for service, how in travel.items():
+        facilities = [f for f, s in offered if s == service]
+        there, back = (to_f, from_f) if how.who_travels is WhoTravels.RESIDENTS else (from_f, to_f)
+        for unit in core:
+            for mode in _MODES:
+                at = {Dim.UNIT.value: unit, Dim.MODE.value: mode.value}
+
+                best = nearest_facility(
+                    _by_facility(there, at, facilities), _by_facility(back, at, facilities)
+                )
+                rows.append(
+                    {
+                        "unit_id": unit,
+                        "service_id": service,
+                        "mode": mode.value,
+                        "who_travels": how.who_travels.value,
+                        "facility_id": str(best.facility) if best else None,
+                        "outward_min": _minutes(best.outward_min) if best else None,
+                        "return_min": _minutes(best.return_min) if best else None,
+                    }
+                )
+    return rows
+
+
 def run_paper1_service_gap(
     area: StudyArea,
     scenario: Scenario | None,
@@ -327,8 +499,14 @@ def run_paper1_service_gap(
         Cells for core units, ``ALL`` and each group, every service: ``estimated_demand``,
         ``supply``, ``service_gap``, ``service_gap_ratio``, ``service_gap_car``,
         ``service_gap_no_car`` (mean and 5th–95th percentile; service units per week, the ratio
-        a share), with their draws. Table ``capacity`` (source, level and bottleneck per
-        facility and service); diagnostics with the parameter-set version, ``P1W``, the weight
+        a share), with their draws; the demand coverage ``accessibility_walk`` and
+        ``accessibility_car`` (services residents travel to) or ``accessibility_staff``
+        (staff-travel services), a share (R14). Tables ``capacity`` (source, level and
+        bottleneck per facility and service), ``facility_coverage`` (``R_{f,s}`` per facility
+        and service: mean, median, 5th–95th percentile; ``None`` and ``reached`` false when no
+        demand reaches it, R20) and ``nearest_facility`` (per core unit, service and mode: the
+        nearest facility and the minutes there and back, ``None`` when unreachable);
+        diagnostics with the parameter-set version, ``P1W``, the weight
         form, cells not computed, groups above all residents (R7), unreached facilities (R20),
         throughput warnings (R18) and the public transport note.
 
@@ -337,8 +515,8 @@ def run_paper1_service_gap(
             ``n_samples`` out of range.
         MissingParameterError: When all residents lack a parameter row they need (OQ-6).
 
-    Spec: Spec 01 R1, R4–R9, R11–R12, R15–R23, §8.2; ADR 0021; OQ-2, OQ-3, OQ-5, OQ-6, OQ-28,
-    OQ-42, OQ-49.
+    Spec: Spec 01 R1, R4–R9, R11–R12, R14–R23, §8.2; ADR 0021; OQ-2, OQ-3, OQ-5, OQ-6, OQ-28,
+    OQ-42, OQ-46, OQ-49.
     """
     inputs = area.paper1
     if inputs is None:
@@ -377,7 +555,10 @@ def run_paper1_service_gap(
     population_by_group = {str(u.id): u.population_by_group for u in area.units}
     progress(0.1)
 
-    weights = _weights(area, draws, travel, units, facilities, lenses)
+    times: dict[TravelDirection, IndexedValues] = {
+        d: _times(area, d, units, facilities) for d in ("to_facility", "from_facility")
+    }
+    weights = _weights(times, draws, travel, lenses)
     progress(0.4)
 
     # Demand inputs per unit, lens and service; car-access share per unit and lens. A group cell
@@ -444,6 +625,11 @@ def run_paper1_service_gap(
     functional, explanations, warnings = _capacity(area, inputs, draws, services_cfg, facilities)
     allocation = TwoStepAllocator().allocate(functional, by_class, weights)
     gap = service_gap(by_class, allocation.supply, core_units=core)
+    coverage = _coverage(
+        allocation.ratio, weights, times["to_facility"], draws, travel, lenses, core
+    )
+    offered = sorted({(e["facility_id"], e["service_id"]) for e in explanations})
+    unreached = {(str(f), str(s)) for f, s in allocation.unreached}
     progress(0.8)
 
     skipped_cells = set(skipped)
@@ -462,6 +648,7 @@ def run_paper1_service_gap(
             "service_gap_no_car",
             gap.gap_by_class.to_dataarray().sel({Dim.CAR_ACCESS_CLASS.value: "no_car"}),
         ),
+        *coverage,
     ):
         _cells(name, values, skipped_cells, cells, samples)
 
@@ -483,7 +670,11 @@ def run_paper1_service_gap(
         indicators=INDICATORS,
         cells=tuple(cells),
         samples=tuple(samples),
-        tables={"capacity": tuple(explanations)},
+        tables={
+            "capacity": tuple(explanations),
+            "facility_coverage": tuple(_facility_coverage(allocation.ratio, offered, unreached)),
+            "nearest_facility": tuple(_nearest(times, travel, offered, core)),
+        },
         input_draws=tuple(
             InputDraws(row.parameter, dict(row.key), draws.draws[row.label]) for row in draws.rows
         ),
@@ -513,7 +704,7 @@ PAPER1_SERVICE_GAP = ModelSpec(
     diagnostic=False,
     default_config={"n_samples": 1000},
     run=run_paper1_service_gap,
-    indicators=INDICATORS,
+    indicators=INDICATORS + FACILITY_INDICATORS,
     reads_parameter_set=True,
 )
 """The registered Paper 1 model (Spec 01 §8.2)."""

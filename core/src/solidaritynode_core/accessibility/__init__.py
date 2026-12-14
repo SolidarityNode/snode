@@ -9,9 +9,11 @@ and the directed network with travel times in a stated direction and its connect
 ADR 0024, Spec 01 R13), ``T₀`` by level, car-access classes and staff-travel services
 (:func:`resolve_t0`, :func:`class_weights`, :func:`staff_weight`, :func:`access_weights`; OQ-3,
 OQ-5, OQ-52, Spec 01 R9, R11, R12), and the study-area buffer by travel time
-(:func:`travel_time_buffer`; OQ-28, Spec 01 R2). Interfaces only for the rest. Decided: group
-travel time (OQ-36), public transport from timetables (OQ-52, #94). Open: the accessibility
-indicator mapped (OQ-46), network data sources (ADR 0009).
+(:func:`travel_time_buffer`; OQ-28, Spec 01 R2), and the accessibility indicator, demand
+coverage per mode with the nearest facility (:func:`mode_weights`, :func:`demand_coverage`,
+:func:`nearest_facility`; OQ-46, Spec 01 R14). Interfaces only for the rest. Decided: group
+travel time (OQ-36), public transport from timetables (OQ-52, #94). Open: network data sources
+(ADR 0009).
 """
 
 from __future__ import annotations
@@ -35,6 +37,12 @@ from solidaritynode_core.accessibility.classes import (
     class_weights,
     resolve_t0,
     staff_weight,
+)
+from solidaritynode_core.accessibility.coverage import (
+    NearestFacility,
+    demand_coverage,
+    mode_weights,
+    nearest_facility,
 )
 from solidaritynode_core.accessibility.find_service import ServiceOption, suggest_facility
 from solidaritynode_core.accessibility.network import (
@@ -66,6 +74,7 @@ __all__ = [
     "CarAccessClass",
     "ClosureDirection",
     "MissingT0Error",
+    "NearestFacility",
     "ReachProblem",
     "ServiceOption",
     "ServiceTravel",
@@ -77,8 +86,11 @@ __all__ = [
     "access_weights",
     "class_weights",
     "cutoff_weight",
+    "demand_coverage",
     "directed_graph",
     "gaussian_weight",
+    "mode_weights",
+    "nearest_facility",
     "nearest_times",
     "reach_problems",
     "resolve_t0",
@@ -141,7 +153,8 @@ class AccessibilityModel(Protocol):
 
     Modes combine through car-access classes (OQ-5 decided; Spec 01 R11): with a car, the
     better of car and walking; without, the better of walking and public transport. The
-    indicator itself is **OQ-46 (open)**.
+    indicator is the demand coverage per mode (OQ-46 decided; Spec 01 R14), computed by
+    :func:`demand_coverage`.
     """
 
     def accessibility(self, weights: IndexedValues) -> IndexedValues:
@@ -151,6 +164,6 @@ class AccessibilityModel(Protocol):
             weights: ``w(T_if^{g,m})``, dims ``(unit, facility, group, mode)``.
 
         Returns:
-            Dims ``(unit, group, mode)``; units of measure depend on OQ-46.
+            Dims ``(unit, group, mode)``; a share (demand coverage, OQ-46).
         """
         ...

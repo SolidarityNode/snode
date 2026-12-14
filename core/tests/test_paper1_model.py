@@ -1,10 +1,12 @@
-"""The registered model ``paper1-service-gap`` 0.1.0 on demo package 1.0.0 (Spec 01 §8.2, §9).
+"""The registered model ``paper1-service-gap`` 0.2.0 on demo package 1.0.0 (Spec 01 §8.2, §9).
 
 Demo known answers: ``scripts/paper1_known_answers.py`` computes every core cell by hand (standard
 library, independent of ``core``) at the central values of the parameter set; the model, run on
 the same values written as ``fixed`` rows, must give the same table. Also: core units only (R1),
 ``ALL`` as its own lens (R8), joint draws and reproducibility (R23), a group without its own
-row is not computed (ADR 0021), and the run refuses what the first slice does not do.
+row is not computed (ADR 0021), and the run refuses what the first slice does not do. The demand
+coverage per mode, the facility coverage (R14; OQ-46) and the nearest facility (checked
+against the package's hand-check travel times) are part of the known answers.
 """
 
 from __future__ import annotations
@@ -42,6 +44,16 @@ from tests.fixtures import packages
 
 ROOT = Path(__file__).resolve().parents[2]
 TABLE = Path(__file__).parent / "fixtures" / "paper1_known_answers.csv"
+FACILITY_TABLE = Path(__file__).parent / "fixtures" / "paper1_known_facility_coverage.csv"
+HAND_TIMES = (
+    ROOT
+    / "data"
+    / "synthetic"
+    / "packages"
+    / "demo-1.0.0"
+    / "checks"
+    / "hand_check_travel_times.csv"
+)
 CORE_UNITS = {"A1", "A2", "A3", "A4", "A5", "A6"}
 LENSES = {"ALL", "G-OLD", "G-MOB", "G-LOW"}
 
@@ -85,7 +97,7 @@ def central_result(area: StudyArea) -> ModelResult:
 
 def test_model_is_registered_with_its_id_and_version() -> None:
     model = get_registry().get(PAPER1_MODEL_ID)
-    assert (model.id, model.version) == ("paper1-service-gap", "0.1.0")
+    assert (model.id, model.version) == ("paper1-service-gap", "0.2.0")
     assert model.reads_parameter_set
     assert not model.diagnostic
     assert [i.id for i in model.indicators] == [
@@ -95,6 +107,10 @@ def test_model_is_registered_with_its_id_and_version() -> None:
         "service_gap_ratio",
         "service_gap_car",
         "service_gap_no_car",
+        "accessibility_walk",
+        "accessibility_car",
+        "accessibility_staff",
+        "facility_coverage",
     ]
     assert not get_registry().get("diagnostic-v0").reads_parameter_set
 
@@ -140,12 +156,75 @@ def test_known_answers_cover_a_gap_and_its_classes(central_result: ModelResult) 
     assert cell["service_gap_ratio"] == pytest.approx(0.3)
 
 
+def test_coverage_reads_like_the_service_gap(central_result: ModelResult) -> None:
+    """A1 is 30 min on foot from the desk (= walking T₀): nothing covered on foot (OQ-46)."""
+    cell = {
+        c.indicator: c.value
+        for c in central_result.cells
+        if (c.unit, c.group, c.service) == ("A1", "ALL", "S-SD")
+    }
+    assert cell["accessibility_walk"] == pytest.approx(0.0)
+    assert cell["accessibility_car"] is not None
+    assert cell["accessibility_car"] > 1  # spare capacity within reach by car
+
+
+def test_demo_facility_coverage(central_result: ModelResult) -> None:
+    """R_{f,s} per facility and service, as the hand computation (R14, R20)."""
+    with FACILITY_TABLE.open(encoding="utf-8", newline="") as fh:
+        expected = {(r["facility_id"], r["service_id"]): r["value"] for r in csv.DictReader(fh)}
+    got = {
+        (r["facility_id"], r["service_id"]): r for r in central_result.tables["facility_coverage"]
+    }
+    assert set(got) == set(expected)
+    for key, value in expected.items():
+        row = got[key]
+        assert row["reached"] is (value != "")
+        for stat in ("mean", "median", "low", "high"):
+            assert row[stat] == pytest.approx(float(value), abs=1e-6), (key, stat)
+        assert row["unit"] == "coverage"
+
+
+def test_nearest_facility_matches_the_hand_check_times(central_result: ModelResult) -> None:
+    """Nearest facility per unit, service and mode, both ways (R14; OQ-46 decision 2)."""
+    with HAND_TIMES.open(encoding="utf-8", newline="") as fh:
+        times = {
+            (r["direction"], r["mode"], r["unit_id"], r["facility_id"]): float(r["travel_time_min"])
+            for r in csv.DictReader(fh)
+            if r["closed_edges"] == ""
+        }
+    offered = {
+        (r["facility_id"], r["service_id"]) for r in central_result.tables["facility_coverage"]
+    }
+    who = {"S-SD": ("to_facility", "from_facility"), "S-HC": ("from_facility", "to_facility")}
+    rows = central_result.tables["nearest_facility"]
+    assert len(rows) == len(CORE_UNITS) * 2 * 2
+    for row in rows:
+        there, back = who[row["service_id"]]
+        candidates = {
+            f: times[(there, row["mode"], row["unit_id"], f)]
+            for f, s in offered
+            if s == row["service_id"] and (there, row["mode"], row["unit_id"], f) in times
+        }
+        best = min(candidates.values())
+        assert row["outward_min"] == pytest.approx(best), row
+        assert candidates[row["facility_id"]] == pytest.approx(best)
+        assert row["return_min"] == pytest.approx(
+            times[(back, row["mode"], row["unit_id"], row["facility_id"])]
+        )
+
+
 def test_only_core_units_and_all_lenses(area: StudyArea) -> None:
     result = _run(area)
     assert {str(c.unit) for c in result.cells} == CORE_UNITS
     assert {str(c.group) for c in result.cells} == LENSES
     assert {c.indicator for c in result.cells} == {i.id for i in INDICATORS}
-    assert len(result.cells) == len(CORE_UNITS) * len(LENSES) * 2 * len(INDICATORS)
+    # Six gap indicators per service; S-SD (residents travel) on foot and by car, S-HC (staff).
+    assert len(result.cells) == len(CORE_UNITS) * len(LENSES) * (6 * 2 + 2 + 1)
+    assert {(c.service, c.indicator) for c in result.cells if "accessibility" in c.indicator} == {
+        ("S-SD", "accessibility_walk"),
+        ("S-SD", "accessibility_car"),
+        ("S-HC", "accessibility_staff"),
+    }
     assert result.model_id == PAPER1_MODEL_ID
     assert result.model_version == PAPER1_MODEL_VERSION
 

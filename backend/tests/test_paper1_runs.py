@@ -37,7 +37,7 @@ def test_import_runs_the_baseline_with_paper1(as_admin, as_analyst, worker) -> N
     assert set(baselines) == {"paper1-service-gap", "diagnostic-v0"}
     main = as_analyst.get(f"/runs/{outcome['baseline_run_id']}").json()
     assert main["id"] == baselines["paper1-service-gap"]["id"]
-    assert (main["status"], main["model_version"]) == ("succeeded", "0.1.0")
+    assert (main["status"], main["model_version"]) == ("succeeded", "0.2.0")
     assert main["diagnostic"] is False
     assert main["all_residents"] is True
     assert main["parameter_set_version"] == "demo-study-area-a 1.0.0+local.0"
@@ -50,6 +50,9 @@ def test_import_runs_the_baseline_with_paper1(as_admin, as_analyst, worker) -> N
         "service_gap_ratio",
         "service_gap_car",
         "service_gap_no_car",
+        "accessibility_walk",
+        "accessibility_car",
+        "accessibility_staff",
     }
     rows = as_analyst.get(
         f"/runs/{main['id']}/results",
@@ -59,6 +62,21 @@ def test_import_runs_the_baseline_with_paper1(as_admin, as_analyst, worker) -> N
     a1 = next(r for r in rows if r["unit_id"] == "A1")
     assert a1["low"] <= a1["median"] <= a1["high"]
     assert a1["low"] < a1["high"]  # an interval from the draws
+    coverage = as_analyst.get(
+        f"/runs/{main['id']}/results",
+        params={"group": "ALL", "service": "S-SD", "indicator": "accessibility_walk"},
+    ).json()
+    assert {r["unit_id"] for r in coverage} == {"A1", "A2", "A3", "A4", "A5", "A6"}
+    facilities = as_analyst.get(f"/runs/{main['id']}/tables/facility_coverage").json()
+    assert {(r["facility_id"], r["service_id"]) for r in facilities} == {
+        ("F1", "S-HC"),
+        ("F3", "S-HC"),
+        ("F1", "S-SD"),
+        ("F2", "S-SD"),
+    }
+    assert all(r["low"] <= r["median"] <= r["high"] for r in facilities)
+    nearest = as_analyst.get(f"/runs/{main['id']}/tables/nearest_facility").json()
+    assert len(nearest) == 6 * 2 * 2  # core units × services × modes
     diagnostic = baselines["diagnostic-v0"]
     assert diagnostic["parameter_set_version"] is None
     assert diagnostic["all_residents"] is False

@@ -17,8 +17,13 @@ Steps (Spec 01 §4.3):
 5. ``R_f = C_f / Σ_i Σ_κ D_i^{ALL,κ} · w_if^{ALL,κ}`` over all units; supply
    ``S_i^{g,κ} = Σ_f R_f · D_i^{g,κ} · w_if^{g,κ}`` (R19).
 6. Gap per class ``max(0, D - S)``, group gap = their sum, ratio = gap / D (R21, R22).
+7. Demand coverage ``Σ_f R_f · w_if^{g,m}`` with the weight of mode ``m`` alone for services
+   residents travel to, and with the staff weight for staff-travel services; facility coverage
+   ``R_f``, empty when no demand reaches the facility (R14, R20; OQ-46).
 
-Writes ``core/tests/fixtures/paper1_known_answers.csv``; ``--check`` exits 1 if the file differs.
+Writes ``core/tests/fixtures/paper1_known_answers.csv`` and
+``core/tests/fixtures/paper1_known_facility_coverage.csv``; ``--check`` exits 1 if either
+differs.
 """
 
 from __future__ import annotations
@@ -33,6 +38,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 PKG = ROOT / "data" / "synthetic" / "packages" / "demo-1.0.0"
 OUT = ROOT / "core" / "tests" / "fixtures" / "paper1_known_answers.csv"
+OUT_FACILITY = ROOT / "core" / "tests" / "fixtures" / "paper1_known_facility_coverage.csv"
 ALL = "ALL"
 CLASSES = ("car", "no_car")
 DAYS = {"Mo": 0, "Tu": 1, "We": 2, "Th": 3, "Fr": 4, "Sa": 5, "Su": 6}
@@ -94,7 +100,7 @@ def weekly_hours(text: str) -> float:
     return (DAYS[last] - DAYS[first] + 1) * minutes / 60
 
 
-def compute() -> list[dict[str, str]]:
+def compute() -> tuple[list[dict[str, str]], list[dict[str, str]]]:
     db = sqlite3.connect(f"file:{PKG / 'layers.gpkg'}?mode=ro", uri=True)
     unit_rows = db.execute("SELECT unit_id, municipality_id, role FROM spatial_units ORDER BY unit_id").fetchall()
     created = __import__("json").loads((PKG / "manifest.json").read_text("utf-8"))["created"]
@@ -141,6 +147,10 @@ def compute() -> list[dict[str, str]]:
         car = weight(times.get(("to_facility", "car", u, f), math.inf), param("t0", mode="car", group_id=g, service_id=s))
         return max(car, walk) if k == "car" else walk
 
+    def w_mode(u: str, f: str, g: str, s: str, m: str) -> float:
+        """Weight of residents by one mode alone (R14)."""
+        return weight(times.get(("to_facility", m, u, f), math.inf), param("t0", mode=m, group_id=g, service_id=s))
+
     def demand(u: str, g: str, s: str, k: str) -> float:
         where = {"unit": u, "municipality": municipality[u]}
         pop = total[u] if g == ALL else by_group[(u, g)]
@@ -149,12 +159,14 @@ def compute() -> list[dict[str, str]]:
         return d * a if k == "car" else d * (1 - a)
 
     out = []
+    facility_out = []
     for s in services:
         offering = [f for f in open_facilities if (f, s) in capacity]
         ratio = {}
         for f in offering:  # step 5, step 1 of 2SFCA: all residents of all units
             load = sum(demand(u, ALL, s, k) * w(u, f, ALL, s, k) for u in units for k in CLASSES)
             ratio[f] = capacity[(f, s)] / load if load > 0 else 0.0
+            facility_out.append({"facility_id": f, "service_id": s, "value": f"{ratio[f]:.6f}" if load > 0 else ""})
         for u in core:
             for g in lenses:
                 d = {k: demand(u, g, s, k) for k in CLASSES}
@@ -169,28 +181,35 @@ def compute() -> list[dict[str, str]]:
                     "service_gap_car": gap["car"],
                     "service_gap_no_car": gap["no_car"],
                 }
+                if config[s]["who_travels"] == "staff":  # the same weight in both classes
+                    values["accessibility_staff"] = sum(ratio[f] * w(u, f, g, s, "car") for f in offering)
+                else:
+                    for m in ("walk", "car"):
+                        values[f"accessibility_{m}"] = sum(ratio[f] * w_mode(u, f, g, s, m) for f in offering)
                 for indicator, v in values.items():
                     out.append({"unit_id": u, "group_id": g, "service_id": s, "indicator": indicator, "value": f"{v:.6f}"})
-    return out
+    return out, facility_out
 
 
 def render(table: list[dict[str, str]]) -> str:
     buf = io.StringIO()
-    writer = csv.DictWriter(buf, fieldnames=["unit_id", "group_id", "service_id", "indicator", "value"], lineterminator="\n")
+    writer = csv.DictWriter(buf, fieldnames=list(table[0]), lineterminator="\n")
     writer.writeheader()
     writer.writerows(table)
     return buf.getvalue()
 
 
 def main() -> int:
-    text = render(compute())
+    cells, facilities = compute()
+    outputs = {OUT: render(cells), OUT_FACILITY: render(facilities)}
     if "--check" in sys.argv[1:]:
-        if not OUT.exists() or OUT.read_text("utf-8") != text:
-            print(f"{OUT.relative_to(ROOT)} is stale: run python3 scripts/paper1_known_answers.py")
-            return 1
-        return 0
-    OUT.write_text(text, "utf-8")
-    print(f"wrote {OUT.relative_to(ROOT)} ({text.count(chr(10)) - 1} rows)")
+        stale = [p for p, text in outputs.items() if not p.exists() or p.read_text("utf-8") != text]
+        for p in stale:
+            print(f"{p.relative_to(ROOT)} is stale: run python3 scripts/paper1_known_answers.py")
+        return 1 if stale else 0
+    for p, text in outputs.items():
+        p.write_text(text, "utf-8")
+        print(f"wrote {p.relative_to(ROOT)} ({text.count(chr(10)) - 1} rows)")
     return 0
 
 
