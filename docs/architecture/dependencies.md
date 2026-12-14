@@ -71,7 +71,8 @@
 | pyyaml | 6.0.4 | MIT | dev only: docs tooling |
 | pyyaml-env-tag | 1.1 | MIT | dev only: docs tooling |
 | requests | 2.34.2 | Apache-2.0 | dev only: docs tooling |
-| ruff | 0.17.6 | MIT | dev only: backend, core |
+| ruff | 0.17.6 | MIT | dev only: backend |
+| ruff | 0.17.7 | MIT | dev only: core |
 | sqlalchemy | 2.1.9 | MIT | backend |
 | starlette | 1.10.0 | BSD-3-Clause | backend |
 | types-networkx | 3.6.1.20261126 | Apache-2.0 | dev only: core |
