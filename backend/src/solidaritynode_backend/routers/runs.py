@@ -25,6 +25,7 @@ from solidaritynode_backend.messages import msg
 from solidaritynode_backend.orm import DataVersion, Job, Run, Scenario, ScenarioVersion, User
 from solidaritynode_backend.routers.scenarios import can_edit, can_view, get_visible
 from solidaritynode_backend.schemas.api import (
+    BufferWarningOut,
     ChangedUnitOut,
     CompareOut,
     CompareRow,
@@ -40,6 +41,7 @@ from solidaritynode_backend.schemas.api import (
     UnitRoutesOut,
 )
 from solidaritynode_backend.services.export import export_csv, export_gpkg, with_samples
+from solidaritynode_backend.services.parameter_set import buffer_limit_warning
 from solidaritynode_backend.services.retention import expires_at, request_recompute, samples_state
 from solidaritynode_backend.services.runs import RunInputError, create_run, parameter_rows
 from solidaritynode_backend.services.samples import (
@@ -122,6 +124,7 @@ def run_out(db: Session, run: Run, user: Principal, *, reused: bool = False) -> 
         inputs_sha256=run.inputs_sha256,
         parameter_set_version=run.parameter_set_version,
         parameter_set_sha256=run.parameter_set_sha256,
+        buffer_warning=_buffer_warning(db, run),
         reference_period=run.reference_period,
         unit_type=_unit_type(db, run),
         samples_state=samples_state(db, run),
@@ -130,6 +133,21 @@ def run_out(db: Session, run: Run, user: Principal, *, reused: bool = False) -> 
         samples_keep=run.samples_keep,
         samples_retention_days=settings.samples_retention_days,
     )
+
+
+def _buffer_warning(db: Session, run: Run) -> BufferWarningOut | None:
+    """The buffer warning of a run that reads the parameter set (Spec 01 R2; OQ-28)."""
+    if run.parameter_set_sha256 is None:
+        return None
+    data_version = db.get(DataVersion, run.data_version_id)
+    if data_version is None:
+        return None
+    warning = buffer_limit_warning(
+        data_version.manifest, parameter_rows(db, run.data_version_id, "parameter_values")
+    )
+    if warning is None:
+        return None
+    return BufferWarningOut(limit_min=warning.limit_min, t0_max_min=warning.t0_max_min)
 
 
 def _unit_type(db: Session, run: Run) -> Literal["postal_code", "local_community", "spatial_unit"]:

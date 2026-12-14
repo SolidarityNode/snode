@@ -79,8 +79,8 @@ same tooling is exercised. The grid origin (130000, 3880000) lies in open sea (a
 - Uniform placeholder speeds (walking 12 min/km, car 2 min/km); the same edges for both modes.
 - Unit centroids are the square centres; edge E13 is longer than the straight line between its
   nodes by design (a winding road).
-- The buffer is the whole neighbouring municipality for this demo only; the buffer rule is open
-  (OQ-28).
+- The buffer is M-B: by the travel-time rule with the demo's 45-minute limit (OQ-28), B1, B2
+  and F4 all interact with M-A (`manifest.json` `buffer_rule`).
 - Rationing `uniform` in the scenario is a placeholder required by the model (OQ-24).
 - Public transport hand checks: walking only to and from the stops linked to the origin's and
   the facility's nodes, one bus per direction; the model uses the rules of OQ-59 (stops on the

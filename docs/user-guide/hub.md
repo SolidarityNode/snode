@@ -48,7 +48,7 @@ make hub-register-source FILE=/path/boundaries.gpkg NAME="National boundaries" L
 
 ![Municipality page with the base-step report](../uat/screenshots/02-hub-onboarding/02-municipality-base-report.png)
 
-The municipality page shows the **validation report** (errors, warnings, information), the sources used, the status history and the buttons **ready for review** and back. The report lists, among others, one-way edges and network parts per mode, and spatial units that reach the network but cannot come back, or the reverse: check the one-way edges there. The buffer rule is configurable; its definition is open (OQ-28).
+The municipality page shows the **validation report** (errors, warnings, information), the sources used, the status history and the buttons **ready for review** and back. The report lists, among others, one-way edges and network parts per mode, and spatial units that reach the network but cannot come back, or the reverse: check the one-way edges there.
 
 ## Facilities
 
@@ -80,6 +80,8 @@ The **coverage matrix** shows, per municipality and layer, **missing**, **estima
 ![Study areas, publishing and updates](../uat/screenshots/02-hub-onboarding/09-study-areas-publish-propagation.png)
 
 A **study area** is registered for each municipal installation: an id (the package id, for example `study-area-a`), a name, the core municipalities and the buffer rule.
+
+The buffer rule **travel time** is the default. The package gets the facilities that the municipality's residents reach within the **time limit**, on foot or by car, and the spatial units of neighbouring municipalities that reach those facilities. Anything farther away does not change the municipality's results. The limit is the upper value of the car T₀ (default 45 minutes). It is written in the package, and the municipal installation warns when a T₀ exceeds it. The other two rules, whole neighbouring municipalities and spatial units within a distance, are alternatives.
 
 **Publish** assembles the next version in the background: `1.0.0` first, then a **minor** version (1.1.0) for additions, closures or updates, or a **patch** version (1.0.1) for corrections only. A package is checked with the installation's own import checks and never changes after publication. **Download** gives the `.zip` for the municipality, or from the terminal:
 

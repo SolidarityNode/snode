@@ -8,9 +8,10 @@ and the directed network with travel times in a stated direction and its connect
 :func:`reach_problems`;
 ADR 0024, Spec 01 R13), ``T₀`` by level, car-access classes and staff-travel services
 (:func:`resolve_t0`, :func:`class_weights`, :func:`staff_weight`, :func:`access_weights`; OQ-3,
-OQ-5, OQ-52, Spec 01 R9, R11, R12). Interfaces only for the rest. Decided: group travel time
-(OQ-36), public transport from timetables (OQ-52, #94). Open: the accessibility indicator mapped
-(OQ-46), network data sources (ADR 0009).
+OQ-5, OQ-52, Spec 01 R9, R11, R12), and the study-area buffer by travel time
+(:func:`travel_time_buffer`; OQ-28, Spec 01 R2). Interfaces only for the rest. Decided: group
+travel time (OQ-36), public transport from timetables (OQ-52, #94). Open: the accessibility
+indicator mapped (OQ-46), network data sources (ADR 0009).
 """
 
 from __future__ import annotations
@@ -18,6 +19,11 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import Protocol
 
+from solidaritynode_core.accessibility.buffer import (
+    BUFFER_MODES,
+    TravelTimeBuffer,
+    travel_time_buffer,
+)
 from solidaritynode_core.accessibility.classes import (
     NO_PUBLIC_TRANSPORT,
     CarAccessClass,
@@ -53,6 +59,7 @@ from solidaritynode_core.model import (
 )
 
 __all__ = [
+    "BUFFER_MODES",
     "NO_PUBLIC_TRANSPORT",
     "AccessWeight",
     "AccessibilityModel",
@@ -64,6 +71,7 @@ __all__ = [
     "ServiceTravel",
     "T0Key",
     "TravelDirection",
+    "TravelTimeBuffer",
     "TravelTimeModel",
     "WhoTravels",
     "access_weights",
@@ -78,6 +86,7 @@ __all__ = [
     "staff_weight",
     "strong_components",
     "suggest_facility",
+    "travel_time_buffer",
     "travel_times",
 ]
 

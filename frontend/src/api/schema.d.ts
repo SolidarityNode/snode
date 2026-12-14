@@ -1272,6 +1272,28 @@ export interface components {
       version: string | null;
     };
     /**
+     * BufferWarningOut
+     * @description A ``T₀`` of the run can exceed the package's buffer time limit (Spec 01 R2; OQ-28).
+     */
+    BufferWarningOut: {
+      /**
+       * Code
+       * @default buffer_limit_exceeded
+       * @constant
+       */
+      code: "buffer_limit_exceeded";
+      /**
+       * Limit Min
+       * @description Buffer time limit of the package (manifest), minutes
+       */
+      limit_min: number;
+      /**
+       * T0 Max Min
+       * @description Largest walking or car T0 the parameter set can draw, minutes; null when a row has no upper bound (lognormal)
+       */
+      t0_max_min: number | null;
+    };
+    /**
      * CapacityChangeIn
      * @description Change one capacity input of an existing facility (Paper 1 §13).
      */
@@ -2081,6 +2103,8 @@ export interface components {
        * @default false
        */
       all_residents: boolean;
+      /** @description A walking or car T0 can exceed the buffer time limit of the package, so the buffer may be too small (OQ-28); null otherwise or for models that do not read T0 */
+      buffer_warning?: components["schemas"]["BufferWarningOut"] | null;
       /** Can Cancel */
       can_cancel: boolean;
       /** Code Version */

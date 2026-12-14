@@ -13,6 +13,8 @@ Open a scenario and click **Run this version** (or **Run** in the [Scenarios lis
 
 Before it starts, the platform estimates the size of the results file and warns if it is large.
 
+The run page also warns when a T₀ of the run is above the time limit of the data package's buffer. The package then lacks neighbouring spatial units and facilities farther away, so results near the municipality's boundary may be biased. Ask the hub for a package with a larger limit.
+
 ## Follow it
 
 The **Status** goes **queued** → **running** (with a progress bar and "… % done") → **succeeded**, **failed** or **cancelled**. You can leave the page; the run continues.

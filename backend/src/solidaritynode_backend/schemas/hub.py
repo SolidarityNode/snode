@@ -309,8 +309,16 @@ class StudyAreaIn(BaseModel):
     id: str = Field(pattern=r"^[a-z0-9][a-z0-9-]{1,62}$")
     name: str = Field(min_length=1)
     core_municipalities: list[str] = Field(min_length=1)
-    buffer_rule: Literal["whole_neighbouring_municipalities", "distance"] | None = None
+    buffer_rule: Literal["travel_time", "whole_neighbouring_municipalities", "distance"] | None = (
+        None
+    )
     buffer_distance_m: float | None = Field(default=None, gt=0)
+    buffer_time_limit_min: float | None = Field(
+        default=None,
+        gt=0,
+        description="Time limit of the travel_time rule in minutes (OQ-28); default the hub "
+        "setting",
+    )
 
 
 class PackageOut(BaseModel):
@@ -352,6 +360,9 @@ class StudyAreaOut(BaseModel):
     core_municipalities: list[str]
     buffer_rule: str
     buffer_distance_m: float | None
+    buffer_time_limit_min: float | None = Field(
+        default=None, description="Time limit of the travel_time rule in minutes (OQ-28)"
+    )
     buffer_municipalities: list[str]
     last_version: str | None
     update_available: bool

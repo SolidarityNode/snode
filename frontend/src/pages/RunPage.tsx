@@ -403,6 +403,16 @@ export function RunPage() {
             })}
           </p>
         )}
+      {run.buffer_warning && (
+        <p className="banner banner--warning" role="note" data-testid="buffer-warning">
+          {run.buffer_warning.t0_max_min == null
+            ? t("run.buffer_warning_unbounded", { limit: num(run.buffer_warning.limit_min, lang) })
+            : t("run.buffer_warning", {
+                t0: num(run.buffer_warning.t0_max_min, lang),
+                limit: num(run.buffer_warning.limit_min, lang),
+              })}
+        </p>
+      )}
       {dv && dv.id !== run.data_version_id && (
         <p className="banner banner--warning" role="note">
           {t("run.old_data", { run: run.package_version, active: dv.version })}{" "}

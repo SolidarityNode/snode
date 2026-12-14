@@ -1,12 +1,17 @@
 """Study areas, package publishing and propagation of updates (ADR 0013; DP-006).
 
 A **study area** is registered in the hub for each installation: one or more core
-municipalities and a buffer rule (``whole_neighbouring_municipalities`` or ``distance``; the
-buffer definition is open, OQ-28). Publishing a package for it is a background job that:
+municipalities and a buffer rule. ``travel_time`` (the default; OQ-28 decision 1, Spec 01 R2)
+keeps the facilities the core units reach within the study area's time limit and the units that
+reach those facilities, by walking or by car, in either direction
+(:func:`solidaritynode_core.accessibility.travel_time_buffer`); the limit goes into the manifest
+as ``buffer.time_limit_min``. ``whole_neighbouring_municipalities`` and ``distance`` remain as
+alternatives. Publishing a package for it is a background job that:
 
 1. selects the core and buffer municipalities, their spatial units, network nodes inside those
-   units (plus the nodes their units and facilities point to) and edges with both ends kept, and
-   their facilities, **valid at the publish date** plus every feature an earlier version of the
+   units (plus the nodes their units and facilities point to, and for ``travel_time`` every node
+   on a route within the limit) and edges with both ends kept, and their facilities, **valid at
+   the publish date** plus every feature an earlier version of the
    package had (closed features keep their ``valid_to``; a package never drops a feature, so
    the installation's import accepts it);
 2. writes the package in the format of ADR 0013 (one GeoPackage ``layers.gpkg`` in the hub CRS,
@@ -42,7 +47,10 @@ from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any
 
+from solidaritynode_core.accessibility import BUFFER_MODES, travel_time_buffer
+from solidaritynode_core.model import TransportMode
 from solidaritynode_core.model.opening_hours import canonical_opening_hours
+from solidaritynode_core.model.study_area import NetworkEdge
 from sqlalchemy import Engine, text
 from sqlalchemy.orm import Session
 
@@ -83,6 +91,7 @@ __all__ = [
     "run_publish",
     "start_publish",
     "study_area_municipalities",
+    "travel_buffer",
 ]
 
 PUBLISH_JOB_KIND = "hub_publish"
@@ -168,8 +177,13 @@ def create_study_area(
     buffer_rule: str | None,
     buffer_distance_m: float | None,
     user_id: int | None,
+    buffer_time_limit_min: float | None = None,
 ) -> None:
     """Register a study area (core municipalities and buffer rule) for an installation.
+
+    The ``travel_time`` rule takes ``buffer_time_limit_min`` (default
+    ``hub_buffer_time_limit_min``), the ``distance`` rule ``buffer_distance_m`` (default
+    ``hub_buffer_distance_m``); the other value is not stored.
 
     Raises:
         HubError: On an invalid id, an existing id, or a core municipality without base data.
@@ -177,9 +191,14 @@ def create_study_area(
     if not _ID.match(study_area_id):
         raise HubError("hub.study_area.bad_id", id=study_area_id)
     rule = buffer_rule or settings.hub_buffer_rule
-    if rule not in ("whole_neighbouring_municipalities", "distance"):
+    if rule not in ("travel_time", "whole_neighbouring_municipalities", "distance"):
         raise HubError("hub.study_area.bad_rule", rule=rule)
     distance = (buffer_distance_m or settings.hub_buffer_distance_m) if rule == "distance" else None
+    limit = (
+        (buffer_time_limit_min or settings.hub_buffer_time_limit_min)
+        if rule == "travel_time"
+        else None
+    )
     if not core:
         raise HubError("hub.source.field_required", field="core_municipalities")
     for mun in core:
@@ -196,7 +215,8 @@ def create_study_area(
     db.execute(
         text(
             "INSERT INTO hub_study_areas (id, name, core_municipalities, buffer_rule, "
-            "buffer_distance_m, created_by) VALUES (:i, :n, :c, :r, :d, :u)"
+            "buffer_distance_m, buffer_time_limit_min, created_by) "
+            "VALUES (:i, :n, :c, :r, :d, :t, :u)"
         ),
         {
             "i": study_area_id,
@@ -204,6 +224,7 @@ def create_study_area(
             "c": sorted(set(core)),
             "r": rule,
             "d": distance,
+            "t": limit,
             "u": user_id,
         },
     )
@@ -220,9 +241,125 @@ def _study_area(db: Session, study_area_id: str) -> dict[str, Any]:
     return dict(row)
 
 
-def study_area_municipalities(db: Session, area: Mapping[str, Any]) -> tuple[list[str], list[str]]:
-    """Return ``(core, buffer)`` municipality ids of a study area, from the curated boundaries."""
+def travel_buffer(
+    db: Session,
+    area: Mapping[str, Any],
+    on: date,
+    previous: Mapping[str, Sequence[str]] | None = None,
+) -> dict[str, list[str]]:
+    """Select the ``travel_time`` buffer of a study area from the curated features (OQ-28).
+
+    Candidates are the features valid on ``on``; the selection is
+    :func:`solidaritynode_core.accessibility.travel_time_buffer` with the study area's time
+    limit. Features of an earlier package version stay (a package never drops a feature).
+
+    Returns:
+        ``spatial_units`` (core units and the kept neighbouring ones), ``facilities`` (core
+        facilities and the kept neighbouring ones), ``network_nodes`` (nodes on routes within
+        the limit) and ``municipalities`` (the neighbouring municipalities of those features).
+    """
+    core = list(area["core_municipalities"])
+    prev = {layer: set(ids) for layer, ids in (previous or {}).items()}
+    params = {"d": on}
+    valid = "(valid_to IS NULL OR valid_to > :d)"
+    units = {
+        str(fid): (str(mun), props.get("centroid_node_id"))
+        for fid, mun, props in db.execute(
+            text(
+                "SELECT feature_id, municipality_id, properties FROM hub_features "
+                f"WHERE layer = 'spatial_units' AND {valid}"
+            ),
+            params,
+        )
+    }
+    facilities = {
+        str(fid): (str(mun), props.get("node_id"), props.get("unit_id"))
+        for fid, mun, props in db.execute(
+            text(
+                "SELECT feature_id, municipality_id, properties FROM hub_features "
+                f"WHERE layer = 'facilities' AND {valid}"
+            ),
+            params,
+        )
+    }
+    edges = []
+    for fid, props in db.execute(
+        text(
+            "SELECT feature_id, properties FROM hub_features "
+            f"WHERE layer = 'network_edges' AND {valid}"
+        ),
+        params,
+    ):
+        forward: dict[TransportMode, float] = {}
+        backward: dict[TransportMode, float | None] = {}
+        for mode in BUFFER_MODES:
+            ahead = props.get(f"travel_time_{mode.value}_min")
+            back = props.get(f"travel_time_{mode.value}_tf_min", ahead)  # before ADR 0024
+            if ahead is not None:
+                forward[mode] = float(ahead)
+            backward[mode] = None if back is None else float(back)
+        edges.append(
+            NetworkEdge(
+                str(fid),
+                str(props["from_node_id"]),
+                str(props["to_node_id"]),
+                forward,
+                reverse_travel_time_min=backward,
+            )
+        )
+    chosen = travel_time_buffer(
+        edges,
+        {u: str(n) for u, (m, n) in units.items() if m in core and n},
+        {u: str(n) for u, (_, n) in units.items() if n},
+        {f: str(n) for f, (_, n, _) in facilities.items() if n},
+        float(area["buffer_time_limit_min"]),
+    )
+    kept_facilities = {
+        f for f, (m, _, _) in facilities.items() if m in core or f in chosen.facilities
+    }
+    # A kept facility's own unit comes too (beyond T₀ its weight is 0, so it changes nothing).
+    kept_units = (
+        {u for u, (m, _) in units.items() if m in core}
+        | set(chosen.origins)
+        | {facilities[f][2] for f in kept_facilities if facilities[f][2] in units}
+    )
+    municipalities = {units[u][0] for u in kept_units} | {facilities[f][0] for f in kept_facilities}
+    earlier = sorted(prev.get("spatial_units", set()) | prev.get("facilities", set()))
+    if earlier:  # features of an earlier version stay, closed or not
+        rows = db.execute(
+            text(
+                "SELECT layer, feature_id, municipality_id FROM hub_features "
+                "WHERE layer IN ('spatial_units', 'facilities') AND feature_id = ANY(:ids)"
+            ),
+            {"ids": earlier},
+        )
+        for layer, fid, mun in rows:
+            if str(fid) in prev.get(str(layer), set()):
+                (kept_units if layer == "spatial_units" else kept_facilities).add(str(fid))
+                municipalities.add(str(mun))
+    return {
+        "spatial_units": sorted(kept_units),
+        "facilities": sorted(kept_facilities),
+        "network_nodes": sorted(chosen.nodes),
+        "municipalities": sorted(municipalities - set(core)),
+    }
+
+
+def study_area_municipalities(
+    db: Session,
+    area: Mapping[str, Any],
+    previous: Mapping[str, Sequence[str]] | None = None,
+) -> tuple[list[str], list[str]]:
+    """Return ``(core, buffer)`` municipality ids of a study area, from the curated boundaries.
+
+    For the ``travel_time`` rule the buffer municipalities are those of the features the
+    buffer keeps today (:func:`travel_buffer`), with the features of ``previous`` (the last
+    package's ids per layer).
+    """
     core = sorted(area["core_municipalities"])
+    if area["buffer_rule"] == "travel_time":
+        today = datetime.now(UTC).date()
+        return core, travel_buffer(db, area, today, previous)["municipalities"]
     if area["buffer_rule"] == "distance":
         sql = (
             "SELECT DISTINCT u.municipality_id FROM hub_features u, hub_features c "
@@ -297,10 +434,10 @@ def pending_changes(
         ``next_version``, ``last`` (the last published version) and ``changed``.
     """
     area = _study_area(db, study_area_id)
-    core, buffer = study_area_municipalities(db, area)
     last = _last_package(db, study_area_id)
     since = int(last["manifest"]["provenance_until_record"]) if last else 0
     before: dict[str, dict[str, str]] = dict(last["feature_ids"]) if last else {}
+    core, buffer = study_area_municipalities(db, area, {k: list(v) for k, v in before.items()})
     today = datetime.now(UTC).date()
     now = _features(db, area, core, buffer, today, {k: list(v) for k, v in before.items()})
     features: dict[str, dict[str, list[str]]] = {}
@@ -506,6 +643,7 @@ def start_publish(
             "until_record": changes["until_record"],
             "buffer_rule": area["buffer_rule"],
             "buffer_distance_m": area["buffer_distance_m"],
+            "buffer_time_limit_min": area["buffer_time_limit_min"],
             "comment": comment,
         },
         user_id=user_id,
@@ -583,6 +721,24 @@ def _srs(db: Session, srid: int) -> Srs:
     return Srs(f"EPSG:{srid}", srid, "EPSG", srid, str(wkt or "undefined"))
 
 
+def _manifest_buffer(area: Mapping[str, Any]) -> dict[str, Any]:
+    """The manifest's ``buffer`` entry (ADR 0013; OQ-28)."""
+    if area["buffer_rule"] == "travel_time":
+        return {
+            "rule": "travel_time",
+            "time_limit_min": area["buffer_time_limit_min"],
+            "distance_m": None,
+            "description": "Facilities the core units reach within the time limit by walking "
+            "or by car, and the units that reach them (OQ-28 decision 1). An installation warns "
+            "when a walking or car T0 exceeds the limit.",
+        }
+    return {
+        "rule": area["buffer_rule"],
+        "distance_m": area["buffer_distance_m"],
+        "description": "Buffer rule configured in the hub, an alternative to travel_time (OQ-28).",
+    }
+
+
 def _features(
     db: Session,
     area: Mapping[str, Any],
@@ -627,7 +783,14 @@ def _features(
 
     out: dict[str, list[dict[str, Any]]] = {}
     out["municipalities"] = select("municipalities", f"f.feature_id = ANY(:m) AND {valid()}")
-    if area["buffer_rule"] == "distance":
+    chosen = (
+        travel_buffer(db, area, publish_date, previous)
+        if area["buffer_rule"] == "travel_time"
+        else None
+    )
+    if chosen is not None:
+        unit_where = f"(f.feature_id = ANY(:chosen) AND {valid()} OR f.feature_id = ANY(:prev))"
+    elif area["buffer_rule"] == "distance":
         unit_where = (
             f"f.municipality_id = ANY(:m) AND {valid()} AND (f.municipality_id = ANY(:core) OR "
             "EXISTS (SELECT 1 FROM hub_features c WHERE c.layer = 'municipalities' "
@@ -636,17 +799,27 @@ def _features(
         )
     else:
         unit_where = f"f.municipality_id = ANY(:m) AND {valid()}"
-    out["spatial_units"] = select("spatial_units", unit_where)
-    unit_ids = [u["feature_id"] for u in out["spatial_units"]]
-    out["facilities"] = select(
-        "facilities",
-        f"f.municipality_id = ANY(:m) AND {valid()} AND (EXISTS (SELECT 1 FROM hub_features u "
-        "WHERE u.layer = 'spatial_units' AND u.feature_id = ANY(:units) "
-        "AND u.feature_id = f.properties->>'unit_id') OR f.feature_id = ANY(:prev))",
-        {"units": unit_ids},
+    out["spatial_units"] = select(
+        "spatial_units", unit_where, {"chosen": chosen["spatial_units"] if chosen else []}
     )
+    unit_ids = [u["feature_id"] for u in out["spatial_units"]]
+    if chosen is not None:
+        out["facilities"] = select(
+            "facilities",
+            f"(f.feature_id = ANY(:chosen) AND {valid()} OR f.feature_id = ANY(:prev))",
+            {"chosen": chosen["facilities"]},
+        )
+    else:
+        out["facilities"] = select(
+            "facilities",
+            f"f.municipality_id = ANY(:m) AND {valid()} AND (EXISTS (SELECT 1 FROM hub_features u "
+            "WHERE u.layer = 'spatial_units' AND u.feature_id = ANY(:units) "
+            "AND u.feature_id = f.properties->>'unit_id') OR f.feature_id = ANY(:prev))",
+            {"units": unit_ids},
+        )
     wanted_nodes = {u["properties"].get("centroid_node_id") for u in out["spatial_units"]}
     wanted_nodes |= {f["properties"].get("node_id") for f in out["facilities"]}
+    wanted_nodes |= set(chosen["network_nodes"] if chosen else [])
     out["network_nodes"] = select(
         "network_nodes",
         f"{valid()} AND (EXISTS (SELECT 1 FROM hub_features u WHERE u.layer = 'spatial_units' "
@@ -707,11 +880,11 @@ def _publish(
         text("SELECT parameters FROM hub_processing_records WHERE id = :id"), {"id": record_id}
     ).scalar_one()
     area = _study_area(db, str(pkg["study_area_id"]))
-    core, buffer = study_area_municipalities(db, area)
     last = _last_package(db, area["id"])
     changes = pending_changes(db, area["id"], int(params["until_record"]))
     publish_date: date = pkg["created"]
     previous = {k: list(v) for k, v in (last or {}).get("feature_ids", {}).items()} if last else {}
+    core, buffer = study_area_municipalities(db, area, previous)
     ctx.progress(0.1)
     features = _features(db, area, core, buffer, publish_date, previous)
     ctx.progress(0.4)
@@ -992,11 +1165,7 @@ def _manifest(
             "core_municipalities": core,
             "buffer_municipalities": buffer,
         },
-        "buffer": {
-            "rule": area["buffer_rule"],
-            "distance_m": area["buffer_distance_m"],
-            "description": "Buffer rule configured in the hub; the definition is open (OQ-28).",
-        },
+        "buffer": _manifest_buffer(area),
         "coverage": {
             mun: {
                 layer: {"status": entry["status"], "version": entry["version"]}

@@ -478,6 +478,17 @@ class IndicatorOut(BaseModel):
     )
 
 
+class BufferWarningOut(BaseModel):
+    """A ``T₀`` of the run can exceed the package's buffer time limit (Spec 01 R2; OQ-28)."""
+
+    code: Literal["buffer_limit_exceeded"] = "buffer_limit_exceeded"
+    limit_min: float = Field(description="Buffer time limit of the package (manifest), minutes")
+    t0_max_min: float | None = Field(
+        description="Largest walking or car T0 the parameter set can draw, minutes; null when a "
+        "row has no upper bound (lognormal)"
+    )
+
+
 class RunOut(BaseModel):
     """A run with every reproducibility field and its lifecycle."""
 
@@ -555,6 +566,11 @@ class RunOut(BaseModel):
         default=None,
         description="Version of the effective parameter set the run drew from (ADR 0021): "
         "<package_id> <package version>+local.<N>; null for models that do not read it",
+    )
+    buffer_warning: BufferWarningOut | None = Field(
+        default=None,
+        description="A walking or car T0 can exceed the buffer time limit of the package, so the "
+        "buffer may be too small (OQ-28); null otherwise or for models that do not read T0",
     )
     parameter_set_sha256: str | None = Field(
         default=None, description="SHA-256 of the effective parameter set rows (ADR 0021)"

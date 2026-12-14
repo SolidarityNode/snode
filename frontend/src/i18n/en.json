@@ -282,13 +282,15 @@
   "hub.areas.never": "not published yet",
   "hub.areas.new": "New study area",
   "hub.areas.next": "Next version: {version} ({bump})",
-  "hub.areas.oq28": "The buffer definition is an open question (OQ-28): this rule is a configurable placeholder, not a method choice.",
+  "hub.areas.oq28": "The buffer is built by travel time (OQ-28): the facilities the municipality's residents reach within the time limit, and the spatial units that reach them. The limit is the upper value of the car T₀ and is recorded in the package. The other two rules remain as alternatives.",
   "hub.areas.packages": "Package versions",
   "hub.areas.publish": "Publish {version}",
   "hub.areas.published": "Published",
   "hub.areas.report": "Build report",
   "hub.areas.rule": "Buffer rule",
   "hub.areas.rule_default": "hub default",
+  "hub.areas.rule_travel_time": "travel time, limit {limit} min",
+  "hub.areas.time_limit": "Time limit (minutes; empty: hub default)",
   "hub.areas.title": "Study areas and packages",
   "hub.areas.up_to_date": "up to date",
   "hub.areas.update_available": "update available",
@@ -297,6 +299,7 @@
   "hub.base.rerun": "Run the base step again",
   "hub.base.run": "Run the base step",
   "hub.buffer_rule.distance": "spatial units within a distance",
+  "hub.buffer_rule.travel_time": "travel time",
   "hub.buffer_rule.whole_neighbouring_municipalities": "whole neighbouring municipalities",
   "hub.bump.initial": "first version",
   "hub.bump.major": "schema change",
@@ -1241,5 +1244,7 @@
   "unit_type.spatial_unit": "Spatial unit",
   "unit_type.spatial_unit_plural": "spatial units",
   "visibility.private": "private",
-  "visibility.shared": "shared"
+  "visibility.shared": "shared",
+  "run.buffer_warning": "A T₀ of this run reaches {t0} minutes, above the {limit} minutes with which the hub chose the neighbouring spatial units and facilities of the data package. Neighbours farther away are missing, so the results near the municipality's boundary may be biased.",
+  "run.buffer_warning_unbounded": "A T₀ of this run has no upper limit (lognormal distribution), so it can exceed the {limit} minutes with which the hub chose the neighbouring spatial units and facilities of the data package. Neighbours farther away are missing, so the results near the municipality's boundary may be biased."
 }

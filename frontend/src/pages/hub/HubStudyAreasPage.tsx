@@ -89,7 +89,10 @@ export function HubStudyAreasPage() {
             {t("hub.areas.core", { list: a.core_municipalities.join(", ") })} ·{" "}
             {t("hub.areas.buffer", {
               list: a.buffer_municipalities.join(", ") || "—",
-              rule: label(t, "hub.buffer_rule", a.buffer_rule),
+              rule:
+                a.buffer_rule === "travel_time" && a.buffer_time_limit_min != null
+                  ? t("hub.areas.rule_travel_time", { limit: a.buffer_time_limit_min })
+                  : label(t, "hub.buffer_rule", a.buffer_rule),
             })}
           </p>
           <p data-testid="area-state">
@@ -194,6 +197,7 @@ function NewStudyArea({ onCreated }: { onCreated: () => void }) {
     core: [] as string[],
     rule: "",
     distance: "",
+    limit: "",
   });
   const [error, setError] = useState<unknown>(null);
 
@@ -210,12 +214,13 @@ function NewStudyArea({ onCreated }: { onCreated: () => void }) {
             buffer_rule:
               form.rule === ""
                 ? null
-                : (form.rule as "whole_neighbouring_municipalities" | "distance"),
+                : (form.rule as "travel_time" | "whole_neighbouring_municipalities" | "distance"),
             buffer_distance_m: form.distance ? Number(form.distance) : null,
+            buffer_time_limit_min: form.limit ? Number(form.limit) : null,
           },
         }),
       );
-      setForm({ id: "", name: "", core: [], rule: "", distance: "" });
+      setForm({ id: "", name: "", core: [], rule: "", distance: "", limit: "" });
       onCreated();
     } catch (err) {
       setError(err);
@@ -272,12 +277,25 @@ function NewStudyArea({ onCreated }: { onCreated: () => void }) {
           }}
         >
           <option value="">{t("hub.areas.rule_default")}</option>
+          <option value="travel_time">{label(t, "hub.buffer_rule", "travel_time")}</option>
           <option value="whole_neighbouring_municipalities">
             {label(t, "hub.buffer_rule", "whole_neighbouring_municipalities")}
           </option>
           <option value="distance">{label(t, "hub.buffer_rule", "distance")}</option>
         </select>
       </label>
+      {form.rule === "travel_time" && (
+        <label>
+          {t("hub.areas.time_limit")}{" "}
+          <input
+            inputMode="decimal"
+            value={form.limit}
+            onChange={(e) => {
+              setForm({ ...form, limit: e.target.value });
+            }}
+          />
+        </label>
+      )}
       {form.rule === "distance" && (
         <label>
           {t("hub.areas.distance")}{" "}

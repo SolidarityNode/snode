@@ -96,6 +96,9 @@ def hub_settings(hub_engine: Engine, hub_url: str, tmp_path: Path) -> Any:
         sign_in_resend_seconds=0,
         sign_in_max_requests_address=10_000,
         diagnostic_step_delay_s=0,
+        # The tests written before OQ-28 was decided describe this rule, still available; the
+        # default rule travel_time has its own tests (test_buffer.py).
+        hub_buffer_rule="whole_neighbouring_municipalities",
     )
 
 

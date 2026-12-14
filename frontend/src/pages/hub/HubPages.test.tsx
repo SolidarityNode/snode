@@ -348,6 +348,44 @@ describe("empty lists", () => {
   });
 });
 
+describe("study area buffer rule", () => {
+  it("shows the travel-time rule with its limit (OQ-28)", async () => {
+    stubApi({
+      "GET /hub/study-areas": () => [
+        {
+          id: "study-area-a",
+          name: "Study area A",
+          core_municipalities: ["M-A"],
+          buffer_rule: "travel_time",
+          buffer_distance_m: null,
+          buffer_time_limit_min: 45,
+          buffer_municipalities: ["M-B"],
+          last_version: null,
+          update_available: false,
+          pending: {
+            last: null,
+            features: {},
+            coverage: [],
+            changed: true,
+            changelog: "",
+            bump: "initial",
+            next_version: "1.0.0",
+          },
+          packages: [],
+        },
+      ],
+      "GET /hub/coverage": () => [],
+    });
+    renderWithSession(<HubStudyAreasPage />, { session: { config: HUB_CONFIG, user: ADMIN } });
+    expect(
+      await screen.findByText(/buffer: M-B \(travel time, limit 45 min\)/),
+    ).toBeInTheDocument();
+    const rule = screen.getByRole("combobox", { name: /Buffer rule/ });
+    await userEvent.selectOptions(rule, "travel_time");
+    expect(screen.getByLabelText(/Time limit \(minutes/)).toBeInTheDocument();
+  });
+});
+
 describe("propagation list", () => {
   it("lists study areas with an update available and offers to publish the next version", async () => {
     stubApi({
