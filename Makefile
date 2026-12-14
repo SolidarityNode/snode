@@ -173,7 +173,7 @@ HUB_LINK_MUNI_FILES := -f compose.yaml -f compose.hub-link.municipality.yaml
 # local data; both stacks are removed afterwards. Playwright runs in its official image (browsers and
 # system libraries included) on the host network. E2E_LOCAL=1 uses a host browser instead
 # (`make e2e-setup` once).
-PLAYWRIGHT_IMAGE ?= mcr.microsoft.com/playwright:v1.65.1-noble
+PLAYWRIGHT_IMAGE ?= mcr.microsoft.com/playwright:v1.66.0-noble
 # The automated walks sign in a user right after the welcome e-mail an administrator sent them,
 # so no wait between sign-in e-mails there; backend/tests check the sending limits (ADR 0023).
 WALK_SIGN_IN := SOLIDARITYNODE_SIGN_IN_RESEND_SECONDS=0
