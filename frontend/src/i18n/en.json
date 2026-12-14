@@ -299,7 +299,7 @@
   "hub.base.rerun": "Run the base step again",
   "hub.base.run": "Run the base step",
   "hub.buffer_rule.distance": "spatial units within a distance",
-  "hub.buffer_rule.travel_time": "travel time (facilities reached and the spatial units that reach them)",
+  "hub.buffer_rule.travel_time": "travel time",
   "hub.buffer_rule.whole_neighbouring_municipalities": "whole neighbouring municipalities",
   "hub.bump.initial": "first version",
   "hub.bump.major": "schema change",

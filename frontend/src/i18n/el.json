@@ -299,7 +299,7 @@
   "hub.base.rerun": "Νέα εκτέλεση βασικού βήματος",
   "hub.base.run": "Εκτέλεση βασικού βήματος",
   "hub.buffer_rule.distance": "χωρικές μονάδες εντός απόστασης",
-  "hub.buffer_rule.travel_time": "χρόνος διαδρομής (δομές που φτάνουν οι κάτοικοι και χωρικές μονάδες που φτάνουν σε αυτές)",
+  "hub.buffer_rule.travel_time": "χρόνος διαδρομής",
   "hub.buffer_rule.whole_neighbouring_municipalities": "ολόκληροι οι γειτονικοί δήμοι",
   "hub.bump.initial": "πρώτη έκδοση",
   "hub.bump.major": "αλλαγή σχήματος",
