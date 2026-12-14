@@ -1,4 +1,4 @@
-"""The registered model ``paper1-service-gap`` 0.2.0 on demo package 1.0.0 (Spec 01 §8.2, §9).
+"""The registered model ``paper1-service-gap`` 0.3.0 on demo package 1.0.0 (Spec 01 §8.2, §9).
 
 Demo known answers: ``scripts/paper1_known_answers.py`` computes every core cell by hand (standard
 library, independent of ``core``) at the central values of the parameter set; the model, run on
@@ -97,7 +97,7 @@ def central_result(area: StudyArea) -> ModelResult:
 
 def test_model_is_registered_with_its_id_and_version() -> None:
     model = get_registry().get(PAPER1_MODEL_ID)
-    assert (model.id, model.version) == ("paper1-service-gap", "0.2.0")
+    assert (model.id, model.version) == ("paper1-service-gap", "0.3.0")
     assert model.reads_parameter_set
     assert not model.diagnostic
     assert [i.id for i in model.indicators] == [
@@ -182,6 +182,57 @@ def test_demo_facility_coverage(central_result: ModelResult) -> None:
         for stat in ("mean", "median", "low", "high"):
             assert row[stat] == pytest.approx(float(value), abs=1e-6), (key, stat)
         assert row["unit"] == "coverage"
+
+
+def _category(value: float) -> str:
+    """The category of a coverage value (OQ-46 decision 6; OQ-7 provisional 10 % and 30 %)."""
+    return "below_70" if value < 0.7 else "70_to_90" if value < 0.9 else "at_least_90"
+
+
+def test_demo_coverage_categories(central_result: ModelResult) -> None:
+    """At the central values every draw is the same, so one category holds them all."""
+    with TABLE.open(encoding="utf-8", newline="") as fh:
+        expected = {
+            (r["unit_id"], r["group_id"], r["service_id"], r["indicator"]): float(r["value"])
+            for r in csv.DictReader(fh)
+            if r["indicator"].startswith("accessibility_")
+        }
+    rows = central_result.tables["coverage_categories"]
+    got = {(r["unit_id"], r["group_id"], r["service_id"], r["indicator"]): r for r in rows}
+    assert set(got) == set(expected)
+    for key, value in expected.items():
+        row = got[key]
+        assert row["category"] == _category(value), key
+        assert row[f"p_{row['category']}"] == 1.0
+    a1 = got[("A1", "ALL", "S-SD", "accessibility_walk")]
+    assert (a1["category"], a1["p_below_70"]) == ("below_70", 1.0)  # 30 min = walking T₀
+    assert got[("A1", "ALL", "S-SD", "accessibility_car")]["category"] == "at_least_90"
+    facilities = {
+        (r["facility_id"], r["service_id"]): r["category"]
+        for r in central_result.tables["facility_coverage"]
+    }
+    assert facilities == {
+        ("F1", "S-SD"): "70_to_90",  # 0.86
+        ("F2", "S-SD"): "below_70",  # 0.57
+        ("F1", "S-HC"): "below_70",  # 0.49
+        ("F3", "S-HC"): "below_70",  # 0.38
+    }
+    assert central_result.diagnostics["coverage_categories"]["thresholds"] == [0.7, 0.9]
+
+
+def test_coverage_categories_follow_the_draws(area: StudyArea) -> None:
+    result = _run(area, n=200, seed=3)
+    samples = {
+        (s.unit, s.group, s.service, s.indicator): s.values
+        for s in result.samples
+        if s.indicator.startswith("accessibility_")
+    }
+    for row in result.tables["coverage_categories"]:
+        draws = samples[(row["unit_id"], row["group_id"], row["service_id"], row["indicator"])]
+        shares = [row["p_below_70"], row["p_70_to_90"], row["p_at_least_90"]]
+        assert sum(shares) == pytest.approx(1.0)
+        assert row["p_below_70"] == pytest.approx(float(np.mean(draws < 0.7)))
+        assert row[f"p_{row['category']}"] == max(shares)
 
 
 def test_nearest_facility_matches_the_hand_check_times(central_result: ModelResult) -> None:

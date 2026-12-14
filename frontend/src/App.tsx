@@ -13,6 +13,7 @@ import { LoginPage } from "./pages/LoginPage";
 import { MethodPage } from "./pages/MethodPage";
 import { ProfilePage } from "./pages/ProfilePage";
 import { RunPage } from "./pages/RunPage";
+import { AccessibilityPage } from "./pages/AccessibilityPage";
 import { ScenarioEditorPage } from "./pages/ScenarioEditorPage";
 import { ScenariosPage } from "./pages/ScenariosPage";
 import { SignInLinkPage } from "./pages/SignInLinkPage";
@@ -114,6 +115,14 @@ export function App() {
           element={
             <RequireAuth>
               <RunPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="runs/:runId/accessibility"
+          element={
+            <RequireAuth>
+              <AccessibilityPage />
             </RequireAuth>
           }
         />

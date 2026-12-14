@@ -60,6 +60,9 @@ administrator or viewer, so both stay logged in.
 | # | Do | Expected result | ✓ |
 | --- | --- | --- | --- |
 | 14 | Click **Scenarios** | "My scenarios: You have no scenarios yet." Under **Shared scenarios**: "Baseline (no changes)", owner "system", latest run **succeeded** (1.0.0), a link to that run. | ☐ |
+| 14a | Click the link to the run of **Baseline (no changes)**, then **Accessibility maps** | The page **Accessibility maps** with **Service**, **Group** (All residents first) and **Mode** in one row, a map, a legend and two tables. With **Social services desk**, **All residents** and **On foot**: Unit A1 and Unit A4 show `0 %` in an orange tint ("below 70 % (worse)"); every spatial unit has its value written on it. Facilities F1 and F2 are white circles with a coloured ring and a symbol (✓, ! or ✕). The legend says "Facility coverage is the same for every group and mode." | ☐ |
+| 14b | Click **Unit A1** on the map | **Details** give the demand coverage with its range, the most likely category with its share of the draws, and the nearest facility on foot ("Facility F1 … 30 min there, … back") and by car. Choose **By car**: Unit A1 is above 100 % (spare capacity), in a blue tint. | ☐ |
+| 14c | Choose **Home care** | **Mode** offers only "Staff travel, fastest way". Switch to Ελληνικά: «Χάρτες προσβασιμότητας», «Κάλυψη της ζήτησης», «Μετακινείται το προσωπικό, με τον γρηγορότερο τρόπο». | ☐ |
 
 ## E. Scenario editor
 

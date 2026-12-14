@@ -8998,7 +8998,7 @@
     },
     "/runs/{run_id}/tables/{name}": {
       "get": {
-        "description": "Model tables of a run.\n\n``travel_times`` (before/after, hand-check) and ``unit_changes`` of the diagnostic model;\n``capacity``, ``facility_coverage`` and ``nearest_facility`` of ``paper1-service-gap``\n(Spec 01 R14, R15\u2013R18; OQ-46).",
+        "description": "Model tables of a run.\n\n``travel_times`` (before/after, hand-check) and ``unit_changes`` of the diagnostic model;\n``capacity``, ``facility_coverage``, ``nearest_facility`` and ``coverage_categories`` of\n``paper1-service-gap`` (Spec 01 R14, R15\u2013R18; OQ-46).",
         "operationId": "run_table_runs__run_id__tables__name__get",
         "parameters": [
           {
@@ -9021,7 +9021,8 @@
                 "unit_changes",
                 "capacity",
                 "facility_coverage",
-                "nearest_facility"
+                "nearest_facility",
+                "coverage_categories"
               ],
               "title": "Name",
               "type": "string"

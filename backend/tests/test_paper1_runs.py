@@ -37,7 +37,7 @@ def test_import_runs_the_baseline_with_paper1(as_admin, as_analyst, worker) -> N
     assert set(baselines) == {"paper1-service-gap", "diagnostic-v0"}
     main = as_analyst.get(f"/runs/{outcome['baseline_run_id']}").json()
     assert main["id"] == baselines["paper1-service-gap"]["id"]
-    assert (main["status"], main["model_version"]) == ("succeeded", "0.2.0")
+    assert (main["status"], main["model_version"]) == ("succeeded", "0.3.0")
     assert main["diagnostic"] is False
     assert main["all_residents"] is True
     assert main["parameter_set_version"] == "demo-study-area-a 1.0.0+local.0"
@@ -75,6 +75,13 @@ def test_import_runs_the_baseline_with_paper1(as_admin, as_analyst, worker) -> N
         ("F2", "S-SD"),
     }
     assert all(r["low"] <= r["median"] <= r["high"] for r in facilities)
+    categories = as_analyst.get(f"/runs/{main['id']}/tables/coverage_categories").json()
+    assert {r["indicator"] for r in categories} == {
+        "accessibility_walk",
+        "accessibility_car",
+        "accessibility_staff",
+    }
+    assert all(r["category"] in ("below_70", "70_to_90", "at_least_90") for r in categories)
     nearest = as_analyst.get(f"/runs/{main['id']}/tables/nearest_facility").json()
     assert len(nearest) == 6 * 2 * 2  # core units × services × modes
     diagnostic = baselines["diagnostic-v0"]

@@ -430,6 +430,11 @@ export function RunPage() {
             <Link className="button" to={`/runs/${run.id}/compare`}>
               {t("run.compare_baseline")}
             </Link>
+            {run.indicators.some((i) => i.id.startsWith("accessibility_")) && (
+              <Link className="button" to={`/runs/${run.id}/accessibility`}>
+                {t("access.open")}
+              </Link>
+            )}
             <a className="button" href={exportUrl(run.id, "csv")} download>
               {t("run.export_csv")}
             </a>

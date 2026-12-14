@@ -145,6 +145,7 @@ concept's term the same everywhere; do not translate one concept two ways.
 | coverage matrix | πίνακας κάλυψης | proposed | hub Coverage screen |
 | demand coverage (accessibility indicator, OQ-46) | κάλυψη της ζήτησης (never bare «κάλυψη», which means data coverage) | decided | accessibility maps (Paper 1) |
 | facility coverage (OQ-46) | κάλυψη της ζήτησης από τη δομή | decided | accessibility maps (Paper 1) |
+| most likely category (the category that holds the most Monte Carlo draws, OQ-46) | πιθανότερη κατηγορία | proposed (#85) | accessibility maps (Paper 1) |
 | processing record | εγγραφή επεξεργασίας | proposed | hub municipality screen |
 | checksum | άθροισμα ελέγχου | proposed | hub Sources and municipality screens |
 | import template | πρότυπο εισαγωγής | proposed | hub Facilities screen, XLSX instructions |

@@ -15,7 +15,9 @@ import numpy as np
 import pytest
 
 from solidaritynode_core.accessibility import (
+    COVERAGE_THRESHOLDS,
     T0Key,
+    coverage_category,
     demand_coverage,
     mode_weights,
     nearest_facility,
@@ -121,3 +123,34 @@ def test_nearest_facility_by_outward_time() -> None:
     no_way_back = nearest_facility({"F1": 5.0}, {})
     assert no_way_back is not None
     assert no_way_back.return_min == math.inf
+
+
+def test_coverage_categories_mirror_the_gap_thresholds() -> None:
+    """OQ-46 decision 6: 70 % and 90 %, the mirror of the OQ-7 gap thresholds 30 % and 10 %."""
+    assert pytest.approx((0.7, 0.9)) == COVERAGE_THRESHOLDS
+    assert coverage_category([0.69]).category == "below_70"
+    assert coverage_category([0.7]).category == "70_to_90"
+    assert coverage_category([0.9]).category == "at_least_90"
+    assert coverage_category([1.4]).category == "at_least_90"  # spare capacity
+
+
+def test_the_most_likely_category_is_the_one_with_most_draws() -> None:
+    """Not the category of the median: here the median is 0.72, but most draws are below 70 %."""
+    draws = [0.5, 0.6, 0.65, 0.72, 0.95, 0.96, 0.97]
+    result = coverage_category(draws)
+    assert result.category == "below_70"
+    assert result.shares == pytest.approx((3 / 7, 1 / 7, 3 / 7))
+
+
+def test_a_tie_goes_to_the_category_of_the_median_else_the_lower() -> None:
+    # 2 below 70 %, 2 in 70–90 %, 1 above: the median (0.8) is in 70–90 %.
+    assert coverage_category([0.5, 0.6, 0.8, 0.85, 0.95]).category == "70_to_90"
+    # 3 below 70 %, 3 above 90 %: the median (0.775) is in neither, so the lower one.
+    assert coverage_category([0.5, 0.95, 0.6, 0.96, 0.97, 0.4]).category == "below_70"
+
+
+def test_coverage_category_needs_finite_draws() -> None:
+    with pytest.raises(ValueError, match="finite"):
+        coverage_category([0.5, float("nan")])
+    with pytest.raises(ValueError, match="at least one"):
+        coverage_category([])
