@@ -26,7 +26,7 @@ They are spatial units of a neighbouring municipality and are in the data only s
 
 ## Why are some changes "recorded only"?
 
-The scenario format holds changes that no method uses (disruption severities, travel-time changes, new roads, population changes). They are saved and shown, so nothing is lost, but they do not change results ([Scenario editor](scenario-editor.md#what-has-an-effect-today)).
+The scenario format holds changes that no method uses (disruption severities, population changes). They are saved and shown, so nothing is lost, but they do not change results ([Scenario editor](scenario-editor.md#what-has-an-effect-today)).
 
 ## Can I upload my own data?
 

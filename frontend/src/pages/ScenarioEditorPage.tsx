@@ -778,15 +778,15 @@ function ChangeList({
 }) {
   const { t } = useT();
   const b = draft.body;
-  const placeholders =
-    (b.network_changes.edge_changes?.length ?? 0) +
-    (b.network_changes.new_edges?.length ?? 0) +
-    b.population_changes.length;
+  const network =
+    (b.network_changes.edge_changes?.length ?? 0) + (b.network_changes.new_edges?.length ?? 0);
+  const placeholders = b.population_changes.length;
   const nothing =
     b.severities.length === 0 &&
     b.capacity_changes.length === 0 &&
     b.new_facilities.length === 0 &&
     placeholders === 0 &&
+    network === 0 &&
     !b.closed_edges;
   if (nothing) return <p>{t("editor.no_changes")}</p>;
   const modes = b.closed_edges?.modes ?? [];
@@ -842,6 +842,9 @@ function ChangeList({
           )}
         </li>
       ))}
+      {network > 0 && (
+        <li data-testid="network-changes">{t("editor.change_network", { count: network })}</li>
+      )}
       {placeholders > 0 && (
         <li data-testid="recorded-only">
           {t("editor.change_recorded_only", { count: placeholders })}

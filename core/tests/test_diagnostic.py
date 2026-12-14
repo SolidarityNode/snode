@@ -216,7 +216,7 @@ def test_registry_holds_the_diagnostic_and_paper1_models() -> None:
     assert registry.ids() == ("diagnostic-v0", "paper1-service-gap")
     spec = registry.get("diagnostic-v0")
     assert spec.diagnostic is True
-    assert spec.version == "0.3.2"
+    assert spec.version == "0.4.0"
     with pytest.raises(KeyError):
         registry.get("vulnerability")
 
@@ -261,7 +261,7 @@ def test_hand_check_says_which_modes_were_not_checked() -> None:
     assert base.network_disruption is not None
     scenario = dataclasses.replace(
         base,
-        interventions=(NewEdge("E-NEW", "N-A1", "N-A5", {TransportMode.WALK: 10.0}),),
+        interventions=(NewEdge("E-NEW", "N-A1", "N-A5", {TransportMode.WALK: 34.0}),),
         network_disruption=dataclasses.replace(
             base.network_disruption,
             affected_link_ids=frozenset({"E02", "E-NEW"}),

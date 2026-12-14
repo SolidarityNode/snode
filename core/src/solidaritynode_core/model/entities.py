@@ -420,8 +420,8 @@ class EdgeChange:
     """What-if intervention: change the travel time or speed of one edge for one mode.
 
     Paper 1 §13, §15.7: scenario D, "accessibility −20 %", is a relative travel-time increase on
-    the edges the user selects (OQ-44, decided). A typed placeholder only: it is checked against
-    the study area and **recorded**, but not applied until #79.
+    the edges the user selects (OQ-44, decided). Applied by the scenario overlay to both directions
+    of the edge (#79); a speed in km/h needs the edge's length.
 
     Attributes:
         edge: Stable id of an existing edge (or of a :class:`NewEdge` of the same scenario).
@@ -456,7 +456,7 @@ class EdgeChange:
 class NewEdge:
     """What-if intervention: a new network edge between two existing nodes (Paper 1 §13, §15.7).
 
-    A typed placeholder only: checked and recorded, not added to the network yet.
+    Added to the network by the scenario overlay, with the same time both ways (#79).
 
     Attributes:
         id: New stable edge id; must not exist in the baseline.

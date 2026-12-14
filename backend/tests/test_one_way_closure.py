@@ -47,7 +47,7 @@ def test_a_run_closes_one_way_and_says_which(as_admin: Any, as_analyst: Any, wor
     assert worker.run_until_idle() == 1
     done = as_analyst.get(f"/runs/{run['id']}").json()
     assert done["status"] == "succeeded"
-    assert done["model_version"] == "0.3.2"
+    assert done["model_version"] == "0.4.0"
     assert done["diagnostics"]["closed_directions"] == {"E02": "inDirection"}
     assert done["diagnostics"]["hand_check"]["scenario"]["checked"] == 0
     changes = as_analyst.get(f"/runs/{run['id']}/tables/unit_changes").json()

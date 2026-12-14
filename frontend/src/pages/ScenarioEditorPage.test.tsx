@@ -131,7 +131,7 @@ describe("ScenarioEditorPage", () => {
 });
 
 describe("ScenarioEditorPage placeholders", () => {
-  it("keeps network and population changes it cannot edit yet, and says they are recorded only", async () => {
+  it("keeps network and population changes it cannot edit yet, and says which take effect", async () => {
     const network = {
       edge_changes: [
         { edge_id: "E01", mode: "walk", quantity: "travel_time", change: "relative", amount: -20 },
@@ -175,8 +175,11 @@ describe("ScenarioEditorPage placeholders", () => {
       route: "/scenarios/:scenarioId",
       session: { activeDataVersion: DV },
     });
-    expect(await screen.findByTestId("recorded-only")).toHaveTextContent(
-      "Network or population changes: 2. Recorded only",
+    expect(await screen.findByTestId("network-changes")).toHaveTextContent(
+      "Network changes (new edges, changes of travel time or speed): 1. They change the travel times",
+    );
+    expect(screen.getByTestId("recorded-only")).toHaveTextContent(
+      "Population changes: 1. Recorded only",
     );
     await userEvent.type(screen.getByRole("textbox", { name: "Name" }), " v2");
     await waitFor(() => {

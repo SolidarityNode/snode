@@ -795,6 +795,7 @@ def _reach_warnings(features: dict[str, dict[str, Any]]) -> list[str]:
                 str(props["to_node_id"]),
                 there,
                 reverse_travel_time_min=back or None,
+                length_m=float(props["length_m"]) if props.get("length_m") else None,
             )
         )
     named: dict[str, str] = {}

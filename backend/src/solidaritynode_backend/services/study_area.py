@@ -221,6 +221,7 @@ def load_study_area(db: Session, data_version_id: int) -> StudyArea:
                 {m: float(e[c]) for m, c in _MODE_COLUMNS.items() if e.get(c) is not None},
                 bool(e.get("closable", False)),
                 _reverse(e),
+                _num(e.get("length_m")) or None,
             )
             for e in edges
         ),

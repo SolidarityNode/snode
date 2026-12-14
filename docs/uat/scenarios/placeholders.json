@@ -1,6 +1,6 @@
 {
   "name": "UAT placeholders",
-  "description": "Network and population changes: recorded only, no effect yet (ADR 0016)",
+  "description": "Network changes (applied, #79) and a population change (recorded only, ADR 0016)",
   "visibility": "private",
   "body": {
     "schema_version": "1.0",
@@ -9,7 +9,7 @@
         {"edge_id": "E01", "mode": "walk", "quantity": "travel_time", "change": "relative", "amount": -20}
       ],
       "new_edges": [
-        {"edge_id": "E-NEW", "from_node_id": "N-A1", "to_node_id": "N-A5", "travel_time_min": {"walk": 10}}
+        {"edge_id": "E-NEW", "from_node_id": "N-A1", "to_node_id": "N-A5", "travel_time_min": {"walk": 34}}
       ]
     },
     "population_changes": [

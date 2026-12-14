@@ -21,10 +21,14 @@
 
 ## What has an effect today
 
-The diagnostic model applies closed edges and capacity changes. Other changes are **recorded only** (καταγράφεται μόνο): saved, listed and shown on the run page, with no effect on results:
+The diagnostic model applies closed edges, capacity changes and network changes. A network change is a new edge between two nodes, or a change of the travel time or speed of an edge for one mode. The editor has no fields for network changes yet; a scenario that contains them keeps them when you save. The run page lists each network change under the spatial units it touches.
+
+A change of an edge applies in both directions. A speed in km/h needs the length of the edge, and new edges have none: give such a change in percent or in minutes.
+
+Other changes are **recorded only** (καταγράφεται μόνο): saved, listed and shown on the run page, with no effect on results:
 
 - the disruption severity of a facility (no method turns it into lost capacity);
-- changes of travel time or speed, new edges, population changes (they have no fields in the editor; scenarios that contain them keep them when you save).
+- population changes (they have no fields in the editor; scenarios that contain them keep them when you save).
 
 When a scenario combines interventions and disruptions, the platform applies the interventions first and the disruptions after.
 

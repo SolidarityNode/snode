@@ -1341,7 +1341,7 @@
       },
       "EdgeChangeIn": {
         "additionalProperties": false,
-        "description": "Change the travel time or speed of one edge for one mode (Paper 1 \u00a713, \u00a715.7).\n\nA placeholder: checked and recorded, not applied yet. The value must stay strictly\npositive (a relative change above -100 %); a road is closed with ``closed_edges``.",
+        "description": "Change the travel time or speed of one edge for one mode (Paper 1 \u00a713, \u00a715.7).\n\nApplied to both directions of the edge (#79); a speed in km/h needs the edge's length. The\nvalue must stay strictly positive (a relative change above -100 %); a road is closed with\n``closed_edges``.",
         "properties": {
           "amount": {
             "description": "Signed change",
@@ -2299,7 +2299,7 @@
       },
       "NetworkChangesIn": {
         "additionalProperties": false,
-        "description": "Network interventions: edge changes and new edges (placeholders, recorded only).",
+        "description": "Network interventions: edge changes and new edges, applied to the network (#79).",
         "properties": {
           "edge_changes": {
             "items": {
@@ -2366,7 +2366,7 @@
       },
       "NewEdgeIn": {
         "additionalProperties": false,
-        "description": "A new network edge between two existing nodes (Paper 1 \u00a713, \u00a715.7; placeholder).",
+        "description": "A new network edge between two existing nodes, the same time both ways (\u00a713, \u00a715.7; #79).",
         "properties": {
           "closable": {
             "default": true,
@@ -4021,7 +4021,7 @@
       },
       "ScenarioBody": {
         "additionalProperties": false,
-        "description": "The overlay of one scenario version (Spec 00 \u00a73; ADR 0016).\n\n``reference_level`` is the reference-scenario flag: ``null`` for an ordinary scenario, or\nthe standardised level it stands for (OQ-16; how reference scenarios are constructed is\nopen). Disruption scenarios (any severity or closed edge) must state a ``rationing`` case\n(OQ-24). ``network_changes`` and ``population_changes`` are placeholders: validated against\nthe data and recorded on runs, without behaviour yet. Order of application: interventions,\nthen disruptions (ADR 0016; OQ-30, proposed).",
+        "description": "The overlay of one scenario version (Spec 00 \u00a73; ADR 0016).\n\n``reference_level`` is the reference-scenario flag: ``null`` for an ordinary scenario, or\nthe standardised level it stands for (OQ-16; how reference scenarios are constructed is\nopen). Disruption scenarios (any severity or closed edge) must state a ``rationing`` case\n(OQ-24). ``network_changes`` change the network of runs (#79); ``population_changes`` are\nplaceholders: validated against the data and recorded on runs, without behaviour yet.\nOrder of application: interventions, then disruptions (ADR 0016; OQ-30, proposed).",
         "properties": {
           "capacity_changes": {
             "items": {

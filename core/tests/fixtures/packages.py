@@ -129,6 +129,7 @@ def load(version: str) -> StudyArea:
                     for mode in (TransportMode.WALK, TransportMode.CAR)
                     if f"travel_time_{mode.value}_tf_min" in e
                 },
+                e.get("length_m") or None,
             )
             for e in _features(pkg, "network_edges")
         ),
