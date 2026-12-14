@@ -3230,8 +3230,9 @@ bus runs on one date only).</p>
 </ul>
 <h2 id="assumptions-and-limitations">Assumptions and limitations<a class="headerlink" href="#assumptions-and-limitations" title="Permanent link">&para;</a></h2>
 <ul>
-<li>One straight link per stop to its nearest walking node; no walking along the network to
-  another stop (the model decides how far people walk to a stop, #94).</li>
+<li>One straight link per stop to its nearest walking node. OQ-59 (decided 2026-12-14) places
+  each stop on the nearest walking edge instead and lets a trip use every stop within a walking
+  limit; the link changes with #94.</li>
 <li><code>stop_times</code> without times (GTFS allows interpolated times) are refused by the package check;
   a feed needs a time at every call.</li>
 <li>Stations (<code>location_type</code> 1) and stops no trip calls at are not used.</li>
