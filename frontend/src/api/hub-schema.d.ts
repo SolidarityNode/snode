@@ -1308,7 +1308,11 @@ export interface paths {
     };
     /**
      * Run Table
-     * @description Model tables: ``travel_times`` (before/after, hand-check) and ``unit_changes``.
+     * @description Model tables of a run.
+     *
+     *     ``travel_times`` (before/after, hand-check) and ``unit_changes`` of the diagnostic model;
+     *     ``capacity``, ``facility_coverage`` and ``nearest_facility`` of ``paper1-service-gap``
+     *     (Spec 01 R14, R15–R18; OQ-46).
      */
     get: operations["run_table_runs__run_id__tables__name__get"];
     put?: never;
@@ -6064,7 +6068,8 @@ export interface operations {
       header?: never;
       path: {
         run_id: string;
-        name: "travel_times" | "unit_changes";
+        name:
+          "travel_times" | "unit_changes" | "capacity" | "facility_coverage" | "nearest_facility";
       };
       cookie?: never;
     };

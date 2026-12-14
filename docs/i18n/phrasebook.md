@@ -41,6 +41,9 @@ Each indicator has three phrases: **increase**, **decrease** and **same**. Keys:
 | `service_gap` | το κενό εξυπηρέτησης για «{service}» μεγαλώνει κατά {amount}: περισσότερα αιτήματα μένουν ανικανοποίητα | … μικραίνει κατά {amount}: λιγότερα αιτήματα … | το κενό εξυπηρέτησης αυτής της υπηρεσίας δεν αλλάζει |
 | `service_gap_ratio` | το μερίδιο της ζήτησης για «{service}» που μένει ανικανοποίητο αυξάνεται κατά {amount} | … μειώνεται κατά {amount} | το μερίδιο της ζήτησης που μένει ανικανοποίητο δεν αλλάζει |
 | `service_gap_car`, `service_gap_no_car` | για τους κατοίκους με (χωρίς) αυτοκίνητο, το κενό εξυπηρέτησης για «{service}» μεγαλώνει κατά {amount} | … μικραίνει κατά {amount} | … το κενό εξυπηρέτησης δεν αλλάζει |
+| `accessibility_walk`, `accessibility_car` | αν όλοι πήγαιναν με τα πόδια (με αυτοκίνητο), το μερίδιο της ζήτησης για «{service}» που μπορεί να καλυφθεί αυξάνεται κατά {amount} | … μειώνεται κατά {amount} | το μερίδιο της ζήτησης που μπορεί να καλυφθεί με τα πόδια (με αυτοκίνητο) δεν αλλάζει |
+| `accessibility_staff` | όταν μετακινείται το προσωπικό, το μερίδιο της ζήτησης για «{service}» που μπορεί να καλυφθεί αυξάνεται κατά {amount} | … μειώνεται κατά {amount} | το μερίδιο της ζήτησης που μπορεί να καλυφθεί δεν αλλάζει |
+| `facility_coverage` | το μερίδιο της ζήτησης για «{service}» που φτάνει στη δομή και μπορεί να καλύψει αυξάνεται κατά {amount} | … μειώνεται κατά {amount} | το μερίδιο της ζήτησης που μπορεί να καλύψει η δομή δεν αλλάζει |
 
 **Example for a future Paper 1 indicator** (probability of a high service gap, not implemented yet): increase «η πιθανότητα αδυναμίας εξυπηρέτησης αυξάνεται κατά {amount}», decrease «… μειώνεται κατά {amount}», same «η πιθανότητα αδυναμίας εξυπηρέτησης δεν αλλάζει». The ticket that adds the indicator adds its phrases; the test above enforces it.
 
@@ -60,6 +63,9 @@ Above every value map the legend says **what the colour shows and which way is b
 | `service_gap` | Colour shows the service gap for {service}: the demand left unmet each week (hours or appointments, depending on the service). Blue is a small gap, orange a large one. A smaller gap is better. |
 | `service_gap_ratio` | Colour shows the share of the demand for {service} left unmet: blue is a small share, orange a large one. A smaller share is better. |
 | `service_gap_car`, `service_gap_no_car` | The same as the service gap, for residents with (without) a car. |
+| `accessibility_walk`, `accessibility_car` | Colour shows the share of the demand for {service} that could be covered if everyone in the spatial unit walked (went by car): orange is a small share, blue a large one. Above 100 % means spare capacity. A larger share is better. |
+| `accessibility_staff` | The same, with the staff travelling the fastest way. |
+| `facility_coverage` | Colour shows, for each facility, the share of the demand for {service} reaching it that it can cover: orange is a small share, blue a large one. Above 100 % means spare capacity. A larger share is better. |
 
 ## Adding an indicator
 

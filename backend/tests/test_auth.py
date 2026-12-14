@@ -163,7 +163,7 @@ def test_every_data_endpoint_requires_login(app: Any, users: Any) -> None:
 def test_config_names_the_model_of_new_runs(app: Any) -> None:
     """The current situation runs Paper 1; scenarios with changes the diagnostic model (#72)."""
     config = TestClient(app).get("/config").json()
-    assert (config["model_id"], config["model_version"]) == ("paper1-service-gap", "0.1.0")
+    assert (config["model_id"], config["model_version"]) == ("paper1-service-gap", "0.2.0")
     assert config["model_diagnostic"] is False
     assert (config["scenario_model_id"], config["scenario_model_version"]) == (
         "diagnostic-v0",
