@@ -3112,12 +3112,12 @@
     S --&gt; SG["Service gap&lt;br/&gt;&lt;i&gt;partly implemented&lt;/i&gt;"]
     D --&gt; SG
     SG --&gt; MC["Monte Carlo&lt;br/&gt;&lt;i&gt;partly implemented&lt;/i&gt;"]
-    MC --&gt; BBN["BBN&lt;br/&gt;&lt;i&gt;specified; OQ-7, OQ-50&lt;/i&gt;"]
+    MC --&gt; BBN["BBN&lt;br/&gt;&lt;i&gt;partly implemented; OQ-50&lt;/i&gt;"]
     MC --&gt; SEN["Sensitivity&lt;br/&gt;&lt;i&gt;specified&lt;/i&gt;"]
     MC --&gt; RES["Results with intervals&lt;br/&gt;&lt;i&gt;implemented&lt;/i&gt;"]
     class POP,NET,FAC,W,RES done
-    class TT,MC,PAR,CLS,A2,S,SG,D,CAP,ACC partly
-    class BBN,SEN open
+    class TT,MC,PAR,CLS,A2,S,SG,D,CAP,ACC,BBN partly
+    class SEN open
     classDef done fill:#d9f2d9,stroke:#2e7d32
     classDef partly fill:#fff4cc,stroke:#8a6d00
     classDef open fill:#ffffff,stroke:#555,stroke-dasharray: 4 3</code></pre>
@@ -3239,10 +3239,10 @@
 </tr>
 <tr>
 <td>Low / Medium / High states, BBN</td>
-<td>specified</td>
-<td>—</td>
+<td>partly implemented</td>
+<td><code>paper1-service-gap</code> 0.7.0 (<code>service_gap.bbn</code>, #89): gap states by the thresholds of OQ-7 and the other nodes in terciles of their draws; one network per lens and service with the structure of OQ-50; CPTs learned as the frequencies in the draws (pgmpy, ADR 0004), stored with the run and exported for expert checking; explanations per core unit and per area; per-draw node values next to the samples (R26). Not yet: <code>P(SG)</code> on the maps (#86), explanations on screen (#90)</td>
 <td>R25, R26</td>
-<td>OQ-7 (engine), OQ-50</td>
+<td>OQ-50 (provisional)</td>
 </tr>
 <tr>
 <td>Sensitivity</td>
