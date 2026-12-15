@@ -3147,6 +3147,11 @@
 <td>a package facility id</td>
 <td>availability only</td>
 </tr>
+<tr>
+<td><code>zone_type</code></td>
+<td><code>urban</code>, <code>peri_urban</code>, <code>rural</code>: the zone types of the package's <code>zones</code> layer (OQ-53, OQ-54)</td>
+<td>traffic and parking only; optional column, read as empty in packages made before it (2026-12-15, #208)</td>
+</tr>
 </tbody>
 </table>
 <p><strong>Distribution columns.</strong> Fill the columns of the row's family and leave the others empty.</p>
@@ -3311,6 +3316,24 @@
 <td>weeks</td>
 <td><code>lognormal</code>, <code>pert</code>, <code>triangular</code>, <code>fixed</code></td>
 <td>not defined (OQ-25)</td>
+</tr>
+<tr>
+<td><code>traffic_factor</code></td>
+<td>factor on the car time of an edge, by the zone type it lies in (OQ-53; #208)</td>
+<td></td>
+<td><code>zone_type</code> (empty: the whole study area)</td>
+<td>factor</td>
+<td><code>lognormal</code>, <code>pert</code>, <code>triangular</code>, <code>fixed</code></td>
+<td>not defined (OQ-45)</td>
+</tr>
+<tr>
+<td><code>parking_min</code></td>
+<td>minutes added once per car trip, by the zone type of the destination (OQ-53; #208)</td>
+<td></td>
+<td><code>zone_type</code> (empty: the whole study area)</td>
+<td>minutes per car trip</td>
+<td><code>lognormal</code>, <code>pert</code>, <code>triangular</code>, <code>fixed</code></td>
+<td>not defined (OQ-45)</td>
 </tr>
 </tbody>
 </table>

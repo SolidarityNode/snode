@@ -3175,7 +3175,7 @@
 </tr>
 <tr>
 <td>Date</td>
-<td>2026-11-24 (schema 2.0: 2026-11-25; public transport: 2026-12-13; 1.1.0 parameter: 2026-12-14)</td>
+<td>2026-11-24 (schema 2.0: 2026-11-25; public transport: 2026-12-13; 1.1.0 parameter: 2026-12-14; zones: 2026-12-15)</td>
 </tr>
 <tr>
 <td>Municipality / study area</td>
@@ -3264,6 +3264,13 @@ obsolete <code>crs</code> member, which RFC 7946 does not allow; schema 2.0 repl
    GTFS subset are copied to <code>transit/</code> with their GTFS names and columns; the hand-checked
    round trips are copied to <code>checks/hand_check_transit.csv</code>. Both versions carry them (all
    stops lie in M-A).</li>
+<li><strong>Zones for traffic and parking</strong> (#208; OQ-53, OQ-54): the zones of DP-001 become the
+   layer <code>zones</code> (polygon, <code>zone_id</code>, <code>zone_type</code> urban, peri_urban or rural, metadata as above,
+   quality <code>open_data</code>); <code>spatial_units</code>, <code>facilities</code> and <code>network_edges</code> gain <code>zone_type</code>, the
+   type of the zone each lies in. The edges split at a zone boundary in DP-001 come with their
+   parts (<code>E03a</code>, <code>E03b</code>, …) and the nodes between them (<code>kind</code> <code>zone_boundary</code>); each part takes
+   the municipality of its first node, so <code>E03b</code> and <code>E06b</code> belong to M-B. The traffic and
+   parking rows of the parameter set come with the column <code>zone_type</code>. Both versions carry them.</li>
 <li><strong>Write</strong> <code>layers.gpkg</code> with the shared standard-library GeoPackage writer
    (<code>backend/src/solidaritynode_backend/gpkg.py</code>; one table per layer, typed columns, BOOLEAN
    as 0/1, the SQLite version field of the header fixed so the bytes do not depend on the SQLite
@@ -3306,14 +3313,14 @@ obsolete <code>crs</code> member, which RFC 7946 does not allow; schema 2.0 repl
 </tr>
 <tr>
 <td><code>layers.gpkg</code> table <code>network_nodes</code></td>
-<td>network nodes, with <code>elevation_m</code> (schema 2.1, #63); kind <code>settlement</code> for the hamlet of A5 (#193)</td>
-<td>13 / 13</td>
+<td>network nodes, with <code>elevation_m</code> (schema 2.1, #63); kind <code>settlement</code> for the hamlet of A5 (#193), <code>zone_boundary</code> where an edge was split (#208)</td>
+<td>17 / 17</td>
 <td><code>node_id</code>, <code>unit_id</code></td>
 </tr>
 <tr>
 <td><code>layers.gpkg</code> table <code>network_edges</code></td>
-<td>network edges; times from → to (<code>travel_time_&lt;mode&gt;_min</code>) and to → from (<code>travel_time_&lt;mode&gt;_tf_min</code>, empty = not passable; ADR 0024, schema 2.1); <code>steps</code> (E14, a flight of steps with no car times; E10 drawn with a bend as a winding road; schema 2.1, #63); <code>slope_pct</code>, the slope in % from → to from the elevation of the two ends (schema 2.1, #91)</td>
-<td>15 / 15</td>
+<td>network edges; times from → to (<code>travel_time_&lt;mode&gt;_min</code>) and to → from (<code>travel_time_&lt;mode&gt;_tf_min</code>, empty = not passable; ADR 0024, schema 2.1); <code>steps</code> (E14, a flight of steps with no car times; E10 drawn with a bend as a winding road; schema 2.1, #63); <code>slope_pct</code>, the slope in % from → to from the elevation of the two ends (schema 2.1, #91); <code>zone_type</code> (#208)</td>
+<td>19 / 19</td>
 <td><code>edge_id</code>, <code>from_node_id</code>, <code>to_node_id</code>, <code>closable</code></td>
 </tr>
 <tr>
@@ -3331,7 +3338,7 @@ obsolete <code>crs</code> member, which RFC 7946 does not allow; schema 2.0 repl
 <tr>
 <td><code>parameters/values.csv</code>, <code>parameters/services.csv</code></td>
 <td>parameter set, copied from DP-001 (placeholders)</td>
-<td>40, 2 / 40, 2</td>
+<td>46, 2 / 46, 2</td>
 <td><code>parameter</code> + key columns, <code>service_id</code></td>
 </tr>
 <tr>
@@ -3345,6 +3352,12 @@ obsolete <code>crs</code> member, which RFC 7946 does not allow; schema 2.0 repl
 <td>public transport stops, linked to a walking node with the walking minutes between them (schema 2.1, #64)</td>
 <td>8 / 8</td>
 <td><code>stop_id</code>, <code>node_id</code></td>
+</tr>
+<tr>
+<td><code>layers.gpkg</code> table <code>zones</code></td>
+<td>zones for traffic and parking, one type each (schema 2.1, #208); <code>spatial_units</code> and <code>facilities</code> carry <code>zone_type</code> too</td>
+<td>3 / 3</td>
+<td><code>zone_id</code>, <code>zone_type</code></td>
 </tr>
 <tr>
 <td><code>transit/routes.txt</code>, <code>trips.txt</code>, <code>stop_times.txt</code>, <code>calendar.txt</code></td>
@@ -3379,6 +3392,9 @@ obsolete <code>crs</code> member, which RFC 7946 does not allow; schema 2.0 repl
 <li>[x] Timetable: every reference resolves, stop times never go back along a trip, the calendar
   has 0 or 1 per weekday; a broken timetable is refused with its file and line (backend test
   <code>test_transit.py</code>)</li>
+<li>[x] Zones: with a <code>zones</code> layer every zone, spatial unit, facility and network edge has a zone
+  type of urban, peri_urban or rural; a package without one still imports, and its features carry
+  no zone type (backend test <code>test_package_zones.py</code>)</li>
 <li>[x] Spot checks: the platform's diagnostic model reproduces every hand-check time (core test
   <code>test_diagnostic.py</code>)</li>
 </ul>

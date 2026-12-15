@@ -3033,7 +3033,7 @@
 <li><strong>Input draws (2026-12-13, #75; Spec 01 R26).</strong> A model that reports the draws of its inputs
   (<code>ModelResult.input_draws</code>; <code>paper1-service-gap</code>) gets a second file next to the samples,
   <code>&lt;results_dir&gt;/runs/&lt;run_id&gt;/inputs.parquet</code>, columns <code>parameter, group_id, service_id, mode,
-  component, area_id, facility_id, sample, value</code>: the key columns of the parameter set row
+  component, area_id, facility_id, zone_type, sample, value</code>: the key columns of the parameter set row
   (ADR 0021; empty where the row leaves them out) and the value of that row in joint draw
   <code>sample</code>, the same index as in <code>samples.parquet</code>. Values are <code>float64</code>, the draws as used; id
   columns dictionary-encoded; rows sorted by row key and sample; zstd; the same metadata keys

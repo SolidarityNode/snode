@@ -3111,6 +3111,15 @@ table <code>checks/hand_check_transit.csv</code> may give expected round trips. 
 <code>transit/calendar_dates.txt</code> (<code>service_id</code>, <code>date</code> as <code>YYYYMMDD</code>, <code>exception_type</code> 1 or 2), the
 exceptions by date of services in the calendar, copied from the feed by the hub (DP-007, #195);
 the model does not read them yet.</p>
+<p><strong>Schema 2.1 (2026-12-15, #208; OQ-53, OQ-54): zones for traffic and parking.</strong> A package may
+carry the layer <code>zones</code> of <code>layers.gpkg</code>: polygons in the package CRS, each with <code>zone_id</code> and
+<code>zone_type</code>, one of <code>urban</code>, <code>peri_urban</code>, <code>rural</code>, whatever the source (OQ-54). With it,
+<code>spatial_units</code>, <code>facilities</code> and <code>network_edges</code> carry <code>zone_type</code>, the type of the zone each
+lies in; an edge that crosses a zone boundary is split there when the data are prepared, so each
+part has one type (OQ-53). The import refuses a missing or unknown zone type, and a zone type
+without the layer. Optional: a package without it keeps its meaning, and one value per traffic
+and parking parameter applies to the whole study area. The parameter set may key
+<code>traffic_factor</code> and <code>parking_min</code> by <code>zone_type</code> (ADR 0021).</p>
 <p><strong>Schema 2.1 (2026-12-04, #162): spatial unit type.</strong> The optional manifest key
 <code>spatial_unit_type</code> says what the spatial units are, for screens: <code>postal_code</code> (a Greek
 postal code, ΤΚ, ταχυδρομικός κώδικας; #201), <code>local_community</code> (a Τοπική Κοινότητα, valid for
