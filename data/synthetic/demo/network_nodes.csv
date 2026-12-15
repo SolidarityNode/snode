@@ -12,3 +12,7 @@ N-F2,135000,3.8825e+06,facility,85
 N-F3,131000,3.8805e+06,facility,45
 N-F4,136500,3.881e+06,facility,80
 N-A5-H,132400,3.8837e+06,settlement,150
+N-Z03,136000,3.881e+06,zone_boundary,77
+N-Z06,136000,3.883e+06,zone_boundary,133
+N-Z08,133000,3.882e+06,zone_boundary,87
+N-Z09,135000,3.882e+06,zone_boundary,80

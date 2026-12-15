@@ -62,7 +62,7 @@ Results are indexed by `unit × group × service × time` plus scenario and Mont
 - **Input draws (2026-12-13, #75; Spec 01 R26).** A model that reports the draws of its inputs
   (`ModelResult.input_draws`; `paper1-service-gap`) gets a second file next to the samples,
   `<results_dir>/runs/<run_id>/inputs.parquet`, columns `parameter, group_id, service_id, mode,
-  component, area_id, facility_id, sample, value`: the key columns of the parameter set row
+  component, area_id, facility_id, zone_type, sample, value`: the key columns of the parameter set row
   (ADR 0021; empty where the row leaves them out) and the value of that row in joint draw
   `sample`, the same index as in `samples.parquet`. Values are `float64`, the draws as used; id
   columns dictionary-encoded; rows sorted by row key and sample; zstd; the same metadata keys

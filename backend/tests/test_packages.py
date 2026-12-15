@@ -106,9 +106,9 @@ def test_group_larger_than_all_residents_is_refused(tmp_path: Path) -> None:
 def test_parameter_set_is_read_and_its_rows_kept() -> None:
     content = read_package(PACKAGES / "demo-1.0.0")
     assert content.parameter_set is not None
-    assert content.parameter_set.values == 40
+    assert content.parameter_set.values == 46
     assert content.parameter_set.services == 2
-    assert len(content.records["parameter_values"]) == 40
+    assert len(content.records["parameter_values"]) == 46
 
 
 def _drop(pkg: Path, rel: str) -> None:
@@ -144,7 +144,7 @@ def test_parameter_set_needs_schema_2_1(tmp_path: Path) -> None:
 def test_broken_parameter_row_is_refused_with_its_line(tmp_path: Path) -> None:
     pkg = _copy(tmp_path)
     path = pkg / "parameters" / "values.csv"
-    good, bad = "t0,,,car,,,,pert,20,30,45", "t0,,,car,,,,pert,50,30,45"
+    good, bad = "t0,,,car,,,,,pert,20,30,45", "t0,,,car,,,,,pert,50,30,45"
     path.write_text(path.read_text().replace(good, bad))
     _rechecksum(pkg)
     with pytest.raises(PackageError, match=r"parameters/values\.csv line \d+: needs low"):
@@ -273,8 +273,8 @@ def test_preview_lists_exactly_the_expected_changes(as_admin) -> None:  # type: 
     preview = as_admin.post("/packages/preview", json={"name": "demo-1.1.0"}).json()
     assert preview["status"] == "update"
     assert preview["problems"] == []
-    assert preview["parameter_set"]["values"] == 40
-    assert preview["parameter_set"]["placeholders"] == 40
+    assert preview["parameter_set"]["values"] == 46
+    assert preview["parameter_set"]["placeholders"] == 46
     layers = preview["layers"]
     assert layers["facilities"]["added"] == ["F4"]
     assert layers["facilities"]["changed"] == [{"id": "F2", "fields": ["services"]}]

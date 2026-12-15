@@ -123,6 +123,7 @@ PARAMETER_COLUMNS = (
     "component",
     "area_id",
     "facility_id",
+    "zone_type",
     "family",
     "low",
     "most_likely",
@@ -314,6 +315,14 @@ PARAMETER_VALUES = [
         facility_id="F2",
         level="facility_data",
     ),
+    # Traffic on car times and parking per car trip, by zone type (OQ-53, OQ-54; #208). The
+    # model reads them from #204; until then they are drawn and stored, never applied.
+    _row("traffic_factor", "pert", _pert(1.15, 1.3, 1.6), "factor", zone_type="urban"),
+    _row("traffic_factor", "pert", _pert(1.05, 1.1, 1.25), "factor", zone_type="peri_urban"),
+    _row("traffic_factor", "pert", _pert(1.0, 1.02, 1.1), "factor", zone_type="rural"),
+    _row("parking_min", "pert", _pert(2, 5, 10), "minutes per car trip", zone_type="urban"),
+    _row("parking_min", "pert", _pert(1, 2, 4), "minutes per car trip", zone_type="peri_urban"),
+    _row("parking_min", "pert", _pert(0, 1, 2), "minutes per car trip", zone_type="rural"),
 ]
 
 # Service configuration (R12, R15): who travels, the visit length in minutes (public transport
@@ -440,18 +449,37 @@ FACILITY_SERVICE_COLUMNS = [
     *FACILITY_CAPACITY_COLUMNS,
 ]
 
+# Zone types for traffic and parking (OQ-53, OQ-54; #208): polygons of one type each, cut at
+# the municipal boundary. The town lies on the plain in the south of M-A (A1-A3 with F1 and
+# F3), its villages on the slopes to the north (A4-A6 with F2 and the hamlet of A5), and the
+# neighbour M-B is countryside. (zone id, municipality, zone type, box in km)
+ZONE_TYPES = ("urban", "peri_urban", "rural")
+ZONES = [
+    ("Z-A-URBAN", "M-A", "urban", (0, 0, 6, 2)),
+    ("Z-A-PERI", "M-A", "peri_urban", (0, 2, 6, 4)),
+    ("Z-B-RURAL", "M-B", "rural", (6, 0, 8, 4)),
+]
+
 # Edges, drawn from the first node to the second: id, from, to, length in metres, closable.
 # Time per mode is length × MIN_PER_KM, the same in both directions, except as DIRECTED says.
+# An edge that crosses a zone boundary is split there, and each part lies in one zone (OQ-53):
+# E03, E06, E08 and E09 are straight, so each part keeps its share of the length.
 EDGES = [
     ("E01", "N-A1", "N-A2", 2000, False),
     ("E02", "N-A2", "N-A3", 2000, True),  # closed in the reference scenario
-    ("E03", "N-A3", "N-F4", 1500, False),  # crosses the municipal boundary at x = 6 km
+    # A3 to F4 crosses the municipal boundary at x = 6 km, where town meets countryside.
+    ("E03a", "N-A3", "N-Z03", 1000, False),
+    ("E03b", "N-Z03", "N-F4", 500, False),
     ("E04", "N-F4", "N-B1", 500, False),
     ("E05", "N-A5", "N-A6", 2000, False),
-    ("E06", "N-A6", "N-B2", 2000, False),
+    ("E06a", "N-A6", "N-Z06", 1000, False),
+    ("E06b", "N-Z06", "N-B2", 1000, False),
     ("E07", "N-A2", "N-F1", 500, False),
-    ("E08", "N-F1", "N-A5", 1500, False),
-    ("E09", "N-A3", "N-F2", 1500, False),
+    # F1 to A5 and A3 to F2 leave the town at y = 2 km.
+    ("E08a", "N-F1", "N-Z08", 500, False),
+    ("E08b", "N-Z08", "N-A5", 1000, False),
+    ("E09a", "N-A3", "N-Z09", 1000, False),
+    ("E09b", "N-Z09", "N-F2", 500, False),
     # E10 winds up the slope from F2 to A6 (40 m in 900 m); E14 is a straight flight of steps
     # between the same places, for people on foot only (#63; OQ-36).
     ("E10", "N-F2", "N-A6", 900, False),
@@ -464,6 +492,14 @@ EDGES = [
     # A local road up to the hamlet of A5 (a dead end, so no unit-to-facility path uses it;
     # 1.2 km for 0.92 km of straight line, #193).
     ("E15", "N-A5", "N-A5-H", 1200, False),
+]
+
+# Nodes where an edge crosses a zone boundary (#208): (node, x_km, y_km).
+ZONE_BOUNDARY_NODES = [
+    ("N-Z03", 6.0, 1.0),
+    ("N-Z06", 6.0, 3.0),
+    ("N-Z08", 3.0, 2.0),
+    ("N-Z09", 5.0, 2.0),
 ]
 
 # Settlements (OQ-51, R13a; #193): every unit has the residential parts its people live in, each
@@ -514,6 +550,11 @@ ELEVATION_M = {
     "N-F3": 45,
     "N-F4": 80,
     "N-A5-H": 150,
+    # On the straight edges they split, by the share of the length (#208).
+    "N-Z03": 77,
+    "N-Z06": 133,
+    "N-Z08": 87,
+    "N-Z09": 80,
 }
 
 # Flights of steps (OQ-36, R13; schema 2.1 ``steps``): impassable for the mobility-limited group
@@ -560,7 +601,7 @@ TRANSIT_ROUTES = [
 ]
 # Stop patterns: (route, direction id, headsign, [(stop, minutes after the first stop)]). The
 # riding minutes follow the roads: E01 2 km in 6, E07 0.5 km in 2; E13 (5 km, winding) in 12,
-# E05 2 km in 5, E10 0.9 km in 3, E09 1.5 km in 4.
+# E05 2 km in 5, E10 0.9 km in 3, E09a and E09b 1.5 km in 4.
 _PATTERNS = {
     ("L1", 0): ("Community centre 1", [("ST-A1", 0), ("ST-A2", 6), ("ST-F1", 8)]),
     ("L1", 1): ("A1", [("ST-F1", 0), ("ST-A2", 2), ("ST-A1", 8)]),
@@ -773,6 +814,135 @@ def edge_times(eid: str, mode: str, length: float) -> tuple[float | None, float 
     return DIRECTED.get((eid, mode), (same, same))
 
 
+def zone_of_point(x_km: float, y_km: float) -> str:
+    """Zone type of a point (km) strictly inside a zone (#208); a point on a boundary is refused."""
+    for _, _, zone_type, (x0, y0, x1, y1) in ZONES:
+        if x0 < x_km < x1 and y0 < y_km < y1:
+            return zone_type
+    raise ValueError(f"point ({x_km}, {y_km}) is on a zone boundary or outside every zone")
+
+
+def _zone_of_box(x0: float, y0: float, x1: float, y1: float) -> str | None:
+    for _, _, zone_type, (a0, b0, a1, b1) in ZONES:
+        if a0 <= x0 and x1 <= a1 and b0 <= y0 and y1 <= b1:
+            return zone_type
+    return None
+
+
+def node_km() -> dict[str, tuple[float, float]]:
+    """Position of every network node in km of the fictional grid."""
+    out = {f"N-{uid}": ((b[0] + b[2]) / 2, (b[1] + b[3]) / 2) for uid, _, _, b in UNITS}
+    out |= {node: xy for *_, node, xy in FACILITIES}
+    for _, _, _, node, x, y, *_ in SETTLEMENTS:
+        out.setdefault(node, (x, y))
+    out |= {node: (x, y) for node, x, y in ZONE_BOUNDARY_NODES}
+    return out
+
+
+# Edges whose drawn line differs from the straight one between their nodes (km): the road E10
+# winds east of the steps E14 (#63). It stays inside its zone.
+EDGE_BENDS = {"E10": ((5.15, 2.55), (5.25, 2.65), (5.3, 2.75), (5.25, 2.85), (5.15, 2.95))}
+
+
+def edge_zone(eid: str) -> str:
+    """Zone type of an edge (#208): its whole line lies in one zone (OQ-53 splits the others)."""
+    edge = next(e for e in EDGES if e[0] == eid)
+    xy = node_km()
+    points = [xy[edge[1]], *EDGE_BENDS.get(eid, ()), xy[edge[2]]]
+    xs, ys = [p[0] for p in points], [p[1] for p in points]
+    zone = _zone_of_box(min(xs), min(ys), max(xs), max(ys))
+    if zone is None:
+        raise ValueError(f"edge {eid} crosses a zone boundary: split it there")
+    return zone
+
+
+def unit_zone(uid: str) -> str:
+    """Zone type of a unit's centroid, its starting point for staff trips (#208)."""
+    return zone_of_point(*node_km()[f"N-{uid}"])
+
+
+def facility_zone(fid: str) -> str:
+    """Zone type of a facility (#208)."""
+    return zone_of_point(*next(xy for f, *_, xy in FACILITIES if f == fid))
+
+
+# Hand-check cases of car times with traffic and parking (OQ-53; #208): (unit, facility,
+# service, direction). A2 -> F1 stays in town; A5 -> F1 is the route through two zones (the
+# village slope, then the town); A3 -> F4 crosses into the countryside of M-B; F3 -> A4 is a
+# home-care trip of the staff from the town up to the village A4, parked at the unit.
+CAR_ZONE_CASES = [
+    ("A2", "F1", "S-SD", "to_facility"),
+    ("A5", "F1", "S-SD", "to_facility"),
+    ("A3", "F4", "S-SD", "to_facility"),
+    ("F3", "A4", "S-HC", "from_facility"),
+]
+
+
+def _most_likely(parameter: str) -> dict[str, float]:
+    zone_col, ml_col = PARAMETER_COLUMNS.index("zone_type"), PARAMETER_COLUMNS.index("most_likely")
+    return {r[zone_col]: float(r[ml_col]) for r in PARAMETER_VALUES if r[0] == parameter}
+
+
+def car_zone_times() -> list[tuple[str, ...]]:
+    """Hand-check car times with traffic and parking, at the most likely values (OQ-53; #208).
+
+    Each car edge's minutes are multiplied by the traffic factor of its zone type, the shortest
+    path is found on those minutes, and the parking minutes of the destination's zone type are
+    added once: the facility for a client trip, the unit for a staff trip (``from_facility``).
+    """
+    factor, parking = _most_likely("traffic_factor"), _most_likely("parking_min")
+    adjacency: dict[str, list[tuple[str, float, float, str]]] = {}
+    for eid, a, b, length, _ in EDGES:
+        there, back = edge_times(eid, "car", length)
+        k = factor[edge_zone(eid)]
+        if there is not None:
+            adjacency.setdefault(a, []).append((b, there * k, there, eid))
+        if back is not None:
+            adjacency.setdefault(b, []).append((a, back * k, back, eid))
+    rows: list[tuple[str, ...]] = []
+    for first, second, sid, direction in CAR_ZONE_CASES:
+        if direction == "to_facility":
+            uid, fid = first, second
+            start = f"N-{uid}"
+            end = next(node for f, *_, node, _ in FACILITIES if f == fid)
+            destination_zone = facility_zone(fid)
+        else:
+            fid, uid = first, second
+            start = next(node for f, *_, node, _ in FACILITIES if f == fid)
+            end = f"N-{uid}"
+            destination_zone = unit_zone(uid)
+        best: dict[str, tuple[float, float, list[str], list[str]]] = {}
+        heap: list[tuple[float, float, str, list[str], list[str]]] = [
+            (0.0, 0.0, start, [start], [])
+        ]
+        while heap:
+            timed, plain, node, path, edges = heapq.heappop(heap)
+            if node in best:
+                continue
+            best[node] = (timed, plain, path, edges)
+            for nxt, w, w0, eid in adjacency.get(node, []):
+                if nxt not in best:
+                    heapq.heappush(heap, (timed + w, plain + w0, nxt, [*path, nxt], [*edges, eid]))
+        timed, plain, path, edges = best[end]
+        park = parking[destination_zone]
+        rows.append(
+            (
+                uid,
+                fid,
+                sid,
+                direction,
+                _fmt(round(plain, 6)),
+                _fmt(round(timed, 6)),
+                destination_zone,
+                _fmt(park),
+                _fmt(round(timed + park, 6)),
+                " > ".join(path),
+                " > ".join(f"{e}:{edge_zone(e)}" for e in edges),
+            )
+        )
+    return rows
+
+
 SCENARIO = {
     "schema": "solidaritynode-scenario/0.1-draft",
     "id": "C-DEMO-REF",
@@ -866,12 +1036,22 @@ def write_gpkg(path: Path) -> None:
                 ("name", "TEXT"),
                 ("municipality_id", "TEXT"),
                 ("role", "TEXT"),
+                ("zone_type", "TEXT"),
                 *lifecycle,
             ],
             (
                 (
                     _square(box),
-                    (uid, f"Unit {uid} (fictional)", mid, role, "synthetic", VALID_FROM, None),
+                    (
+                        uid,
+                        f"Unit {uid} (fictional)",
+                        mid,
+                        role,
+                        unit_zone(uid),
+                        "synthetic",
+                        VALID_FROM,
+                        None,
+                    ),
                 )
                 for uid, mid, role, box in UNITS
             ),
@@ -899,10 +1079,25 @@ def write_gpkg(path: Path) -> None:
                 ("municipality_id", "TEXT"),
                 ("role", "TEXT"),
                 ("node_id", "TEXT"),
+                ("zone_type", "TEXT"),
                 *lifecycle,
             ],
             (
-                (_point(*xy), (fid, name, ftype, mid, role, node, "synthetic", VALID_FROM, None))
+                (
+                    _point(*xy),
+                    (
+                        fid,
+                        name,
+                        ftype,
+                        mid,
+                        role,
+                        node,
+                        facility_zone(fid),
+                        "synthetic",
+                        VALID_FROM,
+                        None,
+                    ),
+                )
                 for fid, name, ftype, mid, role, node, xy in FACILITIES
             ),
         ),
@@ -925,11 +1120,24 @@ def write_gpkg(path: Path) -> None:
                 ("name", "TEXT"),
                 ("node_id", "TEXT"),
                 ("population_share", "REAL"),
+                ("zone_type", "TEXT"),
             ],
             (
-                (_point(x, y), (oid, uid, name, node, share))
+                (_point(x, y), (oid, uid, name, node, share, zone_of_point(x, y)))
                 for oid, uid, name, node, x, y, share, _ in SETTLEMENTS
             ),
+        ),
+        (
+            "zones",
+            "POLYGON",
+            SRID,
+            "Zone types for traffic and parking: urban, peri_urban, rural (OQ-53, OQ-54; #208)",
+            [
+                ("zone_id", "TEXT NOT NULL UNIQUE"),
+                ("municipality_id", "TEXT"),
+                ("zone_type", "TEXT"),
+            ],
+            ((_square(box), (zid, mid, zone_type)) for zid, mid, zone_type, box in ZONES),
         ),
     ]
     write_geopackage(path, [WGS84, GREEK_GRID], layers, f"{GENERATED}T00:00:00.000Z")
@@ -948,6 +1156,8 @@ def nodes() -> list[tuple[str, float, float, str]]:
     for _, _, _, node, x, y, *_ in SETTLEMENTS:
         if node not in {n for n, *_ in out}:
             out.append((node, *_xy(x, y), "settlement"))
+    for node, x, y in ZONE_BOUNDARY_NODES:
+        out.append((node, *_xy(x, y), "zone_boundary"))
     return out
 
 
@@ -1052,6 +1262,7 @@ def write_tables(out: Path) -> None:
             "travel_time_tf_min",
             "closable",
             "steps",
+            "zone_type",
         ],
         (
             (
@@ -1063,6 +1274,7 @@ def write_tables(out: Path) -> None:
                 *("" if t is None else _fmt(t) for t in edge_times(eid, mode, length)),
                 str(closable).lower(),
                 str((eid, mode) in STEPS).lower(),
+                edge_zone(eid),
             )
             for mode in MIN_PER_KM
             for eid, a, b, length, closable in EDGES
@@ -1100,6 +1312,23 @@ def write_tables(out: Path) -> None:
         out / "hand_check_travel_times.csv",
         ["scenario_id", "mode", "direction", "unit_id", "facility_id", "travel_time_min", "path"],
         rows,
+    )
+    _write_csv(
+        out / "hand_check_car_zones.csv",
+        [
+            "unit_id",
+            "facility_id",
+            "service_id",
+            "direction",
+            "network_min",
+            "with_traffic_min",
+            "parking_zone_type",
+            "parking_min",
+            "car_time_min",
+            "path",
+            "edge_zones",
+        ],
+        car_zone_times(),
     )
     write_gtfs(out / "gtfs")
     _write_csv(

@@ -30,6 +30,7 @@ from solidaritynode_backend.services.parameter_set import (
     PARAMETERS,
     SERVICE_COLUMNS,
     VALUE_COLUMNS,
+    ZONE_TYPES,
     ParameterSetError,
     check_parameter_set,
     parameter_set_sha256,
@@ -221,6 +222,7 @@ def _known(db: Session, dv: DataVersion) -> dict[str, set[str]]:
         "component": set(COMPONENTS),
         "area_id": areas - {""},
         "facility_id": facilities,
+        "zone_type": set(ZONE_TYPES),
     }
 
 

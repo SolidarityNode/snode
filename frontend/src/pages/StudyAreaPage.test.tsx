@@ -70,8 +70,33 @@ const LINES = [
   },
 ];
 
-function stub(lines: unknown[]) {
+const ZONES = {
+  type: "FeatureCollection",
+  features: [
+    ["Z-A-URBAN", "urban"],
+    ["Z-A-PERI", "peri_urban"],
+    ["Z-B-RURAL", "rural"],
+  ].map(([id, zone], i) => ({
+    type: "Feature",
+    id,
+    properties: { zone_id: id, zone_type: zone, municipality_id: "M-A" },
+    geometry: {
+      type: "Polygon",
+      coordinates: [
+        [
+          [20 + i, 35],
+          [21 + i, 35],
+          [21 + i, 36],
+          [20 + i, 35],
+        ],
+      ],
+    },
+  })),
+};
+
+function stub(lines: unknown[], zones: unknown = EMPTY) {
   return stubApi({
+    "GET /data-versions/1/layers/zones": () => zones,
     "GET /data-versions/active": () => DV,
     "GET /data-versions/1/layers/municipalities": () => EMPTY,
     "GET /data-versions/1/layers/spatial_units": () => EMPTY,
@@ -111,5 +136,26 @@ describe("study area: public transport and opening hours (#64)", () => {
     await waitFor(() => {
       expect(screen.queryByText("operating_hours_pattern")).not.toBeInTheDocument();
     });
+  });
+});
+
+describe("study area: zones for traffic and parking (#208)", () => {
+  it("names the three zone types in the legend and a zone's type in its details", async () => {
+    stub(LINES, ZONES);
+    renderWithSession(<StudyAreaPage />, { session: { activeDataVersion: DV } as never });
+    for (const zone of ["urban", "peri-urban", "rural"]) {
+      expect(await screen.findByText(`Zone for traffic and parking: ${zone}`)).toBeInTheDocument();
+    }
+    await userEvent.click(await screen.findByRole("button", { name: /Z-A-PERI/ }));
+    const details = await screen.findByTestId("feature-attributes");
+    expect(details).toHaveTextContent("Zone for traffic and parking Z-A-PERI");
+    expect(details).toHaveTextContent("Zone type (traffic and parking)peri-urban");
+  });
+
+  it("shows no zone types when the package has no zone layer", async () => {
+    stub(LINES);
+    renderWithSession(<StudyAreaPage />, { session: { activeDataVersion: DV } as never });
+    await screen.findByTestId("transit-lines");
+    expect(screen.queryByText(/Zone for traffic and parking:/)).not.toBeInTheDocument();
   });
 });

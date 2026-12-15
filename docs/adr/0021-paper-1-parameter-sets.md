@@ -55,6 +55,7 @@ Under `parameters/` in the package (ADR 0013, schema 2.1), in the package CSV di
 | `component` | `places`, `staff_hours`, `opening_hours` (OQ-42) | productivity only |
 | `area_id` | a municipality id or a spatial unit id of the package | |
 | `facility_id` | a package facility id | availability only |
+| `zone_type` | `urban`, `peri_urban`, `rural`: the zone types of the package's `zones` layer (OQ-53, OQ-54) | traffic and parking only; optional column, read as empty in packages made before it (2026-12-15, #208) |
 
 **Distribution columns.** Fill the columns of the row's family and leave the others empty.
 
@@ -91,6 +92,8 @@ Screens show every row with its median and 90 % interval, computed from the dist
 | `productivity` | per component | `service_id`, `component` | | service units per place, per staff hour or per opening hour per week | `lognormal`, `pert`, `triangular`, `fixed` | `regulatory`, `expert` (OQ-42) |
 | `availability` | `Availability_f` | | `facility_id`, `service_id` | share | `beta`, `pert`, `triangular`, `fixed` | `facility_data`, `expert` (OQ-42) |
 | `mean_duration` | mean duration of service | `group_id`, `service_id` | | weeks | `lognormal`, `pert`, `triangular`, `fixed` | not defined (OQ-25) |
+| `traffic_factor` | factor on the car time of an edge, by the zone type it lies in (OQ-53; #208) | | `zone_type` (empty: the whole study area) | factor | `lognormal`, `pert`, `triangular`, `fixed` | not defined (OQ-45) |
+| `parking_min` | minutes added once per car trip, by the zone type of the destination (OQ-53; #208) | | `zone_type` (empty: the whole study area) | minutes per car trip | `lognormal`, `pert`, `triangular`, `fixed` | not defined (OQ-45) |
 
 Shares take values in `[0, 1]` (`pert`, `triangular` and `fixed` rows are checked against it); `lognormal` is refused for shares. Key columns not listed for a parameter must be empty.
 

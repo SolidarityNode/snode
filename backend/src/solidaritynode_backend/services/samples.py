@@ -14,8 +14,9 @@ One file per run, ``<results_dir>/runs/<run_id>/samples.parquet``, long format w
 
 Next to it, ``inputs.parquet`` holds the draws of every uncertain input of the run (R26; #75),
 long format with columns ``parameter, group_id, service_id, mode, component, area_id,
-facility_id, sample, value``: the key columns of the parameter set row (ADR 0021; empty where
-the row leaves them out) and draw ``sample`` of that row, the same index as in the samples.
+facility_id, zone_type, sample, value`` (``zone_type`` from #208): the key columns of the
+parameter set row (ADR 0021; empty where the row leaves them out) and draw ``sample`` of that
+row, the same index as in the samples.
 Values are ``float64`` (the draws as used); rows sorted by row key and sample; its own SHA-256 on
 the run row (``inputs_sha256``), checked like the samples.
 """
@@ -55,7 +56,15 @@ RESULTS_SCHEMA_VERSION = "1"
 """Version of the samples file layout described in this module."""
 META_PREFIX = "solidaritynode."
 ID_COLUMNS = ("unit_id", "group_id", "service_id", "time_label", "indicator")
-INPUT_KEY_COLUMNS = ("group_id", "service_id", "mode", "component", "area_id", "facility_id")
+INPUT_KEY_COLUMNS = (
+    "group_id",
+    "service_id",
+    "mode",
+    "component",
+    "area_id",
+    "facility_id",
+    "zone_type",
+)
 """Key columns of a parameter set row (ADR 0021), in the order of ``parameters/values.csv``."""
 INPUTS_FILE = "inputs.parquet"
 _SORT = ("indicator", "unit_id", "group_id", "service_id", "time_label", "sample")

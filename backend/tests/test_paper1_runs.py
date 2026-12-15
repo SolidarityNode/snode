@@ -142,7 +142,7 @@ def test_export_carries_the_parameter_set(as_admin, as_analyst, worker) -> None:
         assert "capacity.csv" in archive.namelist()
     assert meta["parameter_set_version"] == "demo-study-area-a 1.0.0+local.0"
     assert meta["reference_period"] == "P1W"
-    assert len(meta["parameter_set"]["values"]) == 40
+    assert len(meta["parameter_set"]["values"]) == 46
     assert {r["service_id"] for r in meta["parameter_set"]["services"]} == {"S-HC", "S-SD"}
 
 
