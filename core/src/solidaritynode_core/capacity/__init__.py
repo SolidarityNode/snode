@@ -19,7 +19,9 @@ from typing import Protocol
 from solidaritynode_core.capacity.allocation import (
     ALL_RESIDENTS,
     Allocation,
+    SupplyChangeCauses,
     TwoStepAllocator,
+    share_supply_change,
     split_by_car_access,
 )
 from solidaritynode_core.capacity.physical import (
@@ -49,9 +51,11 @@ __all__ = [
     "FacilityServiceInputs",
     "FunctionalCapacityModel",
     "SourceLevel",
+    "SupplyChangeCauses",
     "ThroughputWarning",
     "TwoStepAllocator",
     "capacity_from_inputs",
+    "share_supply_change",
     "split_by_car_access",
 ]
 

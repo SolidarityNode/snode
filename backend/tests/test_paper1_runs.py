@@ -37,7 +37,7 @@ def test_import_runs_the_baseline_with_paper1(as_admin, as_analyst, worker) -> N
     assert set(baselines) == {"paper1-service-gap", "diagnostic-v0"}
     main = as_analyst.get(f"/runs/{outcome['baseline_run_id']}").json()
     assert main["id"] == baselines["paper1-service-gap"]["id"]
-    assert (main["status"], main["model_version"]) == ("succeeded", "0.5.0")
+    assert (main["status"], main["model_version"]) == ("succeeded", "0.6.0")
     assert main["diagnostic"] is False
     assert main["all_residents"] is True
     assert main["parameter_set_version"] == "demo-study-area-a 1.0.0+local.0"

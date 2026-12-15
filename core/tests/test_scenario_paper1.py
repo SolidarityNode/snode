@@ -99,7 +99,7 @@ def test_staff_plus_one_lowers_the_home_care_gap_and_keeps_the_draws(
 ) -> None:
     """Staff is the bottleneck of home care (R29): more capacity, never a larger gap."""
     result = _run(area, _scenario(STAFF_PLUS_ONE))
-    assert result.model_version == "0.5.0"
+    assert result.model_version == "0.6.0"
     # Same seed, same parameter draws as the baseline (R28).
     assert [d.values.tolist() for d in result.input_draws] == [
         d.values.tolist() for d in baseline.input_draws
@@ -116,6 +116,20 @@ def test_staff_plus_one_lowers_the_home_care_gap_and_keeps_the_draws(
         "F1: S-HC staff 4 -> 5",
         "F1: S-HC staff_hours 130 -> 162.5",
     ]
+
+
+def test_staff_plus_one_is_all_hours_per_person_through_capacity(area: StudyArea) -> None:
+    """OQ-60 (#313): the trip does not change, nor the demand competing; all is capacity."""
+    rows = _run(area, _scenario(STAFF_PLUS_ONE)).tables["change_causes"]
+    home_care = [r for r in rows if r["service_id"] == "S-HC"]
+    assert any(r["change_median"] > 1e-6 for r in home_care)
+    for row in home_care:
+        for bound in ("low", "median", "high"):
+            assert row[f"trip_{bound}"] == pytest.approx(0.0, abs=1e-9)
+            assert row[f"competition_{bound}"] == pytest.approx(0.0, abs=1e-9)
+            assert row[f"capacity_{bound}"] == pytest.approx(row[f"change_{bound}"], abs=1e-9)
+    desk = [r for r in rows if r["service_id"] == "S-SD"]
+    assert all(r["change_median"] == 0.0 for r in desk)
 
 
 def test_a_change_of_an_input_that_is_not_the_bottleneck_changes_nothing(

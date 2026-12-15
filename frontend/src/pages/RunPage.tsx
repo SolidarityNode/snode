@@ -41,6 +41,7 @@ import { ColourMark } from "../components/ColourMark";
 import { contextLayers, routeLayers } from "../map/contextLayers";
 import { UnitRoutePanel } from "../components/UnitRoute";
 import { UnitDetails } from "../components/UnitDetails";
+import { ChangeCauses } from "../components/ChangeCauses";
 import { routeMode, usePlace, useUnitRoutes } from "../components/routes";
 import { MapView, type MapLayer } from "../map/MapView";
 import {
@@ -636,6 +637,18 @@ function RunView() {
               unitType={run.unit_type}
               unit={unitOfMeasure}
               better={indicator?.better}
+              serviceName={serviceName ?? selection.service}
+            />
+          )}
+          {paper1 && !run.is_baseline && (
+            <ChangeCauses
+              runId={run.id}
+              group={selection.group}
+              service={selection.service}
+              units={visible.map((r) => ({ id: r.unit_id, name: r.unit_name }))}
+              serviceUnit={
+                catalog.services.find((s) => s.service_id === selection.service)?.service_unit
+              }
               serviceName={serviceName ?? selection.service}
             />
           )}

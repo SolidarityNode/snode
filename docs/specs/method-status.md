@@ -87,7 +87,7 @@ flowchart LR
 | Monte Carlo | partly implemented | every run keeps its draws; median and 90 % interval per cell; totals draw by draw (municipality totals of a Paper 1 run per service and group, stored with the run, `GET /runs/{id}/totals`, #82); joint draws of the parameter set, one random stream per row, the most specific row per cell (`uncertainty.sampling`); a Paper 1 run stores the draws of every input next to its samples (`inputs.parquet`, #75) | R23, R24 | OQ-45 |
 | Low / Medium / High states, BBN | specified | — | R25, R26 | OQ-7 (engine), OQ-50 |
 | Sensitivity | specified | — | R27 | — |
-| What-if scenarios | partly implemented | closures of edges (both ways or one way), capacity changes, new facilities, new edges and edge changes (travel time or speed, #79) are applied by the diagnostic model; population changes and severities are recorded only; the Paper 1 model runs the current situation only until #78 | R28, R29 | OQ-30 (order), OQ-44 |
+| What-if scenarios | partly implemented | closures of edges (both ways or one way), capacity changes, new facilities, new edges and edge changes (travel time or speed, #79) are applied by the diagnostic model; population changes and severities are recorded only; the Paper 1 model runs the current situation only until #78; why a scenario changes the supply, shared between the trip to the facilities and hours per person at the facilities by the symmetric rule (`capacity.share_supply_change`, run table `change_causes`, #313) | R28, R29 | OQ-30 (order), OQ-44 |
 | Reproducible runs | implemented | every run records scenario, data, code, model, seed and settings ([ADR 0017](../adr/0017-run-reproducibility-and-result-storage.md)) | R32 | — |
 
 ## What results show today

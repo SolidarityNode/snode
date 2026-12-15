@@ -13,7 +13,10 @@ One run draws the parameter set jointly (R23, R24; ADR 0021) and, on all draws a
 6. the gap per car-access class and the gap ratio of the core units (R21, R22);
 7. the demand coverage ``Σ_f R_{f,s} · w_if^{g,m}`` per mode (residents' services) or with the
    staff's fastest mode (staff-travel services), the facility coverage ``R_{f,s}`` and the
-   nearest facility per unit, service and mode (R14; OQ-46).
+   nearest facility per unit, service and mode (R14; OQ-46);
+8. for a scenario, why the supply of each unit changes: steps 1, 2 and 4 again for the current
+   situation on the same draws, and the change shared between the trip to the facilities and
+   hours per person at the facilities by the symmetric rule (Spec 01 §8.4; OQ-60).
 
 Results are reported for core units only (R1), for all residents (``ALL``) as its own lens and
 for each group; groups are never summed (R8). Every value is in service units of its service per
@@ -58,8 +61,10 @@ from solidaritynode_core.capacity import (
     CapacityComponent,
     FacilityServiceInputs,
     SourceLevel,
+    SupplyChangeCauses,
     TwoStepAllocator,
     capacity_from_inputs,
+    share_supply_change,
     split_by_car_access,
 )
 from solidaritynode_core.demand import ALL_RESIDENTS, estimate_demand
@@ -106,7 +111,7 @@ __all__ = [
 
 PAPER1_MODEL_ID = "paper1-service-gap"
 """Model id recorded on every run (Spec 01 §8.2)."""
-PAPER1_MODEL_VERSION = "0.5.0"
+PAPER1_MODEL_VERSION = "0.6.0"
 """Model version: bump whenever outputs can change (Spec 01 §8.2)."""
 
 _MAX_SAMPLES = 10_000
@@ -514,6 +519,62 @@ def _cells(
                 cells.append(ResultCell(unit, group, service, STATIC_TIME, name, value, *bounds))
 
 
+CHANGE_CAUSES = ("change", "trip", "hours", "capacity", "competition")
+"""Columns of the run table ``change_causes`` (OQ-60): the change of supply and its parts."""
+
+
+def _change_causes(
+    causes: SupplyChangeCauses,
+    core: Sequence[str],
+    skipped: set[tuple[str, str, str]],
+    travel: Mapping[str, ServiceTravel],
+) -> list[dict[str, Any]]:
+    """Rows of ``change_causes``: per core unit, lens, service and class (and ``total``).
+
+    ``who_travels`` names whose trip the trip part is: the residents' to the facilities, or
+    the staff's to the unit (R12; OQ-60 decision 4).
+
+    Each part has its median and 5th–95th percentile over the draws; in every draw
+    ``change = trip + hours`` and ``hours = capacity + competition`` (OQ-60).
+    """
+    data = {name: getattr(causes, name).to_dataarray() for name in CHANGE_CAUSES}
+    klass = Dim.CAR_ACCESS_CLASS.value
+    lenses = data["change"].coords[Dim.GROUP.value].values.tolist()
+    services = data["change"].coords[Dim.SERVICE.value].values.tolist()
+    classes = data["change"].coords[klass].values.tolist()
+    rows = []
+    for unit in core:
+        for group in lenses:
+            for service in services:
+                if (unit, group, service) in skipped:
+                    continue
+                at = {Dim.UNIT.value: unit, Dim.GROUP.value: group, Dim.SERVICE.value: service}
+                for car_class in [*classes, "total"]:
+                    row: dict[str, Any] = {
+                        "unit_id": unit,
+                        "group_id": group,
+                        "service_id": service,
+                        "car_access_class": car_class,
+                        "who_travels": travel[service].who_travels.value,
+                    }
+                    for name, values in data.items():
+                        cell = values.sel(at)
+                        if car_class == "total":
+                            cell = cell.sum(klass)
+                        else:
+                            cell = cell.sel({klass: car_class})
+                        draws = np.atleast_1d(np.asarray(cell.values, dtype=np.float64))
+                        low, median, high = np.quantile(
+                            draws, [DEFAULT_INTERVAL[0], 0.5, DEFAULT_INTERVAL[1]]
+                        )
+                        row[f"{name}_median"] = float(median)
+                        row[f"{name}_low"] = float(low)
+                        row[f"{name}_high"] = float(high)
+                    row["unit"] = "service units per week"
+                    rows.append(row)
+    return rows
+
+
 def _sel(values: IndexedValues, **labels: object) -> IndexedValues:
     """A subset of ``values`` by label, keeping the dims given as lists."""
     return IndexedValues.from_dataarray(values.to_dataarray().sel(labels))
@@ -735,7 +796,11 @@ def run_paper1_service_gap(
         of the minutes there and back, ``None`` when unreachable; OQ-53) and
         ``coverage_categories`` (per reported cell of each ``accessibility_*`` indicator: the
         most likely category and the share of draws in each, OQ-46); facility rows carry the
-        same category columns;
+        same category columns; for a scenario, ``change_causes`` (per core unit, lens, service
+        and car-access class or ``total``: the change of supply against the current situation
+        on the same draws, shared by the symmetric rule into the trip to the facilities and
+        hours per person at the facilities, these split into capacity and competition, each
+        with its median and 5th–95th percentile; OQ-60);
         diagnostics with the parameter-set version, ``P1W``, the weight
         form, the traffic and parking parameters without a value (``car_time_defaults``),
         cells not computed, groups above all residents (R7), unreached facilities (R20),
@@ -748,13 +813,14 @@ def run_paper1_service_gap(
         MissingParameterError: When all residents lack a parameter row they need (OQ-6).
 
     Spec: Spec 01 R1, R4–R9, R11–R12, R14–R23, §8.2; ADR 0021; OQ-2, OQ-3, OQ-5, OQ-6, OQ-28,
-    OQ-42, OQ-46, OQ-49.
+    OQ-42, OQ-46, OQ-49, OQ-60.
     """
     inputs = area.paper1
     if inputs is None:
         raise ValueError(
             f"{PAPER1_MODEL_ID} needs the parameter set of the package (parameters/ layer)"
         )
+    base_area, base_inputs = area, inputs  # the current situation, for OQ-60 (#313)
     overlay = apply_overlay(area, scenario) if scenario is not None else None
     changed: dict[tuple[str, str], CapacityInputs] = {}
     added: dict[tuple[str, str], CapacityInputs] = {}
@@ -884,6 +950,28 @@ def run_paper1_service_gap(
     coverage = _coverage(
         allocation.ratio, weights, times["to_facility"], draws, travel, lenses, core
     )
+    causes: list[dict[str, Any]] = []
+    if overlay is not None:
+        # Why the supply changes (OQ-60): the current situation on the same draws gives w, C.
+        base_facilities = [str(f.id) for f in sorted(base_area.facilities, key=lambda f: f.id)]
+        base_network: dict[TravelDirection, IndexedValues] = {
+            d: _times(base_area, d, units, base_facilities)
+            for d in ("to_facility", "from_facility")
+        }
+        base_times, _, _ = _car_times(
+            base_area, base_inputs, draws, units, base_facilities, base_network
+        )
+        base_capacity, _, _ = _capacity(
+            base_area, base_inputs, draws, services_cfg, base_facilities
+        )
+        shared = share_supply_change(
+            by_class,
+            base_capacity,
+            _weights(base_times, draws, travel, lenses),
+            functional,
+            weights,
+        )
+        causes = _change_causes(shared, core, set(skipped), travel)
     offered = sorted({(e["facility_id"], e["service_id"]) for e in explanations})
     unreached = {(str(f), str(s)) for f, s in allocation.unreached}
     progress(0.8)
@@ -956,6 +1044,7 @@ def run_paper1_service_gap(
             "facility_coverage": tuple(_facility_coverage(allocation.ratio, offered, unreached)),
             "nearest_facility": tuple(_nearest(times, plain, travel, offered, core)),
             "coverage_categories": tuple(_coverage_categories(coverage, skipped_cells)),
+            **({"change_causes": tuple(causes)} if overlay is not None else {}),
         },
         input_draws=tuple(
             InputDraws(row.parameter, dict(row.key), draws.draws[row.label]) for row in draws.rows
