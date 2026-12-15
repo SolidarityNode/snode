@@ -89,7 +89,7 @@ The **Reproducibility** section lists what is needed to repeat the run: scenario
 
 ## Export
 
-- **Export CSV**: a zip with `results.csv` (median, interval, mean), the model's tables (travel times and changes per spatial unit, or, for a Paper 1 run, the capacity of each facility) and `metadata.json` with every reproducibility field. For a Paper 1 run, `metadata.json` also holds the parameter set the run drew from.
+- **Export CSV**: a zip with `results.csv` (median, interval, mean), the model's tables (travel times and changes per spatial unit, or, for a Paper 1 run, the capacity of each facility and the probability tables of the Bayesian network, `bbn_cpts.csv`, for experts to check) and `metadata.json` with every reproducibility field. For a Paper 1 run, `metadata.json` also holds the parameter set the run drew from.
 - **Export GeoPackage**: a `results` layer of spatial unit polygons, for QGIS or other GIS software.
 - **Download samples (Parquet)**: the same zip as Export CSV, plus `samples.parquet` with every Monte Carlo draw of the run, for your own analysis (other intervals, totals draw by draw). A Paper 1 run adds `inputs.parquet`: the value of every uncertain parameter in each draw, so each result can be traced back to the inputs that gave it.
 

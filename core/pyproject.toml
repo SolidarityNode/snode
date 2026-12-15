@@ -11,6 +11,7 @@ authors = [{ name = "SolidarityNode contributors" }]
 dependencies = [
   "networkx>=3.5,<4",
   "numpy>=2.5,<3",
+  "pgmpy==1.1.2",
   "xarray>=2026.9.0",
 ]
 
@@ -70,6 +71,10 @@ strict = true
 python_version = "3.12"
 mypy_path = "src"
 packages = ["solidaritynode_core"]
+
+[[tool.mypy.overrides]]
+module = ["pgmpy.*"]
+ignore_missing_imports = true  # pgmpy has no type hints (ADR 0004); only core.service_gap.bbn uses it
 
 [[tool.mypy.overrides]]
 module = ["tests.*"]

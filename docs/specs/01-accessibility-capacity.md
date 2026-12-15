@@ -186,7 +186,7 @@ CPTs are learned from the per-draw states of the Monte Carlo run; the BBN is eva
 | Municipality totals | OUTPUT | `s` (× `g`) | service units per week, interval | draw-by-draw sums over core units (ADR 0017 `summarise_total`), of the indicators in service units per week only; not computable when a core unit has no value (#82) |
 | Sensitivity ranking | OUTPUT | factors and groups × `s` (× group) | share of variance, interval; remainder due to interactions; total and pair indices on request (OQ-43) | §15.6 |
 | Scenario comparison | OUTPUT | `i × g × s` | difference of medians; both intervals | §15.7; ADR 0017 |
-| BBN explanation | OUTPUT | per cell or per area | probabilities of causes given a gap state | §9 |
+| BBN explanation | OUTPUT | per cell and per area | per core unit, the frequencies of each cause's states among its draws in a gap state; per area, the network's `P(cause state \| gap state)`; CPTs exported for expert checking (OQ-50 amendment, #89) | §9 |
 
 ## 5. Requirements
 

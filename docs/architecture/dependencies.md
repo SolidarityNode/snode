@@ -13,25 +13,36 @@
 | alembic | 1.20.1 | MIT | backend |
 | annotated-doc | 0.0.7 | MIT | backend |
 | annotated-types | 0.8.0 | MIT | backend |
-| anyio | 4.16.0 | MIT | backend |
+| anyio | 4.16.0 | MIT | backend, core |
 | ast-serialize | 0.13.1 | MIT | dev only: backend, core |
 | babel | 2.19.0 | BSD-3-Clause | dev only: docs tooling |
 | backrefs | 8.3.1 | MIT | dev only: docs tooling |
 | certifi | 2026.11.20 | MPL-2.0 | dev only: backend, docs tooling |
 | charset-normalizer | 3.5.3 | MIT | dev only: docs tooling |
-| click | 8.5.1 | BSD-3-Clause | backend; dev only: docs tooling |
+| click | 8.5.1 | BSD-3-Clause | backend, core; dev only: docs tooling |
+| cloudpickle | 3.1.3 | BSD-3-Clause | backend, core |
 | colorama | 0.4.6 | BSD-3-Clause | dev only: docs tooling |
 | defusedxml | 0.7.1 | PSF-2.0 | backend |
 | et-xmlfile | 2.0.0 | MIT | backend |
 | fastapi | 0.167.0 | MIT | backend |
+| filelock | 4.6.1 | MIT | backend, core |
+| formulaic | 1.2.2 | MIT | backend, core |
+| fsspec | 2026.9.0 | BSD-3-Clause | backend, core |
 | ghp-import | 2.1.0 | Apache-2.0 | dev only: docs tooling |
-| h11 | 0.16.0 | MIT | backend |
+| h11 | 0.16.0 | MIT | backend, core |
+| hf-xet | 1.8.2 | Apache-2.0 | backend, core |
 | httpcore | 1.0.9 | BSD-3-Clause | dev only: backend |
+| httpcore2 | 2.18.1 | BSD-3-Clause | backend, core |
 | httpx | 0.29.0 | BSD-3-Clause | dev only: backend |
+| httpx2 | 2.18.1 | BSD-3-Clause | backend, core |
+| huggingface-hub | 2.7.0 | Apache-2.0 | backend, core |
 | idna | 3.20 | BSD-3-Clause | backend; dev only: docs tooling |
+| idna | 3.22 | BSD-3-Clause | core |
 | iniconfig | 2.3.1 | MIT | dev only: backend, core |
+| interface-meta | 2.0.1 | MIT | backend, core |
 | inversion | 1.0.1 | BSD-3-Clause OR Apache-2.0 | dev only: docs tooling |
 | jinja2 | 3.1.6 | BSD-3-Clause | dev only: docs tooling |
+| joblib | 1.6.0 | BSD-3-Clause | backend, core |
 | librt | 0.17.0 | MIT | dev only: backend, core |
 | mako | 1.4.3 | MIT | backend |
 | markdown | 3.11.4 | BSD-3-Clause | dev only: docs tooling |
@@ -45,14 +56,18 @@
 | mkdocs-static-i18n | 1.3.1 | MIT | dev only: docs tooling |
 | mypy | 2.4.1 | MIT | dev only: backend, core |
 | mypy-extensions | 1.2.0 | MIT | dev only: backend, core |
+| narwhals | 2.31.0 | MIT | backend, core |
 | networkx | 3.7 | BSD-3-Clause | backend, core |
 | numpy | 2.5.5 | BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0 | backend, core |
 | openpyxl | 3.1.5 | MIT | backend |
 | opentelemetry-api | 1.45.2 | Apache-2.0 | backend |
+| opt-einsum | 3.4.0 | MIT | backend, core |
 | packaging | 26.4 | Apache-2.0 OR BSD-2-Clause | backend, core; dev only: docs tooling |
 | paginate | 0.5.7 | MIT | dev only: docs tooling |
 | pandas | 3.1.1 | BSD-3-Clause | backend, core |
 | pathspec | 1.1.1 | MPL-2.0 | dev only: backend, core, docs tooling |
+| patsy | 1.0.3 | BSD-3-Clause | backend, core |
+| pgmpy | 1.1.2 | UNKNOWN | backend, core |
 | platformdirs | 4.14.8 | MIT | dev only: docs tooling |
 | pluggy | 1.7.0 | MIT | dev only: backend, core |
 | psycopg | 3.3.10 | LGPL-3.0-only | backend |
@@ -64,25 +79,34 @@
 | pydantic-settings | 2.16.4 | MIT | backend |
 | pygments | 2.21.0 | BSD-2-Clause | dev only: backend, core, docs tooling |
 | pymdown-extensions | 13.1.2 | MIT | dev only: docs tooling |
-| pyparsing | 3.3.3 | MIT | dev only: docs tooling |
+| pyparsing | 3.3.3 | MIT | backend, core; dev only: docs tooling |
 | pytest | 9.2.0 | MIT | dev only: backend, core |
 | python-dateutil | 4.0.0 | BSD-3-Clause | backend, core; dev only: docs tooling |
 | python-dotenv | 1.2.4 | BSD-3-Clause | backend |
 | pyyaml | 6.0.4 | MIT | dev only: docs tooling |
+| pyyaml | 6.0.5 | MIT | backend, core |
 | pyyaml-env-tag | 1.1 | MIT | dev only: docs tooling |
 | requests | 2.34.2 | Apache-2.0 | dev only: docs tooling |
 | ruff | 0.17.7 | MIT | dev only: backend, core |
+| scikit-base | 1.2.1 | BSD-3-Clause | backend, core |
+| scikit-learn | 1.10.0 | BSD-3-Clause | backend, core |
+| scipy | 1.18.1 | BSD-3-Clause | backend, core |
 | sqlalchemy | 2.1.10 | MIT | backend |
 | starlette | 1.10.0 | BSD-3-Clause | backend |
+| statsmodels | 0.15.0 | BSD-3-Clause | backend, core |
+| threadpoolctl | 3.8.0 | BSD-3-Clause | backend, core |
+| tqdm | 4.70.1 | MPL-2.0 AND MIT | backend, core |
+| truststore | 0.10.5 | MIT | backend, core |
 | types-networkx | 3.6.1.20261204 | Apache-2.0 | dev only: core |
 | types-openpyxl | 3.1.5.20261204 | Apache-2.0 | dev only: backend |
-| typing-extensions | 4.16.0 | PSF-2.0 | backend; dev only: core |
+| typing-extensions | 4.16.0 | PSF-2.0 | backend, core |
 | typing-inspection | 0.4.5 | MIT | backend |
 | tzdata | 2026.6 | Apache-2.0 | backend, core; dev only: docs tooling |
 | urllib3 | 2.8.0 | MIT | dev only: docs tooling |
 | uvicorn | 0.56.0 | BSD-3-Clause | backend |
 | verspec | 0.2.1 | BSD-3-Clause OR Apache-2.0 | dev only: docs tooling |
 | watchdog | 7.1.1 | Apache-2.0 | dev only: docs tooling |
+| wrapt | 2.5.2 | BSD-2-Clause | backend, core |
 | xarray | 2026.12.0 | Apache-2.0 | core |
 | xarray | 2026.9.0 | Apache-2.0 | backend |
 

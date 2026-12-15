@@ -49,6 +49,8 @@ ALIASES = {
 EXCEPTIONS: dict[str, str] = {
     "solidaritynode-core": "this project (AGPL-3.0-or-later)",
     "solidaritynode-backend": "this project (AGPL-3.0-or-later)",
+    # The package metadata carries the full MIT text instead of an SPDX name (ADR 0004).
+    "pgmpy": "MIT (full licence text in the metadata, no SPDX expression)",
 }
 
 
