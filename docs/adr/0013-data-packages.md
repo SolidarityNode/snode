@@ -159,6 +159,16 @@ table `checks/hand_check_transit.csv` may give expected round trips. A package m
 exceptions by date of services in the calendar, copied from the feed by the hub (DP-007, #195);
 the model does not read them yet.
 
+**Schema 2.1 (2026-12-15, #208; OQ-53, OQ-54): zones for traffic and parking.** A package may
+carry the layer `zones` of `layers.gpkg`: polygons in the package CRS, each with `zone_id` and
+`zone_type`, one of `urban`, `peri_urban`, `rural`, whatever the source (OQ-54). With it,
+`spatial_units`, `facilities` and `network_edges` carry `zone_type`, the type of the zone each
+lies in; an edge that crosses a zone boundary is split there when the data are prepared, so each
+part has one type (OQ-53). The import refuses a missing or unknown zone type, and a zone type
+without the layer. Optional: a package without it keeps its meaning, and one value per traffic
+and parking parameter applies to the whole study area. The parameter set may key
+`traffic_factor` and `parking_min` by `zone_type` (ADR 0021).
+
 **Schema 2.1 (2026-12-04, #162): spatial unit type.** The optional manifest key
 `spatial_unit_type` says what the spatial units are, for screens: `postal_code` (a Greek
 postal code, ΤΚ, ταχυδρομικός κώδικας; #201), `local_community` (a Τοπική Κοινότητα, valid for

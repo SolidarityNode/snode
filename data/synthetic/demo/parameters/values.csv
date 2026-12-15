@@ -1,41 +1,47 @@
-parameter,group_id,service_id,mode,component,area_id,facility_id,family,low,most_likely,high,alpha,beta,median,gsd,value,unit,source,source_level,note
-demand_rate,ALL,S-HC,,,,,beta,,,,6,994,,,,share per week,SolidarityNode synthetic demo dataset,,placeholder
-demand_rate,G-OLD,S-HC,,,,,pert,0.005,0.012,0.02,,,,,,share per week,SolidarityNode synthetic demo dataset,,placeholder
-demand_rate,G-MOB,S-HC,,,,,pert,0.01,0.02,0.035,,,,,,share per week,SolidarityNode synthetic demo dataset,,placeholder
-demand_rate,G-LOW,S-HC,,,,,pert,0.002,0.004,0.007,,,,,,share per week,SolidarityNode synthetic demo dataset,,placeholder
-demand_rate,ALL,S-SD,,,,,beta,,,,3,197,,,,share per week,SolidarityNode synthetic demo dataset,,placeholder
-demand_rate,G-OLD,S-SD,,,,,pert,0.01,0.02,0.035,,,,,,share per week,SolidarityNode synthetic demo dataset,,placeholder
-demand_rate,G-MOB,S-SD,,,,,pert,0.01,0.0175,0.03,,,,,,share per week,SolidarityNode synthetic demo dataset,,placeholder
-demand_rate,G-LOW,S-SD,,,,,pert,0.015,0.025,0.04,,,,,,share per week,SolidarityNode synthetic demo dataset,,placeholder
-intensity,ALL,S-HC,,,,,pert,2,3,5,,,,,,service units per person per week,SolidarityNode synthetic demo dataset,,placeholder
-intensity,G-OLD,S-HC,,,,,pert,3,4,6,,,,,,service units per person per week,SolidarityNode synthetic demo dataset,,placeholder
-intensity,G-MOB,S-HC,,,,,pert,3,5,8,,,,,,service units per person per week,SolidarityNode synthetic demo dataset,,placeholder
-intensity,G-LOW,S-HC,,,,,pert,2,3,5,,,,,,service units per person per week,SolidarityNode synthetic demo dataset,,placeholder
-intensity,ALL,S-SD,,,,,fixed,,,,,,,,1,service units per person per week,SolidarityNode synthetic demo dataset,,placeholder
-intensity,G-OLD,S-SD,,,,,fixed,,,,,,,,1,service units per person per week,SolidarityNode synthetic demo dataset,,placeholder
-intensity,G-MOB,S-SD,,,,,fixed,,,,,,,,1,service units per person per week,SolidarityNode synthetic demo dataset,,placeholder
-intensity,G-LOW,S-SD,,,,,fixed,,,,,,,,1,service units per person per week,SolidarityNode synthetic demo dataset,,placeholder
-mean_duration,ALL,S-HC,,,,,lognormal,,,,,,26,1.5,,weeks,SolidarityNode synthetic demo dataset,,placeholder
-mean_duration,G-OLD,S-HC,,,,,lognormal,,,,,,26,1.5,,weeks,SolidarityNode synthetic demo dataset,,placeholder
-mean_duration,G-MOB,S-HC,,,,,lognormal,,,,,,26,1.5,,weeks,SolidarityNode synthetic demo dataset,,placeholder
-mean_duration,G-LOW,S-HC,,,,,lognormal,,,,,,26,1.5,,weeks,SolidarityNode synthetic demo dataset,,placeholder
-mean_duration,ALL,S-SD,,,,,fixed,,,,,,,,1,weeks,SolidarityNode synthetic demo dataset,,placeholder
-mean_duration,G-OLD,S-SD,,,,,fixed,,,,,,,,1,weeks,SolidarityNode synthetic demo dataset,,placeholder
-mean_duration,G-MOB,S-SD,,,,,fixed,,,,,,,,1,weeks,SolidarityNode synthetic demo dataset,,placeholder
-mean_duration,G-LOW,S-SD,,,,,fixed,,,,,,,,1,weeks,SolidarityNode synthetic demo dataset,,placeholder
-t0,,,walk,,,,pert,20,30,40,,,,,,minutes,SolidarityNode synthetic demo dataset,,placeholder
-t0,G-OLD,,walk,,,,pert,15,20,30,,,,,,minutes,SolidarityNode synthetic demo dataset,,placeholder: group correction
-t0,,,car,,,,pert,20,30,45,,,,,,minutes,SolidarityNode synthetic demo dataset,,placeholder
-t0_staff,,S-HC,walk,,,,pert,15,20,30,,,,,,minutes,SolidarityNode synthetic demo dataset,,placeholder
-t0_staff,,S-HC,car,,,,pert,20,30,40,,,,,,minutes,SolidarityNode synthetic demo dataset,,placeholder
-t0,,,public_transport,,,,pert,60,90,120,,,,,,minutes,SolidarityNode synthetic demo dataset,,placeholder
-t0_staff,,S-HC,public_transport,,,,pert,45,60,90,,,,,,minutes,SolidarityNode synthetic demo dataset,,placeholder
-car_access_share,ALL,,,,,,beta,,,,280,120,,,,share,SolidarityNode synthetic demo dataset,national,placeholder
-car_access_share,G-OLD,,,,M-A,,beta,,,,140,260,,,,share,SolidarityNode synthetic demo dataset,area,placeholder
-car_access_share,G-MOB,,,,,,beta,,,,120,280,,,,share,SolidarityNode synthetic demo dataset,national,placeholder
-car_access_share,G-LOW,,,,,,beta,,,,200,200,,,,share,SolidarityNode synthetic demo dataset,national,placeholder
-productivity,,S-HC,,staff_hours,,,pert,0.7,0.8,0.9,,,,,,service units per staff hour,SolidarityNode synthetic demo dataset,expert,placeholder
-productivity,,S-SD,,staff_hours,,,pert,1.5,2,2.5,,,,,,service units per staff hour,SolidarityNode synthetic demo dataset,expert,placeholder
-productivity,,S-SD,,opening_hours,,,lognormal,,,,,,2,1.2,,service units per opening hour,SolidarityNode synthetic demo dataset,regulatory,placeholder
-availability,,,,,,,pert,0.8,0.9,0.95,,,,,,share,SolidarityNode synthetic demo dataset,expert,placeholder
-availability,,,,,,F2,pert,0.6,0.75,0.85,,,,,,share,SolidarityNode synthetic demo dataset,facility_data,placeholder
+parameter,group_id,service_id,mode,component,area_id,facility_id,zone_type,family,low,most_likely,high,alpha,beta,median,gsd,value,unit,source,source_level,note
+demand_rate,ALL,S-HC,,,,,,beta,,,,6,994,,,,share per week,SolidarityNode synthetic demo dataset,,placeholder
+demand_rate,G-OLD,S-HC,,,,,,pert,0.005,0.012,0.02,,,,,,share per week,SolidarityNode synthetic demo dataset,,placeholder
+demand_rate,G-MOB,S-HC,,,,,,pert,0.01,0.02,0.035,,,,,,share per week,SolidarityNode synthetic demo dataset,,placeholder
+demand_rate,G-LOW,S-HC,,,,,,pert,0.002,0.004,0.007,,,,,,share per week,SolidarityNode synthetic demo dataset,,placeholder
+demand_rate,ALL,S-SD,,,,,,beta,,,,3,197,,,,share per week,SolidarityNode synthetic demo dataset,,placeholder
+demand_rate,G-OLD,S-SD,,,,,,pert,0.01,0.02,0.035,,,,,,share per week,SolidarityNode synthetic demo dataset,,placeholder
+demand_rate,G-MOB,S-SD,,,,,,pert,0.01,0.0175,0.03,,,,,,share per week,SolidarityNode synthetic demo dataset,,placeholder
+demand_rate,G-LOW,S-SD,,,,,,pert,0.015,0.025,0.04,,,,,,share per week,SolidarityNode synthetic demo dataset,,placeholder
+intensity,ALL,S-HC,,,,,,pert,2,3,5,,,,,,service units per person per week,SolidarityNode synthetic demo dataset,,placeholder
+intensity,G-OLD,S-HC,,,,,,pert,3,4,6,,,,,,service units per person per week,SolidarityNode synthetic demo dataset,,placeholder
+intensity,G-MOB,S-HC,,,,,,pert,3,5,8,,,,,,service units per person per week,SolidarityNode synthetic demo dataset,,placeholder
+intensity,G-LOW,S-HC,,,,,,pert,2,3,5,,,,,,service units per person per week,SolidarityNode synthetic demo dataset,,placeholder
+intensity,ALL,S-SD,,,,,,fixed,,,,,,,,1,service units per person per week,SolidarityNode synthetic demo dataset,,placeholder
+intensity,G-OLD,S-SD,,,,,,fixed,,,,,,,,1,service units per person per week,SolidarityNode synthetic demo dataset,,placeholder
+intensity,G-MOB,S-SD,,,,,,fixed,,,,,,,,1,service units per person per week,SolidarityNode synthetic demo dataset,,placeholder
+intensity,G-LOW,S-SD,,,,,,fixed,,,,,,,,1,service units per person per week,SolidarityNode synthetic demo dataset,,placeholder
+mean_duration,ALL,S-HC,,,,,,lognormal,,,,,,26,1.5,,weeks,SolidarityNode synthetic demo dataset,,placeholder
+mean_duration,G-OLD,S-HC,,,,,,lognormal,,,,,,26,1.5,,weeks,SolidarityNode synthetic demo dataset,,placeholder
+mean_duration,G-MOB,S-HC,,,,,,lognormal,,,,,,26,1.5,,weeks,SolidarityNode synthetic demo dataset,,placeholder
+mean_duration,G-LOW,S-HC,,,,,,lognormal,,,,,,26,1.5,,weeks,SolidarityNode synthetic demo dataset,,placeholder
+mean_duration,ALL,S-SD,,,,,,fixed,,,,,,,,1,weeks,SolidarityNode synthetic demo dataset,,placeholder
+mean_duration,G-OLD,S-SD,,,,,,fixed,,,,,,,,1,weeks,SolidarityNode synthetic demo dataset,,placeholder
+mean_duration,G-MOB,S-SD,,,,,,fixed,,,,,,,,1,weeks,SolidarityNode synthetic demo dataset,,placeholder
+mean_duration,G-LOW,S-SD,,,,,,fixed,,,,,,,,1,weeks,SolidarityNode synthetic demo dataset,,placeholder
+t0,,,walk,,,,,pert,20,30,40,,,,,,minutes,SolidarityNode synthetic demo dataset,,placeholder
+t0,G-OLD,,walk,,,,,pert,15,20,30,,,,,,minutes,SolidarityNode synthetic demo dataset,,placeholder: group correction
+t0,,,car,,,,,pert,20,30,45,,,,,,minutes,SolidarityNode synthetic demo dataset,,placeholder
+t0_staff,,S-HC,walk,,,,,pert,15,20,30,,,,,,minutes,SolidarityNode synthetic demo dataset,,placeholder
+t0_staff,,S-HC,car,,,,,pert,20,30,40,,,,,,minutes,SolidarityNode synthetic demo dataset,,placeholder
+t0,,,public_transport,,,,,pert,60,90,120,,,,,,minutes,SolidarityNode synthetic demo dataset,,placeholder
+t0_staff,,S-HC,public_transport,,,,,pert,45,60,90,,,,,,minutes,SolidarityNode synthetic demo dataset,,placeholder
+car_access_share,ALL,,,,,,,beta,,,,280,120,,,,share,SolidarityNode synthetic demo dataset,national,placeholder
+car_access_share,G-OLD,,,,M-A,,,beta,,,,140,260,,,,share,SolidarityNode synthetic demo dataset,area,placeholder
+car_access_share,G-MOB,,,,,,,beta,,,,120,280,,,,share,SolidarityNode synthetic demo dataset,national,placeholder
+car_access_share,G-LOW,,,,,,,beta,,,,200,200,,,,share,SolidarityNode synthetic demo dataset,national,placeholder
+productivity,,S-HC,,staff_hours,,,,pert,0.7,0.8,0.9,,,,,,service units per staff hour,SolidarityNode synthetic demo dataset,expert,placeholder
+productivity,,S-SD,,staff_hours,,,,pert,1.5,2,2.5,,,,,,service units per staff hour,SolidarityNode synthetic demo dataset,expert,placeholder
+productivity,,S-SD,,opening_hours,,,,lognormal,,,,,,2,1.2,,service units per opening hour,SolidarityNode synthetic demo dataset,regulatory,placeholder
+availability,,,,,,,,pert,0.8,0.9,0.95,,,,,,share,SolidarityNode synthetic demo dataset,expert,placeholder
+availability,,,,,,F2,,pert,0.6,0.75,0.85,,,,,,share,SolidarityNode synthetic demo dataset,facility_data,placeholder
+traffic_factor,,,,,,,urban,pert,1.15,1.3,1.6,,,,,,factor,SolidarityNode synthetic demo dataset,,placeholder
+traffic_factor,,,,,,,peri_urban,pert,1.05,1.1,1.25,,,,,,factor,SolidarityNode synthetic demo dataset,,placeholder
+traffic_factor,,,,,,,rural,pert,1,1.02,1.1,,,,,,factor,SolidarityNode synthetic demo dataset,,placeholder
+parking_min,,,,,,,urban,pert,2,5,10,,,,,,minutes per car trip,SolidarityNode synthetic demo dataset,,placeholder
+parking_min,,,,,,,peri_urban,pert,1,2,4,,,,,,minutes per car trip,SolidarityNode synthetic demo dataset,,placeholder
+parking_min,,,,,,,rural,pert,0,1,2,,,,,,minutes per car trip,SolidarityNode synthetic demo dataset,,placeholder

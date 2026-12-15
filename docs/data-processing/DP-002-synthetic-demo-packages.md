@@ -4,7 +4,7 @@
 | --- | --- |
 | Status | done |
 | Author | SolidarityNode contributors |
-| Date | 2026-11-24 (schema 2.0: 2026-11-25; public transport: 2026-12-13; 1.1.0 parameter: 2026-12-14) |
+| Date | 2026-11-24 (schema 2.0: 2026-11-25; public transport: 2026-12-13; 1.1.0 parameter: 2026-12-14; zones: 2026-12-15) |
 | Municipality / study area | fictional study area A: municipality M-A (core) plus M-B (buffer) |
 | Used in | data package `demo-study-area-a` 1.0.0 and 1.1.0 (`data/synthetic/packages/`); tests and UAT only, no paper |
 | QGIS version | not used (built by script); `layers.gpkg` opens in QGIS 3.x |
@@ -67,7 +67,14 @@ obsolete `crs` member, which RFC 7946 does not allow; schema 2.0 replaced it.)
    GTFS subset are copied to `transit/` with their GTFS names and columns; the hand-checked
    round trips are copied to `checks/hand_check_transit.csv`. Both versions carry them (all
    stops lie in M-A).
-10. **Write** `layers.gpkg` with the shared standard-library GeoPackage writer
+10. **Zones for traffic and parking** (#208; OQ-53, OQ-54): the zones of DP-001 become the
+   layer `zones` (polygon, `zone_id`, `zone_type` urban, peri_urban or rural, metadata as above,
+   quality `open_data`); `spatial_units`, `facilities` and `network_edges` gain `zone_type`, the
+   type of the zone each lies in. The edges split at a zone boundary in DP-001 come with their
+   parts (`E03a`, `E03b`, …) and the nodes between them (`kind` `zone_boundary`); each part takes
+   the municipality of its first node, so `E03b` and `E06b` belong to M-B. The traffic and
+   parking rows of the parameter set come with the column `zone_type`. Both versions carry them.
+11. **Write** `layers.gpkg` with the shared standard-library GeoPackage writer
    (`backend/src/solidaritynode_backend/gpkg.py`; one table per layer, typed columns, BOOLEAN
    as 0/1, the SQLite version field of the header fixed so the bytes do not depend on the SQLite
    version), the CSV files (UTF-8, comma, dot decimals, header row), then `manifest.json`
@@ -86,13 +93,14 @@ python3 scripts/build_demo_packages.py
 | `layers.gpkg` table `municipalities` | municipalities | 2 / 2 | `municipality_id`, `role` |
 | `layers.gpkg` table `spatial_units` | spatial units | 8 / 8 | `unit_id`, `municipality_id`, `role`, `quality` |
 | `layers.gpkg` table `facilities` | facilities | 3 / 4 (1 closed) | `facility_id`, `node_id`, `unit_id`, `valid_to` |
-| `layers.gpkg` table `network_nodes` | network nodes, with `elevation_m` (schema 2.1, #63); kind `settlement` for the hamlet of A5 (#193) | 13 / 13 | `node_id`, `unit_id` |
-| `layers.gpkg` table `network_edges` | network edges; times from → to (`travel_time_<mode>_min`) and to → from (`travel_time_<mode>_tf_min`, empty = not passable; ADR 0024, schema 2.1); `steps` (E14, a flight of steps with no car times; E10 drawn with a bend as a winding road; schema 2.1, #63); `slope_pct`, the slope in % from → to from the elevation of the two ends (schema 2.1, #91) | 15 / 15 | `edge_id`, `from_node_id`, `to_node_id`, `closable` |
+| `layers.gpkg` table `network_nodes` | network nodes, with `elevation_m` (schema 2.1, #63); kind `settlement` for the hamlet of A5 (#193), `zone_boundary` where an edge was split (#208) | 17 / 17 | `node_id`, `unit_id` |
+| `layers.gpkg` table `network_edges` | network edges; times from → to (`travel_time_<mode>_min`) and to → from (`travel_time_<mode>_tf_min`, empty = not passable; ADR 0024, schema 2.1); `steps` (E14, a flight of steps with no car times; E10 drawn with a bend as a winding road; schema 2.1, #63); `slope_pct`, the slope in % from → to from the elevation of the two ends (schema 2.1, #91); `zone_type` (#208) | 19 / 19 | `edge_id`, `from_node_id`, `to_node_id`, `closable` |
 | `tables/groups.csv`, `services.csv`, `population.csv` | attributes | 3, 2, 24 | |
 | `tables/total_population.csv` | all residents per unit (OQ-6) | 8 / 8 | `unit_id` |
-| `parameters/values.csv`, `parameters/services.csv` | parameter set, copied from DP-001 (placeholders) | 40, 2 / 40, 2 | `parameter` + key columns, `service_id` |
+| `parameters/values.csv`, `parameters/services.csv` | parameter set, copied from DP-001 (placeholders) | 46, 2 / 46, 2 | `parameter` + key columns, `service_id` |
 | `tables/facility_services.csv` | capacity inputs, with the OQ-42 fields of DP-001 | 4 / 6 | `facility_id`, `service_id` |
 | `layers.gpkg` table `transit_stops` | public transport stops, linked to a walking node with the walking minutes between them (schema 2.1, #64) | 8 / 8 | `stop_id`, `node_id` |
+| `layers.gpkg` table `zones` | zones for traffic and parking, one type each (schema 2.1, #208); `spatial_units` and `facilities` carry `zone_type` too | 3 / 3 | `zone_id`, `zone_type` |
 | `transit/routes.txt`, `trips.txt`, `stop_times.txt`, `calendar.txt` | public transport timetable, GTFS subset (schema 2.1, #64) | 2, 66, 206, 3 / same | `route_id`, `trip_id`, `stop_id`, `service_id` |
 | `checks/hand_check_transit.csv` | hand-checked round trips by public transport (DP-001) | 222 / 222 | `unit_id`, `facility_id`, `day`, `examined_time` |
 | `checks/hand_check_travel_times.csv` | expected times, both directions; with `closed_edges` `E14` on foot, the times avoiding the steps (#63) | 240 / 240 | `closed_edges`, `mode`, `direction`, `unit_id`, `facility_id` |
@@ -109,6 +117,9 @@ python3 scripts/build_demo_packages.py
 - [x] Timetable: every reference resolves, stop times never go back along a trip, the calendar
   has 0 or 1 per weekday; a broken timetable is refused with its file and line (backend test
   `test_transit.py`)
+- [x] Zones: with a `zones` layer every zone, spatial unit, facility and network edge has a zone
+  type of urban, peri_urban or rural; a package without one still imports, and its features carry
+  no zone type (backend test `test_package_zones.py`)
 - [x] Spot checks: the platform's diagnostic model reproduces every hand-check time (core test
   `test_diagnostic.py`)
 

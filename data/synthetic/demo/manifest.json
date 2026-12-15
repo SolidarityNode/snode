@@ -45,8 +45,8 @@
   "files": [
     {
       "path": "demo.gpkg",
-      "sha256": "74e204b90c9725a3df8ea999997c790ecc314b11fffdab1ac1778a2b8f4cd048",
-      "bytes": 81920
+      "sha256": "ed3dbd07a47564dd2556736838086fdd1a48b4bd3db5ee64205eff70107d8134",
+      "bytes": 90112
     },
     {
       "path": "facility_services.csv",
@@ -89,24 +89,29 @@
       "bytes": 2143
     },
     {
+      "path": "hand_check_car_zones.csv",
+      "sha256": "1128427c51d824a9f509bb9dbc89140f48aae9ad39ab08d671a45231fb626d84",
+      "bytes": 550
+    },
+    {
       "path": "hand_check_transit.csv",
       "sha256": "a9381961215f6144166346019e5f4a7161f1cca8744a108f89155f8dd5c0cacd",
       "bytes": 8219
     },
     {
       "path": "hand_check_travel_times.csv",
-      "sha256": "724fda523bc866b211e0a6d09a22f0633b24464a8ebcc128f5b42d413465a658",
-      "bytes": 20300
+      "sha256": "5fcd844b87c980d8ac361db906fcd382a841fc0b8fb9f2ccf74ef3fdf2d474fc",
+      "bytes": 22820
     },
     {
       "path": "network_edges.csv",
-      "sha256": "008da27cef96045078a31ec3107772dd7f855a924c0ada4adaf2eba53481a3b4",
-      "bytes": 1309
+      "sha256": "9040cf2a0ee6340fa9c18a2a73ac9af52fadb8677fa759af242cd2ba9e9962cb",
+      "bytes": 1971
     },
     {
       "path": "network_nodes.csv",
-      "sha256": "de4515c50ba5df04303d808f9ac04d6d9ab2f9bc753deac9847baaf7719f2164",
-      "bytes": 524
+      "sha256": "9074e8cf696f60c3c6b4e5b1a6de40b308479bddb5d2ac1028c3272f47052e1b",
+      "bytes": 685
     },
     {
       "path": "parameters/services.csv",
@@ -115,8 +120,8 @@
     },
     {
       "path": "parameters/values.csv",
-      "sha256": "08c6f7b8e76915ff4179ec81a4606a584fb0db40e7a095ffedb16a1a3be627bd",
-      "bytes": 4732
+      "sha256": "f5afa2ee6e5eae298cc54e40d547c2e0969694f5808578e8c4b37b54df38e485",
+      "bytes": 5452
     },
     {
       "path": "population.csv",

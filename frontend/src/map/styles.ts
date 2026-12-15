@@ -116,6 +116,28 @@ export function stopPoint(): L.CircleMarkerOptions {
   return { radius: 5, color: COLOURS.green, weight: 3, fillColor: "#ffffff", fillOpacity: 1 };
 }
 
+/**
+ * Zone type for traffic and parking (#208; OQ-53, OQ-54): an outline only, so the units stay
+ * readable beneath it. Each type has its own colour and line pattern, so it reads without colour.
+ */
+export const ZONE_LINES: Record<string, { color: string; dashArray: string; legend: string }> = {
+  urban: { color: COLOURS.vermillion, dashArray: "", legend: "" },
+  peri_urban: { color: COLOURS.orange, dashArray: "10 5", legend: "5 2" },
+  rural: { color: COLOURS.green, dashArray: "2 6", legend: "1 3" },
+};
+
+export function zoneStyle(f: Feature): L.PathOptions {
+  const line = ZONE_LINES[String(props(f).zone_type)];
+  return {
+    color: line?.color ?? COLOURS.grey,
+    dashArray: line?.dashArray ?? "",
+    weight: 4,
+    opacity: 0.9,
+    fill: false,
+    lineCap: "butt",
+  };
+}
+
 /** A public transport line, drawn stop to stop (#64). */
 export function transitLineStyle(): L.PathOptions {
   return { color: COLOURS.green, weight: 3, opacity: 0.8, dashArray: "8 6" };

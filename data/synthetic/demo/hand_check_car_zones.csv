@@ -1,0 +1,5 @@
+unit_id,facility_id,service_id,direction,network_min,with_traffic_min,parking_zone_type,parking_min,car_time_min,path,edge_zones
+A2,F1,S-SD,to_facility,1,1.3,urban,5,6.3,N-A2 > N-F1,E07:urban
+A5,F1,S-SD,to_facility,3,3.5,urban,5,8.5,N-A5 > N-Z08 > N-F1,E08b:peri_urban > E08a:urban
+A3,F4,S-SD,to_facility,3,3.62,rural,1,4.62,N-A3 > N-Z03 > N-F4,E03a:urban > E03b:rural
+A4,F3,S-HC,from_facility,19,22.3,peri_urban,2,24.3,N-F3 > N-A1 > N-A2 > N-F1 > N-Z08 > N-A5 > N-A4,E12:urban > E01:urban > E07:urban > E08a:urban > E08b:peri_urban > E13:peri_urban

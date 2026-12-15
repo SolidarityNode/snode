@@ -58,6 +58,7 @@ from solidaritynode_backend.services.parameter_set import (
     NUMBER_COLUMNS,
     SERVICE_COLUMNS,
     VALUE_COLUMNS,
+    ZONE_TYPES,
     ParameterSetError,
     ParameterSetSummary,
     check_parameter_set,
@@ -96,6 +97,8 @@ FEATURE_LAYERS: dict[str, str] = {
     "network_nodes": "node_id",
     "network_edges": "edge_id",
     "transit_stops": "stop_id",
+    # Zone types for traffic and parking (schema 2.1, optional; #208, OQ-53, OQ-54).
+    "zones": "zone_id",
 }
 REQUIRED_LAYERS = ("municipalities", "spatial_units", "network_nodes", "network_edges")
 TABLE_FILES = {
@@ -136,7 +139,8 @@ TABLE_COLUMNS: dict[str, tuple[str, ...]] = {
     "services": ("service_id", "name", "service_unit", "max_acceptable_wait"),
     "population": ("unit_id", "group_id", "population"),
     "total_population": ("unit_id", "population"),
-    "parameter_values": VALUE_COLUMNS,
+    # zone_type (#208) may be absent from packages made before it: read as empty.
+    "parameter_values": tuple(c for c in VALUE_COLUMNS if c != "zone_type"),
     "parameter_services": SERVICE_COLUMNS,
     "facility_services": ("facility_id", "service_id", "places", "staff", "throughput"),
     "hand_checks": ("closed_edges", "mode", "unit_id", "facility_id", "travel_time_min"),
@@ -333,6 +337,39 @@ def _check_steps(eid: str, props: dict[str, Any]) -> None:
             f"network_edges/{eid}: steps must be true or false (1 or 0), got {value!r}"
         )
     props["steps"] = bool(value)
+
+
+ZONED_LAYERS = ("spatial_units", "facilities", "network_edges")
+"""Layers whose features carry a ``zone_type`` when the package has a zone layer (#208)."""
+
+
+def _check_zones(features: dict[str, dict[str, tuple[dict[str, Any], bytes]]]) -> None:
+    """Check the zone types of a package (schema 2.1, optional; #208, OQ-53, OQ-54).
+
+    With a ``zones`` layer, every zone and every spatial unit, facility and network edge has a
+    ``zone_type`` of urban, peri_urban or rural: the type of the zone it lies in (an edge that
+    crosses a zone boundary is split there when the data are prepared, OQ-53). Without one, the
+    features carry no zone type, and one value per parameter applies to the whole study area.
+    """
+    zoned = bool(features["zones"])
+    for layer in ("zones", *ZONED_LAYERS):
+        for fid, (props, _) in features[layer].items():
+            value = props.get("zone_type")
+            if value is None or value == "":
+                if zoned:
+                    raise PackageError(
+                        f"{layer}/{fid}: zone_type is missing; with a zone layer every zone, "
+                        "spatial unit, facility and network edge needs one"
+                    )
+                continue
+            if value not in ZONE_TYPES:
+                raise PackageError(
+                    f"{layer}/{fid}: zone_type {value!r} is not one of {', '.join(ZONE_TYPES)}"
+                )
+            if not zoned:
+                raise PackageError(
+                    f"{layer}/{fid}: has a zone_type, but the package has no zones layer"
+                )
 
 
 def _check_slope(
@@ -715,6 +752,7 @@ def read_package(directory: Path) -> PackageContent:
         _check_steps(eid, props)
         _check_slope(eid, props, nodes)
     _check_transit(tables, features["transit_stops"], nodes)
+    _check_zones(features)
     for n, row in enumerate(tables.get("hand_checks", []), start=2):
         if row.get("direction", "") not in HAND_CHECK_DIRECTIONS:
             raise PackageError(

@@ -17,6 +17,8 @@ import {
   stopPoint,
   transitLineStyle,
   unitStyle,
+  ZONE_LINES,
+  zoneStyle,
 } from "../map/styles";
 import { formatDate } from "../components/dates";
 import { platformText } from "../i18n/server";
@@ -29,6 +31,7 @@ const LAYERS = [
   "network_nodes",
   "facilities",
   "transit_stops",
+  "zones",
 ] as const;
 type LayerName = (typeof LAYERS)[number];
 
@@ -47,6 +50,7 @@ const ORDER = [
   "facility_id",
   "edge_id",
   "node_id",
+  "zone_id",
   "municipality_id",
   "name",
   "facility_type",
@@ -112,6 +116,16 @@ export function StudyAreaPage() {
         data: layers.spatial_units,
         style: qualityOverlay,
         interactive: false,
+      });
+    }
+    if (layers.zones && layers.zones.features.length > 0) {
+      out.push({
+        id: "zones",
+        data: layers.zones,
+        style: zoneStyle,
+        tooltip: (f) =>
+          label(t, "zone_type", String((f.properties as { zone_type?: string }).zone_type)),
+        onSelect: select("zones"),
       });
     }
     if (layers.network_edges) {
@@ -273,6 +287,14 @@ export function StudyAreaPage() {
           { pattern: "hatch", label: t("legend.estimated") },
           { pattern: "dots", label: t("legend.open_data") },
           { colour: "#cfe3f1", outline: COLOURS.purple, label: t("legend.edge_effect") },
+          ...(layers.zones && layers.zones.features.length > 0
+            ? Object.entries(ZONE_LINES).map(([zone, line]) => ({
+                colour: line.color,
+                shape: "line" as const,
+                dash: line.legend,
+                label: t("legend.zone", { zone: label(t, "zone_type", zone) }),
+              }))
+            : []),
           { colour: COLOURS.dark, shape: "line", label: t("legend.network") },
           { colour: COLOURS.dark, shape: "line", steps: true, label: t("legend.steps") },
           { colour: COLOURS.dark, outline: COLOURS.dark, shape: "dot", label: t("legend.node") },
@@ -359,7 +381,14 @@ export function StudyAreaPage() {
       </div>
       <h3>{t("study.features_title")}</h3>
       {(
-        ["spatial_units", "facilities", "network_edges", "network_nodes", "transit_stops"] as const
+        [
+          "spatial_units",
+          "facilities",
+          "network_edges",
+          "network_nodes",
+          "transit_stops",
+          "zones",
+        ] as const
       ).map((l) => (
         <details key={l}>
           <summary>
@@ -462,7 +491,9 @@ function FeatureAttributes({ layer, feature }: { layer: LayerName; feature: Feat
                       ? label(t, k, show(v))
                       : k === "kind" && layer === "network_nodes"
                         ? label(t, "node_kind", show(v))
-                        : show(v)}
+                        : k === "zone_type"
+                          ? label(t, "zone_type", show(v))
+                          : show(v)}
               </dd>
             </div>
           ))}

@@ -27,7 +27,17 @@ from typing import Any
 ALL = "ALL"
 """The all-residents lens in ``group_id``; never a package group id (ADR 0021)."""
 
-KEY_COLUMNS = ("group_id", "service_id", "mode", "component", "area_id", "facility_id")
+KEY_COLUMNS = (
+    "group_id",
+    "service_id",
+    "mode",
+    "component",
+    "area_id",
+    "facility_id",
+    "zone_type",
+)
+"""Key columns of a row. ``zone_type`` (urban, peri_urban, rural; #208, OQ-53) is optional in
+the file: a package made before it has no such column, read as empty."""
 FAMILY_COLUMNS: dict[str, tuple[str, ...]] = {
     "pert": ("low", "most_likely", "high"),
     "triangular": ("low", "most_likely", "high"),
@@ -61,6 +71,8 @@ STAFF_MODES = ("walk", "car")
 """Modes every staff-travel service needs a ``t0_staff`` row for (R12, OQ-52); a
 ``public_transport`` row is optional, for packages with timetables (#64)."""
 COMPONENTS = ("places", "staff_hours", "opening_hours")
+ZONE_TYPES = ("urban", "peri_urban", "rural")
+"""Zone types for traffic and parking (OQ-53, OQ-54; the ``zones`` layer of a package, #208)."""
 _THREE_POINT = frozenset({"pert", "triangular", "fixed"})
 
 
@@ -131,6 +143,22 @@ PARAMETERS: dict[str, _Parameter] = {
         ("group_id", "service_id"),
         (),
         "weeks",
+        frozenset({"lognormal", "pert", "triangular", "fixed"}),
+        frozenset(),
+    ),
+    # Traffic on car times and parking per car trip, by zone type; without a zone type the row
+    # applies to the whole study area (OQ-53; #208). The model applies them from #204.
+    "traffic_factor": _Parameter(
+        (),
+        ("zone_type",),
+        "factor",
+        frozenset({"lognormal", "pert", "triangular", "fixed"}),
+        frozenset(),
+    ),
+    "parking_min": _Parameter(
+        (),
+        ("zone_type",),
+        "minutes per car trip",
         frozenset({"lognormal", "pert", "triangular", "fixed"}),
         frozenset(),
     ),
@@ -247,6 +275,7 @@ def check_parameter_set(
         "component": set(COMPONENTS),
         "area_id": set(areas),
         "facility_id": set(facilities),
+        "zone_type": set(ZONE_TYPES),
     }
     keys: Counter[tuple[str, ...]] = Counter()
     productivity: set[tuple[str, str]] = set()
@@ -261,7 +290,7 @@ def check_parameter_set(
                 f"(expected one of {', '.join(PARAMETERS)})"
             )
         for column in KEY_COLUMNS:
-            value = row[column].strip()
+            value = (row.get(column) or "").strip()
             if column in spec.required and not value:
                 raise ParameterSetError(f"{where}: {parameter} needs {column}")
             if value and column not in (*spec.required, *spec.optional):
@@ -286,7 +315,7 @@ def check_parameter_set(
             raise ParameterSetError(
                 f"{where}: source_level {level!r} is not a level of {parameter} ({allowed})"
             )
-        key = (parameter, *(row[c].strip() for c in KEY_COLUMNS))
+        key = (parameter, *((row.get(c) or "").strip() for c in KEY_COLUMNS))
         keys[key] += 1
         if keys[key] > 1:
             raise ParameterSetError(f"{where}: a row with the same key is already in the file")
@@ -366,9 +395,17 @@ def parameter_set_sha256(
     def cell(value: object) -> str:
         return "" if value is None else str(value).strip()
 
+    def value_row(r: Mapping[str, Any]) -> dict[str, str]:
+        out = {c: cell(r.get(c)) for c in kept}
+        # A row without a zone type hashes as before the column existed (#208), so the sets
+        # and override rows stored earlier keep their hashes.
+        if not out["zone_type"]:
+            del out["zone_type"]
+        return out
+
     rows = sorted(
-        ({c: cell(r.get(c)) for c in kept} for r in values),
-        key=lambda r: [r[c] for c in ("parameter", *KEY_COLUMNS)],
+        (value_row(r) for r in values),
+        key=lambda r: [r.get(c, "") for c in ("parameter", *KEY_COLUMNS)],
     )
     config = sorted(
         ({c: cell(r.get(c)) for c in SERVICE_COLUMNS} for r in services),

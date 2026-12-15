@@ -9,6 +9,8 @@ interface Item {
   casing?: string;
   /** A `line` drawn as rungs, as a flight of steps on the map (#63). */
   steps?: boolean;
+  /** The dash pattern of a `line`, as on the map (for example the zone types, #208). */
+  dash?: string;
   label: string;
 }
 
@@ -31,8 +33,18 @@ export function Legend({ title, items }: { title: string; items: Item[] }) {
                   x2="21"
                   y2="7"
                   stroke={item.colour}
-                  strokeWidth={item.steps ? 6 : item.casing ? 3 : item.dashed ? 3 : 2}
-                  strokeDasharray={item.steps ? "2 3" : item.dashed ? "4 3" : undefined}
+                  strokeWidth={
+                    item.steps
+                      ? 6
+                      : item.casing || item.dash !== undefined
+                        ? 3
+                        : item.dashed
+                          ? 3
+                          : 2
+                  }
+                  strokeDasharray={
+                    item.steps ? "2 3" : (item.dash ?? (item.dashed ? "4 3" : undefined))
+                  }
                 />
               )}
               {item.shape === "dot" && (

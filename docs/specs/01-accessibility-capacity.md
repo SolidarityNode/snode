@@ -263,7 +263,7 @@ Each requirement cites its source. "First slice" marks what the first vertical s
 | Settlements: residential parts, their origins and the share of residents of each (R13a, OQ-51) | yes in the demo dataset (#193: A5 has a central village, 80 %, and a hamlet, 20 %, that reaches no desk on foot; every other unit one origin); in the packages with #194 | building blocks, else the residential classes of a land-cover layer (#164) | DP-001; DP-003 (hub, #194) |
 | Population per unit, **all residents** | yes (placeholder totals, each at least every group of the unit; needed for R5, R6, R19, OQ-6) | ELSTAT census per building block or settlement, aggregated to the postal codes (the census is not published per postal code; #201, OQ-58) | DP-001, DP-002 (demo, `total_population.csv`, #60); new note for the real dataset |
 | Population per unit and group | yes (3 placeholder groups) | ELSTAT categories (group definitions: OQ-6 open part) | DP-001; new note for the real dataset |
-| Walking and car networks | yes (12 nodes, 13 edges) | OpenStreetMap (ODbL) | DP-001; DP-003 (hub); new note for the real network |
+| Walking and car networks | yes (17 nodes, 19 edges, edges split at zone boundaries, #208) | OpenStreetMap (ODbL) | DP-001; DP-003 (hub); new note for the real network |
 | Public transport (GTFS) | demo: two synthetic bus lines, a GTFS subset with stops linked to the walking network (#64); the model reads them in #94 | open GTFS feeds where they exist (for example OASA) | DP-001, DP-002 (demo); DP-007 (hub conversion of a feed, #195); a real feed: #107 |
 | Elevation (DEM) and slope per edge | elevation per node yes (placeholders, #63); slope is computed later (R13) | Copernicus DEM; possibly Hellenic Cadastre DEM, to check | DP-001 (demo gains elevation, OQ-36); new note for the real DEM |
 | Steps (`highway=steps`) and their completeness | yes: E14, a stairway next to the road E10 (#63; `steps`, schema 2.1) | OpenStreetMap | DP-001 (demo); new note for the real data |
@@ -278,6 +278,7 @@ Each requirement cites its source. "First slice" marks what the first vertical s
 | `T₀` per mode (group, service) | yes (placeholders, one group correction, #61) | Greek urban planning standards; walking-speed and 2SFCA literature; experts (OQ-3, OQ-36) | parameter set; new note per source |
 | Car access share `a_g` | yes (placeholders, national and one area row, #61) | ELSTAT census car availability (if per area); Eurostat EU-SILC | new note |
 | Availability | yes (placeholders, one facility row, #61) | experts; staffing records where they exist | parameter set |
+| Zone types for traffic and parking (urban, peri-urban, rural) per edge, facility and origin, and traffic and parking per zone type | yes (#208: three zones, placeholder values, hand-checked car times) | GHS-SMOD with one class mapping (OQ-54); values from people who know the area (OQ-53, OQ-45) | DP-001, DP-002; a new note for the real layer |
 | Buffer rule `travel_time` and its limit in the manifest | **no** (demo buffer is the whole neighbour) | — | DP-003, DP-006, DP-002 |
 
 All demo values stay synthetic and labelled as placeholders (DP-001). Each real source is added to `docs/data-sources.md` with its licence.

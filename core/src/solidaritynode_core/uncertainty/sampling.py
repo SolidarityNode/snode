@@ -46,7 +46,16 @@ __all__ = [
     "run_monte_carlo",
 ]
 
-KEY_COLUMNS = ("group_id", "service_id", "mode", "component", "area_id", "facility_id")
+KEY_COLUMNS = (
+    "group_id",
+    "service_id",
+    "mode",
+    "component",
+    "area_id",
+    "facility_id",
+    "zone_type",
+)
+"""Key columns of a parameter row (ADR 0021); ``zone_type`` keys traffic and parking (OQ-53)."""
 """Key columns of ``parameters/values.csv`` (ADR 0021)."""
 
 FAMILIES: dict[str, tuple[str, ...]] = {

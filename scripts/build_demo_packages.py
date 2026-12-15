@@ -100,7 +100,14 @@ LAYER_SPECS: dict[str, tuple[str, tuple[tuple[str, str], ...]]] = {
     "municipalities": ("POLYGON", (("name", "TEXT"), *_META_COLUMNS)),
     "spatial_units": (
         "POLYGON",
-        (("unit_id", "TEXT"), ("name", "TEXT"), ("centroid_node_id", "TEXT"), *_META_COLUMNS),
+        (
+            ("unit_id", "TEXT"),
+            ("name", "TEXT"),
+            ("centroid_node_id", "TEXT"),
+            # Zone type for traffic and parking (schema 2.1, #208; OQ-53, OQ-54).
+            ("zone_type", "TEXT"),
+            *_META_COLUMNS,
+        ),
     ),
     "facilities": (
         "POINT",
@@ -112,6 +119,7 @@ LAYER_SPECS: dict[str, tuple[str, tuple[tuple[str, str], ...]]] = {
             ("unit_id", "TEXT"),
             ("operating_hours", "TEXT"),
             ("operating_hours_pattern", "TEXT"),
+            ("zone_type", "TEXT"),
             *_META_COLUMNS,
         ),
     ),
@@ -143,6 +151,7 @@ LAYER_SPECS: dict[str, tuple[str, tuple[tuple[str, str], ...]]] = {
             ("steps", "BOOLEAN"),
             # Slope in % from → to, from the elevation of the two ends (schema 2.1, #91).
             ("slope_pct", "REAL"),
+            ("zone_type", "TEXT"),
             *_META_COLUMNS,
         ),
     ),
@@ -158,6 +167,9 @@ LAYER_SPECS: dict[str, tuple[str, tuple[tuple[str, str], ...]]] = {
             *_META_COLUMNS,
         ),
     ),
+    # Zone types for traffic and parking (schema 2.1, #208; OQ-53, OQ-54): polygons of urban,
+    # peri_urban or rural, cut at the municipal boundary.
+    "zones": ("POLYGON", (("zone_id", "TEXT"), ("zone_type", "TEXT"), *_META_COLUMNS)),
 }
 # GTFS tables of the timetable (schema 2.1, #64): GTFS file names and required columns.
 TRANSIT_FILES = ("routes.txt", "trips.txt", "stop_times.txt", "calendar.txt")
@@ -268,7 +280,7 @@ def _feature(fid: str, props: dict[str, Any], geometry: dict[str, Any]) -> dict[
 
 
 # Display vertices of winding roads (km): E10 curves east of the straight steps E14 (#63).
-_BENDS = {"E10": ((5.15, 2.55), (5.25, 2.65), (5.3, 2.75), (5.25, 2.85), (5.15, 2.95))}
+_BENDS = demo.EDGE_BENDS
 
 
 def _node_table() -> dict[str, tuple[float, float, str, str]]:
@@ -282,6 +294,9 @@ def _node_table() -> dict[str, tuple[float, float, str, str]]:
     # itself joins the packages with its format (#194).
     for _, uid, _, node, x, y, *_ in demo.SETTLEMENTS:
         out.setdefault(node, (x, y, "settlement", uid))
+    # Where an edge crosses a zone boundary it is split (#208; OQ-53).
+    for node, x, y in demo.ZONE_BOUNDARY_NODES:
+        out[node] = (x, y, "zone_boundary", _unit_of_point(x, y))
     return out
 
 
@@ -290,6 +305,10 @@ def _municipality_of_unit(uid: str) -> tuple[str, str]:
         if u == uid:
             return mun, role
     raise KeyError(uid)
+
+
+def _municipality_role(mun: str) -> str:
+    return next(role for m, _, role, _ in demo.MUNICIPALITIES if m == mun)
 
 
 def _parameter_values(v: Version) -> list[tuple[str, ...]]:
@@ -321,6 +340,7 @@ def build_layers(v: Version) -> dict[str, Any]:
                 "unit_id": uid,
                 "name": f"Unit {uid} (fictional)",
                 "centroid_node_id": f"N-{uid}",
+                "zone_type": demo.unit_zone(uid),
                 **_meta(mun, role, _UNIT_QUALITY[mun]),
             },
             {"type": "Polygon", "coordinates": [_ring(box)]},
@@ -339,6 +359,7 @@ def build_layers(v: Version) -> dict[str, Any]:
             "unit_id": _unit_of_point(x, y),
             "operating_hours": _OPENING[fid],
             "operating_hours_pattern": _pattern(_OPENING[fid]),
+            "zone_type": demo.facility_zone(fid),
             **_meta(mun, role, VERIFIED, v.closed.get(fid)),
         }
         facilities.append(_feature(fid, props, {"type": "Point", "coordinates": _xy(x, y)}))
@@ -371,6 +392,7 @@ def build_layers(v: Version) -> dict[str, Any]:
             "closable": closable,
             "steps": (eid, "walk") in demo.STEPS,
             "slope_pct": round(100 * (demo.ELEVATION_M[b] - demo.ELEVATION_M[a]) / length, 3),
+            "zone_type": demo.edge_zone(eid),
             **_meta(mun, role, "open_data"),
         }
         line = [_xy(table[a][0], table[a][1]), _xy(table[b][0], table[b][1])]
@@ -386,6 +408,18 @@ def build_layers(v: Version) -> dict[str, Any]:
         props |= _meta(mun, role, "open_data")
         stops.append(_feature(sid, props, {"type": "Point", "coordinates": list(stop_xy[sid])}))
     gtfs = demo.gtfs_rows()
+    zones = [
+        _feature(
+            zid,
+            {
+                "zone_id": zid,
+                "zone_type": zone_type,
+                **_meta(mun, _municipality_role(mun), "open_data"),
+            },
+            {"type": "Polygon", "coordinates": [_ring(box)]},
+        )
+        for zid, mun, zone_type, box in demo.ZONES
+    ]
 
     population = [
         (uid, gid, demo.POPULATION[uid][k])
@@ -429,6 +463,7 @@ def build_layers(v: Version) -> dict[str, Any]:
             "network_nodes": nodes,
             "network_edges": edges,
             "transit_stops": stops,
+            "zones": zones,
         },
         "tables/groups.csv": (["group_id", "name", "definition_rule"], demo.GROUPS),
         "tables/population.csv": (["unit_id", "group_id", "population"], population),

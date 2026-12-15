@@ -12,7 +12,15 @@ type Info = Schemas["ParameterInfoOut"];
 type Override = Schemas["OverrideIn"];
 type Cells = Record<string, string>;
 
-const KEY_COLUMNS = ["group_id", "service_id", "mode", "component", "area_id", "facility_id"];
+const KEY_COLUMNS = [
+  "group_id",
+  "service_id",
+  "mode",
+  "component",
+  "area_id",
+  "facility_id",
+  "zone_type",
+];
 
 /** How a person knows a value, and the distribution family it becomes (ADR 0021; #120). */
 const WAYS = { exact: "fixed", three: "pert", counted: "beta", measured: "lognormal" } as const;
@@ -139,6 +147,7 @@ export function ParametersPage() {
         if (c === "service_id") return catalog.services.find((s) => s.service_id === v)?.name ?? v;
         if (c === "mode") return label(t, "mode", v);
         if (c === "component") return label(t, "params.component", v);
+        if (c === "zone_type") return label(t, "zone_type", v);
         return v;
       })
       .join(", ") || t("params.everyone");
