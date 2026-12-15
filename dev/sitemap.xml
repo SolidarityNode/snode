@@ -631,6 +631,13 @@
         <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/devel/news/2026-12-15-traffic-parking/"/>
     </url>
     <url>
+        <loc>https://solidaritynode.github.io/snode/dev/news/2026-12-15-why-supply-changes/</loc>
+        <lastmod>2026-12-15</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/dev/news/2026-12-15-why-supply-changes/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/devel/news/2026-12-15-why-supply-changes/"/>
+    </url>
+    <url>
         <loc>https://solidaritynode.github.io/snode/dev/specs/</loc>
         <lastmod>2026-12-15</lastmod>
         <changefreq>daily</changefreq>
@@ -1469,6 +1476,13 @@
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/dev/el/news/2026-12-15-traffic-parking/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/devnews/2026-12-15-traffic-parking/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/dev/el/news/2026-12-15-why-supply-changes/</loc>
+        <lastmod>2026-12-15</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/dev/el/news/2026-12-15-why-supply-changes/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/devnews/2026-12-15-why-supply-changes/"/>
     </url>
     <url>
         <loc>https://solidaritynode.github.io/snode/dev/el/specs/</loc>
