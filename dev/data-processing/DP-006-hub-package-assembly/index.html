@@ -3153,7 +3153,7 @@
 </tr>
 <tr>
 <td>Date</td>
-<td>2026-11-26</td>
+<td>2026-11-26 (parameter set: 2026-12-15)</td>
 </tr>
 <tr>
 <td>Municipality / study area</td>
@@ -3169,7 +3169,7 @@
 </tr>
 <tr>
 <td>Reproducible file</td>
-<td><code>backend/src/solidaritynode_backend/services/hub/publish.py</code> (job <code>hub_publish</code>)</td>
+<td><code>backend/src/solidaritynode_backend/services/hub/publish.py</code> (job <code>hub_publish</code>), <code>services/hub/parameters.py</code> (parameter set)</td>
 </tr>
 </tbody>
 </table>
@@ -3178,7 +3178,7 @@
 features of the hub (DP-003, DP-004).</p>
 <h2 id="sources">Sources<a class="headerlink" href="#sources" title="Permanent link">&para;</a></h2>
 <p><code>hub_features</code>, the latest <code>groups</code> and <code>services</code> sources, the processing records since the
-previous version.</p>
+previous version, the latest version of the study area's parameter set (<code>hub_parameter_sets</code>).</p>
 <h2 id="coordinate-reference-system">Coordinate reference system<a class="headerlink" href="#coordinate-reference-system" title="Permanent link">&para;</a></h2>
 <p>The hub CRS, declared in every table of <code>layers.gpkg</code> and in the manifest.</p>
 <h2 id="steps">Steps<a class="headerlink" href="#steps" title="Permanent link">&para;</a></h2>
@@ -3205,7 +3205,14 @@ previous version.</p>
    entries plus a generated entry), file checksums.
 3a. <strong>Public transport</strong> (#195): when a <code>transit</code> source is registered, its latest GTFS feed is
    converted for the study area (DP-007): the layer <code>transit_stops</code>, the tables of <code>transit/</code>,
-   the coverage <code>transit</code> and a build report.</li>
+   the coverage <code>transit</code> and a build report.
+3b. <strong>Parameter set</strong> (#121, ADR 0021): when the study area has one, its latest version is
+   written as <code>parameters/values.csv</code> and <code>parameters/services.csv</code> (the ADR 0021 columns, in the
+   uploaded row order, UTF-8, commas, <code>\n</code>). Rows whose <code>facility_id</code> or <code>area_id</code> is not in
+   this package (kept on upload by the administrator) are left out and listed in the preview and
+   in the publish record. The set's source (name, version, licence, attribution) is added to the
+   manifest's <code>sources</code> with <code>layer_type</code> <code>parameters</code>, unless a hub source of the same name is
+   already cited. A new parameter set version makes the next package a minor version.</li>
 <li><strong>Validate</strong> with the installation's reader (<code>services/packages.read_package</code>); a package
    that would not import is not published.</li>
 <li><strong>Store</strong> the directory and a <code>.zip</code> under <code>packages/&lt;study area&gt;/</code>; the row becomes
@@ -3216,6 +3223,15 @@ previous version.</p>
 <p><code>&lt;hub storage&gt;/packages/&lt;study area&gt;/&lt;version&gt;/</code> and <code>&lt;study area&gt;-&lt;version&gt;.zip</code>.</p>
 <h2 id="checks">Checks<a class="headerlink" href="#checks" title="Permanent link">&para;</a></h2>
 <ul>
+<li>[x] An uploaded parameter set is checked with the installation's code (the CSV reader and the
+      ADR 0021 checks): the same broken row gives the same message in the hub and in the
+      installation (test <code>test_the_hub_and_the_installation_refuse_the_same_file</code>)</li>
+<li>[x] The demo parameter set uploads; its availability row for facility <code>F2</code> (an id of the
+      demo package, <code>HF-…</code> in the hub) is listed, and left out of the package when kept
+      (tests <code>test_the_demo_set_passes_and_lists_the_facility_the_package_lacks</code>,
+      <code>test_package_carries_the_layer_and_preview_lists_rows_left_out</code>)</li>
+<li>[x] Assembling the same version again gives the same archive, byte for byte, with the
+      <code>parameters/</code> layer (test <code>test_the_assembled_package_is_reproducible_byte_for_byte</code>)</li>
 <li>[x] Published packages import into a municipal installation (test
       <code>test_onboarding_b_marks_a_for_update_and_b_arrives_as_verified_buffer</code>, e2e test)</li>
 <li>[x] Shared features have identical ids, geometry and attributes in every package (test

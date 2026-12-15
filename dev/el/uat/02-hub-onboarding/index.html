@@ -1641,10 +1641,21 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#j-finish" class="md-nav__link">
+  <a href="#j-parameter-set-of-the-study-area-121" class="md-nav__link">
     <span class="md-ellipsis">
       
-        J. Finish
+        J. Parameter set of the study area (#121)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#k-finish" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        K. Finish
       
     </span>
   </a>
@@ -3157,10 +3168,21 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#j-finish" class="md-nav__link">
+  <a href="#j-parameter-set-of-the-study-area-121" class="md-nav__link">
     <span class="md-ellipsis">
       
-        J. Finish
+        J. Parameter set of the study area (#121)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#k-finish" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        K. Finish
       
     </span>
   </a>
@@ -3204,7 +3226,9 @@ new version, and that a municipal installation imports both versions with the ex
 screen. Steps 37–54 check <strong>submissions</strong> (#17, ADR 0014 Part A): the municipal installation
 checks corrections locally, sends them to the hub (also while the hub is stopped), the hub
 rejects one and approves the other after resolving a conflict, publishes, and the municipal
-installation downloads and imports the new version. <strong>Synthetic data only</strong>; no scientific
+installation downloads and imports the new version. Steps 55–59 check the <strong>parameter set</strong> of
+the study area (#121, ADR 0021): upload, refusal of a broken row, rows the package lacks, the
+<code>parameters/</code> layer and its import. <strong>Synthetic data only</strong>; no scientific
 method is involved.</p>
 <p>Before you start, complete the one-time setup in <a href="../#1-one-time-setup-on-a-fresh-machine-windows-with-wsl2-and-podman"><code>README.md</code></a>.
 Tick each step when the result matches. If a step does not match, stop and report it (step
@@ -3652,8 +3676,49 @@ curl<span class="w"> </span>-s<span class="w"> </span>-o<span class="w"> </span>
 <p>☐ <em>Expected:</em> <code>403</code>, <code>403</code>, <code>403</code>. Signed in as <code>uat-viewer</code> in the municipal installation, the
 menu has no <strong>Submissions</strong> and <a href="http://127.0.0.1:8280/submissions">http://127.0.0.1:8280/submissions</a> says "Submissions are made
 by analysts and administrators."</p>
-<h2 id="j-finish">J. Finish<a class="headerlink" href="#j-finish" title="Permanent link">&para;</a></h2>
-<p><strong>55.</strong> Stop the UAT stacks (their volumes are kept until the next <code>make uat-hub</code>):</p>
+<h2 id="j-parameter-set-of-the-study-area-121">J. Parameter set of the study area (#121)<a class="headerlink" href="#j-parameter-set-of-the-study-area-121" title="Permanent link">&para;</a></h2>
+<p><strong>55.</strong> In the hub as <code>demo-admin</code>: <strong>Study areas and packages</strong>, card of study-area-a. ☐</p>
+<p><em>Expected:</em> <strong>Parameter set</strong> says "No parameter set yet: packages of this study area have no
+parameters/ folder, and the Paper 1 model cannot run on them." The table <strong>Package versions</strong>
+shows "—" in the column <strong>Parameter set</strong>.</p>
+<p><strong>56.</strong> Make a copy with a broken row, in the terminal:</p>
+<div class="highlight"><pre><span></span><code>sed<span class="w"> </span><span class="s1">'2s/,6,994,/,6,abc,/'</span><span class="w"> </span>data/synthetic/demo/parameters/values.csv<span class="w"> </span>&gt;<span class="w"> </span>/tmp/values-broken.csv
+</code></pre></div>
+<p>Under <strong>Upload a parameter set</strong>, choose <code>/tmp/values-broken.csv</code> as <strong>values.csv</strong> and
+<code>data/synthetic/demo/parameters/services.csv</code> as <strong>services.csv</strong>. Fill in the source: name
+<code>SolidarityNode synthetic demo dataset</code>, version <code>1.0</code>, licence <code>AGPL-3.0-or-later</code>,
+attribution <code>SolidarityNode contributors (synthetic placeholders)</code>. Click <strong>Check</strong>. ☐</p>
+<p><em>Expected:</em> in red: "The parameter set is refused: parameters/values.csv line 2, beta: 'abc' is
+not a number". Nothing is saved.</p>
+<p><strong>57.</strong> Choose <code>data/synthetic/demo/parameters/values.csv</code> as <strong>values.csv</strong> instead and click
+<strong>Check</strong> again. ☐</p>
+<p><em>Expected:</em> "The files pass the checks: 46 values, configuration of 2 services; 46 marked as
+placeholders." and "Rows naming a facility or area that the package does not have: 1", with the
+box "Keep line 41: availability facility_id=F2 (facility F2 is not in the package)": <code>F2</code> is the
+id of the installation demo; the hub calls its facilities <code>HF-…</code>. Tick the box and click
+<strong>Save as version 1</strong>.</p>
+<p><em>Expected:</em> the card says "Version 1, source SolidarityNode synthetic demo dataset: 46 values,
+configuration of 2 services; 46 marked as placeholders.", "The next package carries version 1
+of the parameter set." and "Rows left out of the package until their facility or area is in it:
+1" with <code>availability facility_id=F2</code>. <strong>Update available</strong> lists "study-area-a: 1.2.0 → 1.3.0"
+with the line "parameter set version 1". Uploading the same files again with the same ticked box
+says "The parameter set is the same as version 1; nothing was saved."</p>
+<p><strong>58.</strong> Click <strong>Publish 1.3.0</strong> and wait for <strong>succeeded</strong>. Export it and look into it:</p>
+<div class="highlight"><pre><span></span><code>make<span class="w"> </span>hub-export-package<span class="w"> </span><span class="nv">STUDY_AREA</span><span class="o">=</span>study-area-a<span class="w"> </span><span class="nv">VERSION</span><span class="o">=</span><span class="m">1</span>.3.0<span class="w"> </span><span class="nv">OUT</span><span class="o">=</span>hub-exports
+unzip<span class="w"> </span>-l<span class="w"> </span>hub-exports/study-area-a-1.3.0.zip<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>parameters/
+unzip<span class="w"> </span>-p<span class="w"> </span>hub-exports/study-area-a-1.3.0.zip<span class="w"> </span>manifest.json<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>-A6<span class="w"> </span><span class="s1">'"layer_type": "parameters"'</span>
+</code></pre></div>
+<p>☐ <em>Expected:</em> <strong>Package versions</strong> shows 1.3.0 with "Version 1" under <strong>Parameter set</strong>. The
+archive lists <code>parameters/services.csv</code> and <code>parameters/values.csv</code>; the manifest has the
+source <code>SolidarityNode synthetic demo dataset</code> with <code>"layer_type": "parameters"</code>.</p>
+<p><strong>59.</strong> In the municipal installation as <code>demo-admin</code>: <strong>Admin</strong> → <strong>Or upload a package
+archive</strong> → choose <code>hub-exports/study-area-a-1.3.0.zip</code>. ☐</p>
+<p><em>Expected:</em> "Preview of study-area-a 1.3.0", compared with active 1.2.0, schema 2.1, and
+"Parameter set: 45 values in 10 parameters, configuration of 2 services; 45 marked as
+placeholders." (the F2 row stayed out). Click <strong>Confirm import</strong>: "Imported as data version 4;
+it is now active."</p>
+<h2 id="k-finish">K. Finish<a class="headerlink" href="#k-finish" title="Permanent link">&para;</a></h2>
+<p><strong>60.</strong> Stop the UAT stacks (their volumes are kept until the next <code>make uat-hub</code>):</p>
 <div class="highlight"><pre><span></span><code>make<span class="w"> </span>hub-down
 podman<span class="w"> </span>compose<span class="w"> </span>-p<span class="w"> </span>solidaritynode-uat-municipality<span class="w"> </span>-f<span class="w"> </span>compose.yaml<span class="w"> </span>-f<span class="w"> </span>compose.hub-link.municipality.yaml<span class="w"> </span>down
 </code></pre></div>
