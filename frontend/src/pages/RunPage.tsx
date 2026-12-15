@@ -59,6 +59,13 @@ type Row = Schemas["ResultRow"];
 const FINISHED = new Set(["succeeded", "failed", "cancelled"]);
 
 export function RunPage() {
+  const { runId = "" } = useParams();
+  // A new run starts from a fresh page: the selection of the previous run (for example all
+  // residents, which a diagnostic run has not) must not carry over (#78).
+  return <RunView key={runId} />;
+}
+
+function RunView() {
   const { t, lang } = useT();
   const { runId = "" } = useParams();
   const navigate = useNavigate();
