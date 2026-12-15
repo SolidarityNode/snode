@@ -67,6 +67,7 @@
 | OQ-57 | rule for the suggested facility: travel time and facility coverage, §5.4a | decided (2026-12-13) |
 | OQ-58 | a postal code that spans two municipalities | decided (2026-12-13) |
 | OQ-59 | public transport stops: link to the walking network, stops a trip may use, changes, §5 | decided (2026-12-14) |
+| OQ-60 | why a scenario changes the service gap, in words: the trip to the facilities and hours per person, §9, §12 | decided (2026-12-15) |
 
 Future-work notes (`N-…`): N-2a 3SFCA, N-2b constrained allocation for sensitivity, N-2c constrained allocation in Paper 4, N-8a intensity of hidden need, N-8b small area estimation, N-8c direct validation of hidden need, N-24a severity weighting, N-24b breadth as BN parent.
 
@@ -496,6 +497,23 @@ Future-work notes (`N-…`): N-2a 3SFCA, N-2b constrained allocation for sensiti
 - **Rejected.** The nearest node with a fixed walking time (the same for every group, blind to steps and closures); a link given by the data (the result depends on how each area is prepared); only the stops of the origin's and the facility's node (hides better stops nearby); every stop with no limit of its own (a search over all stops of a large municipality); no change, or one or two (hide common trips in towns); any number of changes (an unbounded search).
 - **Values.** The walking limit and the minimum change time come from sources, with the other values of OQ-45; the demo uses placeholders.
 - **Spec impact.** Spec 01 §4.3, R11, R13; ADR 0013 and the `transit_stops` layer (the platform computes the link from the stop's position, in place of `node_id` and `walk_min` of schema 2.1); parameter set (ADR 0021: walking limit to a stop, minimum change time); DP-001, DP-002, DP-007 (the hub links each stop to its nearest walking node today, #195); Paper 1 §5; implemented in #94; #210.
+
+**OQ-60 (why a scenario changes the service gap, in words, §9, §12; raised 2026-12-15).** A run says **what** a scenario changes in each spatial unit ("the service gap for Home care grows by 1 hour a week"), not **why**. In 2SFCA the supply of a unit is `S_i = Σ_f R_f d_i w_if`: it changes through the unit's access weights `w_if` (the trip to the facilities) and through the ratios `R_f = C_f / L_f` of the facilities it reaches (capacity `C_f` and the weighted demand `L_f` that competes for it). Both often change together, so a rule must say how the change is shared. **Status: decided (2026-12-15).** (#312)
+
+- **Options.**
+  1. **The rule that shares the change.** One cause after the other (trip first, or hours per person first): simple, but the result depends on the order. Symmetric: the mean of the two orders (the Shapley value of two factors), `ΔS_trip = Σ_f d_i (w'_if − w_if)(R_f + R'_f)/2` and `ΔS_hours = Σ_f d_i (R'_f − R_f)(w_if + w'_if)/2`, exact and order-free.
+  2. **How many causes a sentence names.** Two (the trip; hours per person), or three (the trip; capacity; competition).
+  3. **What is explained.** The supply, which is shared exactly; the gap is demand minus supply, bounded at zero.
+- **Test (synthetic, 2026-12-15).** On the demo, 1,000 draws, with the town roads 20 % slower by car (#199), home care: A1 gains 0.9 hours a week (most likely 0.4–2.6): the trip costs 0.7, hours per person add 1.6, as far-off units reach the facilities less. A3 loses 0.7: the trip costs 1.6, hours per person add 0.9. The two parts add up to the change in every draw. The orders differ little here (A3, trip: −1.55 one way, −1.67 the other, −1.61 symmetric). With "Staff +1 on F1" (#78) the whole change is capacity.
+- **Decision (maintainer, 2026-12-15).**
+  1. **Symmetric rule**, computed draw by draw on the run's own weights and ratios, with the scenario and the baseline of the same seed; each part has its median and interval.
+  2. **Two causes in the sentence**: the trip to the facilities, and hours per person at the facilities. The details split hours per person into capacity and competition with the same symmetric rule (`ΔR_f` into `ΔC_f` and `Δ(1/L_f)`).
+  3. **The supply is explained**; where demand does not change, the gap changes by minus the supply change, except where the gap is zero. A change of demand (OQ-48, #80) becomes a third cause when population changes take effect.
+  4. **Words**: "the trip to the facilities" / «η διαδρομή προς τις δομές» (for staff-travel services "the staff's trip to the unit" / «η διαδρομή του προσωπικού προς τον ΤΚ»), "hours per person at the facilities" / «οι ώρες ανά άνθρωπο στις δομές», with capacity / δυναμικότητα and competition / ανταγωνισμός in the details. Example: "Home care supply in A1 rises by 0.9 hours a week (most likely 0.4–2.6). The trip to the facilities gets worse (−0.7), but hours per person at the facilities rise (+1.6)."
+- **Rationale.** The symmetric rule depends on no arbitrary order and adds up exactly; it uses only numbers the run already has, so it invents nothing and is reproducible. Two causes keep the sentence short; the third split is there for scenarios that change both capacity and access. The words name what a municipality can act on: the roads and the facilities.
+- **Rejected.** One cause after the other (depends on the order); a sentence written by a language model (may state a reason that does not hold, and is not reproducible); explaining the gap directly (bounded at zero, so it cannot be shared exactly).
+- **Relation.** The BBN explanation queries (OQ-50, #89) answer why a unit's gap is high, with probabilities; this answers why a scenario changes it. OQ-44 (scenario D), OQ-48 (population changes), OQ-6 (all-residents competition).
+- **Spec impact.** Spec 01 §8.4 (explanations), R28; phrasebook and glossary; Paper 1 §9, §12; implemented in #313.
 
 **OQ-53 (traffic and parking in car travel times, §5; raised 2026-12-07).** Car travel times come from the network alone. Traffic at busy hours and the time to park can move a facility across the cut-off `T₀`, mostly in town centres. **Status: decided (2026-12-09).** (#203)
 
