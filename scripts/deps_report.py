@@ -74,7 +74,7 @@ IMAGES: dict[str, tuple[str, str]] = {
 }
 
 _SKIP_MARKER = re.compile(
-    r"(sys_platform|platform_system|os_name)\s*==\s*'(win32|Windows|darwin|nt|cygwin)'"
+    r"(sys_platform|platform_system|os_name)\s*==\s*'(win32|Windows|darwin|nt|cygwin|emscripten)'"
 )
 
 

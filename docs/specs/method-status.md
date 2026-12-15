@@ -57,12 +57,12 @@ flowchart LR
     S --> SG["Service gap<br/><i>partly implemented</i>"]
     D --> SG
     SG --> MC["Monte Carlo<br/><i>partly implemented</i>"]
-    MC --> BBN["BBN<br/><i>specified; OQ-7, OQ-50</i>"]
+    MC --> BBN["BBN<br/><i>partly implemented; OQ-50</i>"]
     MC --> SEN["Sensitivity<br/><i>specified</i>"]
     MC --> RES["Results with intervals<br/><i>implemented</i>"]
     class POP,NET,FAC,W,RES done
-    class TT,MC,PAR,CLS,A2,S,SG,D,CAP,ACC partly
-    class BBN,SEN open
+    class TT,MC,PAR,CLS,A2,S,SG,D,CAP,ACC,BBN partly
+    class SEN open
     classDef done fill:#d9f2d9,stroke:#2e7d32
     classDef partly fill:#fff4cc,stroke:#8a6d00
     classDef open fill:#ffffff,stroke:#555,stroke-dasharray: 4 3
@@ -85,7 +85,7 @@ flowchart LR
 | Service gap and ratio | partly implemented | gap per class and origin summed to the unit, ratio (not computable when demand is 0), core units only (`service_gap.gap`); not yet used by results. Not yet: gap states (R25) | R13a, R21, R22 | — |
 | `paper1-service-gap` model | partly implemented | the steps above joined into one registered model, 0.2.0 (`service_gap.paper1`, #71, #84): demand, capacity, class weights, 2SFCA, gap and ratio per class, and demand coverage, for core units, `ALL` and each group, with joint draws; facility coverage and the nearest facility; demo known answers. Runs of the current situation use it, with the parameter set of the package and the run record of R32 (#72). Not yet: scenarios (#78, #79) | §8.2, R1–R23 | — |
 | Monte Carlo | partly implemented | every run keeps its draws; median and 90 % interval per cell; totals draw by draw (municipality totals of a Paper 1 run per service and group, stored with the run, `GET /runs/{id}/totals`, #82); joint draws of the parameter set, one random stream per row, the most specific row per cell (`uncertainty.sampling`); a Paper 1 run stores the draws of every input next to its samples (`inputs.parquet`, #75) | R23, R24 | OQ-45 |
-| Low / Medium / High states, BBN | specified | — | R25, R26 | OQ-7 (engine), OQ-50 |
+| Low / Medium / High states, BBN | partly implemented | `paper1-service-gap` 0.7.0 (`service_gap.bbn`, #89): gap states by the thresholds of OQ-7 and the other nodes in terciles of their draws; one network per lens and service with the structure of OQ-50; CPTs learned as the frequencies in the draws (pgmpy, ADR 0004), stored with the run and exported for expert checking; explanations per core unit and per area; per-draw node values next to the samples (R26). Not yet: `P(SG)` on the maps (#86), explanations on screen (#90) | R25, R26 | OQ-50 (provisional) |
 | Sensitivity | specified | — | R27 | — |
 | What-if scenarios | partly implemented | closures of edges (both ways or one way), capacity changes, new facilities, new edges and edge changes (travel time or speed, #79) are applied by the diagnostic model; population changes and severities are recorded only; the Paper 1 model runs the current situation only until #78; why a scenario changes the supply, shared between the trip to the facilities and hours per person at the facilities by the symmetric rule (`capacity.share_supply_change`, run table `change_causes`, #313) | R28, R29 | OQ-30 (order), OQ-44 |
 | Reproducible runs | implemented | every run records scenario, data, code, model, seed and settings ([ADR 0017](../adr/0017-run-reproducibility-and-result-storage.md)) | R32 | — |

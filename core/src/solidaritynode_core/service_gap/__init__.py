@@ -4,9 +4,10 @@ The Service Gap is **unmet expressed need** (OQ-8): requests not fulfilled withi
 acceptable waiting time (OQ-26). Need never expressed is hidden need (Paper 2), so the two never
 overlap. ``P(SG)`` comes from Monte Carlo on 2SFCA; the BBN's CPTs are learned from the same
 draws and the BBN explains the gap (OQ-4 decided; Spec 01 R25, R26). Supply-related nodes stay
-explicit in the BBN (Paper 1 §9). Implemented: the gap per car-access class and origin, summed
-to the unit, and the gap ratio (:func:`service_gap`; Spec 01 R21, R22, R13a). Interfaces only
-for the discretiser and the BBN builder.
+explicit as a computed result, next to every explanation (OQ-50). Implemented: the gap per
+car-access class and origin, summed to the unit, and the gap ratio (:func:`service_gap`; Spec 01
+R21, R22, R13a); the BBN of §4.4 with its states, CPTs learned from the draws, queries and
+explanations (:mod:`solidaritynode_core.service_gap.bbn`; R26; #89).
 """
 
 from __future__ import annotations
@@ -15,14 +16,28 @@ from typing import Protocol
 
 from solidaritynode_core.bayes import NetworkStructure
 from solidaritynode_core.model import IndexedValues
+from solidaritynode_core.service_gap.bbn import (
+    LearnedNetwork,
+    NetworkDraws,
+    explain_units,
+    gap_states,
+    learn_network,
+    tercile_states,
+)
 from solidaritynode_core.service_gap.gap import ServiceGap, service_gap
 
 __all__ = [
+    "LearnedNetwork",
+    "NetworkDraws",
     "ServiceGap",
     "ServiceGapCalculator",
     "ServiceGapDiscretiser",
     "ServiceGapNetworkBuilder",
+    "explain_units",
+    "gap_states",
+    "learn_network",
     "service_gap",
+    "tercile_states",
 ]
 
 
@@ -47,12 +62,12 @@ class ServiceGapDiscretiser(Protocol):
 
 
 class ServiceGapNetworkBuilder(Protocol):
-    """Build the Paper 1 §9 BBN.
+    """Build the Paper 1 BBN (Spec 01 §4.4).
 
-    Structure: Population group → Demand; Accessibility; Infrastructure → Physical capacity →
-    Functional capacity → Effective supply → Service Gap. CPTs are learned from the Monte Carlo
-    draws of the 2SFCA model and checked by experts; the BBN explains (OQ-4 decided). Engine and
-    discretisation: **OQ-7 (open)**.
+    Structure (OQ-50, provisional): Demand, Access without a car, Access with a car and Capacity
+    in reach → Service gap state; Access without a car → Access with a car; both → Capacity in
+    reach. CPTs are learned from the Monte Carlo draws and checked by experts; the BBN explains
+    (OQ-4). Implemented by :func:`learn_network` (pgmpy, ADR 0004; states, ADR 0005).
     """
 
     def build(self) -> NetworkStructure:
