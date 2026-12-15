@@ -2265,6 +2265,51 @@
         "title": "LayerLicenceOut",
         "type": "object"
       },
+      "LeftOutRowOut": {
+        "description": "A parameter row the package leaves out until its facility or area is in it.",
+        "properties": {
+          "missing": {
+            "items": {
+              "$ref": "#/components/schemas/MissingIdOut"
+            },
+            "title": "Missing",
+            "type": "array"
+          },
+          "row": {
+            "title": "Row",
+            "type": "string"
+          }
+        },
+        "required": [
+          "row",
+          "missing"
+        ],
+        "title": "LeftOutRowOut",
+        "type": "object"
+      },
+      "MissingIdOut": {
+        "description": "An id a parameter row names that the study area's package does not hold.",
+        "properties": {
+          "column": {
+            "enum": [
+              "facility_id",
+              "area_id"
+            ],
+            "title": "Column",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "column",
+          "id"
+        ],
+        "title": "MissingIdOut",
+        "type": "object"
+      },
       "NearestRouteOut": {
         "description": "The nearest facility offering the service and the quickest route to it (#254).",
         "properties": {
@@ -2678,6 +2723,18 @@
             ],
             "title": "Job Id"
           },
+          "parameter_set_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Parameter set version the package carries (#121)",
+            "title": "Parameter Set Version"
+          },
           "published_at": {
             "anyOf": [
               {
@@ -2725,6 +2782,203 @@
         "title": "PackageOut",
         "type": "object"
       },
+      "ParameterChangesOut": {
+        "description": "Rows a parameter set version adds, removes or changes against an earlier one.",
+        "properties": {
+          "added": {
+            "description": "Row labels, for example 't0 mode=walk group_id=G-OLD'",
+            "items": {
+              "type": "string"
+            },
+            "title": "Added",
+            "type": "array"
+          },
+          "changed": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Changed",
+            "type": "array"
+          },
+          "removed": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Removed",
+            "type": "array"
+          },
+          "source_changed": {
+            "title": "Source Changed",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "added",
+          "removed",
+          "changed",
+          "source_changed"
+        ],
+        "title": "ParameterChangesOut",
+        "type": "object"
+      },
+      "ParameterCheckOut": {
+        "description": "The check of an upload, before it is saved.",
+        "properties": {
+          "changes": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ParameterChangesOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "latest_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest Version"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/ParameterSummaryOut"
+          },
+          "unmatched": {
+            "items": {
+              "$ref": "#/components/schemas/UnmatchedRowOut"
+            },
+            "title": "Unmatched",
+            "type": "array"
+          }
+        },
+        "required": [
+          "summary",
+          "unmatched",
+          "changes",
+          "latest_version"
+        ],
+        "title": "ParameterCheckOut",
+        "type": "object"
+      },
+      "ParameterSetIn": {
+        "description": "An upload of a study area's parameter set (ADR 0021): both files and their source.",
+        "properties": {
+          "comment": {
+            "default": "",
+            "title": "Comment",
+            "type": "string"
+          },
+          "keep_lines": {
+            "description": "Lines of values.csv to keep although their facility or area is not in the package yet; other such rows are dropped",
+            "items": {
+              "type": "integer"
+            },
+            "title": "Keep Lines",
+            "type": "array"
+          },
+          "services_csv": {
+            "description": "Content of services.csv",
+            "minLength": 1,
+            "title": "Services Csv",
+            "type": "string"
+          },
+          "source": {
+            "$ref": "#/components/schemas/ParameterSourceIn"
+          },
+          "values_csv": {
+            "description": "Content of values.csv",
+            "minLength": 1,
+            "title": "Values Csv",
+            "type": "string"
+          }
+        },
+        "required": [
+          "values_csv",
+          "services_csv",
+          "source"
+        ],
+        "title": "ParameterSetIn",
+        "type": "object"
+      },
+      "ParameterSetOut": {
+        "description": "A stored version of a study area's parameter set.",
+        "properties": {
+          "changes": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ParameterChangesOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "comment": {
+            "title": "Comment",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "kept_unmatched": {
+            "items": {
+              "$ref": "#/components/schemas/UnmatchedRowOut"
+            },
+            "title": "Kept Unmatched",
+            "type": "array"
+          },
+          "sha256": {
+            "title": "Sha256",
+            "type": "string"
+          },
+          "source": {
+            "$ref": "#/components/schemas/ParameterSourceIn"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/ParameterSummaryOut"
+          },
+          "uploaded_at": {
+            "format": "date-time",
+            "title": "Uploaded At",
+            "type": "string"
+          },
+          "uploaded_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Uploaded By Name"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "source",
+          "sha256",
+          "comment",
+          "uploaded_at",
+          "uploaded_by_name",
+          "summary",
+          "kept_unmatched",
+          "changes"
+        ],
+        "title": "ParameterSetOut",
+        "type": "object"
+      },
       "ParameterSetPreview": {
         "description": "Counts of the parameter set layer of a package (ADR 0021, schema 2.1).",
         "properties": {
@@ -2755,6 +3009,71 @@
           "placeholders"
         ],
         "title": "ParameterSetPreview",
+        "type": "object"
+      },
+      "ParameterSourceIn": {
+        "description": "The source an uploaded parameter set cites; it goes into the package manifest.",
+        "properties": {
+          "attribution": {
+            "minLength": 1,
+            "title": "Attribution",
+            "type": "string"
+          },
+          "licence": {
+            "minLength": 1,
+            "title": "Licence",
+            "type": "string"
+          },
+          "name": {
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "version": {
+            "minLength": 1,
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "version",
+          "licence",
+          "attribution"
+        ],
+        "title": "ParameterSourceIn",
+        "type": "object"
+      },
+      "ParameterSummaryOut": {
+        "description": "Rows of a parameter set.",
+        "properties": {
+          "per_parameter": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Per Parameter",
+            "type": "object"
+          },
+          "placeholders": {
+            "title": "Placeholders",
+            "type": "integer"
+          },
+          "services": {
+            "title": "Services",
+            "type": "integer"
+          },
+          "values": {
+            "title": "Values",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "values",
+          "services",
+          "per_parameter",
+          "placeholders"
+        ],
+        "title": "ParameterSummaryOut",
         "type": "object"
       },
       "PendingOut": {
@@ -2808,6 +3127,36 @@
           "next_version": {
             "title": "Next Version",
             "type": "string"
+          },
+          "parameters": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PendingParametersOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Parameter set changes since the last package (#121)"
+          },
+          "parameters_left_out": {
+            "items": {
+              "$ref": "#/components/schemas/LeftOutRowOut"
+            },
+            "title": "Parameters Left Out",
+            "type": "array"
+          },
+          "parameters_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Parameter set version the next package carries",
+            "title": "Parameters Version"
           }
         },
         "required": [
@@ -2820,6 +3169,62 @@
           "next_version"
         ],
         "title": "PendingOut",
+        "type": "object"
+      },
+      "PendingParametersOut": {
+        "description": "The parameter set version the next package carries, against the last package's.",
+        "properties": {
+          "added": {
+            "description": "Row labels, for example 't0 mode=walk group_id=G-OLD'",
+            "items": {
+              "type": "string"
+            },
+            "title": "Added",
+            "type": "array"
+          },
+          "changed": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Changed",
+            "type": "array"
+          },
+          "previous_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous Version"
+          },
+          "removed": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Removed",
+            "type": "array"
+          },
+          "source_changed": {
+            "title": "Source Changed",
+            "type": "boolean"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "added",
+          "removed",
+          "changed",
+          "source_changed",
+          "version",
+          "previous_version"
+        ],
+        "title": "PendingParametersOut",
         "type": "object"
       },
       "PopulationChangeIn": {
@@ -5533,6 +5938,34 @@
         "title": "UnitRoutesOut",
         "type": "object"
       },
+      "UnmatchedRowOut": {
+        "description": "A row of an upload naming a facility or area the package does not hold today.",
+        "properties": {
+          "line": {
+            "description": "Line in values.csv (the header is line 1)",
+            "title": "Line",
+            "type": "integer"
+          },
+          "missing": {
+            "items": {
+              "$ref": "#/components/schemas/MissingIdOut"
+            },
+            "title": "Missing",
+            "type": "array"
+          },
+          "row": {
+            "title": "Row",
+            "type": "string"
+          }
+        },
+        "required": [
+          "row",
+          "missing",
+          "line"
+        ],
+        "title": "UnmatchedRowOut",
+        "type": "object"
+      },
       "UserIn": {
         "additionalProperties": false,
         "description": "New user; a welcome email with a sign-in link and code is sent.",
@@ -8075,6 +8508,157 @@
           }
         },
         "summary": "Download Package",
+        "tags": [
+          "hub"
+        ]
+      }
+    },
+    "/hub/study-areas/{study_area_id}/parameter-sets": {
+      "get": {
+        "description": "Versions of a study area's parameter set, newest first, with their changes (#121).",
+        "operationId": "parameter_sets_hub_study_areas__study_area_id__parameter_sets_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "study_area_id",
+            "required": true,
+            "schema": {
+              "title": "Study Area Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ParameterSetOut"
+                  },
+                  "title": "Response Parameter Sets Hub Study Areas  Study Area Id  Parameter Sets Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Parameter Sets",
+        "tags": [
+          "hub"
+        ]
+      },
+      "post": {
+        "description": "Save an upload as the study area's next parameter set version (never changed later).",
+        "operationId": "save_parameter_set_hub_study_areas__study_area_id__parameter_sets_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "study_area_id",
+            "required": true,
+            "schema": {
+              "title": "Study Area Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ParameterSetIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParameterSetOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Save Parameter Set",
+        "tags": [
+          "hub"
+        ]
+      }
+    },
+    "/hub/study-areas/{study_area_id}/parameter-sets/check": {
+      "post": {
+        "description": "Check an upload with the installation's rules, without saving it.\n\nLists the rows naming a facility or area the package does not hold today, so the\nadministrator can choose which to keep.",
+        "operationId": "check_parameter_set_hub_study_areas__study_area_id__parameter_sets_check_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "study_area_id",
+            "required": true,
+            "schema": {
+              "title": "Study Area Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ParameterSetIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParameterCheckOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Check Parameter Set",
         "tags": [
           "hub"
         ]

@@ -8,7 +8,9 @@ new version, and that a municipal installation imports both versions with the ex
 screen. Steps 37–54 check **submissions** (#17, ADR 0014 Part A): the municipal installation
 checks corrections locally, sends them to the hub (also while the hub is stopped), the hub
 rejects one and approves the other after resolving a conflict, publishes, and the municipal
-installation downloads and imports the new version. **Synthetic data only**; no scientific
+installation downloads and imports the new version. Steps 55–59 check the **parameter set** of
+the study area (#121, ADR 0021): upload, refusal of a broken row, rows the package lacks, the
+`parameters/` layer and its import. **Synthetic data only**; no scientific
 method is involved.
 
 Before you start, complete the one-time setup in [`README.md`](README.md#1-one-time-setup-on-a-fresh-machine-windows-with-wsl2-and-podman).
@@ -589,9 +591,67 @@ curl -s -o /dev/null -w '%{http_code}\n' -b /tmp/sn-mvi http://127.0.0.1:8280/ap
 menu has no **Submissions** and <http://127.0.0.1:8280/submissions> says "Submissions are made
 by analysts and administrators."
 
-## J. Finish
+## J. Parameter set of the study area (#121)
 
-**55.** Stop the UAT stacks (their volumes are kept until the next `make uat-hub`):
+**55.** In the hub as `demo-admin`: **Study areas and packages**, card of study-area-a. ☐
+
+*Expected:* **Parameter set** says "No parameter set yet: packages of this study area have no
+parameters/ folder, and the Paper 1 model cannot run on them." The table **Package versions**
+shows "—" in the column **Parameter set**.
+
+**56.** Make a copy with a broken row, in the terminal:
+
+```bash
+sed '2s/,6,994,/,6,abc,/' data/synthetic/demo/parameters/values.csv > /tmp/values-broken.csv
+```
+
+Under **Upload a parameter set**, choose `/tmp/values-broken.csv` as **values.csv** and
+`data/synthetic/demo/parameters/services.csv` as **services.csv**. Fill in the source: name
+`SolidarityNode synthetic demo dataset`, version `1.0`, licence `AGPL-3.0-or-later`,
+attribution `SolidarityNode contributors (synthetic placeholders)`. Click **Check**. ☐
+
+*Expected:* in red: "The parameter set is refused: parameters/values.csv line 2, beta: 'abc' is
+not a number". Nothing is saved.
+
+**57.** Choose `data/synthetic/demo/parameters/values.csv` as **values.csv** instead and click
+**Check** again. ☐
+
+*Expected:* "The files pass the checks: 46 values, configuration of 2 services; 46 marked as
+placeholders." and "Rows naming a facility or area that the package does not have: 1", with the
+box "Keep line 41: availability facility_id=F2 (facility F2 is not in the package)": `F2` is the
+id of the installation demo; the hub calls its facilities `HF-…`. Tick the box and click
+**Save as version 1**.
+
+*Expected:* the card says "Version 1, source SolidarityNode synthetic demo dataset: 46 values,
+configuration of 2 services; 46 marked as placeholders.", "The next package carries version 1
+of the parameter set." and "Rows left out of the package until their facility or area is in it:
+1" with `availability facility_id=F2`. **Update available** lists "study-area-a: 1.2.0 → 1.3.0"
+with the line "parameter set version 1". Uploading the same files again with the same ticked box
+says "The parameter set is the same as version 1; nothing was saved."
+
+**58.** Click **Publish 1.3.0** and wait for **succeeded**. Export it and look into it:
+
+```bash
+make hub-export-package STUDY_AREA=study-area-a VERSION=1.3.0 OUT=hub-exports
+unzip -l hub-exports/study-area-a-1.3.0.zip | grep parameters/
+unzip -p hub-exports/study-area-a-1.3.0.zip manifest.json | grep -A6 '"layer_type": "parameters"'
+```
+
+☐ *Expected:* **Package versions** shows 1.3.0 with "Version 1" under **Parameter set**. The
+archive lists `parameters/services.csv` and `parameters/values.csv`; the manifest has the
+source `SolidarityNode synthetic demo dataset` with `"layer_type": "parameters"`.
+
+**59.** In the municipal installation as `demo-admin`: **Admin** → **Or upload a package
+archive** → choose `hub-exports/study-area-a-1.3.0.zip`. ☐
+
+*Expected:* "Preview of study-area-a 1.3.0", compared with active 1.2.0, schema 2.1, and
+"Parameter set: 45 values in 10 parameters, configuration of 2 services; 45 marked as
+placeholders." (the F2 row stayed out). Click **Confirm import**: "Imported as data version 4;
+it is now active."
+
+## K. Finish
+
+**60.** Stop the UAT stacks (their volumes are kept until the next `make uat-hub`):
 
 ```bash
 make hub-down

@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
@@ -375,6 +375,7 @@ describe("study area buffer rule", () => {
         },
       ],
       "GET /hub/coverage": () => [],
+      "GET /hub/study-areas/[^/]+/parameter-sets": () => [],
     });
     renderWithSession(<HubStudyAreasPage />, { session: { config: HUB_CONFIG, user: ADMIN } });
     expect(
@@ -436,6 +437,7 @@ describe("propagation list", () => {
         },
       ],
       "GET /hub/coverage": () => [],
+      "GET /hub/study-areas/[^/]+/parameter-sets": () => [],
     });
     renderWithSession(<HubStudyAreasPage />, { session: { config: HUB_CONFIG, user: ADMIN } });
     const list = await screen.findByTestId("propagation-list");
@@ -459,6 +461,143 @@ describe("propagation list", () => {
       "href",
       "/api/hub/study-areas/study-area-a/packages/1.0.0/download",
     );
+  });
+});
+
+const PENDING_AREA = {
+  id: "study-area-a",
+  name: "Study area A",
+  core_municipalities: ["M-A"],
+  buffer_rule: "travel_time",
+  buffer_distance_m: null,
+  buffer_time_limit_min: 45,
+  buffer_municipalities: ["M-B"],
+  last_version: "1.0.0",
+  update_available: true,
+  pending: {
+    last: { version: "1.0.0" },
+    features: {},
+    coverage: [],
+    changed: true,
+    changelog: "parameter set version 2",
+    bump: "minor",
+    next_version: "1.1.0",
+    parameters: {
+      version: 2,
+      previous_version: 1,
+      added: [],
+      removed: [],
+      changed: ["demand_rate group_id=G-OLD service_id=S-HC"],
+      source_changed: false,
+    },
+    parameters_version: 2,
+    parameters_left_out: [
+      { row: "availability facility_id=F2", missing: [{ column: "facility_id", id: "F2" }] },
+    ],
+  },
+  packages: [],
+};
+const SUMMARY = { values: 46, services: 2, per_parameter: { demand_rate: 12 }, placeholders: 46 };
+const SET_V2 = {
+  id: 2,
+  version: 2,
+  source: { name: "Demo values", version: "1.0", licence: "CC-BY-4.0", attribution: "Demo" },
+  sha256: "c".repeat(64),
+  comment: "",
+  uploaded_at: "2026-12-15T10:00:00Z",
+  uploaded_by_name: "admin",
+  summary: SUMMARY,
+  kept_unmatched: [],
+  changes: null,
+};
+
+describe("parameter set of a study area (#121)", () => {
+  it("shows the version the next package carries, its changes and the rows left out", async () => {
+    stubApi({
+      "GET /hub/study-areas": () => [PENDING_AREA],
+      "GET /hub/coverage": () => [],
+      "GET /hub/study-areas/study-area-a/parameter-sets": () => [SET_V2],
+    });
+    renderWithSession(<HubStudyAreasPage />, { session: { config: HUB_CONFIG, user: ADMIN } });
+    const panel = await screen.findByTestId("parameter-set-study-area-a");
+    expect(await within(panel).findByTestId("parameter-set-latest")).toHaveTextContent(
+      "Version 2, source Demo values: 46 values, configuration of 2 services",
+    );
+    expect(within(panel).getByTestId("parameter-set-pending")).toHaveTextContent(
+      "The next package carries version 2 of the parameter set (the last package has version 1)",
+    );
+    expect(within(panel).getByTestId("parameter-set-pending")).toHaveTextContent(
+      "Rows changed (1): demand_rate group_id=G-OLD service_id=S-HC",
+    );
+    expect(within(panel).getByTestId("parameter-set-left-out")).toHaveTextContent(
+      "availability facility_id=F2: facility F2 is not in the package",
+    );
+    expect(screen.getByTestId("draft-changelog-study-area-a")).toHaveTextContent(
+      "parameter set version 2",
+    );
+  });
+
+  it("checks an upload, lists rows the package lacks and saves only the ticked ones", async () => {
+    const { calls } = stubApi({
+      "GET /hub/study-areas": () => [
+        {
+          ...PENDING_AREA,
+          pending: { ...PENDING_AREA.pending, parameters: null, parameters_left_out: [] },
+        },
+      ],
+      "GET /hub/coverage": () => [],
+      "GET /hub/study-areas/study-area-a/parameter-sets": () => [],
+      "POST /hub/study-areas/study-area-a/parameter-sets/check": () => ({
+        summary: SUMMARY,
+        unmatched: [
+          {
+            line: 39,
+            row: "availability facility_id=F2",
+            missing: [{ column: "facility_id", id: "F2" }],
+          },
+        ],
+        changes: null,
+        latest_version: null,
+      }),
+      "POST /hub/study-areas/study-area-a/parameter-sets": () => SET_V2,
+    });
+    renderWithSession(<HubStudyAreasPage />, { session: { config: HUB_CONFIG, user: ADMIN } });
+    const panel = await screen.findByTestId("parameter-set-study-area-a");
+    expect(await within(panel).findByText(/No parameter set yet/)).toBeInTheDocument();
+    const user = userEvent.setup();
+    await user.upload(
+      within(panel).getByLabelText("values.csv"),
+      new File(["parameter\n"], "values.csv", { type: "text/csv" }),
+    );
+    await user.upload(
+      within(panel).getByLabelText("services.csv"),
+      new File(["service_id\n"], "services.csv", { type: "text/csv" }),
+    );
+    await user.type(within(panel).getByLabelText(/^Name/), "Demo values");
+    await user.type(within(panel).getByLabelText(/^Version/), "1.0");
+    await user.type(within(panel).getByLabelText(/^Licence/), "CC-BY-4.0");
+    await user.type(within(panel).getByLabelText(/^Attribution/), "Demo");
+    // jsdom does not count files set by user.upload for a required file input, so the
+    // button's form validation would stop the submit: submit the form itself.
+    fireEvent.submit(within(panel).getByRole("form", { name: "Upload a parameter set" }));
+    const unmatched = await within(panel).findByTestId("parameter-unmatched");
+    expect(unmatched).toHaveTextContent(
+      "Rows naming a facility or area that the package does not have: 1",
+    );
+    await user.click(within(unmatched).getByRole("checkbox", { name: /Keep line 39/ }));
+    await user.click(within(panel).getByRole("button", { name: "Save as version 1" }));
+    await waitFor(() => {
+      expect(calls.some((c) => c.method === "POST" && c.path.endsWith("/parameter-sets"))).toBe(
+        true,
+      );
+    });
+    const saved = calls.find((c) => c.method === "POST" && c.path.endsWith("/parameter-sets"));
+    expect(saved?.body).toMatchObject({
+      values_csv: "parameter\n",
+      services_csv: "service_id\n",
+      source: { name: "Demo values", version: "1.0", licence: "CC-BY-4.0", attribution: "Demo" },
+      keep_lines: [39],
+    });
   });
 });
 

@@ -334,10 +334,49 @@ class PackageOut(BaseModel):
     bytes: int | None
     error: str | None
     job_id: str | None
+    parameter_set_version: int | None = Field(
+        default=None, description="Parameter set version the package carries (#121)"
+    )
     requested_at: datetime
     checks: list[CheckOut] = Field(
         default_factory=list, description="Report of the build (for example public transport)"
     )
+
+
+class ParameterChangesOut(BaseModel):
+    """Rows a parameter set version adds, removes or changes against an earlier one."""
+
+    added: list[str] = Field(description="Row labels, for example 't0 mode=walk group_id=G-OLD'")
+    removed: list[str]
+    changed: list[str]
+    source_changed: bool
+
+
+class PendingParametersOut(ParameterChangesOut):
+    """The parameter set version the next package carries, against the last package's."""
+
+    version: int
+    previous_version: int | None
+
+
+class MissingIdOut(BaseModel):
+    """An id a parameter row names that the study area's package does not hold."""
+
+    column: Literal["facility_id", "area_id"]
+    id: str
+
+
+class LeftOutRowOut(BaseModel):
+    """A parameter row the package leaves out until its facility or area is in it."""
+
+    row: str
+    missing: list[MissingIdOut]
+
+
+class UnmatchedRowOut(LeftOutRowOut):
+    """A row of an upload naming a facility or area the package does not hold today."""
+
+    line: int = Field(description="Line in values.csv (the header is line 1)")
 
 
 class PendingOut(BaseModel):
@@ -348,6 +387,13 @@ class PendingOut(BaseModel):
     coverage: list[dict[str, Any]]
     changed: bool
     changelog: str
+    parameters: PendingParametersOut | None = Field(
+        default=None, description="Parameter set changes since the last package (#121)"
+    )
+    parameters_version: int | None = Field(
+        default=None, description="Parameter set version the next package carries"
+    )
+    parameters_left_out: list[LeftOutRowOut] = Field(default_factory=list)
     bump: str
     next_version: str
 
@@ -368,6 +414,62 @@ class StudyAreaOut(BaseModel):
     update_available: bool
     pending: PendingOut
     packages: list[PackageOut]
+
+
+class ParameterSourceIn(BaseModel):
+    """The source an uploaded parameter set cites; it goes into the package manifest."""
+
+    name: str = Field(min_length=1)
+    version: str = Field(min_length=1)
+    licence: str = Field(min_length=1)
+    attribution: str = Field(min_length=1)
+
+
+class ParameterSetIn(BaseModel):
+    """An upload of a study area's parameter set (ADR 0021): both files and their source."""
+
+    values_csv: str = Field(min_length=1, description="Content of values.csv")
+    services_csv: str = Field(min_length=1, description="Content of services.csv")
+    source: ParameterSourceIn
+    keep_lines: list[int] = Field(
+        default_factory=list,
+        description="Lines of values.csv to keep although their facility or area is not in "
+        "the package yet; other such rows are dropped",
+    )
+    comment: str = ""
+
+
+class ParameterSummaryOut(BaseModel):
+    """Rows of a parameter set."""
+
+    values: int
+    services: int
+    per_parameter: dict[str, int]
+    placeholders: int
+
+
+class ParameterCheckOut(BaseModel):
+    """The check of an upload, before it is saved."""
+
+    summary: ParameterSummaryOut
+    unmatched: list[UnmatchedRowOut]
+    changes: ParameterChangesOut | None
+    latest_version: int | None
+
+
+class ParameterSetOut(BaseModel):
+    """A stored version of a study area's parameter set."""
+
+    id: int
+    version: int
+    source: ParameterSourceIn
+    sha256: str
+    comment: str
+    uploaded_at: datetime
+    uploaded_by_name: str | None
+    summary: ParameterSummaryOut
+    kept_unmatched: list[UnmatchedRowOut]
+    changes: ParameterChangesOut | None
 
 
 class PublishIn(BaseModel):

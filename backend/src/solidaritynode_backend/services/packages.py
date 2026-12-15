@@ -83,6 +83,7 @@ __all__ = [
     "active_package_id",
     "import_package",
     "opened_package",
+    "parse_csv",
     "preview_package",
     "read_package",
 ]
@@ -562,12 +563,28 @@ def _check_files(directory: Path, m: dict[str, Any]) -> None:
 
 
 def _csv(path: Path, rel: str, table: str) -> list[dict[str, Any]]:
+    """Read a CSV table of a package directory (see :func:`parse_csv`)."""
+    return parse_csv(path.read_bytes(), rel, table)
+
+
+def parse_csv(raw: bytes, rel: str, table: str) -> list[dict[str, Any]]:
     """Read a CSV table in the package dialect, or refuse it with the reason.
 
     Dialect (ADR 0013): UTF-8 (a leading byte-order mark is tolerated), comma delimiter, dot as
-    decimal separator, one header row with the expected column names.
+    decimal separator, one header row with the expected column names. The hub reads uploaded
+    parameter sets with it too (#121), so both sides refuse the same files.
+
+    Args:
+        raw: The file's bytes.
+        rel: Its path in the package, for messages (for example ``parameters/values.csv``).
+        table: The table name of :data:`TABLE_FILES` (sets the required and numeric columns).
+
+    Returns:
+        One dict per data row (column name to text); empty lines are skipped.
+
+    Raises:
+        PackageError: Naming the file, the line and the reason.
     """
-    raw = path.read_bytes()
     try:
         content = raw.decode("utf-8-sig")
     except UnicodeDecodeError:
