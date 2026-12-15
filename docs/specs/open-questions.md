@@ -513,7 +513,14 @@ Future-work notes (`N-…`): N-2a 3SFCA, N-2b constrained allocation for sensiti
 - **Rationale.** The symmetric rule depends on no arbitrary order and adds up exactly; it uses only numbers the run already has, so it invents nothing and is reproducible. Two causes keep the sentence short; the third split is there for scenarios that change both capacity and access. The words name what a municipality can act on: the roads and the facilities.
 - **Rejected.** One cause after the other (depends on the order); a sentence written by a language model (may state a reason that does not hold, and is not reproducible); explaining the gap directly (bounded at zero, so it cannot be shared exactly).
 - **Relation.** The BBN explanation queries (OQ-50, #89) answer why a unit's gap is high, with probabilities; this answers why a scenario changes it. OQ-44 (scenario D), OQ-48 (population changes), OQ-6 (all-residents competition).
-- **Spec impact.** Spec 01 §8.4 (explanations), R28; phrasebook and glossary; Paper 1 §9, §12; implemented in #313.
+- **Spec impact.** Spec 01 §8.4 (explanations), R28; phrasebook and glossary; Paper 1 §9, §12; implemented in #313; the amendment in #317.
+- **Amendment (2026-12-15, maintainer): a new facility is a cause of its own.**
+  1. When a scenario adds a facility, the supply it gives a unit, `D_i · w'_{i,new} · R'_new`, is a third cause, **the new facility**, named in the sentence with its range: "the new facility F-NEW adds +4". Several new facilities are named in one clause, each with its own line in the details.
+  2. The symmetric rule shares only the change that comes through the facilities present in both situations, between the trip and hours per person as before. The three parts still add up to the change in every draw.
+  3. Demand the new facility draws away from the existing facilities changes their ratios `R_f`, so it stays in hours per person (competition).
+  Example (invented): a new desk gives A5 4 appointments a week, and the existing desk F1, now competed for by fewer people, gives A5 0.5 more: "the new facility F-NEW adds +4, and hours per person at the facilities rise (+0.5)".
+- **Rationale of the amendment.** A facility that does not exist in the current situation has weight 0 and ratio 0 there, so the symmetric rule gives exactly half of its supply to each cause. That split comes from the formula, not from the roads or the hours. Naming the facility says what the municipality did, and it is the cause it can act on.
+- **Rejected in the amendment.** Half and half, as implemented in #313 (says that the trip to the facilities improves when no road changed); all to the trip (hides that the facility brings its own hours).
 
 **OQ-53 (traffic and parking in car travel times, §5; raised 2026-12-07).** Car travel times come from the network alone. Traffic at busy hours and the time to park can move a facility across the cut-off `T₀`, mostly in town centres. **Status: decided (2026-12-09).** (#203)
 
