@@ -13,7 +13,7 @@ from fastapi.testclient import TestClient
 from solidaritynode_core.model import parse_opening_hours
 from sqlalchemy import text
 
-from tests.conftest import CLOSE_E02, import_version
+from tests.conftest import CLOSE_E02, import_version, travel_times_run
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -40,7 +40,7 @@ def test_times_equal_the_baseline_run_and_the_hand_check(  # type: ignore[no-unt
     assert set(found) == {"F1", "F3"}  # the facilities that offer home care
     # The run's baseline: the shortest of these is the run's travel time for unit A3.
     sid = as_analyst.post("/scenarios", json=CLOSE_E02).json()["id"]
-    run = as_analyst.post("/runs", json={"scenario_id": sid, "seed": 1}).json()
+    run = travel_times_run(as_analyst, {"scenario_id": sid, "seed": 1})
     worker.run_until_idle()
     rows = as_analyst.get(
         f"/runs/{run['id']}/results",

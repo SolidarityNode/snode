@@ -61,8 +61,25 @@ The demo scenario `data/synthetic/demo/scenarios/C-DEMO-REF.json` uses a draft l
   edge's length (`length_m` of the package); new edges have none, so such a change is refused
   with a reference problem. New edges are added before edge changes, so a change may refer to a
   new edge of the same scenario. Runs list each network change under the spatial units its edge
-  touches (`unit_changes`). Scenarios with changes keep running with `diagnostic-v0` until #78
+  touches (`unit_changes`). Scenarios with changes kept running with `diagnostic-v0` until #78
   (maintainer decision, 2026-12-14).
+- **Scenarios run in the Paper 1 model** (amendment 2026-12-15, #78; Spec 01 R28, R29). On a
+  package with a parameter set, every run uses `paper1-service-gap`, with or without changes,
+  on the same draws as the baseline for the same seed. Capacity changes, new facilities,
+  network changes and closed edges take effect; disruption severities (a Paper 3 method) and
+  population changes (#80) stay recorded only. Maintainer decisions of 2026-12-15:
+  - `capacity_changes.capacity_input` also takes `staff_hours` and `opening_hours` (hours per
+    week). A change of `staff` (persons) changes the staff hours in proportion, with the
+    facility's own hours per person (KA-5: 4 × 30 hours, "Staff +1" gives 150); with no staff,
+    such a change is refused with a reference problem.
+  - A new facility gives, per service, `places`, `staff_hours_week` and `opening_hours_week`, each
+    with the source level the user chooses (`places_source`, `staff_source`, `hours_source`;
+    R16); an input without its level is refused. It lies in the zone type of its spatial unit
+    (OQ-53).
+  - A Paper 1 run of a scenario with changes gets a **companion run** with `diagnostic-v0`: its
+    travel times to the nearest facility before and after the scenario, the units that changed
+    and the hand check explain the result. The run page links to it as "Travel times (without
+    traffic and parking)"; it is compared with the diagnostic baseline, never across models.
 - **Order of application** (OQ-30, *proposed default*, recorded in `core.scenarios.overlay` and
   `core.model.Scenario`): interventions first (new facilities, capacity, network, population),
   then disruptions (severities, closed edges), which may also hit the new facilities and new

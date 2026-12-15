@@ -253,3 +253,30 @@ describe("ScenarioEditorPage visibility and data version", () => {
     );
   });
 });
+
+describe("ScenarioEditorPage new facility (#78)", () => {
+  it("asks for the source level of every input it is given", async () => {
+    stubApi({
+      "GET /data-versions/1/layers/network_nodes": () => ({
+        type: "FeatureCollection",
+        features: [{ type: "Feature", id: "N-A5", properties: {}, geometry: null }],
+      }),
+      "GET /data-versions/1/layers/.*": () => EMPTY,
+      "GET /data-versions/1/catalog": () => ({
+        groups: [],
+        services: [{ service_id: "S-SD", name: "Desk", service_unit: "appointment" }],
+      }),
+      "POST /scenarios/validate": () => ({ valid: true, errors: [], problems: [] }),
+    });
+    renderWithSession(<ScenarioEditorPage />, { session: { activeDataVersion: DV } });
+    const user = userEvent.setup();
+    await user.click(await screen.findByText("Add a new facility"));
+    await user.type(screen.getByLabelText("Facility name"), "New desk");
+    await user.type(screen.getByLabelText("places"), "5");
+    const add = screen.getByRole("button", { name: "Add facility" });
+    expect(add).toBeDisabled();
+    expect(screen.getByText("Choose the source level of every input you give.")).toBeVisible();
+    await user.selectOptions(screen.getByLabelText("Source level of places"), "expert");
+    expect(add).toBeEnabled();
+  });
+});

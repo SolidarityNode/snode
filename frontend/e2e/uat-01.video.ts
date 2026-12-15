@@ -254,6 +254,11 @@ test("UAT 01 video", async ({ browser }) => {
     await expect(page.getByTestId("run-status")).toHaveText(t("status.succeeded"), {
       timeout: 120_000,
     });
+    // The scenario runs with Paper 1 (#78); the travel times are in its companion run.
+    await page.getByRole("link", { name: t("run.travel_times_link") }).click();
+    await expect(page.getByTestId("run-status")).toHaveText(t("status.succeeded"), {
+      timeout: 120_000,
+    });
     await page.waitForTimeout(3000);
   });
 

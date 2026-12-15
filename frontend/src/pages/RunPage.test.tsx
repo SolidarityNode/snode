@@ -547,3 +547,32 @@ describe("RunPage Paper 1 results (#73)", () => {
     ).toBeVisible();
   });
 });
+
+describe("RunPage scenario in the Paper 1 model (#78)", () => {
+  it("lists the changes applied and links to the travel times of the companion run", async () => {
+    const paper1 = {
+      ...RUN,
+      travel_times_run_id: "r2",
+      diagnostics: {
+        scenario_changes: ["F1: S-HC staff 4 -> 5", "F1: S-HC staff_hours 130 -> 162.5"],
+      },
+    };
+    stubApi({
+      "GET /runs/r1": () => paper1,
+      "GET /runs": () => [paper1],
+      "GET /data-versions/1/layers/spatial_units": () => UNITS,
+      "GET /data-versions/1/catalog": () => CATALOG,
+      "GET /runs/r1/results": () => [],
+      "GET /runs/r1/tables/unit_changes": () => [],
+    });
+    renderWithSession(<RunPage />, { path: "/runs/r1", route: "/runs/:runId" });
+    const applied = await screen.findByTestId("applied-changes");
+    expect(applied.querySelectorAll("li")).toHaveLength(2);
+    const section = screen.getByTestId("travel-times");
+    expect(section).toHaveTextContent("Travel times (without traffic and parking)");
+    expect(within(section).getByRole("link", { name: "Open the travel times" })).toHaveAttribute(
+      "href",
+      "/runs/r2",
+    );
+  });
+});

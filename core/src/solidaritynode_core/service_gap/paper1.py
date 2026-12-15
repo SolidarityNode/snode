@@ -27,6 +27,7 @@ no draws (R1).
 
 from __future__ import annotations
 
+import dataclasses
 from collections.abc import Hashable, Mapping, Sequence
 from typing import Any
 
@@ -64,6 +65,7 @@ from solidaritynode_core.capacity import (
 from solidaritynode_core.demand import ALL_RESIDENTS, estimate_demand
 from solidaritynode_core.model import (
     STATIC_TIME,
+    CapacityInputs,
     CellSamples,
     FacilityId,
     GroupId,
@@ -76,6 +78,7 @@ from solidaritynode_core.model import (
     ProgressFn,
     ResultCell,
     Scenario,
+    ServiceId,
     StudyArea,
     TransportMode,
     UnitId,
@@ -83,7 +86,7 @@ from solidaritynode_core.model import (
 )
 from solidaritynode_core.model.notation import Dim
 from solidaritynode_core.model.opening_hours import WEEKDAYS
-from solidaritynode_core.scenarios import apply_overlay
+from solidaritynode_core.scenarios import apply_overlay, open_edges
 from solidaritynode_core.service_gap.gap import service_gap
 from solidaritynode_core.uncertainty import (
     DEFAULT_INTERVAL,
@@ -103,7 +106,7 @@ __all__ = [
 
 PAPER1_MODEL_ID = "paper1-service-gap"
 """Model id recorded on every run (Spec 01 §8.2)."""
-PAPER1_MODEL_VERSION = "0.4.0"
+PAPER1_MODEL_VERSION = "0.5.0"
 """Model version: bump whenever outputs can change (Spec 01 §8.2)."""
 
 _MAX_SAMPLES = 10_000
@@ -325,14 +328,66 @@ def _weights(
     return IndexedValues.from_dataarray(joined.sel({Dim.SERVICE.value: list(travel)}))
 
 
+def _scenario_inputs(row: FacilityServiceInputs, changed: CapacityInputs) -> FacilityServiceInputs:
+    """A package facility's inputs after a scenario's capacity changes (R28, R29; #78).
+
+    Only the components the package gives can change (a scenario cannot set an input that is not
+    set, ADR 0016); their source levels stay those of the package.
+    """
+    values = {
+        CapacityComponent.PLACES: changed.places,
+        CapacityComponent.STAFF_HOURS: changed.staff_hours,
+        CapacityComponent.OPENING_HOURS: changed.opening_hours,
+    }
+    return dataclasses.replace(
+        row,
+        inputs={c: float(values[c] or 0.0) for c in row.inputs},
+        throughput_week=changed.throughput,
+    )
+
+
+def _new_facility_inputs(
+    facility: str, service: str, given: CapacityInputs
+) -> FacilityServiceInputs:
+    """Inputs of a facility a scenario adds, with the source levels the user chose (#78)."""
+    values = {
+        CapacityComponent.PLACES: given.places,
+        CapacityComponent.STAFF_HOURS: given.staff_hours,
+        CapacityComponent.OPENING_HOURS: given.opening_hours,
+    }
+    inputs = {c: float(v) for c, v in values.items() if v is not None}
+    levels = {}
+    for component in inputs:
+        level = given.sources.get(component.value)
+        if level is None:
+            raise ValueError(
+                f"new facility {facility}, {service}: {component.value} needs a source level"
+            )
+        levels[component] = SourceLevel(level)
+    return FacilityServiceInputs(
+        facility=facility,
+        service=service,
+        inputs=inputs,
+        levels=levels,
+        throughput_week=given.throughput,
+    )
+
+
 def _capacity(
     area: StudyArea,
     inputs: Paper1Inputs,
     draws: ParameterDraws,
     services: Mapping[str, Mapping[str, str]],
     facilities: Sequence[str],
+    changed: Mapping[tuple[str, str], CapacityInputs] | None = None,
+    added: Mapping[tuple[str, str], CapacityInputs] | None = None,
 ) -> tuple[IndexedValues, list[dict[str, Any]], list[dict[str, Any]]]:
-    """Functional capacity per facility and service, its explanations and warnings (R15–R18)."""
+    """Functional capacity per facility and service, its explanations and warnings (R15–R18).
+
+    ``changed`` holds the inputs of package facilities after a scenario's capacity changes, and
+    ``added`` those of the facilities a scenario adds, by facility and service (#78); the
+    bottleneck rule then decides whether a change matters (R29).
+    """
     offered = {(str(f.id), str(s)) for f in area.facilities for s in f.services}
     components = {
         s: [c for c in CapacityComponent if row.get(f"uses_{c.value}", "") == "true"]
@@ -355,17 +410,19 @@ def _capacity(
         }
         given = {c: v for c, v in values.items() if v is not None}
         declared = (r.get("declared_max_week") or "").strip()
-        rows.append(
-            FacilityServiceInputs(
-                facility=key[0],
-                service=key[1],
-                inputs=given,
-                levels={c: SourceLevel(r[_SOURCE_COLUMN[c]]) for c in given},
-                declared_max_week=float(declared) if declared else None,
-                declared_level=SourceLevel(r["declared_source"]) if declared else None,
-                throughput_week=float(r["throughput"]) if r.get("throughput") else None,
-            )
+        row = FacilityServiceInputs(
+            facility=key[0],
+            service=key[1],
+            inputs=given,
+            levels={c: SourceLevel(r[_SOURCE_COLUMN[c]]) for c in given},
+            declared_max_week=float(declared) if declared else None,
+            declared_level=SourceLevel(r["declared_source"]) if declared else None,
+            throughput_week=float(r["throughput"]) if r.get("throughput") else None,
         )
+        rows.append(_scenario_inputs(row, changed[key]) if changed and key in changed else row)
+    for (facility, service), planned in sorted((added or {}).items()):
+        if service in services:
+            rows.append(_new_facility_inputs(facility, service, planned))
     result = capacity_from_inputs(
         rows,
         components={s: c for s, c in components.items() if c},
@@ -642,8 +699,10 @@ def run_paper1_service_gap(
     Args:
         area: Study area of one package version, with :attr:`StudyArea.paper1` (the parameter
             set, all-residents population and capacity fields).
-        scenario: ``None`` or a scenario without changes (the baseline): changes take effect in
-            the Paper 1 model with #78 (capacity) and #79 (network).
+        scenario: ``None`` (the baseline) or a scenario (R28; #78): new facilities, capacity
+            changes (a change of staff changes the staff hours in proportion), network changes
+            and closed edges take effect, on the same draws as the baseline for the same seed;
+            disruption severities (Paper 3) and population changes (#80) are recorded only.
         config: ``n_samples`` (int, 1–10000, default 1000): joint draws (R23).
         seed: The run's seed; the only source of randomness (ADR 0008).
         progress: Called with the completed fraction; may raise to cancel.
@@ -669,8 +728,9 @@ def run_paper1_service_gap(
         throughput warnings (R18) and the public transport note.
 
     Raises:
-        ValueError: Without Paper 1 inputs, with a scenario that changes anything, or with
-            ``n_samples`` out of range.
+        ValueError: Without Paper 1 inputs, with ``n_samples`` out of range, or with a new
+            facility input without a source level.
+        ScenarioReferenceError: When the scenario names features that are not in the area.
         MissingParameterError: When all residents lack a parameter row they need (OQ-6).
 
     Spec: Spec 01 R1, R4–R9, R11–R12, R14–R23, §8.2; ADR 0021; OQ-2, OQ-3, OQ-5, OQ-6, OQ-28,
@@ -681,13 +741,34 @@ def run_paper1_service_gap(
         raise ValueError(
             f"{PAPER1_MODEL_ID} needs the parameter set of the package (parameters/ layer)"
         )
-    if scenario is not None:
-        overlay = apply_overlay(area, scenario)
-        if overlay.changes or overlay.closed_edges or overlay.recorded or overlay.network:
-            raise ValueError(
-                f"{PAPER1_MODEL_ID} {PAPER1_MODEL_VERSION} runs the baseline only: "
-                "a scenario with changes runs with diagnostic-v0 until #78 and #79"
+    overlay = apply_overlay(area, scenario) if scenario is not None else None
+    changed: dict[tuple[str, str], CapacityInputs] = {}
+    added: dict[tuple[str, str], CapacityInputs] = {}
+    if overlay is not None:
+        # The scenario's overlay (R28; #78): new facilities, capacity changes, network changes
+        # and closures; severities (Paper 3) and population changes (#80) are recorded only.
+        after = {str(f.id): f for f in overlay.area.facilities}
+        for change in overlay.changes:
+            target = added if change.kind == "new" else changed
+            if change.kind in ("new", "capacity"):
+                for service in change.services:
+                    target[(str(change.facility), str(service))] = after[
+                        str(change.facility)
+                    ].capacity[ServiceId(service)]
+        new_zones = {
+            FacilityId(fid): zone
+            for (fid, _), _ in added.items()
+            if (
+                zone := inputs.unit_zone.get(
+                    UnitId(str(overlay.area.facility_units[FacilityId(fid)]))
+                )
             )
+        }
+        if new_zones:  # a new facility lies in the zone type of its unit (OQ-53)
+            inputs = dataclasses.replace(
+                inputs, facility_zone={**inputs.facility_zone, **new_zones}
+            )
+        area = dataclasses.replace(overlay.area, edges=open_edges(overlay))
     n = int(config.get("n_samples", 1000))
     if not 1 <= n <= _MAX_SAMPLES:
         raise ValueError(f"n_samples must be in [1, {_MAX_SAMPLES}]")
@@ -781,7 +862,9 @@ def run_paper1_service_gap(
     )
     progress(0.6)
 
-    functional, explanations, warnings = _capacity(area, inputs, draws, services_cfg, facilities)
+    functional, explanations, warnings = _capacity(
+        area, inputs, draws, services_cfg, facilities, changed, added
+    )
     allocation = TwoStepAllocator().allocate(functional, by_class, weights)
     gap = service_gap(by_class, allocation.supply, core_units=core)
     coverage = _coverage(
@@ -823,6 +906,26 @@ def run_paper1_service_gap(
         if a.unit in core and (a.unit, a.group, a.service) not in skipped_cells
     ]
     progress(1.0)
+    scenario_diagnostics: dict[str, Any] = {}
+    if overlay is not None:
+        applied = [
+            f"{c.facility}: {c.detail}" for c in overlay.changes if c.kind in ("new", "capacity")
+        ] + [r.detail for r in overlay.network]
+        if overlay.closed_edges:
+            scenario_diagnostics["closed_edges"] = sorted(overlay.closed_edges)
+            scenario_diagnostics["closed_modes"] = sorted(m.value for m in overlay.closed_modes)
+            scenario_diagnostics["closed_directions"] = dict(
+                sorted(overlay.closed_directions.items())
+            )
+        if applied:
+            scenario_diagnostics["scenario_changes"] = applied
+        # Placeholders without behaviour in this model: population changes (#80) and disruption
+        # severities (a Paper 3 method). Listed so the run shows they were not applied.
+        recorded = list(overlay.recorded) + [
+            f"{c.facility}: {c.detail}" for c in overlay.changes if c.kind == "severity"
+        ]
+        if recorded:
+            scenario_diagnostics["recorded_only"] = recorded
     return ModelResult(
         model_id=PAPER1_MODEL_ID,
         model_version=PAPER1_MODEL_VERSION,
@@ -861,6 +964,7 @@ def run_paper1_service_gap(
                 "gap_ratio_thresholds": list(GAP_RATIO_THRESHOLDS),
                 "basis": "OQ-7 provisional gap thresholds, mirrored (OQ-46)",
             },
+            **scenario_diagnostics,
         },
     )
 

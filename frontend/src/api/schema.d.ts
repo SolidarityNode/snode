@@ -1332,7 +1332,7 @@ export interface components {
       scenario_model_diagnostic: boolean;
       /**
        * Scenario Model Id
-       * @description Model of new runs of scenarios that change something (#72)
+       * @description Model of new runs of scenarios that change something (#72); the same as model_id since #78, on packages with a parameter set
        * @default diagnostic-v0
        */
       scenario_model_id: string;
@@ -1383,7 +1383,10 @@ export interface components {
     };
     /**
      * CapacityChangeIn
-     * @description Change one capacity input of an existing facility (Paper 1 §13).
+     * @description Change one capacity input of an existing facility (Paper 1 §13; Spec 01 R28, R29).
+     *
+     *     ``staff`` is persons: the staff hours change in proportion, with the facility's own hours
+     *     per person (#78, KA-5). ``staff_hours`` and ``opening_hours`` are hours per week.
      */
     CapacityChangeIn: {
       /**
@@ -1395,12 +1398,12 @@ export interface components {
        * Capacity Input
        * @enum {string}
        */
-      capacity_input: "places" | "staff" | "throughput";
+      capacity_input: "places" | "staff" | "staff_hours" | "opening_hours" | "throughput";
       /** Facility Id */
       facility_id: string;
       /**
        * Mode
-       * @description absolute: in the input's own unit; relative: percent of the baseline value
+       * @description absolute: in the input's own unit (places, persons, hours per week); relative: percent of the baseline value
        * @enum {string}
        */
       mode: "absolute" | "relative";
@@ -2549,6 +2552,11 @@ export interface components {
        */
       status: "queued" | "running" | "succeeded" | "failed" | "cancelled";
       /**
+       * Travel Times Run Id
+       * @description The diagnostic-v0 run of the same scenario and data, whose travel times to the nearest facility (without traffic and parking) explain this run's result (#78)
+       */
+      travel_times_run_id?: string | null;
+      /**
        * Unit Type
        * @description What the spatial units of the run's data are (data package manifest spatial_unit_type): postal_code (ΤΚ, #201), local_community (packages made before #201) or a generic spatial unit
        * @default spatial_unit
@@ -2776,15 +2784,41 @@ export interface components {
     };
     /**
      * ServiceCapacityIn
-     * @description Capacity inputs of a new facility for one service.
+     * @description Capacity inputs of a new facility for one service (OQ-42; #78).
+     *
+     *     The Paper 1 model reads places, staff hours and opening hours, each with the source level the
+     *     user chooses (Spec 01 R16; maintainer decision 2026-12-15); ``staff`` (persons) and
+     *     ``throughput`` are recorded as for package facilities.
      */
     ServiceCapacityIn: {
+      /**
+       * Hours Source
+       * @description Source level of the opening hours
+       */
+      hours_source?: ("facility_data" | "declared" | "regulatory" | "expert") | null;
+      /**
+       * Opening Hours Week
+       * @description Hours open per week
+       */
+      opening_hours_week?: number | null;
       /** Places */
       places?: number | null;
+      /** Places Source */
+      places_source?: ("facility_data" | "declared" | "regulatory" | "expert") | null;
       /** Service Id */
       service_id: string;
       /** Staff */
       staff?: number | null;
+      /**
+       * Staff Hours Week
+       * @description Staff hours per week
+       */
+      staff_hours_week?: number | null;
+      /**
+       * Staff Source
+       * @description Source level of the staff hours
+       */
+      staff_source?: ("facility_data" | "declared" | "regulatory" | "expert") | null;
       /** Throughput */
       throughput?: number | null;
     };

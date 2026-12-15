@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from tests.conftest import CLOSE_E02, import_version
+from tests.conftest import CLOSE_E02, import_version, travel_times_run
 
 WITH_F3 = {
     "name": "F3 staff +1 and close E02",
@@ -36,7 +36,7 @@ def test_package_update_flow(as_admin, as_analyst, worker) -> None:  # type: ign
     worker.run_until_idle()
     close = as_analyst.post("/scenarios", json=CLOSE_E02).json()
     with_f3 = as_analyst.post("/scenarios", json=WITH_F3).json()
-    old_run = as_analyst.post("/runs", json={"scenario_id": close["id"], "seed": 1}).json()
+    old_run = travel_times_run(as_analyst, {"scenario_id": close["id"], "seed": 1})
     worker.run_until_idle()
     before = _walk(as_analyst, old_run["id"], "A3")
     assert (before["median"], before["edge_effect_warning"]) == (66, True)
@@ -66,20 +66,20 @@ def test_package_update_flow(as_admin, as_analyst, worker) -> None:  # type: ign
 
     # The old run still points to 1.0.0 and still reproduces.
     assert as_analyst.get(f"/runs/{old_run['id']}").json()["package_version"] == "1.0.0"
-    repro = as_analyst.post(
-        "/runs",
-        json={
+    repro = travel_times_run(
+        as_analyst,
+        {
             "scenario_id": close["id"],
             "data_version_id": old_run["data_version_id"],
             "seed": 1,
             "force": True,
         },
-    ).json()
+    )
     assert repro["package_version"] == "1.0.0"
     assert repro["input_hash"] == old_run["input_hash"]
 
     # Rerun on 1.1.0: differs where expected, and the edge-effect warning is gone.
-    new_run = as_analyst.post("/runs", json={"scenario_id": close["id"]}).json()
+    new_run = travel_times_run(as_analyst, {"scenario_id": close["id"]})
     assert new_run["package_version"] == "1.1.0"
     worker.run_until_idle()
     old_rows = as_analyst.get(f"/runs/{old_run['id']}/results").json()
@@ -120,7 +120,7 @@ def test_rollback_makes_an_earlier_version_active_again(as_admin, as_analyst, wo
     worker.run_until_idle()
     f4 = as_analyst.post("/scenarios", json=WITH_F4)
     assert f4.status_code == 201, f4.text
-    run_on_v2 = as_analyst.post("/runs", json={"scenario_id": f4.json()["id"]}).json()
+    run_on_v2 = travel_times_run(as_analyst, {"scenario_id": f4.json()["id"]})
     worker.run_until_idle()
 
     assert as_analyst.post(f"/data-versions/{v1}/activate").status_code == 403  # admin only

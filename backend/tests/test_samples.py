@@ -17,7 +17,7 @@ from solidaritynode_backend.services.samples import (
     file_sha256,
     read_samples,
 )
-from tests.conftest import CLOSE_E02, import_version
+from tests.conftest import CLOSE_E02, import_version, travel_times_run
 
 ROWS = 6 * 3 * 2 * 200  # core units x groups x services x draws of diagnostic_noise
 
@@ -26,7 +26,7 @@ def _run(as_admin: Any, as_analyst: Any, worker: Any) -> dict[str, Any]:
     import_version(as_admin, "1.0.0")
     worker.run_until_idle()
     sid = as_analyst.post("/scenarios", json=CLOSE_E02).json()["id"]
-    run: dict[str, Any] = as_analyst.post("/runs", json={"scenario_id": sid}).json()
+    run: dict[str, Any] = travel_times_run(as_analyst, {"scenario_id": sid})
     worker.run_until_idle()
     done: dict[str, Any] = as_analyst.get(f"/runs/{run['id']}").json()
     return done
@@ -114,7 +114,7 @@ def test_samples_size_is_estimated_before_the_run_and_warned(
     small_limit = settings.model_copy(update={"samples_warn_mb": 0.1})
     app.dependency_overrides[get_settings] = lambda: small_limit
     sid = as_analyst.post("/scenarios", json=CLOSE_E02).json()["id"]
-    run = as_analyst.post("/runs", json={"scenario_id": sid}).json()
+    run = travel_times_run(as_analyst, {"scenario_id": sid})
     assert run["status"] == "queued"  # still queued: the estimate only warns
     # 6 core units x 3 groups x 2 services x 1 sampled indicator x 200 draws, 28 bytes per row.
     assert run["samples_estimate_bytes"] == ROWS * 28

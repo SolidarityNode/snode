@@ -29,7 +29,8 @@ The **Status** goes **queued** → **running** (with a progress bar and "… % d
 ## Which model a run uses
 
 - A run of the **current situation** (a scenario without changes, such as "Baseline (no changes)") uses the Paper 1 model `paper1-service-gap`, when the data package has a parameter set. The import of a data package starts this run.
-- A run of a scenario that **changes something** uses the diagnostic model `diagnostic-v0`. The import also starts a run of the current situation with it, so that scenario runs can be compared with the current situation.
+- A run of a scenario that **changes something** uses the same Paper 1 model, on the same draws, so **Compare with baseline** shows each change with its interval. With it starts a second run with the diagnostic model `diagnostic-v0`, linked as **Travel times (without traffic and parking)**: the minutes to the nearest facility before and after the scenario, which explain the result. The import also starts a run of the current situation with the diagnostic model, to compare these with.
+- Data without a parameter set run with the diagnostic model only.
 - Only runs of the same model are compared ([Compare](compare.md)).
 
 ## Results of the current situation (Paper 1)
@@ -77,6 +78,7 @@ Below the table:
 
 - **Hand-check of travel times**: the diagnostic travel times are checked against hand-computed values from the data package.
 - **What the scenario changes, per postal code (ΤΚ)**: each change in words, with the names of the facilities and services, for example "Community centre 1: Home care: staff from 4 to 4.8" or "network edge E02 is closed".
+- **Changes applied in this run** (Paper 1 runs of a scenario): each change in words, for example "F1: S-HC staff 4 -> 5" and the staff hours it gives.
 - **Recorded, but not used by the results yet**: changes the platform keeps but does not apply yet ([Scenario editor](scenario-editor.md#what-has-an-effect-today)).
 
 ## Reproducibility

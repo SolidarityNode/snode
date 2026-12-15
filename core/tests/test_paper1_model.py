@@ -100,7 +100,7 @@ def central_result(area: StudyArea) -> ModelResult:
 
 def test_model_is_registered_with_its_id_and_version() -> None:
     model = get_registry().get(PAPER1_MODEL_ID)
-    assert (model.id, model.version) == ("paper1-service-gap", "0.4.0")
+    assert (model.id, model.version) == ("paper1-service-gap", "0.5.0")
     assert model.reads_parameter_set
     assert not model.diagnostic
     assert [i.id for i in model.indicators] == [
@@ -387,8 +387,8 @@ def test_all_residents_need_every_row(area: StudyArea) -> None:
 def test_refuses_what_the_first_slice_does_not_do(area: StudyArea) -> None:
     with pytest.raises(ValueError, match="parameter set"):
         _run(dataclasses.replace(area, paper1=None))
-    with pytest.raises(ValueError, match="baseline only"):
-        run_paper1_service_gap(area, _closing("E02"), {}, 1, lambda _: None)
+    with pytest.raises(ValueError, match="n_samples"):
+        run_paper1_service_gap(area, None, {"n_samples": 0}, 1, lambda _: None)
 
 
 def test_a_scenario_without_changes_is_the_baseline(area: StudyArea) -> None:
@@ -407,8 +407,6 @@ def _closing(*edges: str) -> Scenario:
             NetworkDisruption(frozenset(TransportMode), frozenset(edges)) if edges else None
         ),
     )
-    with pytest.raises(ValueError, match="n_samples"):
-        run_paper1_service_gap(area, None, {"n_samples": 0}, 1, lambda _: None)
 
 
 def test_the_result_carries_the_draws_of_every_input(area: StudyArea) -> None:

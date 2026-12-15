@@ -583,6 +583,60 @@ export function ScenarioEditorPage() {
   );
 }
 
+const CAPACITY_INPUTS = ["places", "staff", "staff_hours", "opening_hours", "throughput"] as const;
+const SOURCE_LEVELS = ["facility_data", "declared", "regulatory", "expert"] as const;
+type SourceLevel = (typeof SOURCE_LEVELS)[number];
+
+/** A capacity input of a new facility with its source level, which the user chooses (#78). */
+function InputWithLevel({
+  name,
+  value,
+  level,
+  onValue,
+  onLevel,
+}: {
+  name: "places" | "staff_hours" | "opening_hours";
+  value: string;
+  level: SourceLevel | "";
+  onValue: (v: string) => void;
+  onLevel: (l: SourceLevel | "") => void;
+}) {
+  const { t } = useT();
+  return (
+    <>
+      <label>
+        {t(`editor.input_${name}`)}
+        <input
+          type="number"
+          min={0}
+          max={name === "opening_hours" ? 168 : undefined}
+          value={value}
+          onChange={(e) => {
+            onValue(e.target.value);
+          }}
+        />
+      </label>
+      <label>
+        {t("editor.source_level", { input: t(`editor.input_${name}`) })}
+        <select
+          value={level}
+          required={value !== ""}
+          onChange={(e) => {
+            onLevel(e.target.value as SourceLevel | "");
+          }}
+        >
+          <option value="">{t("editor.source_level_choose")}</option>
+          {SOURCE_LEVELS.map((l) => (
+            <option key={l} value={l}>
+              {t(`source.${l}`)}
+            </option>
+          ))}
+        </select>
+      </label>
+    </>
+  );
+}
+
 function CapacityForm({
   facility,
   services,
@@ -621,9 +675,9 @@ function CapacityForm({
             setInput(e.target.value as CapacityChange["capacity_input"]);
           }}
         >
-          {(["places", "staff", "throughput"] as const).map((k) => (
+          {CAPACITY_INPUTS.map((k) => (
             <option key={k} value={k}>
-              {label(t, "attr", k)}
+              {t(`editor.input_${k}`)}
             </option>
           ))}
         </select>
@@ -682,8 +736,21 @@ function NewFacilityForm({
   const [id, setId] = useState("F-NEW-1");
   const [name, setName] = useState("");
   const [node, setNode] = useState(nodes[0] ?? "");
-  const [service, setService] = useState(services[0] ?? "");
-  const [throughput, setThroughput] = useState("50");
+  const [picked, setService] = useState("");
+  // The catalog may arrive after the form: default to its first service until one is picked.
+  const service = picked || (services[0] ?? "");
+  const [throughput, setThroughput] = useState("");
+  const [places, setPlaces] = useState("");
+  const [placesLevel, setPlacesLevel] = useState<SourceLevel | "">("");
+  const [staffHours, setStaffHours] = useState("");
+  const [staffLevel, setStaffLevel] = useState<SourceLevel | "">("");
+  const [openHours, setOpenHours] = useState("");
+  const [hoursLevel, setHoursLevel] = useState<SourceLevel | "">("");
+  const missingLevel =
+    (places !== "" && !placesLevel) ||
+    (staffHours !== "" && !staffLevel) ||
+    (openHours !== "" && !hoursLevel);
+  const num = (v: string) => (v === "" ? null : Number(v));
   return (
     <details className="subform">
       <summary>{t("editor.new_facility")}</summary>
@@ -731,8 +798,30 @@ function NewFacilityForm({
           ))}
         </select>
       </label>
+      <p className="muted">{t("editor.new_facility_inputs")}</p>
+      <InputWithLevel
+        name="places"
+        value={places}
+        level={placesLevel}
+        onValue={setPlaces}
+        onLevel={setPlacesLevel}
+      />
+      <InputWithLevel
+        name="staff_hours"
+        value={staffHours}
+        level={staffLevel}
+        onValue={setStaffHours}
+        onLevel={setStaffLevel}
+      />
+      <InputWithLevel
+        name="opening_hours"
+        value={openHours}
+        level={hoursLevel}
+        onValue={setOpenHours}
+        onLevel={setHoursLevel}
+      />
       <label>
-        {label(t, "attr", "throughput")}
+        {t("editor.input_throughput")}
         <input
           type="number"
           min={0}
@@ -742,16 +831,28 @@ function NewFacilityForm({
           }}
         />
       </label>
+      {missingLevel && <p className="error">{t("editor.source_level_missing")}</p>}
       <button
         type="button"
-        disabled={!id || !name || !node || !service}
+        disabled={!id || !name || !node || !service || missingLevel}
         onClick={() => {
           onAdd({
             facility_id: id,
             name,
             facility_type: "new",
             node_id: node,
-            services: [{ service_id: service, throughput: Number(throughput) }],
+            services: [
+              {
+                service_id: service,
+                throughput: num(throughput),
+                places: num(places),
+                places_source: placesLevel || null,
+                staff_hours_week: num(staffHours),
+                staff_source: staffLevel || null,
+                opening_hours_week: num(openHours),
+                hours_source: hoursLevel || null,
+              },
+            ],
           });
         }}
       >
@@ -812,7 +913,7 @@ function ChangeList({
           {t(c.mode === "relative" ? "editor.change_capacity_rel" : "editor.change_capacity_abs", {
             id: c.facility_id,
             service: c.service_id,
-            input: label(t, "attr", c.capacity_input),
+            input: t(`editor.input_${c.capacity_input}`),
             amount: c.amount,
           })}{" "}
           {editable && (

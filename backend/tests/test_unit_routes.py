@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from tests.conftest import CLOSE_E02, import_version
+from tests.conftest import CLOSE_E02, import_version, travel_times_run
 
 
 def test_routes_take_the_run_minutes_with_and_without_the_scenario(
@@ -11,7 +11,7 @@ def test_routes_take_the_run_minutes_with_and_without_the_scenario(
     import_version(as_admin, "1.0.0")
     worker.run_until_idle()
     sid = as_analyst.post("/scenarios", json=CLOSE_E02).json()["id"]
-    run = as_analyst.post("/runs", json={"scenario_id": sid}).json()
+    run = travel_times_run(as_analyst, {"scenario_id": sid})
     assert (
         as_analyst.get(
             f"/runs/{run['id']}/routes", params={"service": "S-HC", "mode": "walk"}

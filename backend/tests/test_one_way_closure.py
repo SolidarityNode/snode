@@ -5,7 +5,7 @@ from __future__ import annotations
 import copy
 from typing import Any
 
-from tests.conftest import CLOSE_E02, import_version
+from tests.conftest import CLOSE_E02, import_version, travel_times_run
 
 
 def _one_way(direction: str, edge: str = "E02") -> dict[str, Any]:
@@ -43,8 +43,8 @@ def test_a_run_closes_one_way_and_says_which(as_admin: Any, as_analyst: Any, wor
     import_version(as_admin, "1.0.0")
     worker.run_until_idle()
     sid = as_analyst.post("/scenarios", json=_one_way("inDirection")).json()["id"]
-    run = as_analyst.post("/runs", json={"scenario_id": sid, "seed": 7}).json()
-    assert worker.run_until_idle() == 1
+    run = travel_times_run(as_analyst, {"scenario_id": sid, "seed": 7})
+    assert worker.run_until_idle() == 2  # the Paper 1 run and its companion (#78)
     done = as_analyst.get(f"/runs/{run['id']}").json()
     assert done["status"] == "succeeded"
     assert done["model_version"] == "0.4.0"

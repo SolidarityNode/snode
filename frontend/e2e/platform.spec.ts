@@ -5,7 +5,9 @@ import { MAIL, signIn } from "./signin";
 // Demo account seeded by `make seed` in development (docs/uat/README.md).
 const USER = "demo-analyst";
 
-test("sign in, close edge E02, run and see a changed travel time", async ({ page }) => {
+test("sign in, close edge E02, run and see a changed travel time in the companion run", async ({
+  page,
+}) => {
   const scenario = `E2E close E02 ${String(Date.now())}`;
 
   const response = await page.goto("/");
@@ -26,6 +28,11 @@ test("sign in, close edge E02, run and see a changed travel time", async ({ page
   await expect(page.getByText("Saved as version 1.")).toBeVisible();
 
   await page.getByRole("button", { name: "Run this version" }).click();
+  // The scenario runs with the Paper 1 model (#78); its travel times are in a companion run of
+  // the diagnostic model, linked from the run page.
+  await expect(page.getByTestId("run-status")).toHaveText("succeeded", { timeout: 90_000 });
+  await expect(page.getByTestId("diagnostic-banner")).toHaveCount(0);
+  await page.getByRole("link", { name: "Open the travel times" }).click();
   await expect(page.getByTestId("diagnostic-banner")).toBeVisible();
   await expect(page.getByTestId("run-status")).toHaveText("succeeded", { timeout: 90_000 });
 

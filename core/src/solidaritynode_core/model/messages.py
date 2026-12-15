@@ -34,6 +34,10 @@ CORE_MESSAGES: Final[Mapping[str, str]] = MappingProxyType(
         "scenario.service_not_offered": "facility {facility}: does not offer service {service}",
         "scenario.input_not_set": "facility {facility}: {capacity_input} is not set",
         "scenario.input_negative": "facility {facility}: {capacity_input} would become negative",
+        "scenario.staff_zero": (
+            "facility {facility}: staff is 0, so a change of staff cannot change the staff hours "
+            "in proportion; change staff_hours instead"
+        ),
         "scenario.edge_missing_in": "edge {edge}: closed or missing in data {version}",
         "scenario.edge_not_closable": "edge {edge}: cannot be closed (closable = false)",
         "scenario.edge_direction_not_passable": (

@@ -400,6 +400,17 @@ BACKEND_MESSAGES: Final[Mapping[str, str]] = MappingProxyType(
         ),
         # Scenarios the platform names (stored in scenario versions; translated by template)
         "scenario.copy_name": "Copy of {name}",
+        "scenario.new_facility_needs_places": (
+            "new facility {facility}, {service}: give the places, which the service uses"
+        ),
+        "scenario.new_facility_needs_staff_hours_week": (
+            "new facility {facility}, {service}: give the staff hours per week, which the service "
+            "uses"
+        ),
+        "scenario.new_facility_needs_opening_hours_week": (
+            "new facility {facility}, {service}: give the hours open per week, which the service "
+            "uses"
+        ),
         "scenario.baseline_description": "Empty overlay on data {package} {version}.",
         # Runs
         "compare.cross_versions": "Same scenario across data versions {b} → {a}",

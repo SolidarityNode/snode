@@ -2,7 +2,7 @@
   "$defs": {
     "CapacityChangeIn": {
       "additionalProperties": false,
-      "description": "Change one capacity input of an existing facility (Paper 1 \u00a713).",
+      "description": "Change one capacity input of an existing facility (Paper 1 \u00a713; Spec 01 R28, R29).\n\n``staff`` is persons: the staff hours change in proportion, with the facility's own hours\nper person (#78, KA-5). ``staff_hours`` and ``opening_hours`` are hours per week.",
       "properties": {
         "amount": {
           "description": "Signed change",
@@ -13,6 +13,8 @@
           "enum": [
             "places",
             "staff",
+            "staff_hours",
+            "opening_hours",
             "throughput"
           ],
           "title": "Capacity Input",
@@ -26,7 +28,7 @@
           "type": "string"
         },
         "mode": {
-          "description": "absolute: in the input's own unit; relative: percent of the baseline value",
+          "description": "absolute: in the input's own unit (places, persons, hours per week); relative: percent of the baseline value",
           "enum": [
             "absolute",
             "relative"
@@ -323,8 +325,42 @@
     },
     "ServiceCapacityIn": {
       "additionalProperties": false,
-      "description": "Capacity inputs of a new facility for one service.",
+      "description": "Capacity inputs of a new facility for one service (OQ-42; #78).\n\nThe Paper 1 model reads places, staff hours and opening hours, each with the source level the\nuser chooses (Spec 01 R16; maintainer decision 2026-12-15); ``staff`` (persons) and\n``throughput`` are recorded as for package facilities.",
       "properties": {
+        "hours_source": {
+          "anyOf": [
+            {
+              "enum": [
+                "facility_data",
+                "declared",
+                "regulatory",
+                "expert"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Source level of the opening hours",
+          "title": "Hours Source"
+        },
+        "opening_hours_week": {
+          "anyOf": [
+            {
+              "maximum": 168,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Hours open per week",
+          "title": "Opening Hours Week"
+        },
         "places": {
           "anyOf": [
             {
@@ -337,6 +373,24 @@
           ],
           "default": null,
           "title": "Places"
+        },
+        "places_source": {
+          "anyOf": [
+            {
+              "enum": [
+                "facility_data",
+                "declared",
+                "regulatory",
+                "expert"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Places Source"
         },
         "service_id": {
           "maxLength": 64,
@@ -357,6 +411,39 @@
           ],
           "default": null,
           "title": "Staff"
+        },
+        "staff_hours_week": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Staff hours per week",
+          "title": "Staff Hours Week"
+        },
+        "staff_source": {
+          "anyOf": [
+            {
+              "enum": [
+                "facility_data",
+                "declared",
+                "regulatory",
+                "expert"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Source level of the staff hours",
+          "title": "Staff Source"
         },
         "throughput": {
           "anyOf": [

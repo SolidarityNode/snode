@@ -33,6 +33,7 @@ async function logIn(page: Page, user: User): Promise<void> {
 interface Run {
   id: string;
   status: string;
+  travel_times_run_id?: string | null;
 }
 
 async function waitForRun(page: Page, id: string, status: string): Promise<void> {
@@ -51,7 +52,10 @@ async function waitForRun(page: Page, id: string, status: string): Promise<void>
 async function startRun(page: Page, body: Record<string, unknown>): Promise<string> {
   const response = await page.request.post("/api/runs", { data: { force: false, ...body } });
   expect(response.ok(), await response.text()).toBe(true);
-  return ((await response.json()) as Run).id;
+  // A scenario runs with Paper 1 (#78); these screens show its travel times, in the companion
+  // run of the diagnostic model.
+  const run = (await response.json()) as Run;
+  return run.travel_times_run_id ?? run.id;
 }
 
 /** Older people, Home care and an indicator (by id, so the same in every language). */

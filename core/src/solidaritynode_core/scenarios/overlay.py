@@ -4,8 +4,10 @@ A scenario is a set of **changes relative to the baseline**, never a copy of the
 module applies only the mechanical part of the overlay:
 
 * capacity changes change the named capacity **input** of a facility (absolute, or percent of
-  the baseline input value). How inputs become capacity in service units is Paper 1 §7 and is
-  not done here;
+  the baseline input value): places, staff, staff hours per week, hours open per week or
+  throughput. A change of staff (persons) also changes the staff hours in proportion, with the
+  facility's own hours per person (#78; KA-5: 4 × 30 hours, "Staff +1" gives 150). How inputs
+  become capacity in service units is Paper 1 §7 (``capacity``, used by the Paper 1 model);
 * new facilities are added to the study area at an existing network node;
 * network changes (Paper 1 §13, §15.7; Spec 01 R28; #79) change the network the travel times are
   computed on: a new edge is added between two existing nodes, with the same time both ways; an
@@ -63,6 +65,7 @@ __all__ = [
     "ScenarioReferenceError",
     "apply_overlay",
     "check_references",
+    "open_edges",
 ]
 
 
@@ -431,6 +434,9 @@ def _capacity_problems(facilities: dict[FacilityId, Facility], change: CapacityC
                 capacity_input=change.capacity_input,
             )
         ]
+    if change.capacity_input == "staff" and inputs.staff_hours is not None and current == 0:
+        # Staff hours follow the staff in proportion (#78): with no staff there is no ratio.
+        return [message("scenario.staff_zero", facility=change.facility)]
     return []
 
 
@@ -483,26 +489,33 @@ def apply_overlay(area: StudyArea, scenario: Scenario) -> OverlayResult:
             inputs = facility.capacity[intervention.service]
             before = float(getattr(inputs, intervention.capacity_input))
             after = _changed(before, intervention)
-            new_inputs = dataclasses.replace(inputs, **{intervention.capacity_input: after})
+            updates: dict[str, float] = {intervention.capacity_input: after}
+            if intervention.capacity_input == "staff" and inputs.staff_hours is not None:
+                # A change of staff changes the staff hours in proportion, with the facility's
+                # own hours per person (maintainer decision 2026-12-15, #78; KA-5).
+                updates["staff_hours"] = inputs.staff_hours * after / before
+            new_inputs = dataclasses.replace(inputs, **updates)  # type: ignore[arg-type]
             capacity: dict[ServiceId, CapacityInputs] = dict(facility.capacity)
             capacity[intervention.service] = new_inputs
             facilities[facility.id] = dataclasses.replace(facility, capacity=capacity)
-            detail = message(
-                "change.capacity",
-                service=intervention.service,
-                capacity_input=intervention.capacity_input,
-                before=before,
-                after=after,
-            )
-            changes.append(
-                FacilityChange(
-                    facility.id,
-                    facility_units.get(facility.id),
-                    "capacity",
-                    detail,
-                    frozenset({intervention.service}),
+            for name, value in updates.items():
+                was = before if name == intervention.capacity_input else inputs.staff_hours
+                detail = message(
+                    "change.capacity",
+                    service=intervention.service,
+                    capacity_input=name,
+                    before=was,
+                    after=value,
                 )
-            )
+                changes.append(
+                    FacilityChange(
+                        facility.id,
+                        facility_units.get(facility.id),
+                        "capacity",
+                        detail,
+                        frozenset({intervention.service}),
+                    )
+                )
     for fid, severity in scenario.facility_severities.items():
         changes.append(
             FacilityChange(
@@ -537,3 +550,48 @@ def apply_overlay(area: StudyArea, scenario: Scenario) -> OverlayResult:
         network=tuple(network),
         closed_directions=dict(disruption.directions) if disruption else {},
     )
+
+
+_FORWARD_CLOSED = ("bothDirections", "inDirection")
+_BACKWARD_CLOSED = ("bothDirections", "inOppositeDirection")
+
+
+def open_edges(overlay: OverlayResult) -> tuple[NetworkEdge, ...]:
+    """The network of ``overlay.area`` with the scenario's closures applied (ADR 0024; #78).
+
+    A closed edge cannot be travelled by the closed modes in the closed directions (both, or
+    one way, ``closed_directions``); its other modes and directions keep their times. For
+    callers that search paths on the edges themselves (the Paper 1 car times with traffic per
+    draw) rather than on a graph built with closures.
+
+    Args:
+        overlay: Result of :func:`apply_overlay`.
+
+    Returns:
+        The edges of ``overlay.area``, closed edges rewritten with the closed directions
+        removed (a direction without a time cannot be travelled, ADR 0024).
+
+    Spec: ADR 0016 (closed_edges), ADR 0024; Spec 01 R28.
+    """
+    if not overlay.closed_edges or not overlay.closed_modes:
+        return tuple(overlay.area.edges)
+    out = []
+    for edge in overlay.area.edges:
+        if edge.id not in overlay.closed_edges:
+            out.append(edge)
+            continue
+        shut = overlay.closed_directions.get(edge.id, "bothDirections")
+        modes = {*edge.travel_time_min, *(edge.reverse_travel_time_min or {})}
+        forward: dict[TransportMode, float] = {}
+        backward: dict[TransportMode, float | None] = {}
+        for mode in modes:
+            closed = mode in overlay.closed_modes
+            there = edge.minutes(mode)
+            back = edge.minutes(mode, forward=False)
+            if there is not None and not (closed and shut in _FORWARD_CLOSED):
+                forward[mode] = there
+            backward[mode] = None if closed and shut in _BACKWARD_CLOSED else back
+        out.append(
+            dataclasses.replace(edge, travel_time_min=forward, reverse_travel_time_min=backward)
+        )
+    return tuple(out)
