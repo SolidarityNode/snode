@@ -68,6 +68,7 @@
 | OQ-58 | a postal code that spans two municipalities | decided (2026-12-13) |
 | OQ-59 | public transport stops: link to the walking network, stops a trip may use, changes, §5 | decided (2026-12-14) |
 | OQ-60 | why a scenario changes the service gap, in words: the trip to the facilities and hours per person, §9, §12 | decided (2026-12-15) |
+| OQ-61 | what-if queries on the Paper 1 BBN, as a guide to scenarios, §9, §10 | open |
 
 Future-work notes (`N-…`): N-2a 3SFCA, N-2b constrained allocation for sensitivity, N-2c constrained allocation in Paper 4, N-8a intensity of hidden need, N-8b small area estimation, N-8c direct validation of hidden need, N-24a severity weighting, N-24b breadth as BN parent.
 
@@ -503,6 +504,15 @@ Future-work notes (`N-…`): N-2a 3SFCA, N-2b constrained allocation for sensiti
 - **Rejected.** The nearest node with a fixed walking time (the same for every group, blind to steps and closures); a link given by the data (the result depends on how each area is prepared); only the stops of the origin's and the facility's node (hides better stops nearby); every stop with no limit of its own (a search over all stops of a large municipality); no change, or one or two (hide common trips in towns); any number of changes (an unbounded search).
 - **Values.** The walking limit and the minimum change time come from sources, with the other values of OQ-45; the demo uses placeholders.
 - **Spec impact.** Spec 01 §4.3, R11, R13; ADR 0013 and the `transit_stops` layer (the platform computes the link from the stop's position, in place of `node_id` and `walk_min` of schema 2.1); parameter set (ADR 0021: walking limit to a stop, minimum change time); DP-001, DP-002, DP-007 (the hub links each stop to its nearest walking node today, #195); Paper 1 §5; implemented in #94; #210.
+
+**OQ-61 (what-if queries on the Paper 1 BBN, §9, §10; raised 2026-12-15).** The BBN of Paper 1 explains a computed service gap (OQ-4, OQ-50). A BN can also answer the other way: if a cause were in another state, how likely would a high gap be? Scenarios are computed exactly by the full model (OQ-4), so it is open whether the network gives such answers, and in what form. **Status: open.** (#320)
+
+- **Options.**
+  1. **None**: what-if questions only through scenarios.
+  2. **Observational**: `P(gap state | cause = state)`.
+  3. **Interventional**: `P(gap state | do(cause = state))`, with the OQ-50 structure, as a guide to which scenario to try, never as a result in service units.
+- **Test (synthetic, 2026-12-15).** On the demo (all residents, desk, 1,000 draws), the gap is High in 31 % of draws. Where capacity in reach **is** high it is High in 6 %; if capacity in reach is **set** high (intervention) it is High in 15 %, and set low in 45 %. High capacity in reach goes with good access, so the observational answer mixes the two causes.
+- **Spec impact.** Spec 01 §2 (point 10), §4.5; Paper 1 §9, §10; screen with #90.
 
 **OQ-60 (why a scenario changes the service gap, in words, §9, §12; raised 2026-12-15).** A run says **what** a scenario changes in each spatial unit ("the service gap for Home care grows by 1 hour a week"), not **why**. In 2SFCA the supply of a unit is `S_i = Σ_f R_f d_i w_if`: it changes through the unit's access weights `w_if` (the trip to the facilities) and through the ratios `R_f = C_f / L_f` of the facilities it reaches (capacity `C_f` and the weighted demand `L_f` that competes for it). Both often change together, so a rule must say how the change is shared. **Status: decided (2026-12-15).** (#312)
 
