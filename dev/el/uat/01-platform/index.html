@@ -3625,7 +3625,13 @@ administrator or viewer, so both stay logged in.</p>
 <tr>
 <td>26</td>
 <td>Open <strong>UAT close E02</strong> from <strong>Scenarios</strong> and click <strong>Run this version</strong></td>
-<td>The run page opens with a yellow banner "<strong>Diagnostic model: not a research result.</strong> …". <strong>Status</strong> goes from <strong>queued</strong> to <strong>running</strong> with a moving progress bar and "… % done", then to <strong>succeeded</strong> (a few seconds).</td>
+<td>The run page opens <strong>without</strong> the yellow banner: the scenario runs with the Paper 1 model (#78). <strong>Status</strong> goes from <strong>queued</strong> to <strong>running</strong> with a moving progress bar and "… % done", then to <strong>succeeded</strong> (a few seconds). <strong>Changes applied in this run</strong> lists "F1: S-HC staff 4 -&gt; 4.8" and "F1: S-HC staff_hours 130 -&gt; 156" (+20 % staff gives +20 % staff hours); <strong>Recorded, but not used by the results yet</strong> lists the severity of F1.</td>
+<td>☐</td>
+</tr>
+<tr>
+<td>26a</td>
+<td>Click <strong>Open the travel times</strong> under <strong>Travel times (without traffic and parking)</strong></td>
+<td>A second run of the same scenario opens, with the yellow banner "<strong>Diagnostic model: not a research result.</strong> …", and reaches <strong>succeeded</strong>. Steps 27–31 use this page.</td>
 <td>☐</td>
 </tr>
 <tr>
@@ -3667,7 +3673,7 @@ administrator or viewer, so both stay logged in.</p>
 <tr>
 <td>29</td>
 <td>Look below the table</td>
-<td>"Hand-check of baseline travel times: 96 of 96 match. With the scenario: 96 of 96 match (walking, car)." (Both directions: unit → facility and facility → unit.) <strong>What changed per unit</strong> lists A2 ("F1: S-HC staff 4 -&gt; 4.8; F1: DS = 0.5 (recorded only); edge E02 closed") and A3 ("edge E02 closed"). The severity is recorded only: no method turns it into lost capacity yet.</td>
+<td>"Hand-check of baseline travel times: 96 of 96 match. With the scenario: 96 of 96 match (walking, car)." (Both directions: unit → facility and facility → unit.) <strong>What changed per unit</strong> lists A2 ("F1: S-HC staff 4 -&gt; 4.8; F1: S-HC staff_hours 130 -&gt; 156; F1: DS = 0.5 (recorded only); edge E02 closed") and A3 ("edge E02 closed"). The severity is recorded only: no method turns it into lost capacity yet.</td>
 <td>☐</td>
 </tr>
 <tr>
@@ -3720,7 +3726,7 @@ administrator or viewer, so both stay logged in.</p>
 </tr>
 <tr>
 <td>33e</td>
-<td>Click <strong>Run this version</strong> and wait for <strong>succeeded</strong></td>
+<td>Click <strong>Run this version</strong>, wait for <strong>succeeded</strong>, then click <strong>Open the travel times</strong> and wait for <strong>succeeded</strong></td>
 <td>A section <strong>Recorded, no effect yet (ADR 0016)</strong> lists one line: the population change in A1 ("(recorded only)"). <strong>What changed per unit</strong> lists A1 ("new network edge E-NEW N-A1-N-A5 (walking 34 min)", "network edge E01, walking: 24 → 19.2 min", "New network edge E-NEW is closed by the same scenario: added, then closed, so it has no effect (OQ-30).", "network edge E-NEW is closed"), A2 (the E01 line) and A5 (the E-NEW lines). With Social services desk and walking, <strong>Unit A1</strong> shows <code>25.2 min</code>, <strong>Before the scenario</strong> <code>30</code>, <strong>Changed: changed</strong> (E01 is shorter); with Home care every unit shows <strong>Changed: no</strong>. The hand-check says "With the scenario: 48 of 48 match (car). Not checked with the scenario: walking. …": the package has no hand-checked times for a network with these walking changes. In Ελληνικά the lines are in Greek (for example "τμήμα δικτύου E01, πεζή: 24 → 19.2 λεπτά").</td>
 <td>☐</td>
 </tr>
@@ -3732,7 +3738,7 @@ administrator or viewer, so both stay logged in.</p>
 </tr>
 <tr>
 <td>33g</td>
-<td><strong>Scenarios</strong> → open <strong>UAT new road A4-F1</strong> → <strong>Run this version</strong>, wait for <strong>succeeded</strong>; under <strong>Show</strong> choose <strong>Social services desk</strong> and "Walking time to nearest facility (diagnostic)"</td>
+<td><strong>Scenarios</strong> → open <strong>UAT new road A4-F1</strong> → <strong>Run this version</strong>, wait for <strong>succeeded</strong>, click <strong>Open the travel times</strong> and wait again; under <strong>Show</strong> choose <strong>Social services desk</strong> and "Walking time to nearest facility (diagnostic)"</td>
 <td><strong>Unit A4</strong> shows <code>30 min</code>, <strong>Before the scenario</strong> <code>78</code>, <strong>Changed: changed</strong>; with "Car time to nearest facility (diagnostic)", <code>5 min</code> before <code>13</code>. The other units do not change. <strong>What changed per unit</strong> lists A4 and A2 (F1 is in A2): "new network edge E-A4-F1 N-A4-N-F1 (car 5 min, walking 30 min)". The hand-check says "No hand-check times exist for this scenario's network."</td>
 <td>☐</td>
 </tr>
@@ -3770,7 +3776,7 @@ administrator or viewer, so both stay logged in.</p>
 <tbody>
 <tr>
 <td>35</td>
-<td>Open the succeeded run of step 26 (Scenarios → status link) and click <strong>Compare with baseline</strong></td>
+<td>Open the travel-times run of step 26a and click <strong>Compare with baseline</strong></td>
 <td>The <strong>Compare runs</strong> page shows the diagnostic banner, "Same data version 1.0.0", three maps (A: UAT close E02, B: Baseline (no changes), Difference A − B) and a legend.</td>
 <td>☐</td>
 </tr>
@@ -3790,6 +3796,30 @@ administrator or viewer, so both stay logged in.</p>
 <td>36b</td>
 <td>Tick <strong>Uncertainty</strong>, then untick it</td>
 <td>Maps A and B switch to greys for the interval width, with one legend "… width of the 90 % interval (min), one scale for A and B"; for the deterministic walking time every unit has the lightest grey. Unticking restores the value colours.</td>
+<td>☐</td>
+</tr>
+<tr>
+<td>36c</td>
+<td>Open the Paper 1 run of step 26 (Scenarios → status link) and click <strong>Compare with baseline</strong>; keep <strong>All residents</strong>, choose Home care and <strong>Service gap</strong></td>
+<td>No yellow banner; B is the Paper 1 run of <strong>Baseline (no changes)</strong>. Each value has its 90 % interval, and each difference says better or worse.</td>
+<td>☐</td>
+</tr>
+<tr>
+<td>36d</td>
+<td>Scenarios → <strong>New scenario</strong> <code>UAT staff +1 on F1</code>, visibility shared. Select facility <strong>F1</strong>; under <strong>Capacity change</strong> choose service <strong>S-HC</strong>, input "staff (persons; the staff hours change in proportion)", <strong>absolute amount</strong> <code>1</code>, <strong>Add change</strong>; <strong>Save</strong>, <strong>Run this version</strong></td>
+<td>The run succeeds; <strong>Changes applied in this run</strong> lists "F1: S-HC staff 4 -&gt; 5" and "F1: S-HC staff_hours 130 -&gt; 162.5". <strong>Compare with baseline</strong>, All residents, Home care, <strong>Service gap</strong>: the gap falls in every unit, for example A1 from about 2.1 to 0 and A6 from about 7.0 to 3.7 hours a week; Social services desk does not change.</td>
+<td>☐</td>
+</tr>
+<tr>
+<td>36e</td>
+<td>Make a new version of that scenario with input <strong>places</strong>, <strong>percent of baseline</strong> <code>50</code> instead, save and run</td>
+<td>The run succeeds; <strong>Compare with baseline</strong>, Home care, <strong>Service gap</strong>: <strong>no change</strong> in any unit. Home care is limited by staff, not by places (R29).</td>
+<td>☐</td>
+</tr>
+<tr>
+<td>36f</td>
+<td><strong>New scenario</strong> <code>UAT new desk</code>: open <strong>Add a new facility</strong>, <strong>Facility name</strong> <code>New desk</code>, node <strong>N-A5</strong>, service <strong>S-SD</strong>, hours open per week <code>40</code></td>
+<td><strong>Add facility</strong> stays grey and says "Choose the source level of every input you give." Choose <strong>Source level of hours open per week</strong> "regulatory data" and add the facility: <strong>Validation</strong> says "New facility F-NEW-1, S-SD: give the staff hours per week, which the service uses.". Remove it, add it again with staff hours per week <code>60</code> ("expert estimate") as well: the scenario is valid. Save and run: <strong>Compare with baseline</strong>, All residents, Social services desk, <strong>Service gap</strong>: A5 falls from about 2.3 to 0, A4 and A6 fall too.</td>
 <td>☐</td>
 </tr>
 </tbody>

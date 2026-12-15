@@ -3054,7 +3054,8 @@
 <li>Describe the changes, by clicking on the map or using <strong>Facilities and edges (text list)</strong>:<ul>
 <li><strong>Close an edge</strong>: click a road segment; it turns orange and dashed. Tick the transport modes it is closed for (walking, car). Segments that cannot be closed say so. In <strong>Facilities and edges (text list)</strong>, a closed segment has <strong>Closed</strong>: <em>in both directions</em> (the default) or <em>only from</em> one node <em>to</em> the other, for example a lane closed one way. The run page says which way ("network edge E02 is closed from N-A2 to N-A3"). If newer data no longer allows that way for a mode, the scenario needs attention.</li>
 <li><strong>Disruption severity DS</strong> of a facility: select it and type a value from 0 (none) to 1 (complete), for example 0.5 (moderate).</li>
-<li><strong>Capacity change</strong>: choose a service, an input (places, staff, throughput), <strong>percent of baseline</strong> or <strong>absolute amount</strong>, and the amount; <strong>Add change</strong>.</li>
+<li><strong>Capacity change</strong>: choose a service, an input, <strong>percent of baseline</strong> or <strong>absolute amount</strong>, and the amount; <strong>Add change</strong>. The inputs are places, staff (persons), staff hours per week, hours open per week, and throughput, the services delivered per week (a check, not capacity). A change of staff changes the staff hours in proportion, with the facility's own hours per person: a facility with 4 persons and 130 hours gets 162.5 hours with <strong>Staff +1</strong>.</li>
+<li><strong>Add a new facility</strong>: an id, a name, the network node where it stands and a service. Give the inputs the service uses (places, staff hours, hours open) and the <strong>source level</strong> of each: facility data, declared by the municipality, regulatory data or expert estimate. <strong>Add facility</strong> stays grey until every input you give has its source level.</li>
 </ul>
 </li>
 <li>A scenario with a disruption must state its <strong>Rationing case (OQ-24)</strong> (for example <em>uniform</em>).</li>
@@ -3063,7 +3064,9 @@
 </ol>
 <p><strong>Changes relative to the baseline</strong> lists everything the scenario changes, in words.</p>
 <h2 id="what-has-an-effect-today">What has an effect today<a class="headerlink" href="#what-has-an-effect-today" title="Permanent link">&para;</a></h2>
-<p>The diagnostic model applies closed edges, capacity changes and network changes. A network change is a new edge between two nodes, or a change of the travel time or speed of an edge for one mode. The editor has no fields for network changes yet; a scenario that contains them keeps them when you save. The run page lists each network change under the spatial units it touches.</p>
+<p>On data with a parameter set, a scenario runs with the same model as the current situation, on the same draws, so its results compare with it, with intervals. The model applies closed edges, capacity changes, new facilities and network changes. A capacity change counts only when its input limits the facility: home care limited by staff does not change when you add places. The run page lists the changes it applied.</p>
+<p>A network change is a new edge between two nodes, or a change of the travel time or speed of an edge for one mode. The editor has no fields for network changes yet; a scenario that contains them keeps them when you save.</p>
+<p><strong>Travel times (without traffic and parking)</strong> on the run page opens a second run of the scenario, with the diagnostic model. It shows the minutes to the nearest facility before and after the scenario, and lists each change under the spatial units it touches. Use it to see why a result changed.</p>
 <p>A change of an edge applies in both directions. A speed in km/h needs the length of the edge, and new edges have none: give such a change in percent or in minutes.</p>
 <p>Other changes are <strong>recorded only</strong> (καταγράφεται μόνο): saved, listed and shown on the run page, with no effect on results:</p>
 <ul>

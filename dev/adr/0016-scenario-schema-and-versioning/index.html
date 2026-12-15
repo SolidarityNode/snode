@@ -3031,8 +3031,25 @@
   edge's length (<code>length_m</code> of the package); new edges have none, so such a change is refused
   with a reference problem. New edges are added before edge changes, so a change may refer to a
   new edge of the same scenario. Runs list each network change under the spatial units its edge
-  touches (<code>unit_changes</code>). Scenarios with changes keep running with <code>diagnostic-v0</code> until #78
+  touches (<code>unit_changes</code>). Scenarios with changes kept running with <code>diagnostic-v0</code> until #78
   (maintainer decision, 2026-12-14).</li>
+<li><strong>Scenarios run in the Paper 1 model</strong> (amendment 2026-12-15, #78; Spec 01 R28, R29). On a
+  package with a parameter set, every run uses <code>paper1-service-gap</code>, with or without changes,
+  on the same draws as the baseline for the same seed. Capacity changes, new facilities,
+  network changes and closed edges take effect; disruption severities (a Paper 3 method) and
+  population changes (#80) stay recorded only. Maintainer decisions of 2026-12-15:</li>
+<li><code>capacity_changes.capacity_input</code> also takes <code>staff_hours</code> and <code>opening_hours</code> (hours per
+    week). A change of <code>staff</code> (persons) changes the staff hours in proportion, with the
+    facility's own hours per person (KA-5: 4 × 30 hours, "Staff +1" gives 150); with no staff,
+    such a change is refused with a reference problem.</li>
+<li>A new facility gives, per service, <code>places</code>, <code>staff_hours_week</code> and <code>opening_hours_week</code>, each
+    with the source level the user chooses (<code>places_source</code>, <code>staff_source</code>, <code>hours_source</code>;
+    R16); an input without its level is refused. It lies in the zone type of its spatial unit
+    (OQ-53).</li>
+<li>A Paper 1 run of a scenario with changes gets a <strong>companion run</strong> with <code>diagnostic-v0</code>: its
+    travel times to the nearest facility before and after the scenario, the units that changed
+    and the hand check explain the result. The run page links to it as "Travel times (without
+    traffic and parking)"; it is compared with the diagnostic baseline, never across models.</li>
 <li><strong>Order of application</strong> (OQ-30, <em>proposed default</em>, recorded in <code>core.scenarios.overlay</code> and
   <code>core.model.Scenario</code>): interventions first (new facilities, capacity, network, population),
   then disruptions (severities, closed edges), which may also hit the new facilities and new
