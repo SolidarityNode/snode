@@ -21,6 +21,7 @@ from solidaritynode_core.uncertainty import (
     summarise,
     summarise_result,
     summarise_total,
+    summarise_totals,
 )
 from solidaritynode_core.validation import run_diagnostic
 from tests.fixtures import packages
@@ -90,6 +91,79 @@ def test_summarise_result_uses_samples_and_keeps_deterministic_values() -> None:
     assert missing.summary is None
     with pytest.raises(ValueError, match="no samples"):
         summarise_result(_result(samples=False))
+
+
+def _totals_result() -> ModelResult:
+    """Three units, two groups, one service; draws built so the known answers are exact."""
+    g, all_, s, t = GroupId("G"), GroupId("all"), ServiceId("S"), STATIC_TIME
+    draws = {
+        # Skewed draws: each unit's interval is wide, but their joint draws compensate.
+        ("A", "G"): [0.0, 0.0, 0.0, 10.0, 10.0],
+        ("B", "G"): [10.0, 10.0, 0.0, 0.0, 0.0],
+        ("C", "G"): [1.0, 1.0, 1.0, 1.0, 1.0],
+        ("A", "all"): [2.0, 2.0, 2.0, 2.0, 2.0],
+        ("B", "all"): [3.0, 3.0, 3.0, 3.0, 3.0],
+    }
+    cells = [
+        ResultCell(UnitId(u), GroupId(grp), s, t, "demand", float(np.mean(v)), 0.0, 0.0)
+        for (u, grp), v in draws.items()
+    ]
+    # Unit C has no value for all residents (not computable), and a share is never added.
+    cells.append(ResultCell(UnitId("C"), all_, s, t, "demand", None, None, None))
+    cells += [ResultCell(UnitId(u), g, s, t, "ratio", 0.5, 0.1, 0.9) for u in "ABC"]
+    cells += [ResultCell(UnitId(u), g, s, t, "places", 4.0, 4.0, 4.0) for u in "ABC"]
+    return ModelResult(
+        model_id="m",
+        model_version="1",
+        indicators=(
+            IndicatorSpec("demand", "demand", "units per week", False, True, additive=True),
+            IndicatorSpec("ratio", "ratio", "share", False, True),
+            IndicatorSpec("places", "places", "places", True, False, additive=True),
+        ),
+        cells=tuple(cells),
+        samples=tuple(
+            CellSamples(UnitId(u), GroupId(grp), s, t, "demand", np.array(v))
+            for (u, grp), v in draws.items()
+        )
+        + tuple(
+            CellSamples(UnitId(u), g, s, t, "ratio", np.array([0.1, 0.5, 0.5, 0.5, 0.9]))
+            for u in "ABC"
+        ),
+    )
+
+
+def test_totals_are_summed_draw_by_draw_per_group_and_service() -> None:
+    """Known answer (#82, Spec 01 §4.5): the interval is not the sum of the units' intervals."""
+    result = _totals_result()
+    totals = {(t.indicator, t.group): t for t in summarise_totals(result, ["A", "B", "C"])}
+    assert set(totals) == {("demand", "G"), ("demand", "all"), ("places", "G")}  # no ratio
+    total = totals[("demand", "G")].summary
+    assert total is not None
+    # Draws of the total: 11, 11, 1, 11, 11.
+    assert (total.median, total.mean, total.n_samples) == (11.0, 9.0, 5)
+    assert total.low == pytest.approx(3.0)  # 5 % quantile of 1, 11, 11, 11, 11
+    assert total.high == 11.0
+    demand = [s for s in result.samples if s.group == "G" and s.indicator == "demand"]
+    units = [summarise(s.values) for s in demand]
+    assert sum(u.median for u in units) == 1.0  # adding medians would give 1, not 11
+    assert sum(u.high for u in units) == pytest.approx(21.0)  # adding bounds: 21, not 11
+    assert totals[("demand", "G")].units == ("A", "B", "C")
+    places = totals[("places", "G")].summary
+    assert places is not None
+    assert (places.median, places.n_samples) == (12.0, 0)
+
+
+def test_total_is_not_computable_when_a_unit_has_no_value() -> None:
+    totals = {(t.indicator, t.group): t for t in summarise_totals(_totals_result(), "ABC")}
+    missing = totals[("demand", "all")]
+    assert missing.summary is None
+    assert (missing.units, missing.missing_units) == (("A", "B"), ("C",))
+    # Over the units that have a value, the total exists: 2 + 3 in every draw.
+    only_ab = {t.group: t for t in summarise_totals(_totals_result(), ["A", "B"])}
+    assert only_ab["all"].summary is not None
+    assert only_ab["all"].summary.median == 5.0
+    with pytest.raises(ValueError, match="at least one unit"):
+        summarise_totals(_totals_result(), [])
 
 
 @pytest.mark.skipif(not packages.PACKAGES.exists(), reason="packages not built")

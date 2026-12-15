@@ -887,6 +887,31 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/runs/{run_id}/totals": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Run Totals
+     * @description Municipality totals per service (and group) of the additive indicators (Spec 01 §4.5).
+     *
+     *     Computed by the worker, draw by draw over the core units (ADR 0017 ``summarise_total``), and
+     *     stored with the run, so they stay available after its samples are deleted. Only indicators
+     *     in service units per period are added (``additive``); shares and coverages have no total.
+     *     A run made before totals were stored answers 409.
+     */
+    get: operations["run_totals_runs__run_id__totals_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/scenarios": {
     parameters: {
       query?: never;
@@ -1819,6 +1844,12 @@ export interface components {
      * @description Description of an output indicator.
      */
     IndicatorOut: {
+      /**
+       * Additive
+       * @description Values of different spatial units may be added (a quantity per service and week); only these indicators have municipality totals (GET /runs/{id}/totals)
+       * @default false
+       */
+      additive: boolean;
       /**
        * Better
        * @description Which direction is better for the people concerned (lower, higher) or null; screens use it to say whether a change is better or worse
@@ -3251,6 +3282,49 @@ export interface components {
       last_sync_at: string | null;
       /** Sync Enabled */
       sync_enabled: boolean;
+    };
+    /**
+     * TotalRow
+     * @description Municipality total of one additive indicator for ``group × service × time`` (#82).
+     *
+     *     Draw ``i`` of the total is the sum of draw ``i`` over the core units of the study area, so
+     *     ``low`` and ``high`` are the interval of the total, not sums of the units' bounds (Spec 01
+     *     §4.5; ADR 0017). Groups and services are never added together. When a core unit has no
+     *     value for the cell, the total is not computable: the statistics are null and the unit is in
+     *     ``missing_units``.
+     */
+    TotalRow: {
+      /** Group Id */
+      group_id: string;
+      /** High */
+      high: number | null;
+      /** Indicator */
+      indicator: string;
+      /** Low */
+      low: number | null;
+      /** Mean */
+      mean: number | null;
+      /** Median */
+      median: number | null;
+      /**
+       * Missing Units
+       * @description Core units without a value for this cell
+       */
+      missing_units: string[];
+      /**
+       * N Samples
+       * @description Number of draws; 0 for a deterministic total
+       */
+      n_samples: number | null;
+      /** Service Id */
+      service_id: string;
+      /** Time Label */
+      time_label: string;
+      /**
+       * Units
+       * @description Number of core units added
+       */
+      units: number;
     };
     /**
      * TransitLineOut
@@ -4795,6 +4869,48 @@ export interface operations {
             [key: string]: unknown;
           }[];
         };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  run_totals_runs__run_id__totals_get: {
+    parameters: {
+      query?: {
+        group?: string | null;
+        service?: string | null;
+        indicator?: string | null;
+      };
+      header?: never;
+      path: {
+        run_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["TotalRow"][];
+        };
+      };
+      /** @description The run has not succeeded, or has no stored totals */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
       /** @description Validation Error */
       422: {

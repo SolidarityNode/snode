@@ -17,6 +17,7 @@ const INDICATORS: Schemas["IndicatorOut"][] = [
     unit: "service units per week",
     deterministic: false,
     group_dependent: true,
+    additive: false,
   },
   {
     id: "service_gap",
@@ -24,6 +25,7 @@ const INDICATORS: Schemas["IndicatorOut"][] = [
     unit: "service units per week",
     deterministic: false,
     group_dependent: true,
+    additive: false,
     better: "lower",
   },
 ];

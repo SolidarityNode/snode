@@ -60,6 +60,10 @@ class IndicatorSpec:
             a travel time), ``"higher"``, or ``None`` when neither (a count, a diagnostic
             value). Screens use it to say whether a change is better or worse; it never enters
             a computation.
+        additive: ``True`` when values of different spatial units may be added (a quantity of
+            one service per reference period, such as demand or supply in service units per
+            week). Municipality totals are computed draw by draw for these indicators only
+            (Spec 01 §4.5; ADR 0017); shares, coverages and times are never added.
     """
 
     id: str
@@ -68,6 +72,7 @@ class IndicatorSpec:
     deterministic: bool
     group_dependent: bool
     better: Literal["lower", "higher"] | None = None
+    additive: bool = False
 
 
 @dataclass(frozen=True, slots=True)
