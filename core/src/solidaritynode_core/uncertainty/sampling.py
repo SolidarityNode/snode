@@ -204,13 +204,15 @@ class ParameterDraws:
         unit: str | None = None,
         municipality: str | None = None,
         facility: str | None = None,
+        zone: str | None = None,
     ) -> ParameterRow | None:
         """Return the most specific row of ``parameter`` that matches a cell, or ``None``.
 
         A row matches when each of its filled key columns equals the cell's value (``area_id``
         equals the cell's unit or its municipality). Specificity compares ``facility_id``, then
-        ``area_id`` (unit 2, municipality 1, none 0), then ``service_id``, then ``group_id``.
-        ``ALL`` matches only the all-residents cell.
+        ``area_id`` (unit 2, municipality 1, none 0), then ``service_id``, then ``group_id``,
+        then ``zone_type`` (a row for the cell's zone type before the row for the whole area;
+        OQ-53). ``ALL`` matches only the all-residents cell.
 
         Spec: ADR 0021 "Which row applies"; Spec 01 R9, R24.
         """
@@ -220,8 +222,9 @@ class ParameterDraws:
             "mode": mode,
             "component": component,
             "facility_id": facility,
+            "zone_type": zone,
         }
-        best: tuple[int, int, int, int] | None = None
+        best: tuple[int, int, int, int, int] | None = None
         chosen: ParameterRow | None = None
         for row in self.rows:
             if row.parameter != parameter:
@@ -242,6 +245,7 @@ class ParameterDraws:
                 area_rank,
                 int("service_id" in row.key),
                 int("group_id" in row.key),
+                int("zone_type" in row.key),
             )
             if best is None or rank > best:
                 best, chosen = rank, row

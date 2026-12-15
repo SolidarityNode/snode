@@ -458,6 +458,11 @@ describe("RunPage Paper 1 results (#73)", () => {
           { unit_id: "U1", group_id: "G1", service_id: "S1", parameter: "car_access_share" },
           { unit_id: "U2", group_id: "G1", service_id: "S1", parameter: "car_access_share" },
         ],
+        car_time_defaults: [
+          { parameter: "parking_min", zone_type: "urban" },
+          { parameter: "parking_min", zone_type: "rural" },
+          { parameter: "traffic_factor", zone_type: null },
+        ],
       },
     },
   );
@@ -505,6 +510,14 @@ describe("RunPage Paper 1 results (#73)", () => {
       screen.getByText(/The results of the groups do not add up to those of all residents/),
     ).toBeVisible();
     expect(screen.getByTestId("run-model")).toHaveTextContent("Model: paper1-service-gap 0.3.0");
+  });
+
+  it("says which traffic and parking values were missing (OQ-53, #204)", async () => {
+    renderWithSession(<RunPage />, { path: "/runs/r1", route: "/runs/:runId" });
+    expect(await screen.findByTestId("car-time-defaults")).toHaveTextContent(
+      "No value for time to park the car (urban, rural); traffic factor on car travel times " +
+        "(whole study area): car times leave it out (traffic factor 1, parking 0 minutes).",
+    );
   });
 
   it("keeps a group the run could not compute in the list, disabled, with the reason", async () => {

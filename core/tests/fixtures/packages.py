@@ -82,6 +82,11 @@ def load(version: str) -> StudyArea:
             for r in _rows(pkg, "tables/total_population.csv")
         },
         unit_municipality={UnitId(u["unit_id"]): u["municipality_id"] for u in units},
+        # Zone types for traffic and parking (OQ-53, OQ-54; #208, #204).
+        unit_zone={UnitId(u["unit_id"]): u["zone_type"] for u in units if u.get("zone_type")},
+        facility_zone={
+            FacilityId(f["facility_id"]): f["zone_type"] for f in facilities if f.get("zone_type")
+        },
     )
     return StudyArea(
         package_id=manifest["package_id"],
@@ -130,6 +135,7 @@ def load(version: str) -> StudyArea:
                     if f"travel_time_{mode.value}_tf_min" in e
                 },
                 e.get("length_m") or None,
+                e.get("zone_type") or None,
             )
             for e in _features(pkg, "network_edges")
         ),

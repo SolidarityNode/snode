@@ -4,6 +4,8 @@ One run draws the parameter set jointly (R23, R24; ADR 0021) and, on all draws a
 
 1. travel times per mode on the directed network (R13, first slice: the same for all groups):
    unit → facility for services residents travel to, facility → unit for staff-travel services;
+   car times with traffic per edge by zone type, before the shortest path, and parking minutes
+   by the zone type of the destination, both drawn (R11; OQ-53, OQ-54);
 2. ``T₀`` by level and the class weights ``w`` (R9, R11, R12);
 3. estimated demand ``Pop × r × k`` for all residents and each group (R5–R7);
 4. functional capacity by the bottleneck rule × availability (R15–R18);
@@ -43,11 +45,12 @@ from solidaritynode_core.accessibility import (
     TravelDirection,
     WhoTravels,
     access_weights,
+    car_travel_times,
     coverage_category,
     demand_coverage,
     directed_graph,
     mode_weights,
-    nearest_facility,
+    nearest_facility_draws,
     travel_times,
 )
 from solidaritynode_core.capacity import (
@@ -100,7 +103,7 @@ __all__ = [
 
 PAPER1_MODEL_ID = "paper1-service-gap"
 """Model id recorded on every run (Spec 01 §8.2)."""
-PAPER1_MODEL_VERSION = "0.3.0"
+PAPER1_MODEL_VERSION = "0.4.0"
 """Model version: bump whenever outputs can change (Spec 01 §8.2)."""
 
 _MAX_SAMPLES = 10_000
@@ -181,6 +184,97 @@ def _times(
         name="travel_time",
         attrs={"unit": "min"},
     )
+
+
+TRAFFIC_PARAMETERS = ("traffic_factor", "parking_min")
+"""Parameters of car times (OQ-53): a factor per edge and minutes per trip, by zone type."""
+
+
+def _by_zone(
+    draws: ParameterDraws, parameter: str, zones: set[str | None], default: float
+) -> tuple[dict[str | None, Any], list[str | None]]:
+    """Draws of ``parameter`` per zone type, and the zone types without a row (OQ-53 point 4).
+
+    A row for the zone type applies before the row for the whole area; a zone type with neither
+    takes ``default`` (factor 1, parking 0 minutes) and is reported.
+    """
+    out: dict[str | None, Any] = {}
+    missing: list[str | None] = []
+    for zone in sorted(zones, key=lambda z: (z is not None, z or "")):
+        row = draws.find(parameter, zone=zone)
+        if row is None:
+            out[zone] = np.full(draws.n, default)
+            missing.append(zone)
+        else:
+            out[zone] = draws.draws[row.label]
+    return out, missing
+
+
+def _car_times(
+    area: StudyArea,
+    inputs: Paper1Inputs,
+    draws: ParameterDraws,
+    units: Sequence[str],
+    facilities: Sequence[str],
+    times: Mapping[TravelDirection, IndexedValues],
+) -> tuple[
+    dict[TravelDirection, IndexedValues], dict[TravelDirection, IndexedValues], list[dict[str, Any]]
+]:
+    """Travel times per draw with traffic and parking in the car times (R11; OQ-53, OQ-54).
+
+    Returns:
+        Per direction: the times of each trip with parking at its destination (``to_facility``:
+        the facility's zone type, a client trip; ``from_facility``: the unit's, a staff trip),
+        the same times without parking (for the way back, where nobody parks at the facility),
+        and the parameters and zone types that had no value (factor 1, 0 minutes).
+    """
+    unit_zone = {u: inputs.unit_zone.get(UnitId(u)) for u in units}
+    facility_zone = {f: inputs.facility_zone.get(FacilityId(f)) for f in facilities}
+    traffic, no_traffic = _by_zone(draws, "traffic_factor", {e.zone_type for e in area.edges}, 1.0)
+    parking, no_parking = _by_zone(
+        draws, "parking_min", {*unit_zone.values(), *facility_zone.values()}, 0.0
+    )
+    park_at_facility = np.stack([parking[facility_zone[f]] for f in facilities])
+    park_at_unit = np.stack([parking[unit_zone[u]] for u in units])
+    origins = {u: area.unit_nodes[UnitId(u)] for u in units}
+    targets = {f: area.facility_nodes[FacilityId(f)] for f in facilities}
+    walk_k, car_k = (_MODES.index(TransportMode.WALK), _MODES.index(TransportMode.CAR))
+    parked: dict[TravelDirection, IndexedValues] = {}
+    plain: dict[TravelDirection, IndexedValues] = {}
+    for direction in ("to_facility", "from_facility"):
+        car = car_travel_times(area.edges, origins, targets, direction, traffic)
+        park = (
+            park_at_facility[np.newaxis, :, :]
+            if direction == "to_facility"
+            else park_at_unit[:, np.newaxis, :]
+        )
+        network = (
+            times[direction]
+            .to_dataarray()
+            .transpose(Dim.UNIT.value, Dim.FACILITY.value, Dim.MODE.value)
+        )
+        walk = np.asarray(network.values, dtype=np.float64)[:, :, walk_k]
+        for out, extra in ((plain, 0.0), (parked, park)):
+            values = np.empty((len(units), len(facilities), len(_MODES), draws.n))
+            values[:, :, walk_k, :] = walk[:, :, np.newaxis]
+            values[:, :, car_k, :] = car + extra
+            out[direction] = IndexedValues(
+                values,
+                {
+                    Dim.UNIT: list(units),
+                    Dim.FACILITY: list(facilities),
+                    Dim.MODE: [m.value for m in _MODES],
+                    Dim.SAMPLE: list(range(draws.n)),
+                },
+                name="travel_time",
+                attrs={"unit": "min"},
+            )
+    defaults = [
+        {"parameter": parameter, "zone_type": zone}
+        for parameter, zones in (("traffic_factor", no_traffic), ("parking_min", no_parking))
+        for zone in zones
+    ]
+    return parked, plain, defaults
 
 
 def _t0(draws: ParameterDraws, lenses: Sequence[str], services: Sequence[str]) -> dict[T0Key, Any]:
@@ -474,18 +568,19 @@ def _facility_coverage(
     return rows
 
 
-def _minutes(value: float) -> float | None:
-    return float(value) if np.isfinite(value) else None
-
-
 def _by_facility(
     data: xr.DataArray, at: Mapping[str, str], facilities: Sequence[str]
-) -> dict[Hashable, float]:
-    return {f: float(data.sel({**at, Dim.FACILITY.value: f})) for f in facilities}
+) -> dict[Hashable, Any]:
+    """Minutes per draw of each facility, for one unit and mode."""
+    return {
+        f: np.asarray(data.sel({**at, Dim.FACILITY.value: f}).values, dtype=np.float64)
+        for f in facilities
+    }
 
 
 def _nearest(
-    times: Mapping[TravelDirection, IndexedValues],
+    parked: Mapping[TravelDirection, IndexedValues],
+    plain: Mapping[TravelDirection, IndexedValues],
     travel: Mapping[str, ServiceTravel],
     offered: Sequence[tuple[str, str]],
     core: Sequence[str],
@@ -493,21 +588,29 @@ def _nearest(
     """Nearest facility offering each service, per core unit and mode, both ways (R14; OQ-46).
 
     Residents' services: the way there is unit → facility; staff-travel services: facility →
-    unit (R12). The way back is the reverse direction (one-way streets, slope; OQ-36).
+    unit (R12). The way back is the reverse direction (one-way streets, slope; OQ-36). Car
+    times vary by draw (traffic and parking, OQ-53): the facility is the nearest in the most
+    draws, with the median and 5th–95th percentile of its minutes (maintainer, 2026-12-15). The
+    way there includes parking at its destination; the way back does not.
     """
     rows = []
-    to_f = times["to_facility"].to_dataarray()
-    from_f = times["from_facility"].to_dataarray()
     for service, how in travel.items():
         facilities = [f for f, s in offered if s == service]
-        there, back = (to_f, from_f) if how.who_travels is WhoTravels.RESIDENTS else (from_f, to_f)
+        out_dir: TravelDirection
+        back_dir: TravelDirection
+        if how.who_travels is WhoTravels.RESIDENTS:
+            out_dir, back_dir = "to_facility", "from_facility"
+        else:
+            out_dir, back_dir = "from_facility", "to_facility"
+        there, back = parked[out_dir].to_dataarray(), plain[back_dir].to_dataarray()
         for unit in core:
             for mode in _MODES:
                 at = {Dim.UNIT.value: unit, Dim.MODE.value: mode.value}
-
-                best = nearest_facility(
+                best = nearest_facility_draws(
                     _by_facility(there, at, facilities), _by_facility(back, at, facilities)
                 )
+                there_min = best.outward_min if best else (None, None, None)
+                back_min = best.return_min if best and best.return_min else (None, None, None)
                 rows.append(
                     {
                         "unit_id": unit,
@@ -515,8 +618,13 @@ def _nearest(
                         "mode": mode.value,
                         "who_travels": how.who_travels.value,
                         "facility_id": str(best.facility) if best else None,
-                        "outward_min": _minutes(best.outward_min) if best else None,
-                        "return_min": _minutes(best.return_min) if best else None,
+                        "nearest_share": round(best.share, 6) if best else None,
+                        "outward_min": there_min[0],
+                        "outward_low_min": there_min[1],
+                        "outward_high_min": there_min[2],
+                        "return_min": back_min[0],
+                        "return_low_min": back_min[1],
+                        "return_high_min": back_min[2],
                     }
                 )
     return rows
@@ -550,12 +658,14 @@ def run_paper1_service_gap(
         bottleneck per facility and service), ``facility_coverage`` (``R_{f,s}`` per facility
         and service: mean, median, 5th–95th percentile; ``None`` and ``reached`` false when no
         demand reaches it, R20) and ``nearest_facility`` (per core unit, service and mode: the
-        nearest facility and the minutes there and back, ``None`` when unreachable) and
+        facility nearest in the most draws, that share, and the median and 5th–95th percentile
+        of the minutes there and back, ``None`` when unreachable; OQ-53) and
         ``coverage_categories`` (per reported cell of each ``accessibility_*`` indicator: the
         most likely category and the share of draws in each, OQ-46); facility rows carry the
         same category columns;
         diagnostics with the parameter-set version, ``P1W``, the weight
-        form, cells not computed, groups above all residents (R7), unreached facilities (R20),
+        form, the traffic and parking parameters without a value (``car_time_defaults``),
+        cells not computed, groups above all residents (R7), unreached facilities (R20),
         throughput warnings (R18) and the public transport note.
 
     Raises:
@@ -603,9 +713,10 @@ def run_paper1_service_gap(
     population_by_group = {str(u.id): u.population_by_group for u in area.units}
     progress(0.1)
 
-    times: dict[TravelDirection, IndexedValues] = {
+    network: dict[TravelDirection, IndexedValues] = {
         d: _times(area, d, units, facilities) for d in ("to_facility", "from_facility")
     }
+    times, plain, car_defaults = _car_times(area, inputs, draws, units, facilities, network)
     weights = _weights(times, draws, travel, lenses)
     progress(0.4)
 
@@ -721,7 +832,7 @@ def run_paper1_service_gap(
         tables={
             "capacity": tuple(explanations),
             "facility_coverage": tuple(_facility_coverage(allocation.ratio, offered, unreached)),
-            "nearest_facility": tuple(_nearest(times, travel, offered, core)),
+            "nearest_facility": tuple(_nearest(times, plain, travel, offered, core)),
             "coverage_categories": tuple(_coverage_categories(coverage, skipped_cells)),
         },
         input_draws=tuple(
@@ -733,6 +844,8 @@ def run_paper1_service_gap(
             "weight_form": "gaussian",
             "n_samples": n,
             "public_transport": NO_PUBLIC_TRANSPORT,
+            # Parameters and zone types without a value: factor 1, parking 0 minutes (OQ-53).
+            "car_time_defaults": car_defaults,
             "not_computed": [
                 {"unit_id": u, "group_id": g, "service_id": s, "parameter": p}
                 for (u, g, s), p in sorted(skipped.items())

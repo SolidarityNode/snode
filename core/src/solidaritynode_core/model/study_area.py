@@ -56,6 +56,9 @@ class NetworkEdge:
             (one-way); a mode not in the mapping takes the forward time (or none, if it has none).
         length_m: Length in metres, when the package gives it. Needed only to apply a speed
             change in km/h (ADR 0016; #79): the speed is the length over the time.
+        zone_type: Zone type for traffic and parking (``urban``, ``peri_urban``, ``rural``) of
+            the zone the edge lies in, or ``None`` when the package has no zone layer (OQ-53,
+            OQ-54; #208). An edge that crosses a zone boundary is split there in the data.
     """
 
     id: str
@@ -65,6 +68,7 @@ class NetworkEdge:
     closable: bool = False
     reverse_travel_time_min: Mapping[TransportMode, float | None] | None = None
     length_m: float | None = None
+    zone_type: str | None = None
 
     def __post_init__(self) -> None:
         """Validate non-negative finite times and length, and freeze the mappings."""
@@ -144,6 +148,10 @@ class Paper1Inputs:
         total_population: Persons per unit, all residents (Spec 01 R5; OQ-6).
         unit_municipality: Municipality of each unit, to match an ``area_id`` of the parameter
             set (ADR 0021, "Which row applies").
+        unit_zone: Zone type of each unit's starting point, where staff park on a staff trip
+            (OQ-53, OQ-54; #208). Empty when the package has no zone layer.
+        facility_zone: Zone type of each facility, where clients park (OQ-53). Empty when the
+            package has no zone layer.
     """
 
     parameter_set_version: str
@@ -152,13 +160,15 @@ class Paper1Inputs:
     facility_service_rows: tuple[Mapping[str, str], ...]
     total_population: Mapping[UnitId, float]
     unit_municipality: Mapping[UnitId, str]
+    unit_zone: Mapping[UnitId, str] = field(default_factory=dict)
+    facility_zone: Mapping[FacilityId, str] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
         """Check populations and freeze the mappings."""
         for unit, count in self.total_population.items():
             if not math.isfinite(count) or count < 0:
                 raise ValueError(f"population of unit {unit!r} must be finite and >= 0")
-        for name in ("total_population", "unit_municipality"):
+        for name in ("total_population", "unit_municipality", "unit_zone", "facility_zone"):
             object.__setattr__(self, name, MappingProxyType(dict(getattr(self, name))))
 
 

@@ -3,6 +3,7 @@
 What changed in SolidarityNode and what you can do now, in a few lines. Details are in the [changelog](../../CHANGELOG.md) and the user guide. This page is also in Greek: choose **Ελληνικά** in the language menu.
 
 <!-- BEGIN GENERATED: news-index (scripts/docs_indexes.py; do not edit by hand) -->
+- **15 Dec 2026** · [Traffic and parking in car trips](2026-12-15-traffic-parking.md): Car travel times now include traffic and the time to park, by the type of zone the road and the destination are in.
 - **14 Dec 2026** · [Change the values the model uses](2026-12-14-parameters.md): A municipality can change any value of the parameter set in plain words, and runs record which version they used.
 - **14 Dec 2026** · [Paper 1 results of a spatial unit](2026-12-14-paper1-results.md): The run page shows all the Paper 1 values of a spatial unit, with and without a car, and says which groups could not be computed.
 - **14 Dec 2026** · [Scenarios can change the road network](2026-12-14-network-changes.md): A scenario can add a road or change the travel time of a road, and runs use the changed network.

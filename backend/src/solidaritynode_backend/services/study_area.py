@@ -125,6 +125,13 @@ def _paper1(
             if u.get("population_total") is not None
         },
         unit_municipality={UnitId(u["unit_id"]): str(u.get("municipality_id", "")) for u in units},
+        # Zone types for traffic and parking (schema 2.1, optional; OQ-53, OQ-54; #204).
+        unit_zone={UnitId(u["unit_id"]): str(u["zone_type"]) for u in units if u.get("zone_type")},
+        facility_zone={
+            FacilityId(f["facility_id"]): str(f["zone_type"])
+            for f in facilities
+            if f.get("zone_type")
+        },
     )
 
 
@@ -221,6 +228,7 @@ def load_study_area(db: Session, data_version_id: int, override_set: int = 0) ->
                 bool(e.get("closable", False)),
                 _reverse(e),
                 _num(e.get("length_m")) or None,
+                e.get("zone_type") or None,
             )
             for e in edges
         ),

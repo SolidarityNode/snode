@@ -13,10 +13,13 @@ from __future__ import annotations
 
 import csv
 import dataclasses
+import importlib.util
+import sqlite3
 import subprocess
 import sys
 from collections.abc import Mapping
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 import pytest
@@ -97,7 +100,7 @@ def central_result(area: StudyArea) -> ModelResult:
 
 def test_model_is_registered_with_its_id_and_version() -> None:
     model = get_registry().get(PAPER1_MODEL_ID)
-    assert (model.id, model.version) == ("paper1-service-gap", "0.3.0")
+    assert (model.id, model.version) == ("paper1-service-gap", "0.4.0")
     assert model.reads_parameter_set
     assert not model.diagnostic
     assert [i.id for i in model.indicators] == [
@@ -211,11 +214,12 @@ def test_demo_coverage_categories(central_result: ModelResult) -> None:
         (r["facility_id"], r["service_id"]): r["category"]
         for r in central_result.tables["facility_coverage"]
     }
+    # Traffic and parking lengthen car trips, so less demand reaches each facility (#204).
     assert facilities == {
-        ("F1", "S-SD"): "70_to_90",  # 0.86
-        ("F2", "S-SD"): "below_70",  # 0.57
-        ("F1", "S-HC"): "below_70",  # 0.49
-        ("F3", "S-HC"): "below_70",  # 0.38
+        ("F1", "S-SD"): "at_least_90",  # 0.99
+        ("F2", "S-SD"): "below_70",  # 0.62
+        ("F1", "S-HC"): "below_70",  # 0.54
+        ("F3", "S-HC"): "below_70",  # 0.47
     }
     assert central_result.diagnostics["coverage_categories"]["thresholds"] == [0.7, 0.9]
 
@@ -235,14 +239,40 @@ def test_coverage_categories_follow_the_draws(area: StudyArea) -> None:
         assert row[f"p_{row['category']}"] == max(shares)
 
 
+def _known_answers_script() -> Any:
+    """The known-answers script as a module (independent of ``core``; its car-time search)."""
+    path = ROOT / "scripts" / "paper1_known_answers.py"
+    spec = importlib.util.spec_from_file_location("paper1_known_answers", path)
+    assert spec is not None
+    assert spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
 def test_nearest_facility_matches_the_hand_check_times(central_result: ModelResult) -> None:
-    """Nearest facility per unit, service and mode, both ways (R14; OQ-46 decision 2)."""
+    """Nearest facility per unit, service and mode, both ways (R14; OQ-46 decision 2).
+
+    Walking times from the hand-check table; car times from the known-answers script, with
+    traffic, and parking on the way there only (OQ-53, #204). At the central values every draw
+    is the same: the facility is nearest in all of them and its interval is one value.
+    """
     with HAND_TIMES.open(encoding="utf-8", newline="") as fh:
         times = {
             (r["direction"], r["mode"], r["unit_id"], r["facility_id"]): float(r["travel_time_min"])
             for r in csv.DictReader(fh)
-            if r["closed_edges"] == ""
+            if r["closed_edges"] == "" and r["mode"] == "walk"
         }
+    script = _known_answers_script()
+    db = sqlite3.connect(f"file:{script.PKG / 'layers.gpkg'}?mode=ro", uri=True)
+    units = sorted(CORE_UNITS)
+    facilities = sorted({str(r["facility_id"]) for r in central_result.tables["facility_coverage"]})
+    car: dict[tuple[str, str, str, str], float] = {}
+    for direction in ("to_facility", "from_facility"):
+        for park in (True, False):
+            found = script.car_times(db, direction, units, facilities, park=park)
+            for (u, f), minutes in found.items():
+                car[(direction, "car" if park else "car-back", u, f)] = minutes
     offered = {
         (r["facility_id"], r["service_id"]) for r in central_result.tables["facility_coverage"]
     }
@@ -251,16 +281,20 @@ def test_nearest_facility_matches_the_hand_check_times(central_result: ModelResu
     assert len(rows) == len(CORE_UNITS) * 2 * 2
     for row in rows:
         there, back = who[row["service_id"]]
+        table = {**times, **car}
+        back_mode = "car-back" if row["mode"] == "car" else "walk"
         candidates = {
-            f: times[(there, row["mode"], row["unit_id"], f)]
+            f: table[(there, row["mode"], row["unit_id"], f)]
             for f, s in offered
-            if s == row["service_id"] and (there, row["mode"], row["unit_id"], f) in times
+            if s == row["service_id"] and (there, row["mode"], row["unit_id"], f) in table
         }
         best = min(candidates.values())
         assert row["outward_min"] == pytest.approx(best), row
+        assert row["outward_low_min"] == row["outward_high_min"] == pytest.approx(best)
+        assert row["nearest_share"] == 1.0
         assert candidates[row["facility_id"]] == pytest.approx(best)
         assert row["return_min"] == pytest.approx(
-            times[(back, row["mode"], row["unit_id"], row["facility_id"])]
+            table[(back, back_mode, row["unit_id"], row["facility_id"])]
         )
 
 

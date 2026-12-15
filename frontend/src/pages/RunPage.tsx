@@ -250,6 +250,20 @@ export function RunPage() {
     return out;
   }, [notComputed, catalog, units, selection?.service, t]);
   const paper1 = run?.indicators.some((i) => i.id === "service_gap_car") ?? false;
+  // Traffic and parking without a value: factor 1 and 0 minutes were used (OQ-53).
+  const carDefaults = useMemo(() => {
+    const rows =
+      (run?.diagnostics?.car_time_defaults as
+        { parameter: string; zone_type: string | null }[] | undefined) ?? [];
+    const byParameter = new Map<string, string[]>();
+    for (const r of rows) {
+      const zone = r.zone_type ? label(t, "zone_type", r.zone_type) : t("results.whole_area");
+      byParameter.set(r.parameter, [...(byParameter.get(r.parameter) ?? []), zone]);
+    }
+    return [...byParameter]
+      .map(([p, zones]) => `${label(t, "parameter", p)} (${zones.join(", ")})`)
+      .join("; ");
+  }, [run?.diagnostics, t]);
 
   const mode = routeMode(selection?.indicator ?? "");
   const routes = useUnitRoutes(succeeded ? run.id : undefined, selection?.service ?? "", mode);
@@ -494,6 +508,11 @@ export function RunPage() {
             disabledGroups={disabledGroups}
           />
           {run.all_residents && <p className="muted">{t("results.groups_note")}</p>}
+          {carDefaults && (
+            <p className="banner banner--warning" role="note" data-testid="car-time-defaults">
+              {t("results.car_time_defaults", { what: carDefaults })}
+            </p>
+          )}
           {disabledGroups.has(selection.group) && (
             <p className="banner banner--warning" role="note" data-testid="group-not-computed">
               {t("results.group_disabled", {

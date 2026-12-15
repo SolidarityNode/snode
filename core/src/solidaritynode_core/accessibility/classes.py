@@ -42,6 +42,7 @@ __all__ = [
     "class_weights",
     "resolve_t0",
     "staff_weight",
+    "times_by_mode",
 ]
 
 NO_PUBLIC_TRANSPORT = "no public transport data"
@@ -214,6 +215,39 @@ def _draws(value: npt.ArrayLike) -> npt.NDArray[np.float64]:
     return array
 
 
+def times_by_mode(
+    travel_times: IndexedValues,
+) -> tuple[list[TransportMode], dict[TransportMode, npt.NDArray[np.float64]], int | None]:
+    """Split travel times into one array per mode, each ``(unit, facility, draws)``.
+
+    Args:
+        travel_times: Minutes with dims ``(unit, facility, mode)``, or ``(unit, facility, mode,
+            sample)`` when the times vary by draw (car times with traffic and parking, OQ-53).
+
+    Returns:
+        The modes in order, the minutes per mode with a last axis of one element (fixed times)
+        or of the draw count, and the draw count of the times (``None`` when they are fixed).
+
+    Raises:
+        ValueError: On other dims.
+
+    Spec: Spec 01 §4.3, R11, R13; OQ-53.
+    """
+    dims = set(travel_times.dims)
+    base = {Dim.UNIT, Dim.FACILITY, Dim.MODE}
+    if dims not in (base, base | {Dim.SAMPLE}):
+        raise ValueError("travel times need dims (unit, facility, mode[, sample])")
+    order = [Dim.UNIT.value, Dim.FACILITY.value, Dim.MODE.value]
+    sampled = Dim.SAMPLE in dims
+    data = travel_times.to_dataarray().transpose(*order, *([Dim.SAMPLE.value] if sampled else []))
+    modes = [TransportMode(str(m)) for m in data.coords[Dim.MODE.value].values]
+    values = np.asarray(data.values, dtype=np.float64)
+    if not sampled:
+        values = values[..., np.newaxis]
+    times = {m: values[:, :, k, :] for k, m in enumerate(modes)}
+    return modes, times, (values.shape[-1] if sampled else None)
+
+
 def access_weights(
     travel_times: IndexedValues,
     *,
@@ -233,7 +267,9 @@ def access_weights(
     Args:
         travel_times: Minutes with dims ``(unit, facility, mode)``, ``inf`` where unreachable;
             the modes are ``walk`` and ``car``, and ``public_transport`` when the package has
-            timetables (#94). The same times serve every group (R13, first slice).
+            timetables (#94). The same times serve every group (R13, first slice). A last
+            ``sample`` dim gives times that vary by draw (car times with traffic and parking,
+            OQ-53), with the same count as the ``T₀`` draws.
         groups: Group labels, including the all-residents lens (``ALL``) when it is needed.
         services: Travel configuration per service label.
         t0: Residents' ``T₀`` by key (mode, optional group, optional service), in minutes: a
@@ -254,26 +290,29 @@ def access_weights(
 
     Spec: Spec 01 R9, R11, R12; KA-3, KA-4.
     """
-    if set(travel_times.dims) != {Dim.UNIT, Dim.FACILITY, Dim.MODE}:
-        raise ValueError("travel times need dims (unit, facility, mode)")
-    data = travel_times.to_dataarray().transpose(Dim.UNIT.value, Dim.FACILITY.value, Dim.MODE.value)
-    modes = [TransportMode(str(m)) for m in data.coords[Dim.MODE.value].values]
+    modes, times, timed = times_by_mode(travel_times)
+    data = travel_times.to_dataarray()
     if TransportMode.WALK not in modes or TransportMode.CAR not in modes:
         raise ValueError("travel times need the walk and car modes")
-    times = {m: np.asarray(data.sel({Dim.MODE.value: m.value}).values, np.float64) for m in modes}
     has_pt = TransportMode.PUBLIC_TRANSPORT in modes
 
     sizes = {len(_draws(v)) for v in (*t0.values(), *t0_staff.values())} - {1}
+    if timed is not None and timed > 1:
+        sizes.add(timed)
     if len(sizes) > 1:
-        raise ValueError(f"T₀ draws differ in count: {sorted(sizes)}")
+        raise ValueError(f"T₀ and travel time draws differ in count: {sorted(sizes)}")
     n = sizes.pop() if sizes else 1
-    sampled = n > 1 or any(np.ndim(v) == 1 for v in (*t0.values(), *t0_staff.values()))
+    sampled = (
+        n > 1
+        or timed is not None
+        or any(np.ndim(v) == 1 for v in (*t0.values(), *t0_staff.values()))
+    )
 
     def w(mode: TransportMode, value: npt.ArrayLike) -> npt.NDArray[np.float64]:
-        # (unit, facility, 1) against (n,) gives (unit, facility, n).
-        return weight(times[mode][..., np.newaxis], np.broadcast_to(_draws(value), (n,)))
+        # (unit, facility, 1 or n) against (n,) gives (unit, facility, n).
+        return weight(times[mode], np.broadcast_to(_draws(value), (n,)))
 
-    n_units, n_facilities = times[TransportMode.WALK].shape
+    n_units, n_facilities = times[TransportMode.WALK].shape[:2]
     out = np.empty((n_units, n_facilities, len(groups), 2, len(services), n), dtype=np.float64)
     for k, (service, travel) in enumerate(services.items()):
         if travel.who_travels is WhoTravels.STAFF:
