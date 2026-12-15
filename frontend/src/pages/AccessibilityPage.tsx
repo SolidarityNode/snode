@@ -207,6 +207,26 @@ export function AccessibilityPage() {
     nearest.find((r) => r.unit_id === unit && r.service_id === service && r.mode === m);
   const minutes = (value: unknown) =>
     typeof value === "number" ? t("access.minutes", { minutes: Math.round(value) }) : "—";
+  // Car times vary with traffic and parking (OQ-53): the median and, when it is wider than a
+  // minute, the 5–95 % range of the facility nearest in most draws.
+  const span = (row: TableRow, way: "outward" | "return") => {
+    const low = row[`${way}_low_min`];
+    const high = row[`${way}_high_min`];
+    const value = row[`${way}_min`];
+    if (
+      typeof value === "number" &&
+      typeof low === "number" &&
+      typeof high === "number" &&
+      Math.round(low) !== Math.round(high)
+    ) {
+      return t("access.minutes_range", {
+        minutes: Math.round(value),
+        low: Math.round(low),
+        high: Math.round(high),
+      });
+    }
+    return minutes(value);
+  };
   const ordered = [...unitRows.values()].sort((a, b) => a.row.unit_id.localeCompare(b.row.unit_id));
   const selectedUnit = selected?.kind === "unit" ? unitRows.get(selected.id) : undefined;
   const selectedFacility =
@@ -340,9 +360,12 @@ export function AccessibilityPage() {
                       {n?.facility_id
                         ? t("access.nearest", {
                             facility: name(str(n.facility_id)),
-                            outward: minutes(n.outward_min),
-                            back: minutes(n.return_min),
-                          })
+                            outward: span(n, "outward"),
+                            back: span(n, "return"),
+                          }) +
+                          (typeof n.nearest_share === "number" && n.nearest_share < 1
+                            ? ` ${t("access.nearest_share", { share: percent(n.nearest_share, lang) })}`
+                            : "")
                         : t("access.no_facility")}
                     </p>
                   );

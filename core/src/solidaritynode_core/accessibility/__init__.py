@@ -44,10 +44,12 @@ from solidaritynode_core.accessibility.coverage import (
     GAP_RATIO_THRESHOLDS,
     CoverageCategory,
     NearestFacility,
+    NearestFacilityDraws,
     coverage_category,
     demand_coverage,
     mode_weights,
     nearest_facility,
+    nearest_facility_draws,
 )
 from solidaritynode_core.accessibility.find_service import ServiceOption, suggest_facility
 from solidaritynode_core.accessibility.network import (
@@ -61,6 +63,7 @@ from solidaritynode_core.accessibility.network import (
     strong_components,
     travel_times,
 )
+from solidaritynode_core.accessibility.traffic import car_travel_times
 from solidaritynode_core.accessibility.weight import cutoff_weight, gaussian_weight
 from solidaritynode_core.model import (
     Facility,
@@ -84,6 +87,7 @@ __all__ = [
     "CoverageCategory",
     "MissingT0Error",
     "NearestFacility",
+    "NearestFacilityDraws",
     "ReachProblem",
     "ServiceOption",
     "ServiceTravel",
@@ -93,6 +97,7 @@ __all__ = [
     "TravelTimeModel",
     "WhoTravels",
     "access_weights",
+    "car_travel_times",
     "class_weights",
     "coverage_category",
     "cutoff_weight",
@@ -101,6 +106,7 @@ __all__ = [
     "gaussian_weight",
     "mode_weights",
     "nearest_facility",
+    "nearest_facility_draws",
     "nearest_times",
     "reach_problems",
     "resolve_t0",

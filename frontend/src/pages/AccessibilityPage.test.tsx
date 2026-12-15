@@ -139,8 +139,14 @@ describe("AccessibilityPage", () => {
           service_id: "S-SD",
           mode: "car",
           facility_id: "F1",
-          outward_min: 4,
+          // Traffic and parking vary by draw (OQ-53, #204): median and 5–95 % range.
+          nearest_share: 0.8,
+          outward_min: 8.4,
+          outward_low_min: 6.2,
+          outward_high_min: 12.6,
           return_min: 4,
+          return_low_min: 3.8,
+          return_high_min: 4.3,
         },
       ],
     });
@@ -204,7 +210,8 @@ describe("AccessibilityPage", () => {
       "On foot: nearest facility Facility F1, 30 min there, 31 min back",
     );
     expect(details).toHaveTextContent(
-      "By car: nearest facility Facility F1, 4 min there, 4 min back",
+      "By car: nearest facility Facility F1, 8 min (6–13) there, 4 min back " +
+        "(the nearest in 80 % of the draws)",
     );
   });
 

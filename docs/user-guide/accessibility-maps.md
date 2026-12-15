@@ -19,7 +19,7 @@ Above 100 % means spare capacity. The limits mirror those of the service gap: a 
 
 ## Uncertainty
 
-Each value comes from many draws of the uncertain inputs. The colour shows the **most likely category**: the one that holds the most draws. Click a spatial unit or a facility to see its median and its range, the share of draws in that category, and, for a spatial unit, its nearest facility on foot and by car, with the minutes there and back. The two tables under the map give the same values.
+Each value comes from many draws of the uncertain inputs. The colour shows the **most likely category**: the one that holds the most draws. Click a spatial unit or a facility to see its median and its range, the share of draws in that category, and, for a spatial unit, its nearest facility on foot and by car, with the minutes there and back. By car, traffic and parking change from draw to draw: the facility shown is the nearest in most draws, its minutes are the median with their range, and the share of draws where it is the nearest is given when it is not all of them. Parking is counted on the way there only. The two tables under the map give the same values.
 
 ## Reading them together
 

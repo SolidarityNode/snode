@@ -15,14 +15,18 @@ import json
 import shutil
 import sqlite3
 from pathlib import Path
+from typing import Any
 
 import pytest
+from solidaritynode_core.model import FacilityId, UnitId
 
 from solidaritynode_backend.services.packages import PackageError, read_package
 from solidaritynode_backend.services.parameter_set import (
     KEY_COLUMNS,
     parameter_set_sha256,
 )
+from solidaritynode_backend.services.study_area import load_study_area
+from tests.conftest import import_version
 
 PACKAGES = Path(__file__).resolve().parents[2] / "data" / "synthetic" / "packages"
 
@@ -212,3 +216,14 @@ def test_rows_without_a_zone_type_keep_their_hash() -> None:
     assert parameter_set_sha256([{**row, "zone_type": "urban"}], []) != parameter_set_sha256(
         [row], []
     )
+
+
+def test_import_reads_the_zone_types_into_the_study_area(as_admin: Any, db: Any) -> None:
+    """The model gets the zone type of every edge, unit and facility (OQ-53; #204)."""
+    outcome = import_version(as_admin, "1.0.0")
+    area = load_study_area(db, outcome["data_version_id"])
+    edges = {e.id: e for e in area.edges}
+    assert (edges["E08a"].zone_type, edges["E08b"].zone_type) == ("urban", "peri_urban")
+    assert area.paper1 is not None
+    assert area.paper1.unit_zone[UnitId("A4")] == "peri_urban"
+    assert area.paper1.facility_zone[FacilityId("F1")] == "urban"

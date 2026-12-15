@@ -30,9 +30,10 @@ from solidaritynode_core.accessibility.classes import (
     WeightFunction,
     _draws,
     resolve_t0,
+    times_by_mode,
 )
 from solidaritynode_core.accessibility.weight import gaussian_weight
-from solidaritynode_core.model import IndexedValues, TransportMode
+from solidaritynode_core.model import IndexedValues
 from solidaritynode_core.model.notation import Dim
 
 __all__ = [
@@ -41,10 +42,12 @@ __all__ = [
     "GAP_RATIO_THRESHOLDS",
     "CoverageCategory",
     "NearestFacility",
+    "NearestFacilityDraws",
     "coverage_category",
     "demand_coverage",
     "mode_weights",
     "nearest_facility",
+    "nearest_facility_draws",
 ]
 
 GAP_RATIO_THRESHOLDS = (0.10, 0.30)
@@ -75,7 +78,8 @@ def mode_weights(
     Only for services that residents travel to; staff-travel services use the staff weight.
 
     Args:
-        travel_times: Minutes with dims ``(unit, facility, mode)``, ``inf`` where unreachable.
+        travel_times: Minutes with dims ``(unit, facility, mode)``, ``inf`` where unreachable,
+            and a last ``sample`` dim when they vary by draw (traffic and parking, OQ-53).
         groups: Group labels, including ``ALL`` when needed.
         services: Labels of services that residents travel to.
         t0: Residents' ``T₀`` by key, in minutes: a number or a 1-D array of draws.
@@ -91,26 +95,26 @@ def mode_weights(
 
     Spec: Spec 01 R9, R14; OQ-3, OQ-46.
     """
-    if set(travel_times.dims) != {Dim.UNIT, Dim.FACILITY, Dim.MODE}:
-        raise ValueError("travel times need dims (unit, facility, mode)")
-    data = travel_times.to_dataarray().transpose(Dim.UNIT.value, Dim.FACILITY.value, Dim.MODE.value)
-    modes = [TransportMode(str(m)) for m in data.coords[Dim.MODE.value].values]
+    modes, times, timed = times_by_mode(travel_times)
+    data = travel_times.to_dataarray()
     sizes = {len(_draws(v)) for v in t0.values()} - {1}
+    if timed is not None and timed > 1:
+        sizes.add(timed)
     if len(sizes) > 1:
-        raise ValueError(f"T₀ draws differ in count: {sorted(sizes)}")
+        raise ValueError(f"T₀ and travel time draws differ in count: {sorted(sizes)}")
     n = sizes.pop() if sizes else 1
-    sampled = n > 1 or any(np.ndim(v) == 1 for v in t0.values())
-    times = np.asarray(data.values, dtype=np.float64)
+    sampled = n > 1 or timed is not None or any(np.ndim(v) == 1 for v in t0.values())
+    n_units, n_facilities = times[modes[0]].shape[:2]
 
     out = np.empty(
-        (times.shape[0], times.shape[1], len(groups), len(modes), len(services), n),
+        (n_units, n_facilities, len(groups), len(modes), len(services), n),
         dtype=np.float64,
     )
     for k, service in enumerate(services):
         for j, group in enumerate(groups):
             for m, mode in enumerate(modes):
                 cut = np.broadcast_to(_draws(resolve_t0(t0, mode, group, service)), (n,))
-                out[:, :, j, m, k, :] = weight(times[:, :, m, np.newaxis], cut)
+                out[:, :, j, m, k, :] = weight(times[mode], cut)
     coords: dict[Dim, Sequence[Hashable]] = {
         Dim.UNIT: list(data.coords[Dim.UNIT.value].values),
         Dim.FACILITY: list(data.coords[Dim.FACILITY.value].values),
@@ -259,3 +263,72 @@ def nearest_facility(
         return None
     minutes, _, facility = reachable[0]
     return NearestFacility(facility, float(minutes), float(back.get(facility, np.inf)))
+
+
+@dataclass(frozen=True)
+class NearestFacilityDraws:
+    """The nearest facility when travel times vary by draw (Spec 01 R14; OQ-46, OQ-53).
+
+    Car times carry traffic and parking, which are drawn (OQ-53), so the nearest facility can
+    change from draw to draw. The facility reported is the one nearest in the most draws, with
+    the median and the 5th–95th percentile of its times over all draws (maintainer,
+    2026-12-15; R30).
+
+    Attributes:
+        facility: Id of the facility nearest in the most draws (ties: the first id).
+        share: Share of draws in which it is the nearest, in ``[0, 1]``.
+        outward_min: Median, 5th and 95th percentile of its outward minutes.
+        return_min: The same for the way back, or ``None`` if there is no way back.
+    """
+
+    facility: Hashable
+    share: float
+    outward_min: tuple[float, float, float]
+    return_min: tuple[float, float, float] | None
+
+
+def _spread(values: npt.NDArray[np.float64]) -> tuple[float, float, float] | None:
+    finite = values[np.isfinite(values)]
+    if finite.size == 0:
+        return None
+    median, low, high = np.quantile(finite, (0.5, 0.05, 0.95))
+    return float(median), float(low), float(high)
+
+
+def nearest_facility_draws(
+    outward: Mapping[Hashable, npt.NDArray[np.float64]],
+    back: Mapping[Hashable, npt.NDArray[np.float64]],
+) -> NearestFacilityDraws | None:
+    """Pick the nearest facility by the outward time in every draw (Spec 01 R14; OQ-46, OQ-53).
+
+    Args:
+        outward: Facility id → outward minutes per draw, all of the same length ``n`` (``inf``
+            where unreachable). Fixed times are given as ``n`` equal values.
+        back: Facility id → minutes on the way back per draw.
+
+    Returns:
+        The facility nearest in the most draws, the share of those draws and its times (median
+        and 5th–95th percentile), or ``None`` if no facility is reachable in any draw.
+
+    Spec: Spec 01 R14, R30; OQ-46, OQ-53.
+    """
+    ids = sorted(outward, key=str)
+    if not ids:
+        return None
+    times = np.stack([np.asarray(outward[f], dtype=np.float64) for f in ids])
+    reachable = np.isfinite(times).any(axis=0)
+    if not reachable.any():
+        return None
+    # argmin takes the first id on ties, as nearest_facility does.
+    first = np.argmin(np.where(np.isfinite(times), times, np.inf), axis=0)[reachable]
+    counts = np.bincount(first, minlength=len(ids))
+    k = int(np.argmax(counts))
+    there = _spread(times[k])
+    assert there is not None  # the facility is the nearest in at least one draw
+    way_back = back.get(ids[k])
+    return NearestFacilityDraws(
+        ids[k],
+        float(counts[k] / times.shape[1]),
+        there,
+        None if way_back is None else _spread(np.asarray(way_back, dtype=np.float64)),
+    )

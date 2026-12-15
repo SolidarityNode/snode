@@ -4,10 +4,14 @@
 Standard library only and independent of ``core``: the arithmetic of Spec 01 written out step
 by step, like the hand-check travel-time table. Every parameter takes its **central value**
 (PERT and triangular: most likely; Beta: mean; lognormal: median; fixed: the value), as in the
-demand check of #67. Travel times come from the package's hand-check table.
+demand check of #67. Walking times come from the package's hand-check table; car times are
+searched here on the package's edges with traffic and parking (OQ-53, #204).
 
 Steps (Spec 01 §4.3):
 
+0. Car times (R11; OQ-53): each edge's car minutes times the traffic factor of its zone type,
+   the shortest path on those minutes, then the parking minutes of the destination's zone type
+   once (the facility for residents' trips, the unit for staff trips).
 1. ``w(T) = [exp(-½ (T/T₀)²) - exp(-½)] / [1 - exp(-½)]`` for ``T ≤ T₀``, else 0 (OQ-3).
 2. Residents travel: ``car`` class weight = max(car, walk); ``no_car`` = walk (no public
    transport, R11). Staff travel (facility → unit): max over walk and car with the staff ``T₀``,
@@ -29,6 +33,7 @@ differs.
 from __future__ import annotations
 
 import csv
+import heapq
 import io
 import math
 import sqlite3
@@ -60,7 +65,7 @@ def central(r: dict[str, str]) -> float:
     return float(r["value"])
 
 
-KEYS = ("group_id", "service_id", "mode", "component", "area_id", "facility_id")
+KEYS = ("group_id", "service_id", "mode", "component", "area_id", "facility_id", "zone_type")
 PARAMS = rows("parameters/values.csv")
 
 
@@ -71,17 +76,65 @@ def param(name: str, *, unit: str = "", municipality: str = "", **cell: str) -> 
     for r in PARAMS:
         if r["parameter"] != name:
             continue
-        if any(r[k] and r[k] != cell.get(k, "") for k in KEYS if k != "area_id"):
+        if any(r.get(k) and r[k] != cell.get(k, "") for k in KEYS if k != "area_id"):
             continue
         area = 2 if r["area_id"] and r["area_id"] == unit else 1 if r["area_id"] and r["area_id"] == municipality else 0
         if r["area_id"] and area == 0:
             continue
-        rank = (bool(r["facility_id"]), area, bool(r["service_id"]), bool(r["group_id"]))
+        rank = (bool(r["facility_id"]), area, bool(r["service_id"]), bool(r["group_id"]), bool(r.get("zone_type")))
         if best is None or rank > best:
             best, value = rank, central(r)
     if value is None:
         raise LookupError(f"{name}: no row for {cell}")
     return value
+
+
+def zone_param(name: str, zone: str | None, default: float) -> float:
+    """Traffic factor or parking minutes of a zone type (OQ-53): its row, else the row for the
+    whole area, else ``default`` (factor 1, 0 minutes)."""
+    try:
+        return param(name, zone_type=zone or "")
+    except LookupError:
+        return default
+
+
+def car_times(
+    db: sqlite3.Connection, direction: str, units: list[str], facilities: list[str], *, park: bool = True
+) -> dict[tuple[str, str], float]:
+    """Car minutes with traffic between every unit and facility, with parking at the
+    destination unless ``park`` is false (the way back of the nearest-facility table; step 0)."""
+    graph: dict[str, list[tuple[str, float]]] = {}
+    for a, b, there, back, zone in db.execute(
+        "SELECT from_node_id, to_node_id, travel_time_car_min, travel_time_car_tf_min, zone_type FROM network_edges"
+    ):
+        k = zone_param("traffic_factor", zone, 1.0)
+        for start, end, minutes in ((a, b, there), (b, a, back)):
+            if minutes is None:
+                continue
+            if direction == "to_facility":  # search from the facility on the reversed graph
+                start, end = end, start
+            graph.setdefault(start, []).append((end, minutes * k))
+    unit_node = dict(db.execute("SELECT unit_id, centroid_node_id FROM spatial_units"))
+    unit_zone = dict(db.execute("SELECT unit_id, zone_type FROM spatial_units"))
+    facility_node = dict(db.execute("SELECT facility_id, node_id FROM facilities"))
+    facility_zone = dict(db.execute("SELECT facility_id, zone_type FROM facilities"))
+    out = {}
+    for f in facilities:
+        best: dict[str, float] = {}
+        heap = [(0.0, facility_node[f])]
+        while heap:
+            d, node = heapq.heappop(heap)
+            if node in best:
+                continue
+            best[node] = d
+            for nxt, minutes in graph.get(node, []):
+                if nxt not in best:
+                    heapq.heappush(heap, (d + minutes, nxt))
+        for u in units:
+            if unit_node[u] in best:
+                zone = facility_zone[f] if direction == "to_facility" else unit_zone[u]
+                out[(u, f)] = best[unit_node[u]] + (zone_param("parking_min", zone, 0.0) if park else 0.0)
+    return out
 
 
 def weight(t: float, t0: float) -> float:
@@ -119,8 +172,11 @@ def compute() -> tuple[list[dict[str, str]], list[dict[str, str]]]:
     by_group = {(r["unit_id"], r["group_id"]): float(r["population"]) for r in rows("tables/population.csv")}
     times: dict[tuple[str, str, str, str], float] = {}
     for r in rows("checks/hand_check_travel_times.csv"):
-        if r["closed_edges"] == "":
+        if r["closed_edges"] == "" and r["mode"] == "walk":
             times[(r["direction"], r["mode"], r["unit_id"], r["facility_id"])] = float(r["travel_time_min"])
+    for direction in ("to_facility", "from_facility"):
+        for (u, f), minutes in car_times(db, direction, units, open_facilities).items():
+            times[(direction, "car", u, f)] = minutes
 
     # Capacity per facility and service (step 4).
     capacity: dict[tuple[str, str], float] = {}

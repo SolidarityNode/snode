@@ -46,6 +46,8 @@ Values are per week, in the unit of the service (hours or appointments); the dem
 
 A group that the run could not compute stays in the list, greyed out, with the reason, for example "Older people (not computed: no car-access share for this group in M-B)". The data package lacks a value the group needs; all residents are always computed.
 
+Car times include traffic and the time to park, by the type of zone the road or the destination is in (urban, peri-urban, rural); both are values of the [Parameters](parameters.md) page. When the data package has no value for one of them, a note under the group list names it, and car times leave it out.
+
 **Details of a spatial unit:** click a spatial unit on the map, or choose it under **Details of a spatial unit**, to see all its values for the chosen group and service, each with its range: estimated demand, supply, the service gap and its ratio, and the service gap of residents with a car and without a car. The service gap is the sum of those two.
 
 ## Read the results
