@@ -14,22 +14,25 @@ These are generic statistics of model output, not a scientific method.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from dataclasses import dataclass
 
 import numpy as np
 import numpy.typing as npt
 
+from solidaritynode_core.model.ids import GroupId, ServiceId, UnitId
 from solidaritynode_core.model.registry import CellSamples, ModelResult, ResultCell
 
 __all__ = [
     "DEFAULT_INTERVAL",
     "CellSummary",
     "SampleSummary",
+    "TotalSummary",
     "check_interval",
     "summarise",
     "summarise_result",
     "summarise_total",
+    "summarise_totals",
 ]
 
 DEFAULT_INTERVAL: tuple[float, float] = (0.05, 0.95)
@@ -65,6 +68,30 @@ class CellSummary:
     """
 
     cell: ResultCell
+    summary: SampleSummary | None
+
+
+@dataclass(frozen=True, slots=True)
+class TotalSummary:
+    """Total of one additive indicator over a set of spatial units, for one group and service.
+
+    Attributes:
+        indicator: Indicator id (its unit is the unit of the total).
+        group: Population group; groups are never added together (Spec 01 R8).
+        service: Service; services are never added together (Spec 01 R4).
+        time: Time label.
+        units: Spatial units added, sorted.
+        missing_units: Units of the set without a value for this cell (not computable), sorted.
+        summary: Summary of the draw-by-draw sum; ``None`` when any unit is missing, because a
+            total over part of the units is not the total.
+    """
+
+    indicator: str
+    group: GroupId
+    service: ServiceId
+    time: str
+    units: tuple[UnitId, ...]
+    missing_units: tuple[UnitId, ...]
     summary: SampleSummary | None
 
 
@@ -182,4 +209,80 @@ def summarise_result(
             out.append(CellSummary(cell, SampleSummary(v, v, v, v, levels, 0)))
         else:
             raise ValueError(f"cell {key} is not deterministic but has no samples")
+    return tuple(out)
+
+
+def summarise_totals(
+    result: ModelResult,
+    units: Collection[UnitId],
+    interval: Sequence[float] = DEFAULT_INTERVAL,
+) -> tuple[TotalSummary, ...]:
+    """Totals over ``units`` of every additive indicator, per group, service and time.
+
+    Spec 01 §4.5 (municipality totals); ADR 0017. For each indicator declared ``additive`` and
+    each ``group × service × time``, draw ``i`` of the total is the sum of draw ``i`` of every
+    unit (:func:`summarise_total`), so the interval is that of the sum, not the sum of the
+    units' intervals. Deterministic indicators add their values. Groups, services and periods
+    are never added together (Spec 01 R4, R8); non-additive indicators (shares, coverages,
+    times) have no total.
+
+    Args:
+        result: Model output with its joint samples (registry contract).
+        units: Spatial units to add, for example the core units of the study area (Spec 01 R1).
+        interval: Quantile levels of the interval bounds.
+
+    Returns:
+        One :class:`TotalSummary` per additive indicator, group, service and time present in
+        ``result`` for any of ``units``, sorted by indicator, group, service and time. When a
+        unit has no value for the cell, the total is not computable (``summary`` is ``None``)
+        and the unit is listed in ``missing_units``.
+
+    Raises:
+        ValueError: If ``units`` is empty, the interval levels are invalid, or a
+            non-deterministic indicator has a value without samples.
+    """
+    levels = check_interval(interval)
+    wanted = frozenset(units)
+    if not wanted:
+        raise ValueError("summarise_totals needs at least one unit")
+    specs = {i.id: i for i in result.indicators if i.additive}
+    samples: dict[tuple[str, str, str, str, str], CellSamples] = {
+        (s.indicator, s.group, s.service, s.time, s.unit): s for s in result.samples
+    }
+    cells: dict[tuple[str, str, str, str], dict[UnitId, ResultCell]] = {}
+    for cell in result.cells:
+        if cell.indicator in specs and cell.unit in wanted:
+            cell_key = (cell.indicator, str(cell.group), str(cell.service), cell.time)
+            cells.setdefault(cell_key, {})[cell.unit] = cell
+    out: list[TotalSummary] = []
+    for key in sorted(cells):
+        indicator, group, service, time = key
+        by_unit = cells[key]
+        present = sorted(u for u, c in by_unit.items() if c.value is not None)
+        missing = tuple(sorted(wanted - set(present)))
+        summary: SampleSummary | None = None
+        if not missing:
+            if specs[indicator].deterministic:
+                v = float(sum(by_unit[u].value or 0.0 for u in present))
+                summary = SampleSummary(v, v, v, v, levels, 0)
+            else:
+                parts = []
+                for u in present:
+                    drawn = samples.get((*key, u))
+                    if drawn is None:
+                        msg = f"cell {(*key, u)} is not deterministic but has no samples"
+                        raise ValueError(msg)
+                    parts.append(drawn.values)
+                summary = summarise_total(parts, levels)
+        out.append(
+            TotalSummary(
+                indicator=indicator,
+                group=GroupId(group),
+                service=ServiceId(service),
+                time=time,
+                units=tuple(UnitId(u) for u in present),
+                missing_units=missing,
+                summary=summary,
+            )
+        )
     return tuple(out)

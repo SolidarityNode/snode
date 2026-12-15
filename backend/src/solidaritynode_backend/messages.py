@@ -418,6 +418,9 @@ BACKEND_MESSAGES: Final[Mapping[str, str]] = MappingProxyType(
         "error.run_not_found": "run not found",
         "error.only_starter_cancel": "only who started the run or an admin",
         "error.no_results": "the run has no results (not succeeded)",
+        "error.no_totals": (
+            "this run was made before municipality totals were stored; start it again to get them"
+        ),
         "error.no_baseline": "no succeeded baseline run on data {version} yet",
         "error.no_baseline_model": (
             "no succeeded baseline run of model {model} on data {version} yet"

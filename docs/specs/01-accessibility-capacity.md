@@ -183,7 +183,7 @@ CPTs are learned from the per-draw states of the Monte Carlo run; the BBN is eva
 | Service Gap and gap ratio | OUTPUT | `i × g × s`, with `× κ` breakdown | service units per week; share; interval | core units (§15.3) |
 | `P(SG = Low / Medium / High)` | OUTPUT | `i × g × s` | probability | core units, after OQ-7 (§15.3, §15.5) |
 | Overall result (all residents) | OUTPUT | `i × s` (`g = all`) | as above | computed directly, never a sum of groups (§15.4, OQ-6) |
-| Municipality totals | OUTPUT | `s` (× `g`) | service units per week, interval | draw-by-draw sums over core units (ADR 0017 `summarise_total`) |
+| Municipality totals | OUTPUT | `s` (× `g`) | service units per week, interval | draw-by-draw sums over core units (ADR 0017 `summarise_total`), of the indicators in service units per week only; not computable when a core unit has no value (#82) |
 | Sensitivity ranking | OUTPUT | factors and groups × `s` (× group) | share of variance, interval; remainder due to interactions; total and pair indices on request (OQ-43) | §15.6 |
 | Scenario comparison | OUTPUT | `i × g × s` | difference of medians; both intervals | §15.7; ADR 0017 |
 | BBN explanation | OUTPUT | per cell or per area | probabilities of causes given a gap state | §9 |

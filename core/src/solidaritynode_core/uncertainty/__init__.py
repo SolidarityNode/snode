@@ -30,10 +30,12 @@ from solidaritynode_core.uncertainty.summary import (
     DEFAULT_INTERVAL,
     CellSummary,
     SampleSummary,
+    TotalSummary,
     check_interval,
     summarise,
     summarise_result,
     summarise_total,
+    summarise_totals,
 )
 
 __all__ = [
@@ -48,6 +50,7 @@ __all__ = [
     "ParameterSampler",
     "ParameterSetSampler",
     "SampleSummary",
+    "TotalSummary",
     "check_interval",
     "describe_row",
     "draw_row",
@@ -55,4 +58,5 @@ __all__ = [
     "summarise",
     "summarise_result",
     "summarise_total",
+    "summarise_totals",
 ]

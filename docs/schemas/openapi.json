@@ -1241,6 +1241,12 @@
       "IndicatorOut": {
         "description": "Description of an output indicator.",
         "properties": {
+          "additive": {
+            "default": false,
+            "description": "Values of different spatial units may be added (a quantity per service and week); only these indicators have municipality totals (GET /runs/{id}/totals)",
+            "title": "Additive",
+            "type": "boolean"
+          },
           "better": {
             "anyOf": [
               {
@@ -4781,6 +4787,111 @@
         "title": "SyncStateOut",
         "type": "object"
       },
+      "TotalRow": {
+        "description": "Municipality total of one additive indicator for ``group \u00d7 service \u00d7 time`` (#82).\n\nDraw ``i`` of the total is the sum of draw ``i`` over the core units of the study area, so\n``low`` and ``high`` are the interval of the total, not sums of the units' bounds (Spec 01\n\u00a74.5; ADR 0017). Groups and services are never added together. When a core unit has no\nvalue for the cell, the total is not computable: the statistics are null and the unit is in\n``missing_units``.",
+        "properties": {
+          "group_id": {
+            "title": "Group Id",
+            "type": "string"
+          },
+          "high": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "High"
+          },
+          "indicator": {
+            "title": "Indicator",
+            "type": "string"
+          },
+          "low": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Low"
+          },
+          "mean": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mean"
+          },
+          "median": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median"
+          },
+          "missing_units": {
+            "description": "Core units without a value for this cell",
+            "items": {
+              "type": "string"
+            },
+            "title": "Missing Units",
+            "type": "array"
+          },
+          "n_samples": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Number of draws; 0 for a deterministic total",
+            "title": "N Samples"
+          },
+          "service_id": {
+            "title": "Service Id",
+            "type": "string"
+          },
+          "time_label": {
+            "title": "Time Label",
+            "type": "string"
+          },
+          "units": {
+            "description": "Number of core units added",
+            "title": "Units",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "indicator",
+          "group_id",
+          "service_id",
+          "time_label",
+          "mean",
+          "median",
+          "low",
+          "high",
+          "n_samples",
+          "units",
+          "missing_units"
+        ],
+        "title": "TotalRow",
+        "type": "object"
+      },
       "TransitLineOut": {
         "description": "A public transport line of a data version (GTFS route; schema 2.1, #64).",
         "properties": {
@@ -7250,6 +7361,105 @@
           }
         },
         "summary": "Run Table",
+        "tags": [
+          "runs"
+        ]
+      }
+    },
+    "/runs/{run_id}/totals": {
+      "get": {
+        "description": "Municipality totals per service (and group) of the additive indicators (Spec 01 \u00a74.5).\n\nComputed by the worker, draw by draw over the core units (ADR 0017 ``summarise_total``), and\nstored with the run, so they stay available after its samples are deleted. Only indicators\nin service units per period are added (``additive``); shares and coverages have no total.\nA run made before totals were stored answers 409.",
+        "operationId": "run_totals_runs__run_id__totals_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Run Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "group",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Group"
+            }
+          },
+          {
+            "in": "query",
+            "name": "service",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Service"
+            }
+          },
+          {
+            "in": "query",
+            "name": "indicator",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Indicator"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TotalRow"
+                  },
+                  "title": "Response Run Totals Runs  Run Id  Totals Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "409": {
+            "description": "The run has not succeeded, or has no stored totals"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Run Totals",
         "tags": [
           "runs"
         ]

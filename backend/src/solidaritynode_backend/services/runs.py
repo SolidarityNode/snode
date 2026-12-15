@@ -12,7 +12,9 @@ bounds at the quantile levels of the run configuration (``interval_quantiles``, 
 95 %) in PostgreSQL (``run_results``), computed from the model's samples by
 :func:`solidaritynode_core.uncertainty.summarise_result` (ADR 0017); per-sample values in Parquet
 under ``results_dir`` (ADR 0008), model tables in ``run_tables``. Totals across units or groups
-are computed from the samples, never by adding medians.
+are computed from the samples, never by adding medians: the municipality totals of the additive
+indicators (Spec 01 §4.5) are stored with the run as the table ``municipality_totals``, so they
+stay available after the samples are deleted.
 Results are stored for **core units only** (OQ-28); units with an edge-effect warning are
 flagged.
 """
@@ -32,9 +34,9 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from solidaritynode_core.model import ModelResult, ModelSpec, get_registry
+from solidaritynode_core.model import ModelResult, ModelSpec, UnitId, get_registry
 from solidaritynode_core.scenarios import check_references
-from solidaritynode_core.uncertainty import DEFAULT_INTERVAL, summarise_result
+from solidaritynode_core.uncertainty import DEFAULT_INTERVAL, summarise_result, summarise_totals
 from sqlalchemy import Engine, select, text
 from sqlalchemy.orm import Session
 
@@ -60,6 +62,7 @@ __all__ = [
     "DEFAULT_MODEL_ID",
     "DEFAULT_SEED",
     "RUN_JOB_KIND",
+    "TOTALS_TABLE",
     "CreatedRun",
     "RunInputError",
     "choose_model",
@@ -73,6 +76,8 @@ __all__ = [
 ]
 
 DEFAULT_MODEL_ID = "diagnostic-v0"
+TOTALS_TABLE = "municipality_totals"
+"""Run table of the municipality totals of the additive indicators (Spec 01 §4.5)."""
 """Model of runs on packages without a parameter set, and of the companion runs that give the
 travel times of a scenario (#78)."""
 BASELINE_MODEL_ID = "paper1-service-gap"
@@ -486,7 +491,10 @@ def execute_run(
     interval = tuple(config.get("interval_quantiles", DEFAULT_INTERVAL))
     # Statistics are computed from the samples at their stored precision (ADR 0008), so they can
     # be reproduced exactly from the file.
-    summaries = summarise_result(as_stored(result, model.sample_dtype), interval)
+    stored_result = as_stored(result, model.sample_dtype)
+    summaries = summarise_result(stored_result, interval)
+    core_units = sorted(UnitId(u) for u, role in out.area_roles.items() if role == "core")
+    totals = summarise_totals(stored_result, core_units, interval) if core_units else ()
     samples_path = samples_file(settings, run_id)
     samples_sha256 = None
     inputs_sha256 = None
@@ -523,7 +531,26 @@ def execute_run(
                 ),
                 rows,
             )
-        for table, table_rows in result.tables.items():
+        tables = dict(result.tables)
+        if totals:
+            # Municipality totals, draw by draw over the core units (Spec 01 §4.5; ADR 0017).
+            tables[TOTALS_TABLE] = tuple(
+                {
+                    "indicator": t.indicator,
+                    "group_id": t.group,
+                    "service_id": t.service,
+                    "time_label": t.time,
+                    "mean": t.summary.mean if t.summary else None,
+                    "median": t.summary.median if t.summary else None,
+                    "low": t.summary.low if t.summary else None,
+                    "high": t.summary.high if t.summary else None,
+                    "n_samples": t.summary.n_samples if t.summary else None,
+                    "units": len(t.units),
+                    "missing_units": list(t.missing_units),
+                }
+                for t in totals
+            )
+        for table, table_rows in tables.items():
             db.execute(
                 text(
                     "INSERT INTO run_tables (run_id, table_name, rows) "
@@ -541,6 +568,7 @@ def execute_run(
                 "deterministic": i.deterministic,
                 "group_dependent": i.group_dependent,
                 "better": i.better,
+                "additive": i.additive,
             }
             for i in result.indicators
         ]

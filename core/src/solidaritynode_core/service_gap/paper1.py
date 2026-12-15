@@ -119,15 +119,29 @@ _SOURCE_COLUMN = {
 }
 
 INDICATORS: tuple[IndicatorSpec, ...] = (
-    IndicatorSpec("estimated_demand", "Estimated demand", _WEEKLY, False, True),
-    IndicatorSpec("supply", "Supply", _WEEKLY, False, True, better="higher"),
-    IndicatorSpec("service_gap", "Service gap", _WEEKLY, False, True, better="lower"),
+    IndicatorSpec("estimated_demand", "Estimated demand", _WEEKLY, False, True, additive=True),
+    IndicatorSpec("supply", "Supply", _WEEKLY, False, True, better="higher", additive=True),
+    IndicatorSpec(
+        "service_gap", "Service gap", _WEEKLY, False, True, better="lower", additive=True
+    ),
     IndicatorSpec("service_gap_ratio", "Service gap ratio", "share", False, True, better="lower"),
     IndicatorSpec(
-        "service_gap_car", "Service gap, with a car", _WEEKLY, False, True, better="lower"
+        "service_gap_car",
+        "Service gap, with a car",
+        _WEEKLY,
+        False,
+        True,
+        better="lower",
+        additive=True,
     ),
     IndicatorSpec(
-        "service_gap_no_car", "Service gap, without a car", _WEEKLY, False, True, better="lower"
+        "service_gap_no_car",
+        "Service gap, without a car",
+        _WEEKLY,
+        False,
+        True,
+        better="lower",
+        additive=True,
     ),
     IndicatorSpec(
         "accessibility_walk", "Demand coverage, on foot", "coverage", False, True, better="higher"

@@ -31,6 +31,7 @@
   "error.no_baseline_model": "no succeeded baseline run of model {model} on data {version} yet",
   "error.no_data": "no data package imported yet",
   "error.no_results": "the run has no results (not succeeded)",
+  "error.no_totals": "this run was made before municipality totals were stored; start it again to get them",
   "error.only_owner_delete": "only the owner or an admin can delete",
   "error.only_owner_edit": "only the owner or an admin can edit",
   "error.only_owner_run": "only the owner or an admin can run it",

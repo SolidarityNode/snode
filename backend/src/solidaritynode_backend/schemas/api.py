@@ -477,6 +477,11 @@ class IndicatorOut(BaseModel):
         description="Which direction is better for the people concerned (lower, higher) or "
         "null; screens use it to say whether a change is better or worse",
     )
+    additive: bool = Field(
+        default=False,
+        description="Values of different spatial units may be added (a quantity per service and "
+        "week); only these indicators have municipality totals (GET /runs/{id}/totals)",
+    )
 
 
 class BufferWarningOut(BaseModel):
@@ -608,6 +613,29 @@ class RunOut(BaseModel):
     samples_retention_days: float = Field(
         default=30, description="Days samples are kept after they are written or recomputed"
     )
+
+
+class TotalRow(BaseModel):
+    """Municipality total of one additive indicator for ``group × service × time`` (#82).
+
+    Draw ``i`` of the total is the sum of draw ``i`` over the core units of the study area, so
+    ``low`` and ``high`` are the interval of the total, not sums of the units' bounds (Spec 01
+    §4.5; ADR 0017). Groups and services are never added together. When a core unit has no
+    value for the cell, the total is not computable: the statistics are null and the unit is in
+    ``missing_units``.
+    """
+
+    indicator: str
+    group_id: str
+    service_id: str
+    time_label: str
+    mean: float | None
+    median: float | None
+    low: float | None
+    high: float | None
+    n_samples: int | None = Field(description="Number of draws; 0 for a deterministic total")
+    units: int = Field(description="Number of core units added")
+    missing_units: list[str] = Field(description="Core units without a value for this cell")
 
 
 class ResultRow(BaseModel):

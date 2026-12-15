@@ -37,6 +37,7 @@ from solidaritynode_backend.schemas.api import (
     ResultSummaryOut,
     RunIn,
     RunOut,
+    TotalRow,
     UnitRouteOut,
     UnitRoutesOut,
 )
@@ -47,6 +48,7 @@ from solidaritynode_backend.services.parameter_set import buffer_limit_warning
 from solidaritynode_backend.services.retention import expires_at, request_recompute, samples_state
 from solidaritynode_backend.services.runs import (
     DEFAULT_MODEL_ID,
+    TOTALS_TABLE,
     RunInputError,
     create_run,
     needs_companion,
@@ -198,6 +200,7 @@ def _indicator(model_id: str, stored: dict[str, Any]) -> IndicatorOut:
             spec = None
         if spec is not None:
             out.better = spec.better
+            out.additive = out.additive or spec.additive
     return out
 
 
@@ -381,6 +384,45 @@ def run_results(
     run = get_visible_run(db, run_id, user)
     _require_succeeded(db, run)
     return _results(db, run, group, service, indicator)
+
+
+@router.get(
+    "/{run_id}/totals",
+    response_model=list[TotalRow],
+    responses={409: {"description": "The run has not succeeded, or has no stored totals"}},
+)
+def run_totals(
+    run_id: uuid.UUID,
+    user: CurrentUser,
+    db: Db,
+    group: Annotated[str | None, Query()] = None,
+    service: Annotated[str | None, Query()] = None,
+    indicator: Annotated[str | None, Query()] = None,
+) -> list[TotalRow]:
+    """Municipality totals per service (and group) of the additive indicators (Spec 01 §4.5).
+
+    Computed by the worker, draw by draw over the core units (ADR 0017 ``summarise_total``), and
+    stored with the run, so they stay available after its samples are deleted. Only indicators
+    in service units per period are added (``additive``); shares and coverages have no total.
+    A run made before totals were stored answers 409.
+    """
+    run = get_visible_run(db, run_id, user)
+    _require_succeeded(db, run)
+    rows = db.scalar(
+        text("SELECT rows FROM run_tables WHERE run_id = :r AND table_name = :n"),
+        {"r": run.id, "n": TOTALS_TABLE},
+    )
+    if rows is None:
+        if any(_indicator(run.model_id, i).additive for i in run.indicators or []):
+            raise HTTPException(status.HTTP_409_CONFLICT, msg("error.no_totals"))
+        return []  # no additive indicator, so no total (for example the diagnostic model)
+    return [
+        TotalRow(**row)
+        for row in rows
+        if (group is None or row["group_id"] == group)
+        and (service is None or row["service_id"] == service)
+        and (indicator is None or row["indicator"] == indicator)
+    ]
 
 
 @router.get("/{run_id}/summary", response_model=ResultSummaryOut)
