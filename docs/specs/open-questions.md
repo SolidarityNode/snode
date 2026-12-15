@@ -293,7 +293,7 @@ Future-work notes (`N-…`): N-2a 3SFCA, N-2b constrained allocation for sensiti
   2. The source level is still recorded and shown, and still decides which value is used when there are two (OQ-42).
   3. **Estimates keep a range**, because they are not data: a facility input given by an expert (for example a new facility in a scenario) is drawn with the expert width (single value ±50 %; a low, most likely and high value widened as in point 4); the facilities of a neighbour without data keep the median and the range of the known facilities of the same type (OQ-28).
   4. **Productivity and availability stay uncertain** (parameters of the parameter set, not facility data); the uncertainty of capacity comes from them and from estimated inputs.
-  5. Points 4 (expert widening), 6 (group and all residents drawn together) and 7 (availability) stand.
+  5. Points 6 (group and all residents drawn together) and 7 (availability) stand. Point 4 stands, applied **at the draw**: a row stores what the expert said, and the factor `expert_widening` (a parameter, default 2.4) widens it when the run draws it, so one factor applies to every expert range (ADR 0021).
 - **Rationale of the amendment.** An opening schedule or a count of staff read from a source is known; drawing it ±10–35 % would add an uncertainty that does not exist and widen every interval for no reason. What is not known is how much service those hours produce (productivity) and how much of the time they are available (availability), and the values nobody recorded (estimates).
 - **Rejected in the amendment.** Widths for every source level, as decided on 2026-12-11 (uncertainty that the data do not have).
 
