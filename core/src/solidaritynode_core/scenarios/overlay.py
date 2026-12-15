@@ -66,6 +66,7 @@ __all__ = [
     "apply_overlay",
     "check_references",
     "open_edges",
+    "slower_roads",
 ]
 
 
@@ -595,3 +596,35 @@ def open_edges(overlay: OverlayResult) -> tuple[NetworkEdge, ...]:
             dataclasses.replace(edge, travel_time_min=forward, reverse_travel_time_min=backward)
         )
     return tuple(out)
+
+
+def slower_roads(scenario: Scenario) -> tuple[list[str], frozenset[str]]:
+    """Describe scenario D in words: roads made slower by the same percent (OQ-44; #199).
+
+    The relative travel-time increases of the scenario are grouped by mode and percent, one
+    sentence per group, for example "if roads E01, E02 take 20% longer by car". Other network
+    changes (decreases, minutes, speeds, new edges) are described edge by edge elsewhere.
+
+    Args:
+        scenario: The scenario.
+
+    Returns:
+        The sentences, in mode then percent order, and the edge ids they cover.
+
+    Spec: Spec 01 R28 (scenario D, OQ-44).
+    """
+    groups: dict[tuple[str, float], list[str]] = {}
+    for change in scenario.interventions:
+        if (
+            isinstance(change, EdgeChange)
+            and change.quantity is EdgeQuantity.TRAVEL_TIME
+            and change.change is ChangeMode.RELATIVE
+            and change.amount > 0
+        ):
+            groups.setdefault((change.mode.value, change.amount), []).append(change.edge)
+    lines = [
+        message(f"change.slower_roads_{mode}", edges=", ".join(sorted(edges)), amount=f"{amount:g}")
+        for (mode, amount), edges in sorted(groups.items())
+    ]
+    covered = frozenset(e for edges in groups.values() for e in edges)
+    return lines, covered

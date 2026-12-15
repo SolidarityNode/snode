@@ -76,6 +76,12 @@ CORE_MESSAGES: Final[Mapping[str, str]] = MappingProxyType(
         "change.edge_closed": "edge {edge} closed",
         # Network changes the overlay applies (#79; OQ-30)
         "change.edge_time": "edge {edge} {mode}: {before_min} -> {after_min} min",
+        # Scenario D (OQ-44): one sentence per mode and percent for the roads made slower.
+        "change.slower_roads_walk": "if roads {edges} take {amount}% longer on foot",
+        "change.slower_roads_car": "if roads {edges} take {amount}% longer by car",
+        "change.slower_roads_public_transport": (
+            "if roads {edges} take {amount}% longer by public transport"
+        ),
         "change.edge_added": "new edge {edge} {nodes} ({times})",
         "change.travel_time": "{mode} {minutes:g} min",
         "change.new_edge_closed": (

@@ -4,6 +4,7 @@ What changed in SolidarityNode and what you can do now, in a few lines. Details 
 
 <!-- BEGIN GENERATED: news-index (scripts/docs_indexes.py; do not edit by hand) -->
 - **15 Dec 2026** · [Traffic and parking in car trips](2026-12-15-traffic-parking.md): Car travel times now include traffic and the time to park, by the type of zone the road and the destination are in.
+- **15 Dec 2026** · [Slower roads in a scenario](2026-12-15-slower-roads.md): A scenario can now make chosen roads slower, by car or on foot, and shows how the service gap follows.
 - **15 Dec 2026** · [What-if scenarios with the Paper 1 model](2026-12-15-scenarios-paper1.md): What-if scenarios now run with the Paper 1 model: more staff, a new facility or a closed road changes the service gap, shown with its range.
 - **14 Dec 2026** · [Change the values the model uses](2026-12-14-parameters.md): A municipality can change any value of the parameter set in plain words, and runs record which version they used.
 - **14 Dec 2026** · [Paper 1 results of a spatial unit](2026-12-14-paper1-results.md): The run page shows all the Paper 1 values of a spatial unit, with and without a car, and says which groups could not be computed.

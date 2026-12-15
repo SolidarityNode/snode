@@ -13,6 +13,7 @@
     - **Close an edge**: click a road segment; it turns orange and dashed. Tick the transport modes it is closed for (walking, car). Segments that cannot be closed say so. In **Facilities and edges (text list)**, a closed segment has **Closed**: *in both directions* (the default) or *only from* one node *to* the other, for example a lane closed one way. The run page says which way ("network edge E02 is closed from N-A2 to N-A3"). If newer data no longer allows that way for a mode, the scenario needs attention.
     - **Disruption severity DS** of a facility: select it and type a value from 0 (none) to 1 (complete), for example 0.5 (moderate).
     - **Capacity change**: choose a service, an input, **percent of baseline** or **absolute amount**, and the amount; **Add change**. The inputs are places, staff (persons), staff hours per week, hours open per week, and throughput, the services delivered per week (a check, not capacity). A change of staff changes the staff hours in proportion, with the facility's own hours per person: a facility with 4 persons and 130 hours gets 162.5 hours with **Staff +1**.
+    - **Slower roads (accessibility change, scenario D)**: tick the roads, choose **Travel by** (car or walking) and **Longer by (%)**, then **Make … roads slower**. Every trip on those roads takes that much longer, for example the roads of a town centre 20 % longer by car during works. The list of changes shows the roads as one line; **Remove** takes them all away.
     - **Add a new facility**: an id, a name, the network node where it stands and a service. Give the inputs the service uses (places, staff hours, hours open) and the **source level** of each: facility data, declared by the municipality, regulatory data or expert estimate. **Add facility** stays grey until every input you give has its source level.
 5. A scenario with a disruption must state its **Rationing case (OQ-24)** (for example *uniform*).
 6. Watch **Validation**: it says "The scenario is valid for the active data." or lists what is wrong; **Save** stays grey until the scenario is valid.
@@ -24,7 +25,7 @@
 
 On data with a parameter set, a scenario runs with the same model as the current situation, on the same draws, so its results compare with it, with intervals. The model applies closed edges, capacity changes, new facilities and network changes. A capacity change counts only when its input limits the facility: home care limited by staff does not change when you add places. The run page lists the changes it applied.
 
-A network change is a new edge between two nodes, or a change of the travel time or speed of an edge for one mode. The editor has no fields for network changes yet; a scenario that contains them keeps them when you save.
+A network change is a new edge between two nodes, or a change of the travel time or speed of an edge for one mode. Slower roads are such changes, in percent. The editor has no fields for the others yet; a scenario that contains them keeps them when you save.
 
 **Travel times (without traffic and parking)** on the run page opens a second run of the scenario, with the diagnostic model. It shows the minutes to the nearest facility before and after the scenario, and lists each change under the spatial units it touches. Use it to see why a result changed.
 
