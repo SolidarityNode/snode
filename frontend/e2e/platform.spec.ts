@@ -72,11 +72,13 @@ test("the Paper 1 run of the current situation: all residents first, a unit spli
   await page.getByRole("combobox", { name: "Service" }).selectOption("S-SD");
   const details = page.getByTestId("unit-details");
   await details.getByRole("combobox").selectOption("A4");
-  // A4 reaches the desk only by car beyond walking T₀: its gap is in the no-car class (UAT #73).
+  // A4 reaches no desk on foot within the walking T₀, so its residents without a car have a gap
+  // in every draw; with a car (traffic and parking, #204) some draws reach a desk in time, so
+  // that range starts at 0 (UAT #73, step 14e).
   await expect(
     details.getByRole("row", { name: /Service gap, residents with a car/ }),
-  ).toContainText(/with a car\s*0 appointments per week/);
+  ).toContainText(/most likely 0–/);
   await expect(
     details.getByRole("row", { name: /Service gap, residents without a car/ }),
-  ).toBeVisible();
+  ).not.toContainText(/most likely 0–/);
 });
