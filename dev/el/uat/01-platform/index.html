@@ -3491,13 +3491,13 @@ administrator or viewer, so both stay logged in.</p>
 <tr>
 <td>14d</td>
 <td>Click <strong>Back to the run</strong></td>
-<td>Under the status: "Model: paper1-service-gap 0.3.0". <strong>Group</strong> shows <strong>All residents</strong> first and chosen, and a note says that the groups do not add up to all residents. The table gives the service gap per spatial unit with its range. Every group of the demo is computed, so none is greyed out.</td>
+<td>Under the status: "Model: paper1-service-gap 0.4.0". <strong>Group</strong> shows <strong>All residents</strong> first and chosen, and a note says that the groups do not add up to all residents. The table gives the service gap per spatial unit with its range. Every group of the demo is computed, so none is greyed out.</td>
 <td>☐</td>
 </tr>
 <tr>
 <td>14e</td>
 <td>Choose <strong>Social services desk</strong> and, under <strong>Details of a spatial unit</strong>, <strong>Unit A4</strong></td>
-<td>All the values of A4 with their ranges. <strong>Service gap, residents with a car</strong> has the most likely value <code>0 appointments per week</code> (its range reaches a few appointments, from the uncertain inputs): the service gap of A4 is in the residents without a car, who cannot walk to a desk within the walking T₀.</td>
+<td>All the values of A4 with their ranges. <strong>Service gap, residents without a car</strong> never reaches 0 (its range starts at about 1 appointment per week): they cannot walk to a desk within the walking T₀. <strong>Service gap, residents with a car</strong> has a range that starts at <code>0</code>: with traffic and parking (#204) the drive from the hill village takes about 19 minutes, so in some draws a desk is within the car T₀ and in others it is not.</td>
 <td>☐</td>
 </tr>
 <tr>
@@ -3522,6 +3522,12 @@ administrator or viewer, so both stay logged in.</p>
 <td>14i</td>
 <td>Back in <strong>Parameters</strong>, <strong>Change</strong> the same row again with the same numbers and only a different source; save; run the baseline again</td>
 <td>The version is <code>+local.2</code>, but the run of step 14h opens again at once: a source-only change reuses the earlier run.</td>
+<td>☐</td>
+</tr>
+<tr>
+<td>14j</td>
+<td>In <strong>Parameters</strong>, on the row "time to park the car · urban" click <strong>Change</strong>, choose <strong>I know the exact value</strong>, type <code>25</code> and a source; save; then <strong>Scenarios</strong> → <strong>Run</strong> on <strong>Baseline (no changes)</strong> and choose <strong>Social services desk</strong></td>
+<td>Parking in the town now takes 25 minutes (OQ-53), so a car trip from A1 to the desk F1 (about 6.5 min of driving with traffic) passes the car T₀. <strong>Service gap, residents with a car</strong> of Unit A1 rises (about 3 → 8 appointments a week), and so do A3, A4 and A6. A2, next to the community centre, falls: the desk's appointments go to whoever still reaches it. No note about missing traffic or parking values appears.</td>
 <td>☐</td>
 </tr>
 </tbody>
