@@ -3709,7 +3709,7 @@ administrator or viewer, so both stay logged in.</p>
 <tr>
 <td>33b</td>
 <td>In the browser, <strong>Scenarios</strong> → open <strong>UAT placeholders</strong></td>
-<td><strong>Changes relative to the baseline</strong> says "Network changes (new edges, changes of travel time or speed): 2. They change the travel times of runs; …", "Population changes: 1. Recorded only, no effect yet (ADR 0016); kept when you save." and "Closed edges: E-NEW" with <strong>walking</strong> ticked. Validation is green.</td>
+<td><strong>Changes relative to the baseline</strong> says "Other network changes (new edges, changes of travel time in minutes or of speed): 2. They change the travel times of runs; …", "Population changes: 1. Recorded only, no effect yet (ADR 0016); kept when you save." and "Closed edges: E-NEW" with <strong>walking</strong> ticked. Validation is green.</td>
 <td>☐</td>
 </tr>
 <tr>
@@ -3820,6 +3820,12 @@ administrator or viewer, so both stay logged in.</p>
 <td>36f</td>
 <td><strong>New scenario</strong> <code>UAT new desk</code>: open <strong>Add a new facility</strong>, <strong>Facility name</strong> <code>New desk</code>, node <strong>N-A5</strong>, service <strong>S-SD</strong>, hours open per week <code>40</code></td>
 <td><strong>Add facility</strong> stays grey and says "Choose the source level of every input you give." Choose <strong>Source level of hours open per week</strong> "regulatory data" and add the facility: <strong>Validation</strong> says "New facility F-NEW-1, S-SD: give the staff hours per week, which the service uses.". Remove it, add it again with staff hours per week <code>60</code> ("expert estimate") as well: the scenario is valid. Save and run: <strong>Compare with baseline</strong>, All residents, Social services desk, <strong>Service gap</strong>: A5 falls from about 2.3 to 0, A4 and A6 fall too.</td>
+<td>☐</td>
+</tr>
+<tr>
+<td>36g</td>
+<td><strong>New scenario</strong> <code>UAT town roads slower</code>, visibility shared. Open <strong>Slower roads (accessibility change, scenario D)</strong>, tick E01, E02, E03a, E07, E08a, E09a and E12 (the roads of the town), keep <strong>Travel by</strong> car and <strong>Longer by (%)</strong> <code>20</code>, click <strong>Make 7 roads slower</strong>; save and run</td>
+<td><strong>Changes relative to the baseline</strong> shows one line "Roads E01, E02, E03a, E07, E08a, E09a, E12 take 20 % longer by car". The run succeeds; <strong>Changes applied in this run</strong> says "If roads E01, E02, E03a, E07, E08a, E09a, E12 take 20 % longer by car". <strong>Compare with baseline</strong>, All residents, Home care, <strong>Service gap</strong>: the gap grows in A3 (about 5.8 → 6.8), A4 and A6, and falls in A1, A2 and A5, whose staff now compete with fewer far-off units for the same hours. Each value has its interval. In Ελληνικά: «Αν οι δρόμοι … κρατούν 20 % περισσότερο με αυτοκίνητο».</td>
 <td>☐</td>
 </tr>
 </tbody>
