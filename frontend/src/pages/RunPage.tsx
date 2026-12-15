@@ -59,6 +59,13 @@ type Row = Schemas["ResultRow"];
 const FINISHED = new Set(["succeeded", "failed", "cancelled"]);
 
 export function RunPage() {
+  const { runId = "" } = useParams();
+  // A new run starts from a fresh page: the selection of the previous run (for example all
+  // residents, which a diagnostic run has not) must not carry over (#78).
+  return <RunView key={runId} />;
+}
+
+function RunView() {
   const { t, lang } = useT();
   const { runId = "" } = useParams();
   const navigate = useNavigate();
@@ -377,6 +384,8 @@ export function RunPage() {
   // Interventions recorded without behaviour yet, and new edges the scenario also closes
   // (ADR 0016, OQ-30): listed so nothing is ignored silently.
   const recordedOnly = (run.diagnostics?.recorded_only as string[] | undefined) ?? [];
+  // Changes the Paper 1 model applied (#78), and its companion run with the travel times.
+  const applied = (run.diagnostics?.scenario_changes as string[] | undefined) ?? [];
   const handCheck = run.diagnostics?.hand_check as
     | Record<
         "baseline" | "scenario",
@@ -710,6 +719,25 @@ export function RunPage() {
                 </>
               )}
             </p>
+          )}
+          {applied.length > 0 && (
+            <>
+              <h3>{t("run.applied_title")}</h3>
+              <ul data-testid="applied-changes">
+                {applied.map((line) => (
+                  <li key={line}>{serverText(t, line)}</li>
+                ))}
+              </ul>
+            </>
+          )}
+          {run.travel_times_run_id && (
+            <section aria-labelledby="travel-times-title" data-testid="travel-times">
+              <h3 id="travel-times-title">{t("run.travel_times_title")}</h3>
+              <p>{t("run.travel_times_text")}</p>
+              <p>
+                <Link to={`/runs/${run.travel_times_run_id}`}>{t("run.travel_times_link")}</Link>
+              </p>
+            </section>
           )}
           {recordedOnly.length > 0 && (
             <>

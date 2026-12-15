@@ -146,7 +146,8 @@ class AppConfigOut(BaseModel):
     )
     scenario_model_id: str = Field(
         default="diagnostic-v0",
-        description="Model of new runs of scenarios that change something (#72)",
+        description="Model of new runs of scenarios that change something (#72); the same as "
+        "model_id since #78, on packages with a parameter set",
     )
     scenario_model_version: str = Field(default="", description="Version of that model")
     scenario_model_diagnostic: bool = Field(
@@ -571,6 +572,11 @@ class RunOut(BaseModel):
         default=None,
         description="A walking or car T0 can exceed the buffer time limit of the package, so the "
         "buffer may be too small (OQ-28); null otherwise or for models that do not read T0",
+    )
+    travel_times_run_id: uuid.UUID | None = Field(
+        default=None,
+        description="The diagnostic-v0 run of the same scenario and data, whose travel times to "
+        "the nearest facility (without traffic and parking) explain this run's result (#78)",
     )
     parameter_set_sha256: str | None = Field(
         default=None, description="SHA-256 of the effective parameter set rows (ADR 0021)"

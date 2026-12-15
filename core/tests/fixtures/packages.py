@@ -31,6 +31,7 @@ from solidaritynode_core.model import (
     TransportMode,
     UnitId,
 )
+from solidaritynode_core.model.opening_hours import WEEKDAYS, parse_opening_hours
 
 PACKAGES = Path(__file__).resolve().parents[3] / "data" / "synthetic" / "packages"
 
@@ -62,8 +63,13 @@ def load(version: str) -> StudyArea:
     units = _features(pkg, "spatial_units")
     capacity: dict[str, dict[ServiceId, CapacityInputs]] = {}
     for row in _rows(pkg, "tables/facility_services.csv"):
+        hours = parse_opening_hours(row["opening_hours"]) if row.get("opening_hours") else None
         capacity.setdefault(row["facility_id"], {})[ServiceId(row["service_id"])] = CapacityInputs(
-            float(row["places"]), float(row["staff"]), float(row["throughput"])
+            float(row["places"]),
+            float(row["staff"]),
+            float(row["throughput"]),
+            staff_hours=float(row["staff_hours_week"]) if row.get("staff_hours_week") else None,
+            opening_hours=sum(hours.minutes_open(d) for d in WEEKDAYS) / 60 if hours else None,
         )
     facilities = [
         f for f in _features(pkg, "facilities") if f["valid_to"] is None or f["valid_to"] > created

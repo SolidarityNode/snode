@@ -40,11 +40,17 @@ from solidaritynode_backend.schemas.api import (
     UnitRouteOut,
     UnitRoutesOut,
 )
+from solidaritynode_backend.schemas.scenario import ScenarioBody
 from solidaritynode_backend.services.export import export_csv, export_gpkg, with_samples
 from solidaritynode_backend.services.parameter_overrides import effective_set
 from solidaritynode_backend.services.parameter_set import buffer_limit_warning
 from solidaritynode_backend.services.retention import expires_at, request_recompute, samples_state
-from solidaritynode_backend.services.runs import RunInputError, create_run
+from solidaritynode_backend.services.runs import (
+    DEFAULT_MODEL_ID,
+    RunInputError,
+    create_run,
+    needs_companion,
+)
 from solidaritynode_backend.services.samples import (
     SamplesIntegrityError,
     inputs_path,
@@ -56,6 +62,27 @@ router = APIRouter(prefix="/runs", tags=["runs"])
 
 Db = Annotated[Session, Depends(get_session)]
 Config = Annotated[Settings, Depends(get_settings)]
+
+
+def _travel_times_run(db: Session, run: Run) -> uuid.UUID | None:
+    """The ``diagnostic-v0`` companion of a Paper 1 run with the same scenario and data (#78).
+
+    Its travel times to the nearest facility, before and after the scenario, explain the Paper 1
+    result; ``None`` for a diagnostic run or when there is none.
+    """
+    if run.model_id == DEFAULT_MODEL_ID:
+        return None
+    return db.scalar(
+        select(Run.id)
+        .where(
+            Run.scenario_id == run.scenario_id,
+            Run.scenario_version == run.scenario_version,
+            Run.data_version_id == run.data_version_id,
+            Run.model_id == DEFAULT_MODEL_ID,
+        )
+        .order_by(Run.created_at.desc())
+        .limit(1)
+    )
 
 
 def run_out(db: Session, run: Run, user: Principal, *, reused: bool = False) -> RunOut:
@@ -133,6 +160,7 @@ def run_out(db: Session, run: Run, user: Principal, *, reused: bool = False) -> 
         samples_deleted_at=run.samples_deleted_at,
         samples_keep=run.samples_keep,
         samples_retention_days=settings.samples_retention_days,
+        travel_times_run_id=_travel_times_run(db, run),
     )
 
 
@@ -227,6 +255,21 @@ def start_run(
             created_by=user.id,
             force=body.force,
         )
+        scenario_body = ScenarioBody.model_validate(version.body)
+        if needs_companion(scenario_body, created.run.model_id):
+            # The travel times that explain the result, without traffic and parking (#78).
+            create_run(
+                db,
+                settings,
+                scenario,
+                version,
+                dv,
+                seed=body.seed,
+                config=config,
+                created_by=user.id,
+                force=body.force,
+                model_id=DEFAULT_MODEL_ID,
+            )
     except RunInputError as exc:
         raise HTTPException(
             status.HTTP_422_UNPROCESSABLE_CONTENT,

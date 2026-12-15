@@ -31,7 +31,6 @@ from solidaritynode_core.model import (
     TransportMode,
 )
 from solidaritynode_core.scenarios import apply_overlay, check_references
-from solidaritynode_core.service_gap.paper1 import run_paper1_service_gap
 from solidaritynode_core.validation import run_diagnostic
 from tests.fixtures import packages
 
@@ -159,9 +158,3 @@ def test_changes_that_cannot_be_applied_are_reported(
 ) -> None:
     problems = check_references(area, _scenario(ROAD, change))
     assert any(problem in p for p in problems), problems
-
-
-def test_the_paper1_model_still_runs_the_baseline_only(area: StudyArea) -> None:
-    """Scenarios with changes keep the diagnostic model until #78 (maintainer, 2026-12-14)."""
-    with pytest.raises(ValueError, match="baseline only"):
-        run_paper1_service_gap(area, _scenario(ROAD), {"n_samples": 5}, 1, lambda _: None)

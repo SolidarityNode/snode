@@ -11,7 +11,7 @@ from typing import Any
 import numpy as np
 
 import solidaritynode_backend
-from tests.conftest import CLOSE_E02, import_version, login
+from tests.conftest import CLOSE_E02, import_version, login, travel_times_run
 
 
 def _ready(as_admin: Any, worker: Any) -> None:
@@ -26,14 +26,14 @@ def _samples(settings: Any, run_id: str) -> Path:
 def test_a_seed_is_drawn_and_recorded_when_none_is_given(as_admin, as_analyst, worker) -> None:  # type: ignore[no-untyped-def]
     _ready(as_admin, worker)
     sid = as_analyst.post("/scenarios", json=CLOSE_E02).json()["id"]
-    first = as_analyst.post("/runs", json={"scenario_id": sid}).json()
-    second = as_analyst.post("/runs", json={"scenario_id": sid}).json()
+    first = travel_times_run(as_analyst, {"scenario_id": sid})
+    second = travel_times_run(as_analyst, {"scenario_id": sid})
     for run in (first, second):
         assert run["seed_source"] == "drawn"
         assert 0 <= run["seed"] < 2**31
         assert run["config"]["n_samples"] == 200  # the number of draws is recorded too
     assert first["id"] != second["id"]  # different drawn seeds: different inputs
-    given = as_analyst.post("/runs", json={"scenario_id": sid, "seed": 5}).json()
+    given = travel_times_run(as_analyst, {"scenario_id": sid, "seed": 5})
     assert (given["seed"], given["seed_source"]) == (5, "given")
     baseline = next(r for r in as_admin.get("/runs").json() if r["is_baseline"])
     assert (baseline["seed"], baseline["seed_source"]) == (1, "given")  # deterministic baseline
@@ -95,7 +95,7 @@ def test_environment_is_recorded_and_exported_outside_the_hash(
 ) -> None:  # type: ignore[no-untyped-def]
     _ready(as_admin, worker)
     sid = as_analyst.post("/scenarios", json=CLOSE_E02).json()["id"]
-    queued = as_analyst.post("/runs", json={"scenario_id": sid, "seed": 1}).json()
+    queued = travel_times_run(as_analyst, {"scenario_id": sid, "seed": 1})
     assert queued["environment"] is None  # set by the worker when it runs
     worker.run_until_idle()
     run = as_analyst.get(f"/runs/{queued['id']}").json()

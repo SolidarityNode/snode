@@ -47,6 +47,8 @@ concept's term the same everywhere; do not translate one concept two ways.
 | staff / places | προσωπικό / θέσεις | decided (UAT 02) | capacity inputs, hub facility import, XLSX instructions |
 | throughput (services delivered per week; a check, not capacity, OQ-42) | αριθμός εξυπηρετήσεων (την εβδομάδα) | decided (2026-12-03, #62; replaces «δυναμικότητα εξυπηρέτησης») | capacity inputs, hub facility import, XLSX instructions |
 | staff hours per week / opening hours / declared maximum per week (OQ-42) | ώρες προσωπικού την εβδομάδα / ωράριο / δηλωμένο μέγιστο την εβδομάδα | in use | study area |
+| hours open per week (a capacity input of a scenario, #78) | ώρες λειτουργίας την εβδομάδα | proposed (#78) | scenario editor |
+| companion run of a scenario (its travel times, diagnostic model) | συνοδευτική εκτέλεση· link: «Χρόνοι διαδρομής (χωρίς κίνηση και στάθμευση)» | proposed (#78) | run page |
 | source level (source ladder, OQ-42), most reliable first: facility data / declared / regulatory / expert | επίπεδο πηγής, από το πιο αξιόπιστο: στοιχεία της δομής / δηλωμένο από τον δήμο / κανονιστικά στοιχεία / εκτίμηση ειδικών | in use | study area |
 | median | διάμεσος | in use | results, comparison |
 | interval | διάστημα | in use | results, comparison |

@@ -25,6 +25,7 @@ from solidaritynode_core.scenarios.overlay import (
     ScenarioReferenceError,
     apply_overlay,
     check_references,
+    open_edges,
 )
 
 __all__ = [
@@ -35,6 +36,7 @@ __all__ = [
     "ScenarioReferenceError",
     "apply_overlay",
     "check_references",
+    "open_edges",
 ]
 
 

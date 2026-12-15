@@ -7,7 +7,7 @@ from typing import Any
 import pytest
 
 from solidaritynode_backend.services.packages import PackageError, read_package
-from tests.conftest import CLOSE_E02, PACKAGES, import_version
+from tests.conftest import CLOSE_E02, PACKAGES, import_version, travel_times_run
 
 WALK = "travel_time_walk_min"
 
@@ -16,7 +16,7 @@ def _run(as_admin: Any, as_analyst: Any, worker: Any) -> dict[str, Any]:
     import_version(as_admin, "1.0.0")
     worker.run_until_idle()
     sid = as_analyst.post("/scenarios", json=CLOSE_E02).json()["id"]
-    run: dict[str, Any] = as_analyst.post("/runs", json={"scenario_id": sid, "seed": 1}).json()
+    run: dict[str, Any] = travel_times_run(as_analyst, {"scenario_id": sid, "seed": 1})
     worker.run_until_idle()
     return dict(as_analyst.get(f"/runs/{run['id']}").json())
 

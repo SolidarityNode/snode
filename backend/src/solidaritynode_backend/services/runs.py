@@ -66,17 +66,18 @@ __all__ = [
     "create_run",
     "execute_run",
     "input_hash",
+    "needs_companion",
+    "new_facility_problems",
     "parameter_rows",
     "reference_problems",
 ]
 
 DEFAULT_MODEL_ID = "diagnostic-v0"
-"""Model of runs whose scenario changes something, and of packages without a parameter set."""
+"""Model of runs on packages without a parameter set, and of the companion runs that give the
+travel times of a scenario (#78)."""
 BASELINE_MODEL_ID = "paper1-service-gap"
-"""Model of runs without changes (the current situation) on a package with a parameter set.
-
-Scenario changes take effect in it with #78 (capacity) and #79 (network); until then such runs
-use :data:`DEFAULT_MODEL_ID` (maintainer, 2026-12-13, #72)."""
+"""Model of every run on a package with a parameter set, with or without scenario changes
+(#72, #78)."""
 REFERENCE_PERIOD = "P1W"
 """Reference period of Paper 1 quantities (Spec 01 R4; OQ-24, OQ-25)."""
 DEFAULT_SEED = 1
@@ -104,9 +105,47 @@ def input_hash(fields: Mapping[str, Any]) -> str:
 
 
 def reference_problems(db: Session, body: ScenarioBody, data_version_id: int) -> list[str]:
-    """Return references of ``body`` that do not resolve in a data version (closed or missing)."""
+    """Return references of ``body`` that do not resolve in a data version (closed or missing).
+
+    Also the inputs a new facility lacks (:func:`new_facility_problems`).
+    """
     area = load_study_area(db, data_version_id)
-    return check_references(area, body.to_core("check", "check"))
+    return check_references(area, body.to_core("check", "check")) + new_facility_problems(
+        db, body, data_version_id
+    )
+
+
+_COMPONENT_INPUTS = (
+    ("uses_places", "places"),
+    ("uses_staff_hours", "staff_hours_week"),
+    ("uses_opening_hours", "opening_hours_week"),
+)
+
+
+def new_facility_problems(db: Session, body: ScenarioBody, data_version_id: int) -> list[str]:
+    """The capacity inputs a new facility lacks for the Paper 1 model (#78; OQ-42, R15).
+
+    On data with a parameter set, a new facility gives every input its service uses
+    (``parameters/services.csv``), since capacity is the smallest of them; data without one
+    need none.
+    """
+    config = {r["service_id"]: r for r in parameter_rows(db, data_version_id, "parameter_services")}
+    problems: list[str] = []
+    for facility in body.new_facilities:
+        for service in facility.services:
+            row = config.get(service.service_id)
+            if row is None:
+                continue
+            problems.extend(
+                msg(
+                    f"scenario.new_facility_needs_{field}",
+                    facility=facility.facility_id,
+                    service=service.service_id,
+                )
+                for flag, field in _COMPONENT_INPUTS
+                if str(row.get(flag, "")).lower() == "true" and getattr(service, field) is None
+            )
+    return problems
 
 
 def has_changes(body: ScenarioBody) -> bool:
@@ -137,15 +176,28 @@ def parameter_rows(db: Session, data_version_id: int, table: str) -> list[dict[s
 
 
 def choose_model(db: Session, body: ScenarioBody, data_version_id: int) -> str:
-    """The model of a new run (#72): Paper 1 for the current situation, else the diagnostic one.
+    """The model of a new run (#72, #78): Paper 1 with a parameter set, else the diagnostic one.
 
-    A run without changes on a package with a parameter set uses :data:`BASELINE_MODEL_ID`;
-    a scenario with changes, or a package without a ``parameters/`` layer, uses
-    :data:`DEFAULT_MODEL_ID`.
+    Every run on a package with a ``parameters/`` layer uses :data:`BASELINE_MODEL_ID`, with or
+    without scenario changes (the changes take effect in it, Spec 01 R28); a package without one
+    uses :data:`DEFAULT_MODEL_ID`. ``body`` is kept for callers; the model no longer depends on
+    it.
     """
-    if has_changes(body) or not parameter_rows(db, data_version_id, "parameter_values"):
+    del body
+    if not parameter_rows(db, data_version_id, "parameter_values"):
         return DEFAULT_MODEL_ID
     return BASELINE_MODEL_ID
+
+
+def needs_companion(body: ScenarioBody, model_id: str) -> bool:
+    """Whether a run also gets a ``diagnostic-v0`` companion run (#78).
+
+    A Paper 1 run of a scenario with changes does: the companion gives the travel times to the
+    nearest facility before and after the changes, the units that changed and the hand check,
+    which explain the Paper 1 result (maintainer decision 2026-12-15). The baseline gets one at
+    import (:func:`solidaritynode_backend.services.packages.import_package`).
+    """
+    return model_id != DEFAULT_MODEL_ID and has_changes(body)
 
 
 @dataclass(frozen=True, slots=True)

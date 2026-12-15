@@ -34,7 +34,7 @@ from solidaritynode_backend.schemas.api import (
     ValidationOut,
 )
 from solidaritynode_backend.schemas.scenario import ScenarioBody
-from solidaritynode_backend.services.runs import DEFAULT_MODEL_ID
+from solidaritynode_backend.services.runs import DEFAULT_MODEL_ID, new_facility_problems
 from solidaritynode_backend.services.study_area import load_study_area
 
 router = APIRouter(prefix="/scenarios", tags=["scenarios"])
@@ -90,7 +90,9 @@ class _Areas:
     def problems(self, body: ScenarioBody, data_version_id: int) -> list[str]:
         if data_version_id not in self._cache:
             self._cache[data_version_id] = load_study_area(self._db, data_version_id)
-        return check_references(self._cache[data_version_id], body.to_core("check", "check"))
+        return check_references(
+            self._cache[data_version_id], body.to_core("check", "check")
+        ) + new_facility_problems(self._db, body, data_version_id)
 
 
 def _user_names(db: Session) -> dict[int, str]:
@@ -107,9 +109,9 @@ def _latest_run(
         query = query.where(same if on else ~same)
     elif on:
         return None
-    # The list links to the baseline's Paper 1 run, not to its companion diagnostic run (kept
-    # for comparisons with scenario runs, #72).
-    companion = case((Run.is_baseline & (Run.model_id == DEFAULT_MODEL_ID), 1), else_=0)
+    # The list links to the Paper 1 run, not to its companion diagnostic run (its travel times,
+    # #72, #78); a package without a parameter set has only diagnostic runs.
+    companion = case((Run.model_id == DEFAULT_MODEL_ID, 1), else_=0)
     row = db.execute(query.order_by(companion, Run.created_at.desc()).limit(1)).first()
     if row is None:
         return None

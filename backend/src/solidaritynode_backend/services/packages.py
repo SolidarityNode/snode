@@ -1291,7 +1291,7 @@ def _queue_baselines(
 
     The main run uses the model :func:`choose_model` gives (Paper 1 with a parameter set). When
     that is not the diagnostic model, a second baseline run with ``diagnostic-v0`` is queued:
-    scenario runs with changes still use it, and are compared with it.
+    the companion runs of scenarios (their travel times, #78) are compared with it.
     """
     main = create_run(db, settings, scenario, version, dv, created_by=user_id)
     if main.run.model_id != DEFAULT_MODEL_ID:

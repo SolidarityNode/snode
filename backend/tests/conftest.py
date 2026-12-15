@@ -218,3 +218,17 @@ CLOSE_E02 = {
         "rationing": "uniform",
     },
 }
+
+
+def travel_times_run(client: TestClient, body: dict[str, Any]) -> dict[str, Any]:
+    """Start a scenario run and return its ``diagnostic-v0`` companion (#78).
+
+    On a package with a parameter set a scenario with changes runs with the Paper 1 model, and a
+    companion run gives the travel times (before and after the scenario, the units that changed,
+    the hand check). Tests of those diagnostic outputs use the companion.
+    """
+    created = client.post("/runs", json=body)
+    assert created.status_code in (200, 201), created.text
+    companion = created.json()["travel_times_run_id"]
+    assert companion is not None, created.json()
+    return dict(client.get(f"/runs/{companion}").json())

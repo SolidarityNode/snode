@@ -70,24 +70,81 @@ class _Strict(BaseModel):
 
 
 class CapacityChangeIn(_Strict):
-    """Change one capacity input of an existing facility (Paper 1 §13)."""
+    """Change one capacity input of an existing facility (Paper 1 §13; Spec 01 R28, R29).
+
+    ``staff`` is persons: the staff hours change in proportion, with the facility's own hours
+    per person (#78, KA-5). ``staff_hours`` and ``opening_hours`` are hours per week.
+    """
 
     facility_id: str = _ID
     service_id: str = _ID
-    capacity_input: Literal["places", "staff", "throughput"]
+    capacity_input: Literal["places", "staff", "staff_hours", "opening_hours", "throughput"]
     mode: Literal["absolute", "relative"] = Field(
-        description="absolute: in the input's own unit; relative: percent of the baseline value"
+        description="absolute: in the input's own unit (places, persons, hours per week); "
+        "relative: percent of the baseline value"
     )
     amount: float = Field(allow_inf_nan=False, description="Signed change")
 
 
+SourceLevelIn = Literal["facility_data", "declared", "regulatory", "expert"]
+
+
 class ServiceCapacityIn(_Strict):
-    """Capacity inputs of a new facility for one service."""
+    """Capacity inputs of a new facility for one service (OQ-42; #78).
+
+    The Paper 1 model reads places, staff hours and opening hours, each with the source level the
+    user chooses (Spec 01 R16; maintainer decision 2026-12-15); ``staff`` (persons) and
+    ``throughput`` are recorded as for package facilities.
+    """
 
     service_id: str = _ID
     places: float | None = Field(default=None, ge=0, allow_inf_nan=False)
     staff: float | None = Field(default=None, ge=0, allow_inf_nan=False)
     throughput: float | None = Field(default=None, ge=0, allow_inf_nan=False)
+    staff_hours_week: float | None = Field(
+        default=None, ge=0, allow_inf_nan=False, description="Staff hours per week"
+    )
+    opening_hours_week: float | None = Field(
+        default=None, ge=0, le=168, allow_inf_nan=False, description="Hours open per week"
+    )
+    places_source: SourceLevelIn | None = None
+    staff_source: SourceLevelIn | None = Field(
+        default=None, description="Source level of the staff hours"
+    )
+    hours_source: SourceLevelIn | None = Field(
+        default=None, description="Source level of the opening hours"
+    )
+
+    @model_validator(mode="after")
+    def _levels(self) -> ServiceCapacityIn:
+        for value, level, name in (
+            (self.places, self.places_source, "places"),
+            (self.staff_hours_week, self.staff_source, "staff_hours_week"),
+            (self.opening_hours_week, self.hours_source, "opening_hours_week"),
+        ):
+            if value is not None and level is None:
+                raise ValueError(f"{name} needs its source level (R16)")
+        return self
+
+    def to_core(self) -> CapacityInputs:
+        """The core capacity inputs, with the source level of each given input."""
+        levels = {
+            name: level
+            for name, value, level in (
+                ("places", self.places, self.places_source),
+                ("staff_hours", self.staff_hours_week, self.staff_source),
+                ("opening_hours", self.opening_hours_week, self.hours_source),
+            )
+            if value is not None and level is not None
+        }
+        return CapacityInputs(
+            self.places,
+            self.staff,
+            self.throughput,
+            staff_hours=self.staff_hours_week,
+            opening_hours=self.opening_hours_week,
+            sources=levels,
+        )
 
 
 class NewFacilityIn(_Strict):
@@ -241,10 +298,7 @@ class ScenarioBody(_Strict):
             for c in self.capacity_changes
         ]
         for f in self.new_facilities:
-            capacity = {
-                ServiceId(s.service_id): CapacityInputs(s.places, s.staff, s.throughput)
-                for s in f.services
-            }
+            capacity = {ServiceId(s.service_id): s.to_core() for s in f.services}
             facility = Facility(
                 FacilityId(f.facility_id),
                 f.name,

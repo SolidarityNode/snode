@@ -9,7 +9,7 @@ import pytest
 from pydantic import ValidationError
 
 from solidaritynode_backend.schemas.scenario import ScenarioBody, export_json_schema
-from tests.conftest import CLOSE_E02, REPO, import_version
+from tests.conftest import CLOSE_E02, REPO, import_version, travel_times_run
 
 SCHEMA_FILE = REPO / "docs" / "schemas" / "scenario.schema.json"
 
@@ -278,7 +278,7 @@ def test_placeholder_references_are_checked_and_recorded_on_runs(
     ]
     created = as_analyst.post("/scenarios", json=PLACEHOLDERS)
     assert created.status_code == 201, created.text
-    run = as_analyst.post("/runs", json={"scenario_id": created.json()["id"]}).json()
+    run = travel_times_run(as_analyst, {"scenario_id": created.json()["id"]})
     worker.run_until_idle()
     done = as_analyst.get(f"/runs/{run['id']}").json()
     assert done["status"] == "succeeded"
@@ -313,7 +313,7 @@ def test_an_edge_added_and_closed_by_the_same_scenario_is_reported(
     }
     created = as_analyst.post("/scenarios", json={**PLACEHOLDERS, "body": body})
     assert created.status_code == 201, created.text
-    run = as_analyst.post("/runs", json={"scenario_id": created.json()["id"]}).json()
+    run = travel_times_run(as_analyst, {"scenario_id": created.json()["id"]})
     worker.run_until_idle()
     done = as_analyst.get(f"/runs/{run['id']}").json()
     assert done["status"] == "succeeded"

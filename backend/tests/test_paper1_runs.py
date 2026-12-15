@@ -37,7 +37,7 @@ def test_import_runs_the_baseline_with_paper1(as_admin, as_analyst, worker) -> N
     assert set(baselines) == {"paper1-service-gap", "diagnostic-v0"}
     main = as_analyst.get(f"/runs/{outcome['baseline_run_id']}").json()
     assert main["id"] == baselines["paper1-service-gap"]["id"]
-    assert (main["status"], main["model_version"]) == ("succeeded", "0.4.0")
+    assert (main["status"], main["model_version"]) == ("succeeded", "0.5.0")
     assert main["diagnostic"] is False
     assert main["all_residents"] is True
     assert main["parameter_set_version"] == "demo-study-area-a 1.0.0+local.0"
@@ -101,23 +101,93 @@ def test_the_run_record_hash_follows_the_parameter_set() -> None:
     assert parameter_set_sha256([{**values[0], "most_likely": "31"}], services) != base
 
 
-def test_scenarios_with_changes_keep_the_diagnostic_model(as_admin, as_analyst, worker) -> None:  # type: ignore[no-untyped-def]
+def test_scenarios_with_changes_run_paper1_with_a_diagnostic_companion(
+    as_admin, as_analyst, worker
+) -> None:  # type: ignore[no-untyped-def]
+    """#78: the changes take effect in Paper 1; the companion gives the travel times."""
     import_version(as_admin, "1.0.0")
     worker.run_until_idle()
     sid = as_analyst.post("/scenarios", json=CLOSE_E02).json()["id"]
     run = as_analyst.post("/runs", json={"scenario_id": sid, "seed": 3}).json()
-    assert run["model_id"] == "diagnostic-v0"
-    assert run["parameter_set_version"] is None
-    worker.run_until_idle()
+    assert run["model_id"] == "paper1-service-gap"
+    assert run["parameter_set_version"] == "demo-study-area-a 1.0.0+local.0"
+    companion = as_analyst.get(f"/runs/{run['travel_times_run_id']}").json()
+    assert companion["model_id"] == "diagnostic-v0"
+    assert companion["travel_times_run_id"] is None
+    assert worker.run_until_idle() == 2
+    done = as_analyst.get(f"/runs/{run['id']}").json()
+    assert done["status"] == "succeeded", done["error"]
+    assert done["diagnostics"]["closed_edges"] == ["E02"]
 
+    # Compared with the Paper 1 baseline on the same draws, with intervals (R28).
     compared = as_analyst.get(f"/runs/{run['id']}/compare").json()
-    assert compared["run_b"]["model_id"] == "diagnostic-v0"  # the baseline of the same model
+    assert compared["run_b"]["model_id"] == "paper1-service-gap"
     assert compared["run_b"]["is_baseline"] is True
+    gap = [r for r in compared["rows"] if r["indicator"] == "service_gap"]
+    assert gap
+    assert all(r["a"]["low"] is not None and r["a"]["high"] is not None for r in gap)
+    assert any(r["difference_of_medians"] != 0 for r in gap)
 
+    # The companion compares with the diagnostic baseline, never across models.
+    diag = as_analyst.get(f"/runs/{companion['id']}/compare").json()
+    assert diag["run_b"]["model_id"] == "diagnostic-v0"
     paper1 = _baselines(as_analyst)["paper1-service-gap"]
-    refused = as_analyst.get(f"/runs/{run['id']}/compare", params={"with": paper1["id"]})
+    refused = as_analyst.get(f"/runs/{companion['id']}/compare", params={"with": paper1["id"]})
     assert refused.status_code == 409
     assert "different models" in refused.json()["detail"]
+
+
+def test_staff_plus_one_lowers_the_home_care_gap(as_admin, as_analyst, worker) -> None:  # type: ignore[no-untyped-def]
+    """UAT of #78: "Staff +1 on F1" raises F1's staff hours from 130 to 162.5 (KA-5)."""
+    import_version(as_admin, "1.0.0")
+    worker.run_until_idle()
+    body = {
+        "capacity_changes": [
+            {
+                "facility_id": "F1",
+                "service_id": "S-HC",
+                "capacity_input": "staff",
+                "mode": "absolute",
+                "amount": 1,
+            }
+        ]
+    }
+    sid = as_analyst.post(
+        "/scenarios", json={"name": "Staff +1 on F1", "visibility": "shared", "body": body}
+    ).json()["id"]
+    run = as_analyst.post("/runs", json={"scenario_id": sid, "seed": 3}).json()
+    worker.run_until_idle()
+    done = as_analyst.get(f"/runs/{run['id']}").json()
+    assert done["status"] == "succeeded", done["error"]
+    assert done["diagnostics"]["scenario_changes"] == [
+        "F1: S-HC staff 4 -> 5",
+        "F1: S-HC staff_hours 130 -> 162.5",
+    ]
+    compared = as_analyst.get(f"/runs/{run['id']}/compare").json()
+    home_care = [
+        r for r in compared["rows"] if r["indicator"] == "service_gap" and r["service_id"] == "S-HC"
+    ]
+    assert all(r["difference_of_medians"] <= 1e-9 for r in home_care)
+    assert any(r["difference_of_medians"] < 0 for r in home_care)
+
+
+def test_a_new_facility_needs_the_source_level_of_each_input(as_analyst) -> None:  # type: ignore[no-untyped-def]
+    body = {
+        "new_facilities": [
+            {
+                "facility_id": "F-NEW",
+                "name": "New desk",
+                "facility_type": "service_desk",
+                "node_id": "N-A5",
+                "services": [{"service_id": "S-SD", "places": 5}],
+            }
+        ]
+    }
+    response = as_analyst.post(
+        "/scenarios", json={"name": "New desk", "visibility": "shared", "body": body}
+    )
+    assert response.status_code == 422
+    assert "places needs its source level" in response.text
 
 
 def test_a_rerun_of_the_current_situation_uses_paper1(as_admin, worker) -> None:  # type: ignore[no-untyped-def]
@@ -201,3 +271,31 @@ def test_input_draws_are_exported_expired_and_recomputed_with_the_samples(  # ty
     assert as_analyst.post(f"/runs/{run['id']}/samples/recompute").status_code == 200
     worker.run_until_idle()
     assert file_sha256(_inputs(settings, run["id"])) == run["inputs_sha256"]
+
+
+def test_a_new_facility_must_give_the_inputs_its_service_uses(as_admin, as_analyst) -> None:  # type: ignore[no-untyped-def]
+    """The social services desk uses staff hours and opening hours (services.csv; R15)."""
+    import_version(as_admin, "1.0.0")
+    service = {"service_id": "S-SD", "opening_hours_week": 40, "hours_source": "regulatory"}
+    body = {
+        "new_facilities": [
+            {
+                "facility_id": "F-NEW",
+                "name": "New desk",
+                "facility_type": "service_desk",
+                "node_id": "N-A5",
+                "services": [service],
+            }
+        ]
+    }
+    checked = as_analyst.post(
+        "/scenarios/validate", json={"name": "New desk", "visibility": "shared", "body": body}
+    ).json()
+    assert checked["problems"] == [
+        "new facility F-NEW, S-SD: give the staff hours per week, which the service uses"
+    ]
+    service.update({"staff_hours_week": 60, "staff_source": "expert"})
+    checked = as_analyst.post(
+        "/scenarios/validate", json={"name": "New desk", "visibility": "shared", "body": body}
+    ).json()
+    assert checked["valid"] is True

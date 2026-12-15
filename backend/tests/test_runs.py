@@ -14,7 +14,7 @@ import pytest
 from sqlalchemy import text
 
 from solidaritynode_backend.worker import Worker, build_worker
-from tests.conftest import CLOSE_E02, import_version
+from tests.conftest import CLOSE_E02, import_version, travel_times_run
 
 
 def _ready(as_admin, worker) -> int:  # type: ignore[no-untyped-def]
@@ -26,9 +26,8 @@ def _ready(as_admin, worker) -> int:  # type: ignore[no-untyped-def]
 def test_run_lifecycle_and_results(as_admin, as_analyst, worker, settings) -> None:  # type: ignore[no-untyped-def]
     _ready(as_admin, worker)
     sid = as_analyst.post("/scenarios", json=CLOSE_E02).json()["id"]
-    created = as_analyst.post("/runs", json={"scenario_id": sid, "seed": 7})
-    assert created.status_code == 201
-    run = created.json()
+    # The scenario runs with Paper 1; its diagnostic companion gives the travel times (#78).
+    run = travel_times_run(as_analyst, {"scenario_id": sid, "seed": 7})
     assert (run["status"], run["progress"]) == ("queued", 0)
     for key in (
         "scenario_version",
@@ -47,7 +46,7 @@ def test_run_lifecycle_and_results(as_admin, as_analyst, worker, settings) -> No
     assert run["code_version"] == "test-commit"
     assert run["edge_effect_units"] == ["A3", "A6"]
     assert as_analyst.get(f"/runs/{run['id']}/results").status_code == 409
-    assert worker.run_until_idle() == 1
+    assert worker.run_until_idle() == 2  # the Paper 1 run and its companion
     done = as_analyst.get(f"/runs/{run['id']}").json()
     assert (done["status"], done["progress"]) == ("succeeded", 100)
     assert done["diagnostics"]["hand_check"]["baseline"]["mismatches"] == []
@@ -92,7 +91,7 @@ def test_cancel_queued_and_running(as_admin, as_analyst, worker) -> None:  # typ
     queued = as_analyst.post("/runs", json={"scenario_id": sid}).json()
     cancelled = as_analyst.post(f"/runs/{queued['id']}/cancel").json()
     assert cancelled["status"] == "cancelled"
-    assert worker.run_until_idle() == 0
+    assert worker.run_until_idle() == 1  # only its diagnostic companion (#78)
     running = as_analyst.post("/runs", json={"scenario_id": sid, "seed": 3}).json()
     claimed = worker.claim()
     assert claimed is not None
@@ -142,7 +141,7 @@ def test_compare_with_baseline_and_refusal_across_data_versions(
 ) -> None:  # type: ignore[no-untyped-def]
     _ready(as_admin, worker)
     sid = as_analyst.post("/scenarios", json=CLOSE_E02).json()["id"]
-    run_a = as_analyst.post("/runs", json={"scenario_id": sid}).json()
+    run_a = travel_times_run(as_analyst, {"scenario_id": sid})
     worker.run_until_idle()
     compared = as_analyst.get(f"/runs/{run_a['id']}/compare").json()
     assert compared["run_b"]["is_baseline"] is True
@@ -159,7 +158,7 @@ def test_compare_with_baseline_and_refusal_across_data_versions(
     baseline_110 = next(
         r
         for r in as_admin.get("/runs", params={"baseline": True}).json()
-        if r["package_version"] == "1.1.0"
+        if r["package_version"] == "1.1.0" and r["model_id"] == run_a["model_id"]
     )
     refused = as_analyst.get(f"/runs/{run_a['id']}/compare", params={"with": baseline_110["id"]})
     assert refused.status_code == 409
@@ -169,7 +168,7 @@ def test_compare_with_baseline_and_refusal_across_data_versions(
 def test_export_csv_and_gpkg(as_admin, as_analyst, worker, tmp_path: Path) -> None:  # type: ignore[no-untyped-def]
     _ready(as_admin, worker)
     sid = as_analyst.post("/scenarios", json=CLOSE_E02).json()["id"]
-    run = as_analyst.post("/runs", json={"scenario_id": sid}).json()
+    run = travel_times_run(as_analyst, {"scenario_id": sid})
     worker.run_until_idle()
     csv_zip = zipfile.ZipFile(io.BytesIO(as_analyst.get(f"/runs/{run['id']}/export").content))
     assert set(csv_zip.namelist()) == {
@@ -257,7 +256,7 @@ def test_results_store_mean_median_and_configured_quantiles_from_samples(
     _ready(as_admin, worker)
     low_q, high_q = (float(x) for x in levels.split(","))
     sid = as_analyst.post("/scenarios", json=CLOSE_E02).json()["id"]
-    run = as_analyst.post("/runs", json={"scenario_id": sid}).json()
+    run = travel_times_run(as_analyst, {"scenario_id": sid})
     assert run["config"]["interval_quantiles"] == [low_q, high_q]  # recorded, part of the hash
     assert run["interval_quantiles"] == [low_q, high_q]
     worker.run_until_idle()

@@ -173,7 +173,12 @@ def load_study_area(db: Session, data_version_id: int, override_set: int = 0) ->
     def capacity(f: dict[str, Any]) -> dict[ServiceId, CapacityInputs]:
         return {
             ServiceId(sid): CapacityInputs(
-                _num(c["places"]), _num(c["staff"]), _num(c["throughput"])
+                _num(c["places"]),
+                _num(c["staff"]),
+                _num(c["throughput"]),
+                # The OQ-42 inputs a scenario may change (#78); absent before schema 2.1.
+                staff_hours=_num(c.get("staff_hours_week")),
+                opening_hours=_num(c.get("opening_hours_week")),
             )
             for sid, c in sorted(f.get("services", {}).items())
         }

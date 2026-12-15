@@ -208,18 +208,42 @@ class CapacityInputs:
         staff: Staff (for example full-time equivalents).
         throughput: Service units actually delivered in a typical week, if known; a check
             against capacity, never capacity itself (OQ-42).
+        staff_hours: Staff hours per week (the staff component of OQ-42), if known.
+        opening_hours: Hours open per week (the opening-hours component of OQ-42), if known.
+        sources: Source-ladder level (``facility_data``, ``declared``, ``regulatory``,
+            ``expert``; Spec 01 R16) of each given input, by input name (``places``,
+            ``staff_hours``, ``opening_hours``). Set for a facility a scenario adds, where the
+            user chooses it (#78); empty for package facilities, whose levels are in the
+            package tables.
     """
 
     places: float | None = None
     staff: float | None = None
     throughput: float | None = None
+    staff_hours: float | None = None
+    opening_hours: float | None = None
+    sources: Mapping[str, str] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
-        """Validate that given inputs are finite and non-negative."""
-        for name in ("places", "staff", "throughput"):
+        """Validate that given inputs are finite and non-negative, and freeze the sources."""
+        for name in CAPACITY_INPUTS:
             value = getattr(self, name)
             if value is not None and (not math.isfinite(value) or value < 0):
                 raise ValueError(f"{name} must be finite and >= 0")
+        if self.opening_hours is not None and self.opening_hours > 168:
+            raise ValueError("opening_hours must be at most 168 hours per week")
+        for name, level in self.sources.items():
+            if name not in ("places", "staff_hours", "opening_hours"):
+                raise ValueError(f"no source level for {name!r}")
+            if level not in SOURCE_LEVELS:
+                raise ValueError(f"unknown source level {level!r}")
+        object.__setattr__(self, "sources", MappingProxyType(dict(self.sources)))
+
+
+CAPACITY_INPUTS = ("places", "staff", "throughput", "staff_hours", "opening_hours")
+"""Capacity inputs a scenario may change (Paper 1 §13; ADR 0016, #78)."""
+SOURCE_LEVELS = ("facility_data", "declared", "regulatory", "expert")
+"""Source-ladder levels of facility inputs, best first (OQ-42, Spec 01 R16)."""
 
 
 class FacilityFunctionalState(StrEnum):
@@ -376,7 +400,7 @@ class CapacityChange:
 
     def __post_init__(self) -> None:
         """Check that the input name exists and the amount is finite."""
-        if self.capacity_input not in CapacityInputs.__dataclass_fields__:
+        if self.capacity_input not in CAPACITY_INPUTS:
             raise ValueError(f"unknown capacity input {self.capacity_input!r}")
         if not math.isfinite(self.amount):
             raise ValueError("capacity change amount must be finite")
