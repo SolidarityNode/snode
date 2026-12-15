@@ -953,6 +953,53 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/hub/study-areas/{study_area_id}/parameter-sets": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Parameter Sets
+     * @description Versions of a study area's parameter set, newest first, with their changes (#121).
+     */
+    get: operations["parameter_sets_hub_study_areas__study_area_id__parameter_sets_get"];
+    put?: never;
+    /**
+     * Save Parameter Set
+     * @description Save an upload as the study area's next parameter set version (never changed later).
+     */
+    post: operations["save_parameter_set_hub_study_areas__study_area_id__parameter_sets_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/hub/study-areas/{study_area_id}/parameter-sets/check": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Check Parameter Set
+     * @description Check an upload with the installation's rules, without saving it.
+     *
+     *     Lists the rows naming a facility or area the package does not hold today, so the
+     *     administrator can choose which to keep.
+     */
+    post: operations["check_parameter_set_hub_study_areas__study_area_id__parameter_sets_check_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/hub/study-areas/{study_area_id}/publish": {
     parameters: {
       query?: never;
@@ -2483,6 +2530,29 @@ export interface components {
       licence: string;
     };
     /**
+     * LeftOutRowOut
+     * @description A parameter row the package leaves out until its facility or area is in it.
+     */
+    LeftOutRowOut: {
+      /** Missing */
+      missing: components["schemas"]["MissingIdOut"][];
+      /** Row */
+      row: string;
+    };
+    /**
+     * MissingIdOut
+     * @description An id a parameter row names that the study area's package does not hold.
+     */
+    MissingIdOut: {
+      /**
+       * Column
+       * @enum {string}
+       */
+      column: "facility_id" | "area_id";
+      /** Id */
+      id: string;
+    };
+    /**
      * NearestRouteOut
      * @description The nearest facility offering the service and the quickest route to it (#254).
      */
@@ -2644,6 +2714,11 @@ export interface components {
       id: number;
       /** Job Id */
       job_id: string | null;
+      /**
+       * Parameter Set Version
+       * @description Parameter set version the package carries (#121)
+       */
+      parameter_set_version?: number | null;
       /** Published At */
       published_at: string | null;
       /**
@@ -2660,10 +2735,122 @@ export interface components {
       version: string;
     };
     /**
+     * ParameterChangesOut
+     * @description Rows a parameter set version adds, removes or changes against an earlier one.
+     */
+    ParameterChangesOut: {
+      /**
+       * Added
+       * @description Row labels, for example 't0 mode=walk group_id=G-OLD'
+       */
+      added: string[];
+      /** Changed */
+      changed: string[];
+      /** Removed */
+      removed: string[];
+      /** Source Changed */
+      source_changed: boolean;
+    };
+    /**
+     * ParameterCheckOut
+     * @description The check of an upload, before it is saved.
+     */
+    ParameterCheckOut: {
+      changes: components["schemas"]["ParameterChangesOut"] | null;
+      /** Latest Version */
+      latest_version: number | null;
+      summary: components["schemas"]["ParameterSummaryOut"];
+      /** Unmatched */
+      unmatched: components["schemas"]["UnmatchedRowOut"][];
+    };
+    /**
+     * ParameterSetIn
+     * @description An upload of a study area's parameter set (ADR 0021): both files and their source.
+     */
+    ParameterSetIn: {
+      /**
+       * Comment
+       * @default
+       */
+      comment: string;
+      /**
+       * Keep Lines
+       * @description Lines of values.csv to keep although their facility or area is not in the package yet; other such rows are dropped
+       */
+      keep_lines?: number[];
+      /**
+       * Services Csv
+       * @description Content of services.csv
+       */
+      services_csv: string;
+      source: components["schemas"]["ParameterSourceIn"];
+      /**
+       * Values Csv
+       * @description Content of values.csv
+       */
+      values_csv: string;
+    };
+    /**
+     * ParameterSetOut
+     * @description A stored version of a study area's parameter set.
+     */
+    ParameterSetOut: {
+      changes: components["schemas"]["ParameterChangesOut"] | null;
+      /** Comment */
+      comment: string;
+      /** Id */
+      id: number;
+      /** Kept Unmatched */
+      kept_unmatched: components["schemas"]["UnmatchedRowOut"][];
+      /** Sha256 */
+      sha256: string;
+      source: components["schemas"]["ParameterSourceIn"];
+      summary: components["schemas"]["ParameterSummaryOut"];
+      /**
+       * Uploaded At
+       * Format: date-time
+       */
+      uploaded_at: string;
+      /** Uploaded By Name */
+      uploaded_by_name: string | null;
+      /** Version */
+      version: number;
+    };
+    /**
      * ParameterSetPreview
      * @description Counts of the parameter set layer of a package (ADR 0021, schema 2.1).
      */
     ParameterSetPreview: {
+      /** Per Parameter */
+      per_parameter: {
+        [key: string]: number;
+      };
+      /** Placeholders */
+      placeholders: number;
+      /** Services */
+      services: number;
+      /** Values */
+      values: number;
+    };
+    /**
+     * ParameterSourceIn
+     * @description The source an uploaded parameter set cites; it goes into the package manifest.
+     */
+    ParameterSourceIn: {
+      /** Attribution */
+      attribution: string;
+      /** Licence */
+      licence: string;
+      /** Name */
+      name: string;
+      /** Version */
+      version: string;
+    };
+    /**
+     * ParameterSummaryOut
+     * @description Rows of a parameter set.
+     */
+    ParameterSummaryOut: {
       /** Per Parameter */
       per_parameter: {
         [key: string]: number;
@@ -2702,6 +2889,36 @@ export interface components {
       } | null;
       /** Next Version */
       next_version: string;
+      /** @description Parameter set changes since the last package (#121) */
+      parameters?: components["schemas"]["PendingParametersOut"] | null;
+      /** Parameters Left Out */
+      parameters_left_out?: components["schemas"]["LeftOutRowOut"][];
+      /**
+       * Parameters Version
+       * @description Parameter set version the next package carries
+       */
+      parameters_version?: number | null;
+    };
+    /**
+     * PendingParametersOut
+     * @description The parameter set version the next package carries, against the last package's.
+     */
+    PendingParametersOut: {
+      /**
+       * Added
+       * @description Row labels, for example 't0 mode=walk group_id=G-OLD'
+       */
+      added: string[];
+      /** Changed */
+      changed: string[];
+      /** Previous Version */
+      previous_version: number | null;
+      /** Removed */
+      removed: string[];
+      /** Source Changed */
+      source_changed: boolean;
+      /** Version */
+      version: number;
     };
     /**
      * PopulationChangeIn
@@ -3846,6 +4063,21 @@ export interface components {
       service_id: string;
       /** Units */
       units: components["schemas"]["UnitRouteOut"][];
+    };
+    /**
+     * UnmatchedRowOut
+     * @description A row of an upload naming a facility or area the package does not hold today.
+     */
+    UnmatchedRowOut: {
+      /**
+       * Line
+       * @description Line in values.csv (the header is line 1)
+       */
+      line: number;
+      /** Missing */
+      missing: components["schemas"]["MissingIdOut"][];
+      /** Row */
+      row: string;
     };
     /**
      * UserIn
@@ -5487,6 +5719,107 @@ export interface operations {
         };
         content: {
           "application/zip": unknown;
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  parameter_sets_hub_study_areas__study_area_id__parameter_sets_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        study_area_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ParameterSetOut"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  save_parameter_set_hub_study_areas__study_area_id__parameter_sets_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        study_area_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ParameterSetIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ParameterSetOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  check_parameter_set_hub_study_areas__study_area_id__parameter_sets_check_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        study_area_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ParameterSetIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ParameterCheckOut"];
         };
       };
       /** @description Validation Error */

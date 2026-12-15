@@ -7,6 +7,7 @@ import { ErrorMessage } from "../../components/ErrorMessage";
 import { JobProgress } from "../../components/JobProgress";
 import { label } from "../../components/labels";
 import { ChecksList } from "./ChecksList";
+import { HubParameterSet } from "./HubParameterSet";
 import { useT } from "../../i18n/context";
 import { serverText } from "../../i18n/server";
 import { useCoverage } from "./shared";
@@ -139,6 +140,7 @@ export function HubStudyAreasPage() {
               }}
             />
           )}
+          <HubParameterSet area={a} isAdmin={isAdmin} onSaved={load} />
           <div className="table-scroll" tabIndex={0}>
             <table data-testid="package-list">
               <caption>{t("hub.areas.packages")}</caption>
@@ -147,6 +149,7 @@ export function HubStudyAreasPage() {
                   <th scope="col">{t("admin.version")}</th>
                   <th scope="col">{t("admin.status")}</th>
                   <th scope="col">{t("hub.areas.published")}</th>
+                  <th scope="col">{t("hub.params.title")}</th>
                   <th scope="col">SHA-256</th>
                   <th scope="col">{t("admin.action")}</th>
                 </tr>
@@ -166,6 +169,11 @@ export function HubStudyAreasPage() {
                       )}
                     </td>
                     <td>{formatDateTime(lang, p.published_at)}</td>
+                    <td>
+                      {p.parameter_set_version != null
+                        ? t("hub.params.version", { version: p.parameter_set_version })
+                        : "—"}
+                    </td>
                     <td>
                       {p.archive_sha256 ? <code>{p.archive_sha256.slice(0, 12)}…</code> : "—"}
                     </td>

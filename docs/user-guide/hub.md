@@ -91,6 +91,14 @@ make hub-export-package STUDY_AREA=study-area-a VERSION=1.1.0 OUT=exports
 
 **Public transport.** Register a public transport feed in GTFS (a `.zip`) as a source of type **public transport**. It needs `stops.txt`, `routes.txt`, `trips.txt`, `stop_times.txt` and `calendar.txt`; a feed with dates only (`calendar_dates.txt` without `calendar.txt`) is refused, because it gives no typical week. When you publish, the latest feed is cut to the study area: each stop is linked to the nearest node of the walking network, and stops outside the area or more than 400 m from the network are left out. **Build report** under the package lists what was left out. A new feed version makes the study area **Update available**.
 
+**Parameter set.** Each study area has its own parameter set: the values of the model's uncertain parameters (`values.csv`) and the service configuration (`services.csv`), in the format of [ADR 0021](../adr/0021-paper-1-parameter-sets.md). Under the study area, administrators choose both files and fill in the source their rows cite: name, version, licence and attribution. The `source` column of each row must be that name or the name of a source registered in the hub.
+
+**Check** reads the files with the same rules as the import in a municipal installation. A wrong row is refused with a message that names its line. Nothing is saved yet.
+
+Some rows may name a facility or area that the package does not have, for example a facility of another dataset. The check lists them, each with a **Keep line** box. A kept row is saved, but it enters a package only once its facility or area is in it; the study area lists the rows left out. Rows you do not tick are not saved.
+
+**Save as version N** stores the set as a new version, which never changes. The next package carries the latest version in its `parameters/` folder, and its source is listed in the package. A new version makes the study area **Update available**, with the rows added, removed or changed; publishing it gives a minor version. **Versions of the parameter set** lists every version with its changes.
+
 **Update available** lists study areas whose next package would differ, for example after a neighbour was onboarded, with a draft changelog. Publishing is always your decision.
 
 ## Installations and submissions

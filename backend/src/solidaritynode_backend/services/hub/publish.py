@@ -73,6 +73,12 @@ from solidaritynode_backend.services.hub.common import (
 )
 from solidaritynode_backend.services.hub.coverage import municipality_coverage
 from solidaritynode_backend.services.hub.facilities import hours_pattern
+from solidaritynode_backend.services.hub.parameters import (
+    SOURCE_LAYER_TYPE,
+    PackageParameters,
+    package_changes,
+    package_parameters,
+)
 from solidaritynode_backend.services.hub.sources import latest_sources, source_input, source_path
 from solidaritynode_backend.services.hub.transit import TransitResult, convert_feed, previous_stops
 from solidaritynode_backend.services.packages import (
@@ -85,11 +91,14 @@ __all__ = [
     "PUBLISH_JOB_KIND",
     "SCHEMA_VERSION",
     "create_study_area",
+    "last_package",
     "list_study_areas",
     "package_archive",
+    "package_features",
     "pending_changes",
     "run_publish",
     "start_publish",
+    "study_area",
     "study_area_municipalities",
     "travel_buffer",
 ]
@@ -380,6 +389,29 @@ def study_area_municipalities(
     return core, sorted(found - set(core))
 
 
+def package_features(
+    db: Session, area: Mapping[str, Any], previous: Mapping[str, Sequence[str]]
+) -> dict[str, list[dict[str, Any]]]:
+    """Return the features a package of ``area`` would hold if published today."""
+    prev = {k: list(v) for k, v in previous.items()}
+    core, buffer = study_area_municipalities(db, area, prev)
+    return _features(db, area, core, buffer, datetime.now(UTC).date(), prev)
+
+
+def study_area(db: Session, study_area_id: str) -> dict[str, Any]:
+    """Return a study area's row.
+
+    Raises:
+        HubError: If there is no such study area (404).
+    """
+    return _study_area(db, study_area_id)
+
+
+def last_package(db: Session, study_area_id: str) -> dict[str, Any] | None:
+    """Return the last published package of a study area (``None``: none yet)."""
+    return _last_package(db, study_area_id)
+
+
 # --- Changes since the last version ------------------------------------------------------------
 
 
@@ -515,7 +547,21 @@ def pending_changes(
     records = [r for r in records if touches(r)]
     for r in records:
         r.pop("outputs", None)
-    changed = last is None or bool(features) or bool(coverage) or transit_changed
+    parameters = package_changes(db, study_area_id, last["parameter_set_id"] if last else None)
+    in_now = {name: {str(f["feature_id"]) for f in rows} for name, rows in now.items()}
+    next_layer = package_parameters(
+        db,
+        study_area_id,
+        in_now.get("municipalities", set()) | in_now.get("spatial_units", set()),
+        in_now.get("facilities", set()),
+    )
+    changed = (
+        last is None
+        or bool(features)
+        or bool(coverage)
+        or transit_changed
+        or parameters is not None
+    )
     if last is None:
         bump, version = "initial", "1.0.0"
     else:
@@ -524,7 +570,11 @@ def pending_changes(
         corrections = bool(records) and all(r["is_correction"] for r in records)
         bump = (
             "patch"
-            if only_updates and corrections and not coverage and not transit_changed
+            if only_updates
+            and corrections
+            and not coverage
+            and not transit_changed
+            and parameters is None
             else "minor"
         )
         version = f"{major}.{minor}.{patch + 1}" if bump == "patch" else f"{major}.{minor + 1}.0"
@@ -542,6 +592,8 @@ def pending_changes(
         ]
         if transit_changed and transit is not None:
             lines.append(f"public transport: {transit['name']} {transit['version']}")
+        if parameters is not None:
+            lines.append(msg("hub.parameters.changelog", version=parameters["version"]))
     lines += [str(r["summary"]) for r in records if changed]
     return {
         "study_area_id": study_area_id,
@@ -555,6 +607,9 @@ def pending_changes(
         "records": records,
         "changed": changed,
         "changelog": "; ".join(lines),
+        "parameters": parameters,
+        "parameters_version": next_layer.version if next_layer else None,
+        "parameters_left_out": next_layer.left_out if next_layer else [],
         "bump": bump,
         "next_version": version,
         "until_record": max((int(r["id"]) for r in records), default=since),
@@ -573,8 +628,10 @@ def list_study_areas(db: Session) -> list[dict[str, Any]]:
                 text(
                     "SELECT p.id, p.version, p.status, p.bump, p.created, p.published_at, "
                     "p.archive_sha256, p.bytes, p.error, p.job_id, p.requested_at, "
-                    "coalesce(r.checks, '[]'::jsonb) AS checks FROM hub_packages p "
+                    "coalesce(r.checks, '[]'::jsonb) AS checks, "
+                    "ps.version AS parameter_set_version FROM hub_packages p "
                     "LEFT JOIN hub_processing_records r ON r.id = p.record_id "
+                    "LEFT JOIN hub_parameter_sets ps ON ps.id = p.parameter_set_id "
                     "WHERE p.study_area_id = :s ORDER BY p.id DESC"
                 ),
                 {"s": area["id"]},
@@ -994,12 +1051,33 @@ def _publish(
         )
         if transit is not None and "transit_stops" in features:
             files.update(transit.files)
+        ids = {layer: {str(f["feature_id"]) for f in fs} for layer, fs in features.items()}
+        parameters = package_parameters(
+            db,
+            area["id"],
+            ids.get("municipalities", set()) | ids.get("spatial_units", set()),
+            ids.get("facilities", set()),
+        )
+        if parameters is not None:
+            files.update(parameters.files)
         for rel, data in files.items():
             (work / rel).parent.mkdir(parents=True, exist_ok=True)
             (work / rel).write_bytes(data)
         files["layers.gpkg"] = (work / "layers.gpkg").read_bytes()
         manifest = _manifest(
-            db, settings, area, pkg, core, buffer, changes, last, latest, files, transit, features
+            db,
+            settings,
+            area,
+            pkg,
+            core,
+            buffer,
+            changes,
+            last,
+            latest,
+            files,
+            transit,
+            features,
+            parameters,
         )
         (work / "manifest.json").write_bytes(
             (
@@ -1030,7 +1108,7 @@ def _publish(
         text(
             "UPDATE hub_packages SET status = 'published', manifest = CAST(:m AS jsonb), "
             "feature_ids = CAST(:f AS jsonb), archive_path = :p, archive_sha256 = :s, bytes = :b, "
-            "published_at = now() WHERE id = :id"
+            "parameter_set_id = :ps, published_at = now() WHERE id = :id"
         ),
         {
             "m": jsonb(manifest),
@@ -1038,6 +1116,7 @@ def _publish(
             "p": archive_path.relative_to(settings.hub_storage_dir).as_posix(),
             "s": sha,
             "b": len(archive),
+            "ps": parameters.parameter_set_id if parameters is not None else None,
             "id": package_id,
         },
     )
@@ -1052,6 +1131,16 @@ def _publish(
             "counts": {layer: len(fs) for layer, fs in features.items()},
             "archive_sha256": sha,
             **({"transit": transit.report} if transit is not None else {}),
+            **(
+                {
+                    "parameter_set": {
+                        "version": parameters.version,
+                        "left_out": parameters.left_out,
+                    }
+                }
+                if parameters is not None
+                else {}
+            ),
         },
         checks=transit.checks if transit is not None else (),
         summary=msg("hub.publish.summary", id=area["id"], version=pkg["version"]),
@@ -1082,6 +1171,7 @@ def _manifest(
     files: Mapping[str, bytes],
     transit: TransitResult | None,
     features: Mapping[str, Sequence[Mapping[str, Any]]],
+    parameters: PackageParameters | None = None,
 ) -> dict[str, Any]:
     version = str(pkg["version"])
     coverage = municipality_coverage(db, [*core, *buffer])
@@ -1193,7 +1283,13 @@ def _manifest(
                 "attribution": c["attribution"],
             }
             for c in changesets
-        ],
+        ]
+        + (
+            [{**parameters.source, "layer_type": SOURCE_LAYER_TYPE}]
+            if parameters is not None
+            and parameters.source["name"] not in {str(s["name"]) for s in used}
+            else []
+        ),
         "processing_notes": sorted(
             {
                 BASE_NOTE,

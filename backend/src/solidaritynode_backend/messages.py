@@ -246,6 +246,16 @@ HUB_MESSAGES: Final[Mapping[str, str]] = MappingProxyType(
         "hub.publish.summary": "published {id} {version}",
         "hub.publish.status_note": "published in {id} {version}",
         "hub.publish.initial": "First version of study area {id}.",
+        # Hub: parameter set of a study area (ADR 0021; #121)
+        "hub.parameters.invalid": "the parameter set is refused: {detail}",
+        "hub.parameters.no_catalogue": (
+            "register the groups and services sources first: the parameter set is checked "
+            "against them"
+        ),
+        "hub.parameters.unchanged": (
+            "the parameter set is the same as version {version}; nothing was saved"
+        ),
+        "hub.parameters.changelog": "parameter set version {version}",
         # Coverage version of a layer last changed by a changeset (hub matrix, package coverage)
         "hub.coverage.changeset": "changeset {id}",
         # Submissions from municipal installations (ADR 0014 Part A)

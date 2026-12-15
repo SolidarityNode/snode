@@ -4,11 +4,11 @@
 | --- | --- |
 | Status | done (v0.2) |
 | Author | SolidarityNode contributors |
-| Date | 2026-11-26 |
+| Date | 2026-11-26 (parameter set: 2026-12-15) |
 | Municipality / study area | any study area registered in a hub |
 | Used in | every package published by a hub |
 | QGIS version | not used; `layers.gpkg` opens in QGIS 3.x |
-| Reproducible file | `backend/src/solidaritynode_backend/services/hub/publish.py` (job `hub_publish`) |
+| Reproducible file | `backend/src/solidaritynode_backend/services/hub/publish.py` (job `hub_publish`), `services/hub/parameters.py` (parameter set) |
 
 ## Purpose
 Assemble a versioned data package (ADR 0013, schema 2.1) for one study area from the curated
@@ -16,7 +16,7 @@ features of the hub (DP-003, DP-004).
 
 ## Sources
 `hub_features`, the latest `groups` and `services` sources, the processing records since the
-previous version.
+previous version, the latest version of the study area's parameter set (`hub_parameter_sets`).
 
 ## Coordinate reference system
 The hub CRS, declared in every table of `layers.gpkg` and in the manifest.
@@ -45,6 +45,13 @@ The hub CRS, declared in every table of `layers.gpkg` and in the manifest.
 3a. **Public transport** (#195): when a `transit` source is registered, its latest GTFS feed is
    converted for the study area (DP-007): the layer `transit_stops`, the tables of `transit/`,
    the coverage `transit` and a build report.
+3b. **Parameter set** (#121, ADR 0021): when the study area has one, its latest version is
+   written as `parameters/values.csv` and `parameters/services.csv` (the ADR 0021 columns, in the
+   uploaded row order, UTF-8, commas, `\n`). Rows whose `facility_id` or `area_id` is not in
+   this package (kept on upload by the administrator) are left out and listed in the preview and
+   in the publish record. The set's source (name, version, licence, attribution) is added to the
+   manifest's `sources` with `layer_type` `parameters`, unless a hub source of the same name is
+   already cited. A new parameter set version makes the next package a minor version.
 4. **Validate** with the installation's reader (`services/packages.read_package`); a package
    that would not import is not published.
 5. **Store** the directory and a `.zip` under `packages/<study area>/`; the row becomes
@@ -55,6 +62,15 @@ The hub CRS, declared in every table of `layers.gpkg` and in the manifest.
 `<hub storage>/packages/<study area>/<version>/` and `<study area>-<version>.zip`.
 
 ## Checks
+- [x] An uploaded parameter set is checked with the installation's code (the CSV reader and the
+      ADR 0021 checks): the same broken row gives the same message in the hub and in the
+      installation (test `test_the_hub_and_the_installation_refuse_the_same_file`)
+- [x] The demo parameter set uploads; its availability row for facility `F2` (an id of the
+      demo package, `HF-…` in the hub) is listed, and left out of the package when kept
+      (tests `test_the_demo_set_passes_and_lists_the_facility_the_package_lacks`,
+      `test_package_carries_the_layer_and_preview_lists_rows_left_out`)
+- [x] Assembling the same version again gives the same archive, byte for byte, with the
+      `parameters/` layer (test `test_the_assembled_package_is_reproducible_byte_for_byte`)
 - [x] Published packages import into a municipal installation (test
       `test_onboarding_b_marks_a_for_update_and_b_arrives_as_verified_buffer`, e2e test)
 - [x] Shared features have identical ids, geometry and attributes in every package (test

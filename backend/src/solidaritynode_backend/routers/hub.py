@@ -41,6 +41,9 @@ from solidaritynode_backend.schemas.hub import (
     InstallationOut,
     JobOut,
     OnboardingDetailOut,
+    ParameterCheckOut,
+    ParameterSetIn,
+    ParameterSetOut,
     PublishIn,
     PublishOut,
     RecordOut,
@@ -54,6 +57,8 @@ from solidaritynode_backend.schemas.hub import (
 )
 from solidaritynode_backend.services.hub import facilities as fac
 from solidaritynode_backend.services.hub import installations as hub_installations
+from solidaritynode_backend.services.hub import parameters as hub_parameters
+from solidaritynode_backend.services.hub import publish as publish_service
 from solidaritynode_backend.services.hub import submissions as hub_submissions
 from solidaritynode_backend.services.hub.base import start_base
 from solidaritynode_backend.services.hub.common import HubError, manual_transition
@@ -676,6 +681,68 @@ def new_study_area(body: StudyAreaIn, admin: Admin, db: Db, settings: Config) ->
         raise _fail(exc) from None
     db.commit()
     return next(a for a in study_areas(admin, db) if a["id"] == body.id)
+
+
+def _upload(body: ParameterSetIn) -> tuple[bytes, bytes, hub_parameters.ParameterSetSource]:
+    source = hub_parameters.ParameterSetSource(
+        body.source.name, body.source.version, body.source.licence, body.source.attribution
+    )
+    return body.values_csv.encode(), body.services_csv.encode(), source
+
+
+@router.get("/study-areas/{study_area_id}/parameter-sets", response_model=list[ParameterSetOut])
+def parameter_sets(study_area_id: str, _: CurrentUser, db: Db) -> list[dict[str, Any]]:
+    """Versions of a study area's parameter set, newest first, with their changes (#121)."""
+    try:
+        publish_service.study_area(db, study_area_id)
+    except HubError as exc:
+        raise _fail(exc) from None
+    return hub_parameters.list_parameter_sets(db, study_area_id)
+
+
+@router.post("/study-areas/{study_area_id}/parameter-sets/check", response_model=ParameterCheckOut)
+def check_parameter_set(
+    study_area_id: str, body: ParameterSetIn, _: Admin, db: Db, settings: Config
+) -> dict[str, Any]:
+    """Check an upload with the installation's rules, without saving it.
+
+    Lists the rows naming a facility or area the package does not hold today, so the
+    administrator can choose which to keep.
+    """
+    values, services, source = _upload(body)
+    try:
+        return hub_parameters.check_upload(db, settings, study_area_id, values, services, source)
+    except HubError as exc:
+        raise _fail(exc) from None
+
+
+@router.post(
+    "/study-areas/{study_area_id}/parameter-sets",
+    response_model=ParameterSetOut,
+    status_code=status.HTTP_201_CREATED,
+)
+def save_parameter_set(
+    study_area_id: str, body: ParameterSetIn, admin: Admin, db: Db, settings: Config
+) -> dict[str, Any]:
+    """Save an upload as the study area's next parameter set version (never changed later)."""
+    values, services, source = _upload(body)
+    try:
+        saved = hub_parameters.save_upload(
+            db,
+            settings,
+            study_area_id,
+            values,
+            services,
+            source,
+            body.keep_lines,
+            body.comment,
+            admin.id,
+        )
+    except HubError as exc:
+        db.rollback()
+        raise _fail(exc) from None
+    db.commit()
+    return saved
 
 
 @router.post(
