@@ -176,7 +176,7 @@ describe("ScenarioEditorPage placeholders", () => {
       session: { activeDataVersion: DV },
     });
     expect(await screen.findByTestId("network-changes")).toHaveTextContent(
-      "Network changes (new edges, changes of travel time or speed): 1. They change the travel times",
+      "Other network changes (new edges, changes of travel time in minutes or of speed): 1. They change the travel times",
     );
     expect(screen.getByTestId("recorded-only")).toHaveTextContent(
       "Population changes: 1. Recorded only",
@@ -278,5 +278,30 @@ describe("ScenarioEditorPage new facility (#78)", () => {
     expect(screen.getByText("Choose the source level of every input you give.")).toBeVisible();
     await user.selectOptions(screen.getByLabelText("Source level of places"), "expert");
     expect(add).toBeEnabled();
+  });
+});
+
+describe("ScenarioEditorPage slower roads (#199)", () => {
+  it("makes the ticked roads slower for one mode and lists them as one change", async () => {
+    const { calls } = api(() => ({ valid: true, errors: [], problems: [] }));
+    renderWithSession(<ScenarioEditorPage />, { session: { activeDataVersion: DV } });
+    const user = userEvent.setup();
+    await user.click(await screen.findByText("Slower roads (accessibility change, scenario D)"));
+    await user.click(screen.getByRole("checkbox", { name: "E02" }));
+    await user.click(screen.getByRole("checkbox", { name: "E01" }));
+    await user.click(screen.getByRole("button", { name: "Make 2 roads slower" }));
+    expect(screen.getByTestId("slower-roads")).toHaveTextContent(
+      "Roads E01, E02 take 20 % longer by car",
+    );
+    await waitFor(() => {
+      const last = [...calls].reverse().find((c) => c.path === "/scenarios/validate");
+      const body = last?.body as { body: { network_changes: { edge_changes: unknown[] } } };
+      expect(body.body.network_changes.edge_changes).toEqual([
+        { edge_id: "E01", mode: "car", quantity: "travel_time", change: "relative", amount: 20 },
+        { edge_id: "E02", mode: "car", quantity: "travel_time", change: "relative", amount: 20 },
+      ]);
+    });
+    await user.click(screen.getByRole("button", { name: "Remove" }));
+    expect(screen.queryByTestId("slower-roads")).toBeNull();
   });
 });

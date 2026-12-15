@@ -86,7 +86,7 @@ from solidaritynode_core.model import (
 )
 from solidaritynode_core.model.notation import Dim
 from solidaritynode_core.model.opening_hours import WEEKDAYS
-from solidaritynode_core.scenarios import apply_overlay, open_edges
+from solidaritynode_core.scenarios import apply_overlay, open_edges, slower_roads
 from solidaritynode_core.service_gap.gap import service_gap
 from solidaritynode_core.uncertainty import (
     DEFAULT_INTERVAL,
@@ -908,9 +908,14 @@ def run_paper1_service_gap(
     progress(1.0)
     scenario_diagnostics: dict[str, Any] = {}
     if overlay is not None:
-        applied = [
-            f"{c.facility}: {c.detail}" for c in overlay.changes if c.kind in ("new", "capacity")
-        ] + [r.detail for r in overlay.network]
+        # Scenario D in words, one sentence per mode and percent (OQ-44); other network changes
+        # edge by edge.
+        slower, grouped = slower_roads(scenario) if scenario is not None else ([], frozenset())
+        applied = (
+            [f"{c.facility}: {c.detail}" for c in overlay.changes if c.kind in ("new", "capacity")]
+            + slower
+            + [r.detail for r in overlay.network if r.edge not in grouped or "->" not in r.detail]
+        )
         if overlay.closed_edges:
             scenario_diagnostics["closed_edges"] = sorted(overlay.closed_edges)
             scenario_diagnostics["closed_modes"] = sorted(m.value for m in overlay.closed_modes)

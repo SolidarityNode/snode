@@ -26,6 +26,7 @@ from solidaritynode_core.scenarios.overlay import (
     apply_overlay,
     check_references,
     open_edges,
+    slower_roads,
 )
 
 __all__ = [
@@ -37,6 +38,7 @@ __all__ = [
     "apply_overlay",
     "check_references",
     "open_edges",
+    "slower_roads",
 ]
 
 

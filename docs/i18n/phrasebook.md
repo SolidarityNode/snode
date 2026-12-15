@@ -23,6 +23,7 @@ The texts themselves live in the UI catalogues (`frontend/src/i18n/en.json`, `el
 | edge effect | at the municipality's edge | στα όρια του δήμου |
 | units reported | only the municipality's own postal codes (ΤΚ) | μόνο οι ΤΚ του δήμου |
 | recorded only | recorded, but not used by the results yet | καταγράφεται, δεν επηρεάζει ακόμη τα αποτελέσματα |
+| slower roads (scenario D, OQ-44) | if roads E01, E02 take 20 % longer by car | αν οι δρόμοι E01, E02 κρατούν 20 % περισσότερο με αυτοκίνητο |
 | probability of being unable to serve (Paper 1, future indicator) | the probability that the service cannot serve | η πιθανότητα αδυναμίας εξυπηρέτησης |
 
 ## Phrases per indicator

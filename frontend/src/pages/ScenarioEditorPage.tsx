@@ -16,6 +16,26 @@ type Body = Schemas["ScenarioBody"];
 type Severity = Schemas["SeverityIn"];
 type CapacityChange = Schemas["CapacityChangeIn"];
 type NewFacility = Schemas["NewFacilityIn"];
+type EdgeChange = Schemas["EdgeChangeIn"];
+
+/** A scenario D change (OQ-44): a relative travel-time increase on one road for one mode. */
+function isSlower(c: EdgeChange): boolean {
+  return c.quantity === "travel_time" && c.change === "relative" && c.amount > 0;
+}
+
+/** Scenario D changes grouped by mode and percent, for one line each (#199). */
+function slowerGroups(changes: EdgeChange[]): { mode: Mode; amount: number; edges: string[] }[] {
+  const groups = new Map<string, { mode: Mode; amount: number; edges: string[] }>();
+  for (const c of changes.filter(isSlower)) {
+    const key = `${c.mode}|${String(c.amount)}`;
+    const group = groups.get(key) ?? { mode: c.mode, amount: c.amount, edges: [] };
+    group.edges.push(c.edge_id);
+    groups.set(key, group);
+  }
+  return [...groups.values()]
+    .map((g) => ({ ...g, edges: g.edges.sort() }))
+    .sort((a, b) => a.mode.localeCompare(b.mode) || a.amount - b.amount);
+}
 type Mode = "walk" | "car" | "public_transport";
 type ClosedDirection = "inDirection" | "inOppositeDirection";
 
@@ -426,6 +446,17 @@ export function ScenarioEditorPage() {
         onRemoveNew={(i) => {
           updateBody((b) => ({ ...b, new_facilities: b.new_facilities.filter((_, j) => j !== i) }));
         }}
+        onRemoveSlower={(mode, amount) => {
+          updateBody((b) => ({
+            ...b,
+            network_changes: {
+              ...b.network_changes,
+              edge_changes: (b.network_changes.edge_changes ?? []).filter(
+                (c) => !(isSlower(c) && c.mode === mode && c.amount === amount),
+              ),
+            },
+          }));
+        }}
         onModes={(modes) => {
           updateBody((b) => ({
             ...b,
@@ -501,6 +532,31 @@ export function ScenarioEditorPage() {
           })}
         </ul>
       </details>
+
+      {editable && edges && (
+        <SlowerRoadsForm
+          edges={edges.features.map(fid)}
+          onAdd={(mode, amount, ids) => {
+            updateBody((b) => {
+              const keep = (b.network_changes.edge_changes ?? []).filter(
+                (c) =>
+                  !(ids.includes(c.edge_id) && c.mode === mode && c.quantity === "travel_time"),
+              );
+              const added: EdgeChange[] = ids.map((edge_id) => ({
+                edge_id,
+                mode,
+                quantity: "travel_time",
+                change: "relative",
+                amount,
+              }));
+              return {
+                ...b,
+                network_changes: { ...b.network_changes, edge_changes: [...keep, ...added] },
+              };
+            });
+          }}
+        />
+      )}
 
       {editable && nodes && (
         <NewFacilityForm
@@ -723,6 +779,75 @@ function CapacityForm({
   );
 }
 
+/** Scenario D (OQ-44): make the roads the user ticks slower by a percent, for one mode. */
+function SlowerRoadsForm({
+  edges,
+  onAdd,
+}: {
+  edges: string[];
+  onAdd: (mode: Mode, amount: number, ids: string[]) => void;
+}) {
+  const { t } = useT();
+  const [picked, setPicked] = useState<string[]>([]);
+  const [mode, setMode] = useState<Mode>("car");
+  const [amount, setAmount] = useState("20");
+  const value = Number(amount);
+  return (
+    <details className="subform" data-testid="slower-roads-form">
+      <summary>{t("editor.slower_title")}</summary>
+      <p className="muted">{t("editor.slower_help")}</p>
+      <fieldset className="feature-list">
+        <legend>{t("editor.slower_roads")}</legend>
+        {edges.map((id) => (
+          <label key={id} className="checkbox">
+            <input
+              type="checkbox"
+              checked={picked.includes(id)}
+              onChange={(e) => {
+                setPicked(e.target.checked ? [...picked, id] : picked.filter((x) => x !== id));
+              }}
+            />{" "}
+            {id}
+          </label>
+        ))}
+      </fieldset>
+      <label>
+        {t("editor.slower_mode")}
+        <select
+          value={mode}
+          onChange={(e) => {
+            setMode(e.target.value as Mode);
+          }}
+        >
+          <option value="car">{label(t, "mode", "car")}</option>
+          <option value="walk">{label(t, "mode", "walk")}</option>
+        </select>
+      </label>
+      <label>
+        {t("editor.slower_percent")}
+        <input
+          type="number"
+          min={1}
+          value={amount}
+          onChange={(e) => {
+            setAmount(e.target.value);
+          }}
+        />
+      </label>
+      <button
+        type="button"
+        disabled={picked.length === 0 || !(value > 0)}
+        onClick={() => {
+          onAdd(mode, value, [...picked].sort());
+          setPicked([]);
+        }}
+      >
+        {t("editor.slower_add", { count: picked.length })}
+      </button>
+    </details>
+  );
+}
+
 function NewFacilityForm({
   nodes,
   services,
@@ -868,6 +993,7 @@ function ChangeList({
   onRemoveSeverity,
   onRemoveCapacity,
   onRemoveNew,
+  onRemoveSlower,
   onModes,
 }: {
   draft: Draft;
@@ -875,12 +1001,15 @@ function ChangeList({
   onRemoveSeverity: (id: string) => void;
   onRemoveCapacity: (index: number) => void;
   onRemoveNew: (index: number) => void;
+  onRemoveSlower: (mode: Mode, amount: number) => void;
   onModes: (modes: Mode[]) => void;
 }) {
   const { t } = useT();
   const b = draft.body;
+  const slower = slowerGroups(b.network_changes.edge_changes ?? []);
   const network =
-    (b.network_changes.edge_changes?.length ?? 0) + (b.network_changes.new_edges?.length ?? 0);
+    (b.network_changes.edge_changes ?? []).filter((c) => !isSlower(c)).length +
+    (b.network_changes.new_edges?.length ?? 0);
   const placeholders = b.population_changes.length;
   const nothing =
     b.severities.length === 0 &&
@@ -888,6 +1017,7 @@ function ChangeList({
     b.new_facilities.length === 0 &&
     placeholders === 0 &&
     network === 0 &&
+    slower.length === 0 &&
     !b.closed_edges;
   if (nothing) return <p>{t("editor.no_changes")}</p>;
   const modes = b.closed_edges?.modes ?? [];
@@ -936,6 +1066,21 @@ function ChangeList({
               type="button"
               onClick={() => {
                 onRemoveNew(i);
+              }}
+            >
+              {t("editor.remove")}
+            </button>
+          )}
+        </li>
+      ))}
+      {slower.map((g) => (
+        <li key={`slow-${g.mode}-${String(g.amount)}`} data-testid="slower-roads">
+          {t(`editor.change_slower_${g.mode}`, { ids: g.edges.join(", "), amount: g.amount })}{" "}
+          {editable && (
+            <button
+              type="button"
+              onClick={() => {
+                onRemoveSlower(g.mode, g.amount);
               }}
             >
               {t("editor.remove")}
