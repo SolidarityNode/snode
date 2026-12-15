@@ -28,7 +28,14 @@ import xarray as xr
 from solidaritynode_core.model import IndexedValues
 from solidaritynode_core.model.notation import Dim
 
-__all__ = ["ALL_RESIDENTS", "Allocation", "TwoStepAllocator", "split_by_car_access"]
+__all__ = [
+    "ALL_RESIDENTS",
+    "Allocation",
+    "SupplyChangeCauses",
+    "TwoStepAllocator",
+    "share_supply_change",
+    "split_by_car_access",
+]
 
 ALL_RESIDENTS = "ALL"
 """Group label of the all-residents lens (ADR 0021), which competes for capacity (OQ-6)."""
@@ -206,3 +213,97 @@ class TwoStepAllocator:
             supply=_wrap(_order(supply, _UNIT, _GROUP, _CLASS, _SERVICE), "supply", _WEEKLY),
             unreached=unreached,
         )
+
+
+@dataclass(frozen=True)
+class SupplyChangeCauses:
+    """A scenario's change of supply shared between its causes (Spec 01 §8.4; OQ-60).
+
+    All arrays are in service units per week, dims ``(unit, group, class, service[, sample])``,
+    and in every draw ``change = trip + hours`` and ``hours = capacity + competition``.
+
+    Attributes:
+        change: Supply with the scenario minus supply without it.
+        trip: Part due to the access weights (the trip to the facilities, or the staff's trip
+            to the unit for staff-travel services).
+        hours: Part due to the ratios ``R_{f,s}`` (hours per person at the facilities).
+        capacity: Part of ``hours`` due to the functional capacity ``C_{f,s}``.
+        competition: Part of ``hours`` due to the weighted demand ``L_{f,s}`` competing for it.
+    """
+
+    change: IndexedValues
+    trip: IndexedValues
+    hours: IndexedValues
+    capacity: IndexedValues
+    competition: IndexedValues
+
+
+def _inverse_load(demand: xr.DataArray, weights: xr.DataArray) -> xr.DataArray:
+    """``1 / L_{f,s}`` of step 1, 0 where no demand reaches the facility (so ``R = C · 1/L``)."""
+    everyone = {_GROUP: ALL_RESIDENTS}
+    load = (demand.sel(everyone) * weights.sel(everyone)).sum(dim=[_UNIT, _CLASS])
+    reached = load > 0
+    return (1.0 / load.where(reached, 1.0)).where(reached, 0.0)
+
+
+def share_supply_change(
+    demand: IndexedValues,
+    capacity_before: IndexedValues,
+    weights_before: IndexedValues,
+    capacity_after: IndexedValues,
+    weights_after: IndexedValues,
+) -> SupplyChangeCauses:
+    """Share a scenario's change of 2SFCA supply between its causes by the symmetric rule.
+
+    With ``S = Σ_f R_f · D · w_f`` (:class:`TwoStepAllocator`) and the same demand ``D`` before
+    and after, the mean of the two orders of the factors (the Shapley value of two factors) is
+
+    * ``trip  = Σ_f D (w'_f − w_f)(R_f + R'_f)/2``;
+    * ``hours = Σ_f D (R'_f − R_f)(w_f + w'_f)/2``;
+
+    and ``R = C · (1/L)`` shares ``R' − R`` the same way into
+    ``capacity = (C' − C)(1/L + 1/L')/2`` and ``competition = (1/L' − 1/L)(C + C')/2``. The parts
+    add up exactly to the change in every draw. A facility present on one side only (a new
+    facility) has capacity and weights 0 on the other.
+
+    Args:
+        demand: Demand per class (:func:`split_by_car_access`), service units per week, dims
+            ``(unit, group, class, service[, sample])``, including ``ALL``; the same before and
+            after (a change of demand is not a cause here, #80).
+        capacity_before: Functional capacity without the scenario, dims
+            ``(facility, service[, sample])``.
+        weights_before: Class weights without the scenario, dims
+            ``(unit, facility, group, class, service[, sample])``.
+        capacity_after: Functional capacity with the scenario.
+        weights_after: Class weights with the scenario.
+
+    Returns:
+        The change of supply and its parts.
+
+    Spec: Spec 01 §8.4, R19, R28; OQ-60 (decision 1, 2).
+    """
+    d = demand.to_dataarray()
+    c0, c1 = xr.align(
+        capacity_before.to_dataarray(), capacity_after.to_dataarray(), join="outer", fill_value=0.0
+    )
+    w0, w1 = xr.align(
+        weights_before.to_dataarray(), weights_after.to_dataarray(), join="outer", fill_value=0.0
+    )
+    u0, u1 = _inverse_load(d, w0), _inverse_load(d, w1)
+    r0, r1 = c0 * u0, c1 * u1
+    trip = (d * (w1 - w0) * (r0 + r1) / 2).sum(dim=_FAC)
+    w_mean = (w0 + w1) / 2
+    capacity = (d * w_mean * (c1 - c0) * (u0 + u1) / 2).sum(dim=_FAC)
+    competition = (d * w_mean * (u1 - u0) * (c0 + c1) / 2).sum(dim=_FAC)
+    change = (d * (r1 * w1 - r0 * w0)).sum(dim=_FAC)
+
+    def out(data: xr.DataArray, name: str) -> IndexedValues:
+        return _wrap(_order(data, _UNIT, _GROUP, _CLASS, _SERVICE), name, _WEEKLY)
+
+    return SupplyChangeCauses(
+        change=out(change, "supply_change"),
+        trip=out(trip, "supply_change_trip"),
+        hours=out(capacity + competition, "supply_change_hours"),
+        capacity=out(capacity, "supply_change_capacity"),
+        competition=out(competition, "supply_change_competition"),
+    )

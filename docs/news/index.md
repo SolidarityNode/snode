@@ -3,6 +3,7 @@
 What changed in SolidarityNode and what you can do now, in a few lines. Details are in the [changelog](../../CHANGELOG.md) and the user guide. This page is also in Greek: choose **Ελληνικά** in the language menu.
 
 <!-- BEGIN GENERATED: news-index (scripts/docs_indexes.py; do not edit by hand) -->
+- **15 Dec 2026** · [Why a scenario changes the supply](2026-12-15-why-supply-changes.md): A scenario's run now says, for each spatial unit, why its supply changes: the trip to the facilities, or hours per person at the facilities.
 - **15 Dec 2026** · [Traffic and parking in car trips](2026-12-15-traffic-parking.md): Car travel times now include traffic and the time to park, by the type of zone the road and the destination are in.
 - **15 Dec 2026** · [Slower roads in a scenario](2026-12-15-slower-roads.md): A scenario can now make chosen roads slower, by car or on foot, and shows how the service gap follows.
 - **15 Dec 2026** · [What-if scenarios with the Paper 1 model](2026-12-15-scenarios-paper1.md): What-if scenarios now run with the Paper 1 model: more staff, a new facility or a closed road changes the service gap, shown with its range.

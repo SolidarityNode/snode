@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import numpy as np
 import pytest
 
 from solidaritynode_core.model import (
@@ -94,3 +95,44 @@ def test_known_answer_every_car_road_20_percent_slower(area: StudyArea) -> None:
     assert slower.diagnostics["scenario_changes"] == [
         f"if roads {', '.join(sorted(roads))} take 20% longer by car"
     ]
+
+
+TOWN = ("E01", "E02", "E03a", "E07", "E08a", "E09a", "E12")
+
+
+def test_why_the_supply_changes_with_slower_town_roads(area: StudyArea) -> None:
+    """OQ-60 on the demo (#313): town roads 20 % slower by car, home care, all residents.
+
+    A1 gains supply although its own trips get longer: the trip costs it, and hours per person
+    at the facilities rise because far-off units reach them less (synthetic numbers, 1,000
+    draws: +0.9 = −0.7 + 1.6). The change equals the difference of the two runs' supply.
+    """
+    scenario = _scenario(*(_slower(e, CAR, 20) for e in TOWN))
+    config = {"n_samples": 1000}
+    base = run_paper1_service_gap(area, None, config, 1, lambda _: None)
+    slower = run_paper1_service_gap(area, scenario, config, 1, lambda _: None)
+    assert "change_causes" not in base.tables
+    rows = {
+        (r["unit_id"], r["group_id"], r["service_id"], r["car_access_class"]): r
+        for r in slower.tables["change_causes"]
+    }
+    a1 = rows[("A1", "ALL", "S-HC", "total")]
+    assert a1["change_median"] == pytest.approx(0.9, abs=0.1)
+    assert a1["trip_median"] == pytest.approx(-0.7, abs=0.1)
+    assert a1["hours_median"] == pytest.approx(1.6, abs=0.1)
+    assert a1["capacity_median"] == pytest.approx(0.0, abs=1e-9)  # no capacity changed
+    assert a1["change_low"] < a1["change_median"] < a1["change_high"]
+
+    def supply(result: ModelResult) -> dict[tuple[str, str, str], np.ndarray]:
+        return {
+            (s.unit, s.group, s.service): s.values
+            for s in result.samples
+            if s.indicator == "supply"
+        }
+
+    before, after = supply(base), supply(slower)
+    for (unit, group, service, klass), row in rows.items():
+        if klass != "total":
+            continue
+        diff = after[(unit, group, service)] - before[(unit, group, service)]
+        assert row["change_median"] == pytest.approx(float(np.median(diff)), abs=1e-6)

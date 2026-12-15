@@ -28,6 +28,7 @@ import {
 import { useT } from "../i18n/context";
 import { closedRoads } from "../components/closedRoads";
 import { ColourMark } from "../components/ColourMark";
+import { ChangeCauses } from "../components/ChangeCauses";
 import { contextLayers, routeLayers } from "../map/contextLayers";
 import { UnitRoutePanel } from "../components/UnitRoute";
 import { routeMode, usePlace, useUnitRoutes } from "../components/routes";
@@ -416,6 +417,19 @@ export function ComparePage() {
           )}
         </div>
       </div>
+      {!data.run_a.is_baseline && data.run_b.is_baseline && (
+        // Why the supply changes: the scenario run against the current situation (OQ-60).
+        <ChangeCauses
+          runId={data.run_a.id}
+          group={selection.group}
+          service={selection.service}
+          units={rows.map((r) => ({ id: r.unit_id, name: r.unit_name }))}
+          serviceUnit={
+            catalog.services.find((s) => s.service_id === selection.service)?.service_unit
+          }
+          serviceName={serviceName}
+        />
+      )}
       <div className="table-scroll" tabIndex={0}>
         <table data-testid="compare-table">
           <caption>

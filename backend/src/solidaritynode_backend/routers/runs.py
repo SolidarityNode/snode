@@ -481,6 +481,7 @@ def run_table(
         "facility_coverage",
         "nearest_facility",
         "coverage_categories",
+        "change_causes",
     ],
     user: CurrentUser,
     db: Db,
@@ -489,7 +490,8 @@ def run_table(
 
     ``travel_times`` (before/after, hand-check) and ``unit_changes`` of the diagnostic model;
     ``capacity``, ``facility_coverage``, ``nearest_facility`` and ``coverage_categories`` of
-    ``paper1-service-gap`` (Spec 01 R14, R15–R18; OQ-46).
+    ``paper1-service-gap`` (Spec 01 R14, R15–R18; OQ-46); ``change_causes`` of its scenario runs
+    (why the supply changes: the trip and hours per person, Spec 01 §8.4; OQ-60).
     """
     run = get_visible_run(db, run_id, user)
     _require_succeeded(db, run)

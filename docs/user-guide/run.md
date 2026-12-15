@@ -51,6 +51,8 @@ Car times include traffic and the time to park, by the type of zone the road or 
 
 **Details of a spatial unit:** click a spatial unit on the map, or choose it under **Details of a spatial unit**, to see all its values for the chosen group and service, each with its range: estimated demand, supply, the service gap and its ratio, and the service gap of residents with a car and without a car. The service gap is the sum of those two.
 
+**Why the supply changes:** on a scenario run, this section gives one sentence per spatial unit whose supply changes, for the chosen group and service. For example: "A1: the supply of Home care rises by 0.9 hours per week (most likely between +0.4 and +2.6). The trip to the facilities gets worse (−0.7), but hours per person at the facilities rise (+1.6)." The change is shared between two causes: the trip to the facilities (for home care, the staff's trip to the spatial unit) and hours per person at the facilities. **Details** split hours per person into capacity and competition, each with its range. The parts add up to the change in every draw.
+
 ## Read the results
 
 ![Results of a run: banner, map, legend and table](../uat/screenshots/01-platform/06-run-results.png)
