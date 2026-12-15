@@ -94,6 +94,8 @@ Screens show every row with its median and 90 % interval, computed from the dist
 | `mean_duration` | mean duration of service | `group_id`, `service_id` | | weeks | `lognormal`, `pert`, `triangular`, `fixed` | not defined (OQ-25) |
 | `traffic_factor` | factor on the car time of an edge, by the zone type it lies in (OQ-53; #208) | | `zone_type` (empty: the whole study area) | factor | `lognormal`, `pert`, `triangular`, `fixed` | not defined (OQ-45) |
 | `parking_min` | minutes added once per car trip, by the zone type of the destination (OQ-53; #208) | | `zone_type` (empty: the whole study area) | minutes per car trip | `lognormal`, `pert`, `triangular`, `fixed` | not defined (OQ-45) |
+| `expert_widening` | factor that widens an expert's three-point range at the draw (OQ-45 point 4, amended 2026-12-16; default 2.4) | | | factor | `fixed` | none |
+| `width_expert` | width of a facility input given by an expert: 90 % of its draws within ± this share (OQ-45, amended 2026-12-16; ±50 % provisionally) | | | share | `fixed` | none |
 
 Shares take values in `[0, 1]` (`pert`, `triangular` and `fixed` rows are checked against it); `lognormal` is refused for shares. Key columns not listed for a parameter must be empty.
 

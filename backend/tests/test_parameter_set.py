@@ -53,7 +53,7 @@ def test_demo_parameter_set_is_accepted_and_all_placeholders() -> None:
         facilities={"F1", "F2", "F3"},
         sources={SOURCE},
     )
-    assert summary.values == len(values) == 46
+    assert summary.values == len(values) == 48
     assert summary.services == 2
     assert summary.placeholders == summary.values
     assert summary.per_parameter["demand_rate"] == 8
@@ -135,3 +135,22 @@ def test_all_is_never_a_package_group() -> None:
             facilities=set(),
             sources=set(),
         )
+
+
+def test_marking_a_row_as_an_experts_changes_the_hash_only_for_that_row() -> None:
+    """OQ-45: an expert's range is widened at the draw, so its mark is part of the hash."""
+    from solidaritynode_backend.services.parameter_set import parameter_set_sha256
+
+    services = _read("services.csv")
+    base = parameter_set_sha256(_read("values.csv"), services)
+    relabelled = _edit("productivity", {"service_id": "S-HC"}, source_level="regulatory")
+    assert parameter_set_sha256(relabelled, services) != base
+    # The source text and a non-expert level stay out of the hash (ADR 0021).
+    source_only = _edit("availability", {"facility_id": "F2"}, source="another source")
+    assert parameter_set_sha256(source_only, services) == base
+
+
+def test_the_new_rows_of_oq45_are_checked() -> None:
+    _check(_read("values.csv"))  # the demo has expert_widening and width_expert
+    with pytest.raises(ParameterSetError, match="not allowed for expert_widening"):
+        _check(_edit("expert_widening", {}, family="pert", low="2", most_likely="2.4", high="3"))

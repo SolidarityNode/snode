@@ -176,3 +176,15 @@ def test_describe_says_a_row_in_numbers(as_admin, as_analyst, worker) -> None:  
     )
     bad = as_analyst.post("/parameter-set/describe", json={"row": {**T0_OLD, "low": 30}})
     assert bad.status_code == 422
+
+
+def test_an_expert_row_is_described_as_it_is_drawn(as_admin, as_analyst, worker) -> None:  # type: ignore[no-untyped-def]
+    """OQ-45 point 4: the general availability 0.8 / 0.9 / 0.95 is an expert's range."""
+    import_version(as_admin, "1.0.0")
+    state = as_analyst.get("/parameter-set").json()
+    row = next(r for r in state["values"] if r["parameter"] == "availability" and not r["key"])
+    assert row["effective"]["low"] == "0.8"  # stored as the expert said
+    # Described as drawn, widened by 2.4 (0.66 / 0.9 / 1.0): the 90 % range now starts below
+    # the expert's own low value, while the expert's range alone would start at about 0.83.
+    assert row["low"] < 0.8
+    assert row["high"] > 0.95

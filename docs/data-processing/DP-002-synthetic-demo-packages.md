@@ -4,7 +4,7 @@
 | --- | --- |
 | Status | done |
 | Author | SolidarityNode contributors |
-| Date | 2026-11-24 (schema 2.0: 2026-11-25; public transport: 2026-12-13; 1.1.0 parameter: 2026-12-14; zones: 2026-12-15) |
+| Date | 2026-11-24 (schema 2.0: 2026-11-25; public transport: 2026-12-13; 1.1.0 parameter: 2026-12-14; zones: 2026-12-15; OQ-45 rows: 2026-12-16) |
 | Municipality / study area | fictional study area A: municipality M-A (core) plus M-B (buffer) |
 | Used in | data package `demo-study-area-a` 1.0.0 and 1.1.0 (`data/synthetic/packages/`); tests and UAT only, no paper |
 | QGIS version | not used (built by script); `layers.gpkg` opens in QGIS 3.x |
@@ -56,7 +56,9 @@ obsolete `crs` member, which RFC 7946 does not allow; schema 2.0 replaced it.)
    municipalities, layer version `1.1.0`. In `parameters/values.csv` the walking `T₀` of older
    people is revised from PERT 15, 20, 30 to 15, 22, 30 minutes (placeholder), so that a local
    override of that row is reported after the update (#120, ADR 0021); every other parameter
-   row is the same as in 1.0.0.
+   row is the same as in 1.0.0. Both versions carry the two rows of OQ-45 (#234):
+   `expert_widening` (fixed 2.4) and `width_expert` (fixed 0.5), so the demo's expert ranges
+   (productivity, general availability) are widened at the draw.
 8. **Hand-check table**: copy `data/synthetic/demo/hand_check_travel_times.csv`, keep only rows
    whose facility is open in the version, and replace `scenario_id` by the set of closed edges
    (`""` for the baseline, `E02` for `C-DEMO-REF`); keep `direction` (`to_facility`,

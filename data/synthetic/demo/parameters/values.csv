@@ -45,3 +45,5 @@ traffic_factor,,,,,,,rural,pert,1,1.02,1.1,,,,,,factor,SolidarityNode synthetic 
 parking_min,,,,,,,urban,pert,2,5,10,,,,,,minutes per car trip,SolidarityNode synthetic demo dataset,,placeholder
 parking_min,,,,,,,peri_urban,pert,1,2,4,,,,,,minutes per car trip,SolidarityNode synthetic demo dataset,,placeholder
 parking_min,,,,,,,rural,pert,0,1,2,,,,,,minutes per car trip,SolidarityNode synthetic demo dataset,,placeholder
+expert_widening,,,,,,,,fixed,,,,,,,,2.4,factor,SolidarityNode synthetic demo dataset,,"placeholder; OQ-45 provisional, McKenzie et al. 2008"
+width_expert,,,,,,,,fixed,,,,,,,,0.5,share,SolidarityNode synthetic demo dataset,,placeholder; OQ-45 provisional width of an expert's facility input

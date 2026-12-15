@@ -10,7 +10,7 @@ from __future__ import annotations
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from solidaritynode_core.uncertainty import describe_row
+from solidaritynode_core.uncertainty import EXPERT_WIDENING, describe_row
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -77,9 +77,19 @@ def _rows(body: OverrideSetIn) -> list[OverrideRow]:
     ]
 
 
-def _describe(row: dict[str, str]) -> tuple[float | None, float | None, float | None]:
+def _widening(values: list[dict[str, str]]) -> float:
+    """The set's factor for expert ranges (OQ-45 point 4): 1 when it has no row."""
+    for r in values:
+        if r["parameter"] == EXPERT_WIDENING and r.get("family") == "fixed":
+            return float(r["value"])
+    return 1.0
+
+
+def _describe(
+    row: dict[str, str], widening: float = 1.0
+) -> tuple[float | None, float | None, float | None]:
     try:
-        return describe_row(row)
+        return describe_row(row, widening=widening)
     except (ValueError, KeyError):
         return None, None, None
 
@@ -99,9 +109,11 @@ def get_parameter_set(user: CurrentUser, db: Db) -> ParameterSetOut:
         key_of("services", r): r for r in services
     }
     value_rows = []
+    widening = _widening(effective.values)
     for r in effective.values:
         key = key_of("values", r)
-        median, low, high = _describe(r)
+        # An expert's range is described as it is drawn, widened (OQ-45 point 4).
+        median, low, high = _describe(r, widening)
         value_rows.append(
             ValueRowOut(
                 parameter=r["parameter"],
@@ -204,11 +216,19 @@ def save(body: OverrideSetIn, user: Editor, db: Db) -> SavedOut:
 
 
 @router.post("/describe", response_model=DescribeOut)
-def describe(body: DescribeIn, _: CurrentUser) -> DescribeOut:
-    """Median and 90 % interval of one row, for the form to say the numbers in words."""
+def describe(body: DescribeIn, _: CurrentUser, db: Db) -> DescribeOut:
+    """Median and 90 % interval of one row, for the form to say the numbers in words.
+
+    An expert's range is described as it will be drawn, widened by the active set's factor
+    (OQ-45 point 4).
+    """
     row: dict[str, Any] = normalise("values", body.row)
     try:
-        median, low, high = describe_row(row)
+        widening = _widening(effective_set(db, _active(db)).values)
+    except HTTPException:  # no active data version: the row as written
+        widening = 1.0
+    try:
+        median, low, high = describe_row(row, widening=widening)
     except (ValueError, KeyError) as exc:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(exc)) from exc
     return DescribeOut(median=median, low=low, high=high)

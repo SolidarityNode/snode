@@ -14,8 +14,11 @@ silently (AGENTS.md invariant 6).
 from __future__ import annotations
 
 from solidaritynode_core.uncertainty.sampling import (
+    COMMON_QUANTILE_PARAMETERS,
+    EXPERT_WIDENING,
     FAMILIES,
     ROW_SUMMARY_DRAWS,
+    SHARE_PARAMETERS,
     MissingParameterError,
     MonteCarloResult,
     ParameterDraws,
@@ -24,7 +27,10 @@ from solidaritynode_core.uncertainty.sampling import (
     ParameterSetSampler,
     describe_row,
     draw_row,
+    expert_sigma,
+    quantile_row,
     run_monte_carlo,
+    widen_expert_row,
 )
 from solidaritynode_core.uncertainty.summary import (
     DEFAULT_INTERVAL,
@@ -39,9 +45,12 @@ from solidaritynode_core.uncertainty.summary import (
 )
 
 __all__ = [
+    "COMMON_QUANTILE_PARAMETERS",
     "DEFAULT_INTERVAL",
+    "EXPERT_WIDENING",
     "FAMILIES",
     "ROW_SUMMARY_DRAWS",
+    "SHARE_PARAMETERS",
     "CellSummary",
     "MissingParameterError",
     "MonteCarloResult",
@@ -54,9 +63,12 @@ __all__ = [
     "check_interval",
     "describe_row",
     "draw_row",
+    "expert_sigma",
+    "quantile_row",
     "run_monte_carlo",
     "summarise",
     "summarise_result",
     "summarise_total",
     "summarise_totals",
+    "widen_expert_row",
 ]

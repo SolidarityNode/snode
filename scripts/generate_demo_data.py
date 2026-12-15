@@ -323,6 +323,22 @@ PARAMETER_VALUES = [
     _row("parking_min", "pert", _pert(2, 5, 10), "minutes per car trip", zone_type="urban"),
     _row("parking_min", "pert", _pert(1, 2, 4), "minutes per car trip", zone_type="peri_urban"),
     _row("parking_min", "pert", _pert(0, 1, 2), "minutes per car trip", zone_type="rural"),
+    # OQ-45 (amended 2026-12-16): expert ranges are widened at the draw by this factor
+    # (McKenzie et al. 2008), and a facility input given by an expert is drawn ±50 % (90 %).
+    _row(
+        "expert_widening",
+        "fixed",
+        {"value": 2.4},
+        "factor",
+        note="placeholder; OQ-45 provisional, McKenzie et al. 2008",
+    ),
+    _row(
+        "width_expert",
+        "fixed",
+        {"value": 0.5},
+        "share",
+        note="placeholder; OQ-45 provisional width of an expert's facility input",
+    ),
 ]
 
 # Service configuration (R12, R15): who travels, the visit length in minutes (public transport

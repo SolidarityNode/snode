@@ -12,6 +12,7 @@ dependencies = [
   "networkx>=3.5,<4",
   "numpy>=2.5,<3",
   "pgmpy==1.1.2",
+  "scipy>=1.14",
   "xarray>=2026.9.0",
 ]
 
@@ -73,8 +74,8 @@ mypy_path = "src"
 packages = ["solidaritynode_core"]
 
 [[tool.mypy.overrides]]
-module = ["pgmpy.*"]
-ignore_missing_imports = true  # pgmpy has no type hints (ADR 0004); only core.service_gap.bbn uses it
+module = ["pgmpy.*", "scipy.*"]
+ignore_missing_imports = true  # no type hints: pgmpy (ADR 0004), scipy (inverse CDFs, OQ-45)
 
 [[tool.mypy.overrides]]
 module = ["tests.*"]

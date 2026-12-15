@@ -114,7 +114,7 @@ def test_a_parameter_set_made_before_zone_types_still_imports(tmp_path: Path) ->
     )
     content = read_package(pkg)
     assert content.parameter_set is not None
-    assert content.parameter_set.values == 40
+    assert content.parameter_set.values == 42
 
 
 _ZONE_PARAMS = ("traffic_factor", "parking_min")
