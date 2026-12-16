@@ -484,6 +484,7 @@ def run_table(
         "change_causes",
         "bbn_cpts",
         "bbn_explanations",
+        "edge_effect_test",
     ],
     user: CurrentUser,
     db: Db,
@@ -496,7 +497,8 @@ def run_table(
     (why the supply changes: the trip and hours per person, Spec 01 §8.4; OQ-60); ``bbn_cpts``
     (the BBN's CPTs learned from the draws, for expert checking) and ``bbn_explanations`` (per
     core unit and gap state, how often each cause is in each state in the unit's draws and in the
-    network over all core units; Spec 01 §4.4, R26; OQ-50).
+    network over all core units; Spec 01 §4.4, R26; OQ-50); ``edge_effect_test`` (the current
+    situation again with 3/4 of the buffer limit, per service; Spec 01 R3a; OQ-28 decision 3).
     """
     run = get_visible_run(db, run_id, user)
     _require_succeeded(db, run)

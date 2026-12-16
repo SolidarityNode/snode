@@ -1044,6 +1044,8 @@
   "run.compare_baseline": "Compare with baseline",
   "run.compare_with": "Compare with this run",
   "run.dirty_code": "This run was made from code with uncommitted changes or of unknown version ({code}): it can be reproduced only on the machine that made it.",
+  "run.edge_test_not_sufficient": "Buffer check: with the neighbouring municipalities chosen at {smaller} minutes instead of {limit}, the municipality's service gap ratio changes by more than a tenth of its range for {services}. Neighbours farther away may matter: ask the hub to widen the buffer.",
+  "run.edge_test_sufficient": "Buffer check: with the neighbouring municipalities chosen at {smaller} minutes instead of {limit}, the municipality's service gap ratio changes by less than a tenth of its range. The buffer is enough.",
   "run.export_csv": "Export CSV",
   "run.export_gpkg": "Export GeoPackage",
   "run.failed_with": "The run failed: {error}",

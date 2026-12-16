@@ -152,6 +152,9 @@ class Paper1Inputs:
             (OQ-53, OQ-54; #208). Empty when the package has no zone layer.
         facility_zone: Zone type of each facility, where clients park (OQ-53). Empty when the
             package has no zone layer.
+        buffer_limit_min: The time limit with which the hub chose the buffer (manifest
+            ``buffer.time_limit_min``, rule ``travel_time``); ``None`` when the package has none.
+            The edge-effect test reruns the current situation at 3/4 of it (OQ-28 decision 3).
     """
 
     parameter_set_version: str
@@ -162,6 +165,7 @@ class Paper1Inputs:
     unit_municipality: Mapping[UnitId, str]
     unit_zone: Mapping[UnitId, str] = field(default_factory=dict)
     facility_zone: Mapping[FacilityId, str] = field(default_factory=dict)
+    buffer_limit_min: float | None = None
 
     def __post_init__(self) -> None:
         """Check populations and freeze the mappings."""

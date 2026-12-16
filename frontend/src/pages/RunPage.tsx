@@ -412,6 +412,16 @@ function RunView() {
     [ALL_RESIDENTS, t("results.all_residents")],
   ]);
 
+  // The edge-effect test of a run of the current situation (OQ-28 decision 3; #198).
+  const edgeTest = run.diagnostics?.edge_effect_test as
+    | {
+        sufficient: boolean;
+        limit_min: number;
+        smaller_limit_min: number;
+        services_not_sufficient: string[];
+      }
+    | undefined;
+
   const groupName =
     selection?.group === ALL_RESIDENTS
       ? t("results.all_residents")
@@ -476,6 +486,25 @@ function RunView() {
             : t("run.buffer_warning", {
                 t0: num(run.buffer_warning.t0_max_min, lang),
                 limit: num(run.buffer_warning.limit_min, lang),
+              })}
+        </p>
+      )}
+      {edgeTest && (
+        // Is the buffer enough? The current situation again with 3/4 of its limit (OQ-28).
+        <p
+          className={edgeTest.sufficient ? "muted" : "banner banner--warning"}
+          role="note"
+          data-testid="edge-effect-test"
+        >
+          {edgeTest.sufficient
+            ? t("run.edge_test_sufficient", {
+                limit: num(edgeTest.limit_min, lang),
+                smaller: num(edgeTest.smaller_limit_min, lang),
+              })
+            : t("run.edge_test_not_sufficient", {
+                limit: num(edgeTest.limit_min, lang),
+                smaller: num(edgeTest.smaller_limit_min, lang),
+                services: edgeTest.services_not_sufficient.map((id) => names[id] ?? id).join(", "),
               })}
         </p>
       )}

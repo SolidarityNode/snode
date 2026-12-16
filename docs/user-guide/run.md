@@ -35,6 +35,8 @@ The **Status** goes **queued** → **running** (with a progress bar and "… % d
 
 ## Results of the current situation (Paper 1)
 
+A run of the current situation also checks whether the neighbouring municipalities in the data package are enough. It computes the municipality's service gap ratio again, with the neighbours chosen at 3/4 of the hub's time limit. A line under the title says **The buffer is enough** when the results stay within a tenth of their range. Otherwise a warning names the services: ask the hub to widen the buffer.
+
 For each spatial unit of the municipality, the run shows:
 
 - **Estimated demand**: the requests expected in a typical week;

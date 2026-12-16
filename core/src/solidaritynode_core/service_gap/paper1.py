@@ -35,9 +35,11 @@ from collections.abc import Hashable, Mapping, Sequence
 from typing import Any
 
 import numpy as np
+import numpy.typing as npt
 import xarray as xr
 
 from solidaritynode_core.accessibility import (
+    BUFFER_MODES,
     COVERAGE_CATEGORIES,
     COVERAGE_THRESHOLDS,
     GAP_RATIO_THRESHOLDS,
@@ -55,6 +57,7 @@ from solidaritynode_core.accessibility import (
     directed_graph,
     mode_weights,
     nearest_facility_draws,
+    travel_time_buffer,
     travel_times,
 )
 from solidaritynode_core.capacity import (
@@ -120,7 +123,7 @@ __all__ = [
 
 PAPER1_MODEL_ID = "paper1-service-gap"
 """Model id recorded on every run (Spec 01 §8.2)."""
-PAPER1_MODEL_VERSION = "0.8.0"
+PAPER1_MODEL_VERSION = "0.9.0"
 """Model version: bump whenever outputs can change (Spec 01 §8.2)."""
 
 _MAX_SAMPLES = 10_000
@@ -742,6 +745,136 @@ def _bbn(
     return cpt_rows, explanation_rows, node_samples, diagnostics
 
 
+EDGE_EFFECT_SHARE = 0.75
+"""The smaller buffer limit of the edge-effect test, as a share of the hub's (OQ-28 decision 3)."""
+EDGE_EFFECT_TOLERANCE = 0.1
+"""The buffer is sufficient when the medians differ by less than this share of the width of the
+90 % interval at the full limit (OQ-28 decision 3; definition decided 2026-12-16, #198)."""
+
+
+def _municipality_ratio(
+    samples: Sequence[CellSamples], core: Sequence[str]
+) -> dict[str, npt.NDArray[np.float64]]:
+    """Gap ratio of the municipality per service, draw by draw: Σ gap / Σ demand, all residents.
+
+    Draws where the municipality has no demand are ``nan`` (no ratio; R21).
+    """
+    wanted = set(core)
+    gaps: dict[str, list[npt.NDArray[np.float64]]] = {}
+    demands: dict[str, list[npt.NDArray[np.float64]]] = {}
+    for s in samples:
+        if s.group != ALL_RESIDENTS or s.unit not in wanted:
+            continue
+        if s.indicator == "service_gap":
+            gaps.setdefault(str(s.service), []).append(np.asarray(s.values, dtype=np.float64))
+        elif s.indicator == "estimated_demand":
+            demands.setdefault(str(s.service), []).append(np.asarray(s.values, dtype=np.float64))
+    out = {}
+    for service, parts in gaps.items():
+        total = np.sum(demands[service], axis=0)
+        with np.errstate(invalid="ignore", divide="ignore"):
+            out[service] = np.where(total > 0, np.sum(parts, axis=0) / total, np.nan)
+    return out
+
+
+def _smaller_buffer(area: StudyArea, limit_min: float) -> StudyArea:
+    """The study area with its buffer chosen again at ``limit_min`` (OQ-28 decision 1).
+
+    Core units and the facilities in core units are always kept; buffer units and facilities
+    are kept when the travel-time rule selects them at the smaller limit. The network is kept
+    whole, so travel times between the kept features do not change.
+    """
+    core = {u.id for u in area.core_units}
+    chosen = travel_time_buffer(
+        area.edges,
+        {u: area.unit_nodes[u] for u in core},
+        dict(area.unit_nodes),
+        dict(area.facility_nodes),
+        limit_min,
+    )
+    units = tuple(u for u in area.units if u.id in core or u.id in chosen.origins)
+    kept_units = {u.id for u in units}
+    facilities = tuple(
+        f
+        for f in area.facilities
+        if area.facility_units.get(f.id) in core or f.id in chosen.facilities
+    )
+    kept_facilities = {f.id for f in facilities}
+    return dataclasses.replace(
+        area,
+        units=units,
+        unit_roles={u: r for u, r in area.unit_roles.items() if u in kept_units},
+        unit_nodes={u: n for u, n in area.unit_nodes.items() if u in kept_units},
+        facilities=facilities,
+        facility_nodes={f: n for f, n in area.facility_nodes.items() if f in kept_facilities},
+        facility_units={f: u for f, u in area.facility_units.items() if f in kept_facilities},
+    )
+
+
+def _edge_effect_test(
+    area: StudyArea,
+    full: Sequence[CellSamples],
+    config: Mapping[str, Any],
+    seed: int,
+) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    """Is the buffer enough? The current situation again with 3/4 of the buffer limit (R3a).
+
+    Same seed and draws (R23). Per service, the municipality's gap ratio for all residents:
+    the buffer is sufficient when ``|median_full − median_smaller|`` is below 1/10 of the
+    width of the 90 % interval at the full limit (OQ-28 decision 3; #198).
+    """
+    inputs = area.paper1
+    if inputs is None or inputs.buffer_limit_min is None:
+        raise ValueError("the edge-effect test needs the package's buffer limit")
+    limit = inputs.buffer_limit_min
+    smaller_limit = EDGE_EFFECT_SHARE * limit
+    smaller = _smaller_buffer(area, smaller_limit)
+    smaller = dataclasses.replace(
+        smaller, paper1=dataclasses.replace(inputs, buffer_limit_min=None)
+    )
+    rerun = run_paper1_service_gap(smaller, None, config, seed, lambda _: None)
+    core = [str(u.id) for u in area.core_units]
+    ratio_full = _municipality_ratio(full, core)
+    ratio_smaller = _municipality_ratio(rerun.samples, core)
+    rows = []
+    for service in sorted(ratio_full):
+        a = ratio_full[service][np.isfinite(ratio_full[service])]
+        b = ratio_smaller.get(service, np.array([]))
+        b = b[np.isfinite(b)]
+        if a.size == 0 or b.size == 0:
+            continue
+        low, median, high = np.quantile(a, [DEFAULT_INTERVAL[0], 0.5, DEFAULT_INTERVAL[1]])
+        median_smaller = float(np.median(b))
+        difference = float(median) - median_smaller
+        threshold = EDGE_EFFECT_TOLERANCE * float(high - low)
+        rows.append(
+            {
+                "service_id": service,
+                "limit_min": limit,
+                "smaller_limit_min": smaller_limit,
+                "median": float(median),
+                "low": float(low),
+                "high": float(high),
+                "median_smaller": median_smaller,
+                "difference": difference,
+                "threshold": threshold,
+                "sufficient": abs(difference) < threshold,
+                "units": len(area.units),
+                "units_smaller": len(smaller.units),
+                "facilities": len(area.facilities),
+                "facilities_smaller": len(smaller.facilities),
+            }
+        )
+    summary = {
+        "limit_min": limit,
+        "smaller_limit_min": smaller_limit,
+        "sufficient": all(r["sufficient"] for r in rows),
+        "services_not_sufficient": [r["service_id"] for r in rows if not r["sufficient"]],
+        "modes": [m.value for m in BUFFER_MODES],
+    }
+    return rows, summary
+
+
 def _sel(values: IndexedValues, **labels: object) -> IndexedValues:
     """A subset of ``values`` by label, keeping the dims given as lists."""
     return IndexedValues.from_dataarray(values.to_dataarray().sel(labels))
@@ -987,6 +1120,10 @@ def run_paper1_service_gap(
         raise ValueError(
             f"{PAPER1_MODEL_ID} needs the parameter set of the package (parameters/ layer)"
         )
+    if scenario is not None and not (
+        scenario.interventions or scenario.facility_severities or scenario.network_disruption
+    ):
+        scenario = None  # a scenario without changes is the current situation (#198)
     base_area, base_inputs = area, inputs  # the current situation, for OQ-60 (#313)
     overlay = apply_overlay(area, scenario) if scenario is not None else None
     changed: dict[tuple[str, str], CapacityInputs] = {}
@@ -1220,6 +1357,11 @@ def run_paper1_service_gap(
         ]
         if recorded:
             scenario_diagnostics["recorded_only"] = recorded
+    edge_rows: list[dict[str, Any]] = []
+    edge_summary: dict[str, Any] = {}
+    if overlay is None and inputs.buffer_limit_min is not None:
+        # Is the buffer enough? The current situation at 3/4 of its limit (OQ-28 decision 3).
+        edge_rows, edge_summary = _edge_effect_test(area, samples, config, seed)
     return ModelResult(
         model_id=PAPER1_MODEL_ID,
         model_version=PAPER1_MODEL_VERSION,
@@ -1233,6 +1375,7 @@ def run_paper1_service_gap(
             "coverage_categories": tuple(_coverage_categories(coverage, skipped_cells)),
             "bbn_cpts": tuple(bbn_cpts),
             "bbn_explanations": tuple(bbn_explanations),
+            **({"edge_effect_test": tuple(edge_rows)} if edge_summary else {}),
             **({"change_causes": tuple(causes)} if overlay is not None else {}),
         },
         input_draws=tuple(
@@ -1266,6 +1409,7 @@ def run_paper1_service_gap(
                 "basis": "OQ-7 provisional gap thresholds, mirrored (OQ-46)",
             },
             "bbn": bbn_diagnostics,
+            **({"edge_effect_test": edge_summary} if edge_summary else {}),
             **scenario_diagnostics,
         },
     )

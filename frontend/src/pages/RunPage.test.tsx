@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -183,6 +183,46 @@ describe("RunPage buffer limit", () => {
     expect(await screen.findByTestId("buffer-warning")).toHaveTextContent(
       "A T₀ of this run reaches 45 minutes, above the 40 minutes",
     );
+  });
+
+  it("says whether the buffer is enough, with 3/4 of its limit (OQ-28 decision 3)", async () => {
+    const tested = (sufficient: boolean) => ({
+      ...RUN,
+      diagnostics: {
+        edge_effect_test: {
+          sufficient,
+          limit_min: 45,
+          smaller_limit_min: 33.75,
+          services_not_sufficient: sufficient ? [] : ["S1"],
+        },
+      },
+    });
+    for (const sufficient of [false, true]) {
+      const run = tested(sufficient);
+      stubApi({
+        "GET /runs/r1": () => run,
+        "GET /runs": () => [run],
+        "GET /data-versions/1/layers/spatial_units": () => UNITS,
+        "GET /data-versions/1/catalog": () => CATALOG,
+        "GET /runs/r1/results": () => [],
+        "GET /runs/r1/tables/unit_changes": () => [],
+      });
+      const { unmount } = renderWithSession(<RunPage />, {
+        path: "/runs/r1",
+        route: "/runs/:runId",
+      });
+      const note = await screen.findByTestId("edge-effect-test");
+      if (sufficient) {
+        expect(note).toHaveTextContent("chosen at 33.75 minutes instead of 45");
+        expect(note).toHaveTextContent("The buffer is enough.");
+      } else {
+        expect(note).toHaveClass("banner--warning");
+        await waitFor(() => {
+          expect(note).toHaveTextContent("more than a tenth of its range for Service 1");
+        });
+      }
+      unmount();
+    }
   });
 
   it("shows nothing when every T0 is within the limit", async () => {
