@@ -3170,7 +3170,7 @@
 <tr>
 <td>Travel times</td>
 <td>partly implemented</td>
-<td>shortest times on the directed network per mode, from a unit's node to facilities, after a scenario's closures. Not yet: per group, slope and steps; several origins (OQ-51), public transport by timetable (OQ-52), traffic and parking (OQ-53)</td>
+<td>shortest times on the directed network per mode, from a unit's node to facilities, after a scenario's closures. Several origins per unit (#194; R13a, OQ-51 amended): times and weights per origin, origins as the demand points of 2SFCA, supply and gap summed per unit, coverage and BBN nodes as share-weighted means, the nearest facility of most residents with the share beyond reach, the gap of each origin (<code>origin_gaps</code>); origins of a unit on one node merge. Not yet: per group, slope and steps; the model in chunks of draws for thousands of origins (#329)</td>
 <td>§4.3, R11, R13, R13a</td>
 <td>OQ-54 (zone layer)</td>
 </tr>

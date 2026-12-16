@@ -3175,7 +3175,7 @@
 </tr>
 <tr>
 <td>Date</td>
-<td>2026-11-24 (schema 2.0: 2026-11-25; public transport: 2026-12-13; 1.1.0 parameter: 2026-12-14; zones: 2026-12-15; OQ-45 rows: 2026-12-16)</td>
+<td>2026-11-24 (schema 2.0: 2026-11-25; public transport: 2026-12-13; 1.1.0 parameter: 2026-12-14; zones: 2026-12-15; OQ-45 rows and origins: 2026-12-16)</td>
 </tr>
 <tr>
 <td>Municipality / study area</td>
@@ -3272,7 +3272,13 @@ obsolete <code>crs</code> member, which RFC 7946 does not allow; schema 2.0 repl
    type of the zone each lies in. The edges split at a zone boundary in DP-001 come with their
    parts (<code>E03a</code>, <code>E03b</code>, …) and the nodes between them (<code>kind</code> <code>zone_boundary</code>); each part takes
    the municipality of its first node, so <code>E03b</code> and <code>E06b</code> belong to M-B. The traffic and
-   parking rows of the parameter set come with the column <code>zone_type</code>. Both versions carry them.</li>
+   parking rows of the parameter set come with the column <code>zone_type</code>. Both versions carry them.
+10a. <strong>Origins</strong> (#194; R13a, OQ-51): the settlements of DP-001 become the point layer <code>origins</code>
+   (<code>origin_id</code>, <code>unit_id</code>, <code>name</code>, <code>node_id</code>, <code>population_share</code>, metadata as above, quality
+   <code>estimated</code>): one origin per unit with share 1, and A5 with its central village (0.8, <code>N-A5</code>)
+   and its hamlet (0.2, <code>N-A5-H</code>). Both versions carry it. The known answers with these origins and
+   with one point per unit are <code>core/tests/fixtures/paper1_known_answers*.csv</code>
+   (<code>scripts/paper1_known_answers.py</code>).</li>
 <li><strong>Write</strong> <code>layers.gpkg</code> with the shared standard-library GeoPackage writer
    (<code>backend/src/solidaritynode_backend/gpkg.py</code>; one table per layer, typed columns, BOOLEAN
    as 0/1, the SQLite version field of the header fixed so the bytes do not depend on the SQLite
