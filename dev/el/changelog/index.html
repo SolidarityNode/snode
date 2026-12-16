@@ -3440,6 +3440,7 @@
 <h2 id="unreleased"><a href="https://github.com/SolidarityNode/snode/compare/v0.2.1...HEAD">Unreleased</a><a class="headerlink" href="#unreleased" title="Permanent link">&para;</a></h2>
 <h3 id="added">Added<a class="headerlink" href="#added" title="Permanent link">&para;</a></h3>
 <ul>
+<li>Expert ranges and an import check (OQ-45; #234, second part): the <strong>Parameters</strong> page notes under an expert's range that it is widened ×2.4 when drawn (API field <code>widened_by</code>), next to what the expert said; the import preview warns where, at the most likely values, a group's demand in a spatial unit exceeds that of all its residents (a warning, the import goes ahead).</li>
 <li>Uncertainty as amended in OQ-45 (Spec 01 R34; #234, first part): <code>paper1-service-gap</code> 0.8.0.</li>
 <li>Facility data from a source (opening hours, staff hours, places, declared maximum) are used as given. A facility input given by an expert, such as one of a new facility in a scenario, is drawn ±50 % (90 % of draws; row <code>width_expert</code>), and the run lists it (<code>estimated_inputs</code>).</li>
 <li>A three-point range whose source is an expert is stored as said and widened at the draw by the factor <code>expert_widening</code>, 2.4 by default (McKenzie et al. 2008). The <strong>Parameters</strong> page shows the range as drawn. On the demo, home-care productivity 0.7–0.9 is drawn between 0.56 and 1.04.</li>
