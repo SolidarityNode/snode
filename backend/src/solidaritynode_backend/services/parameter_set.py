@@ -162,6 +162,10 @@ PARAMETERS: dict[str, _Parameter] = {
         frozenset({"lognormal", "pert", "triangular", "fixed"}),
         frozenset(),
     ),
+    # OQ-45 (amended 2026-12-16): the factor that widens expert ranges at the draw (default
+    # 2.4, McKenzie 2008) and the width of a facility input given by an expert (±50 %).
+    "expert_widening": _Parameter((), (), "factor", frozenset({"fixed"}), frozenset()),
+    "width_expert": _Parameter((), (), "share", frozenset({"fixed"}), frozenset(), share=True),
 }
 _PRODUCTIVITY_UNIT = {
     "places": "service units per place",
@@ -388,7 +392,9 @@ def parameter_set_sha256(
 
     The canonical JSON of the rows sorted by key covers the key, the family, the distribution
     columns and the service configuration. ``source``, ``source_level``, ``note`` and ``unit``
-    are left out: they describe a value without changing what is drawn.
+    are left out: they describe a value without changing what is drawn. The one exception is an
+    expert's three-point range, which is widened at the draw (OQ-45): it adds ``expert``, so
+    that marking or unmarking it changes the hash; other rows hash as before.
     """
     kept = ("parameter", *KEY_COLUMNS, "family", *NUMBER_COLUMNS)
 
@@ -401,6 +407,8 @@ def parameter_set_sha256(
         # and override rows stored earlier keep their hashes.
         if not out["zone_type"]:
             del out["zone_type"]
+        if cell(r.get("source_level")) == "expert" and out["family"] in ("pert", "triangular"):
+            out["expert"] = "1"
         return out
 
     rows = sorted(

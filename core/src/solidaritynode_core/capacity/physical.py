@@ -201,6 +201,8 @@ def capacity_from_inputs(
     components: Mapping[Hashable, Collection[CapacityComponent]],
     productivity: Mapping[tuple[Hashable, CapacityComponent], npt.ArrayLike],
     availability: Mapping[tuple[Hashable, Hashable], npt.ArrayLike],
+    input_factors: Mapping[tuple[Hashable, Hashable, CapacityComponent | None], npt.ArrayLike]
+    | None = None,
 ) -> CapacityResult:
     """Physical and functional capacity of every facility and service (Spec 01 R15–R18).
 
@@ -212,6 +214,10 @@ def capacity_from_inputs(
             for each (service, component) used: a number or draws.
         availability: Share in ``[0, 1]`` for each (facility, service) of ``rows``: a number
             or draws (the caller resolves the most specific parameter row, ADR 0021).
+        input_factors: Draws of a factor per (facility, service, component) for inputs that
+            are estimates (``None`` as component: the declared maximum); an input without a
+            factor is used as given, as facility data from a source are exact (OQ-45 amended
+            2026-12-16).
 
     Returns:
         Capacity in service units per week (dims ``(facility, service[, sample])``), the source
@@ -226,14 +232,16 @@ def capacity_from_inputs(
     """
     if len({(r.facility, r.service) for r in rows}) != len(rows):
         raise ValueError("a facility and service is given twice")
+    factors = dict(input_factors or {})
     sizes = {len(_draws(v, "productivity")) for v in productivity.values()}
     sizes |= {len(_draws(v, "availability")) for v in availability.values()}
+    sizes |= {len(_draws(v, "input factor")) for v in factors.values()}
     sizes -= {1}
     if len(sizes) > 1:
         raise ValueError(f"draws differ in count: {sorted(sizes)}")
     n = sizes.pop() if sizes else 1
     sampled = n > 1 or any(
-        np.ndim(v) == 1 for v in (*productivity.values(), *availability.values())
+        np.ndim(v) == 1 for v in (*productivity.values(), *availability.values(), *factors.values())
     )
 
     facilities = list(dict.fromkeys(r.facility for r in rows))
@@ -256,7 +264,10 @@ def capacity_from_inputs(
             p = np.broadcast_to(_draws(productivity[(row.service, c)], "productivity"), (n,))
             if (p < 0).any():
                 raise ValueError(f"service {row.service}: productivity must not be negative")
-            per_component.append(row.inputs[c] * p)
+            f = np.broadcast_to(
+                _draws(factors.get((row.facility, row.service, c), 1.0), "input factor"), (n,)
+            )
+            per_component.append(row.inputs[c] * f * p)
         stacked = np.stack(per_component)  # (component, draw)
         rule = stacked.min(axis=0)
         rule_level = max((row.levels[c] for c in used), key=_rank)
@@ -266,7 +277,10 @@ def capacity_from_inputs(
             and row.declared_level is not None
             and _rank(row.declared_level) <= _rank(rule_level)
         ):
-            value = np.full(n, row.declared_max_week)
+            value = row.declared_max_week * np.broadcast_to(
+                _draws(factors.get((row.facility, row.service, None), 1.0), "input factor"),
+                (n,),
+            )
             explanations.append(
                 CapacityExplanation(
                     row.facility,

@@ -586,6 +586,7 @@ dependencies = [
     { name = "networkx" },
     { name = "numpy" },
     { name = "pgmpy" },
+    { name = "scipy" },
     { name = "xarray" },
 ]
 
@@ -602,6 +603,7 @@ requires-dist = [
     { name = "networkx", specifier = ">=3.5,<4" },
     { name = "numpy", specifier = ">=2.5,<3" },
     { name = "pgmpy", specifier = "==1.1.2" },
+    { name = "scipy", specifier = ">=1.14" },
     { name = "xarray", specifier = ">=2026.9.0" },
 ]
 

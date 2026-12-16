@@ -18,6 +18,15 @@ computed** and is reported (maintainer, 2026-12-10).
 Families and their exact parameters (ADR 0021): ``fixed`` (``value``), ``triangular`` and
 ``pert`` (``low``, ``most_likely``, ``high``; PERT with shape 4), ``beta`` (``alpha``,
 ``beta``), ``lognormal`` (``median``, ``gsd``).
+
+**Expert ranges are widened at the draw** (OQ-45 point 4, amended 2026-12-16; ADR 0021). A
+three-point row whose ``source_level`` is ``expert`` stores what the expert said; when drawn,
+its low and high move away from the most likely by the factor of the row ``expert_widening``
+(1 when the set has none), clipped to the physical range (≥ 0; ≤ 1 for shares).
+
+**Group and all residents drawn together** (OQ-45 point 6). The ``demand_rate`` and
+``intensity`` rows of every group and of ``ALL`` for the same service (and area) share one
+uniform number per draw, turned into each row's value by its inverse distribution function.
 """
 
 from __future__ import annotations
@@ -29,13 +38,17 @@ from typing import Protocol
 
 import numpy as np
 import numpy.typing as npt
+from scipy import optimize, stats
 
 from solidaritynode_core.model import IndexedValues
 from solidaritynode_core.model.notation import Dim
 
 __all__ = [
+    "COMMON_QUANTILE_PARAMETERS",
+    "EXPERT_WIDENING",
     "FAMILIES",
     "KEY_COLUMNS",
+    "SHARE_PARAMETERS",
     "MissingParameterError",
     "MonteCarloResult",
     "ParameterDraws",
@@ -43,7 +56,10 @@ __all__ = [
     "ParameterSampler",
     "ParameterSetSampler",
     "draw_row",
+    "expert_sigma",
+    "quantile_row",
     "run_monte_carlo",
+    "widen_expert_row",
 ]
 
 KEY_COLUMNS = (
@@ -67,6 +83,13 @@ FAMILIES: dict[str, tuple[str, ...]] = {
 }
 """Distribution families and their columns (ADR 0021)."""
 
+SHARE_PARAMETERS = frozenset({"demand_rate", "car_access_share", "availability"})
+"""Parameters that are shares in [0, 1]: a widened expert range is clipped at 1 (OQ-45)."""
+COMMON_QUANTILE_PARAMETERS = frozenset({"demand_rate", "intensity"})
+"""Parameters whose group and ``ALL`` rows share a quantile per draw (OQ-45 point 6)."""
+EXPERT_WIDENING = "expert_widening"
+"""Parameter of the factor that widens expert ranges, default 2.4 (OQ-45 point 4)."""
+
 
 class ParameterSampler(Protocol):
     """Draws of uncertain parameters for a run (Spec 01 R23, R24)."""
@@ -89,6 +112,8 @@ class ParameterRow:
         key: Filled key columns only, column name to value.
         family: A key of :data:`FAMILIES`.
         numbers: The family's columns, as numbers.
+        expert: The row is an expert's three-point range (``source_level`` ``expert`` and
+            family ``pert`` or ``triangular``): widened at the draw (OQ-45 point 4).
 
     Raises:
         ValueError: On an unknown family or key column, or missing or wrong numbers.
@@ -98,6 +123,7 @@ class ParameterRow:
     key: Mapping[str, str]
     family: str
     numbers: Mapping[str, float]
+    expert: bool = False
 
     def __post_init__(self) -> None:
         """Check the family, its numbers and the key columns."""
@@ -133,6 +159,8 @@ class ParameterRow:
             key={c: row[c].strip() for c in KEY_COLUMNS if row.get(c, "").strip()},
             family=family,
             numbers={c: float(row[c]) for c in FAMILIES.get(family, ()) if row.get(c, "").strip()},
+            expert=(row.get("source_level") or "").strip() == "expert"
+            and family in ("pert", "triangular"),
         )
 
 
@@ -170,6 +198,81 @@ def draw_row(row: ParameterRow, n: int, rng: np.random.Generator) -> npt.NDArray
     return rng.lognormal(np.log(p["median"]), np.log(p["gsd"]), size=n)
 
 
+def widen_expert_row(row: ParameterRow, factor: float) -> ParameterRow:
+    """Widen an expert's range by ``factor`` around its most likely value (OQ-45 point 4).
+
+    ``low' = most_likely − factor · (most_likely − low)`` and ``high' = most_likely + factor ·
+    (high − most_likely)``, clipped to ≥ 0 and, for shares, ≤ 1. Other rows come back as they
+    are. Example: 0.7 / 0.8 / 0.9 with factor 2.4 becomes 0.56 / 0.8 / 1.04.
+
+    Spec: Spec 01 R34; OQ-45 point 4 (amended 2026-12-16); ADR 0021.
+    """
+    if not row.expert or factor == 1.0:
+        return row
+    n = row.numbers
+    ml = n["most_likely"]
+    low = max(ml - factor * (ml - n["low"]), 0.0)
+    high = ml + factor * (n["high"] - ml)
+    if row.parameter in SHARE_PARAMETERS:
+        high = min(high, 1.0)
+    return ParameterRow(
+        row.parameter,
+        row.key,
+        row.family,
+        {**n, "low": low, "high": high},
+        expert=True,
+    )
+
+
+def quantile_row(row: ParameterRow, u: npt.ArrayLike) -> npt.NDArray[np.float64]:
+    """Values of one row at uniform numbers ``u`` in (0, 1): its inverse distribution function.
+
+    Used where rows share a quantile per draw (OQ-45 point 6): the same ``u`` gives every row
+    the same position in its own distribution.
+
+    Spec: OQ-45 point 6; ADR 0021 (families).
+    """
+    q = np.asarray(u, dtype=np.float64)
+    p = row.numbers
+    if row.family == "fixed":
+        return np.full(q.shape, p["value"], dtype=np.float64)
+    if row.family == "triangular":
+        width = p["high"] - p["low"]
+        dist = stats.triang((p["most_likely"] - p["low"]) / width, loc=p["low"], scale=width)
+        return np.asarray(dist.ppf(q), dtype=np.float64)
+    if row.family == "pert":
+        width = p["high"] - p["low"]
+        a = 1 + 4 * (p["most_likely"] - p["low"]) / width
+        b = 1 + 4 * (p["high"] - p["most_likely"]) / width
+        return np.asarray(p["low"] + width * stats.beta.ppf(q, a, b), dtype=np.float64)
+    if row.family == "beta":
+        return np.asarray(stats.beta.ppf(q, p["alpha"], p["beta"]), dtype=np.float64)
+    return np.asarray(
+        np.exp(np.log(p["median"]) + np.log(p["gsd"]) * stats.norm.ppf(q)), dtype=np.float64
+    )
+
+
+def expert_sigma(width: float, coverage: float = 0.9) -> float:
+    """σ of a lognormal factor with median 1 that has ``coverage`` of its draws within ±width.
+
+    Solves ``Φ(ln(1 + width) / σ) − Φ(ln(1 − width) / σ) = coverage`` (OQ-45: a value given by an
+    expert is drawn as value × factor, 90 % within the expert width, ±50 % provisionally).
+
+    Raises:
+        ValueError: If ``width`` is not in (0, 1) or ``coverage`` not in (0, 1).
+
+    Spec: Spec 01 R34; OQ-45 (amended 2026-12-16).
+    """
+    if not (0 < width < 1 and 0 < coverage < 1):
+        raise ValueError("width and coverage must lie in (0, 1)")
+    up, down = np.log1p(width), np.log1p(-width)
+
+    def inside(sigma: float) -> float:
+        return float(stats.norm.cdf(up / sigma) - stats.norm.cdf(down / sigma)) - coverage
+
+    return float(optimize.brentq(inside, 1e-6, 50.0))
+
+
 def _row_rng(seed: int, label: str) -> np.random.Generator:
     """A generator for one row: the run's seed and a hash of the row's label (ADR 0008)."""
     digest = hashlib.sha256(label.encode("utf-8")).digest()
@@ -186,12 +289,24 @@ class ParameterDraws:
         draws: Draws per row label, each of length :attr:`n`.
         n: Number of draws.
         seed: The run's seed.
+        widening: The factor applied to expert ranges (OQ-45 point 4).
+        widening_default: ``True`` when the set has no ``expert_widening`` row (factor 1).
     """
 
     rows: tuple[ParameterRow, ...]
     draws: Mapping[str, npt.NDArray[np.float64]]
     n: int
     seed: int
+    widening: float = 1.0
+    widening_default: bool = False
+
+    def generator(self, label: str) -> np.random.Generator:
+        """Return a random stream for ``label`` from the run's seed (ADR 0008).
+
+        The same label gives the same numbers; used for draws that are not rows of the set,
+        such as expert facility inputs (OQ-45).
+        """
+        return _row_rng(self.seed, label)
 
     def find(
         self,
@@ -305,10 +420,38 @@ class ParameterSetSampler:
     def sample(self, n_samples: int, seed: int) -> ParameterDraws:
         """Draw every row ``n_samples`` times; the same seed gives the same draws.
 
-        Spec: Spec 01 R23, R24; ADR 0008, ADR 0021.
+        Expert ranges are widened first; group and ``ALL`` rows of ``demand_rate`` and
+        ``intensity`` for the same service share a uniform number per draw (OQ-45).
+
+        Raises:
+            ValueError: If ``expert_widening`` is not a ``fixed`` row.
+
+        Spec: Spec 01 R23, R24, R34; OQ-45; ADR 0008, ADR 0021.
         """
-        draws = {r.label: draw_row(r, n_samples, _row_rng(seed, r.label)) for r in self.rows}
-        return ParameterDraws(self.rows, draws, n_samples, seed)
+        factor_row = next(
+            (r for r in self.rows if r.parameter == EXPERT_WIDENING and not r.key), None
+        )
+        if factor_row is not None and factor_row.family != "fixed":
+            raise ValueError(f"{factor_row.label}: the widening factor must be fixed")
+        widening = factor_row.numbers["value"] if factor_row is not None else 1.0
+        rows = [widen_expert_row(r, widening) for r in self.rows]
+        groups: dict[str, list[ParameterRow]] = {}
+        for r in rows:
+            if r.parameter in COMMON_QUANTILE_PARAMETERS and "group_id" in r.key:
+                key = "|".join(
+                    ["common", r.parameter]
+                    + [f"{c}={r.key[c]}" for c in KEY_COLUMNS if c in r.key and c != "group_id"]
+                )
+                groups.setdefault(key, []).append(r)
+        draws: dict[str, npt.NDArray[np.float64]] = {}
+        for key, members in groups.items():
+            u = _row_rng(seed, key).random(n_samples)
+            for r in members:
+                draws[r.label] = quantile_row(r, u)
+        for r in rows:
+            if r.label not in draws:
+                draws[r.label] = draw_row(r, n_samples, _row_rng(seed, r.label))
+        return ParameterDraws(tuple(rows), draws, n_samples, seed, widening, factor_row is None)
 
 
 ROW_SUMMARY_DRAWS = 20_000
@@ -316,7 +459,9 @@ ROW_SUMMARY_DRAWS = 20_000
 
 
 def describe_row(
-    row: Mapping[str, str], interval: tuple[float, float] = (0.05, 0.95)
+    row: Mapping[str, str],
+    interval: tuple[float, float] = (0.05, 0.95),
+    widening: float = 1.0,
 ) -> tuple[float, float, float]:
     """Median and interval of one parameter row, for showing it to people (ADR 0021; #120).
 
@@ -327,6 +472,8 @@ def describe_row(
     Args:
         row: Text columns of one ``parameters/values.csv`` row (key columns may be empty).
         interval: Lower and upper quantile, the 90 % interval by default (R30).
+        widening: The set's ``expert_widening`` factor: an expert's range is described as it
+            is drawn, widened (OQ-45 point 4).
 
     Returns:
         ``(median, low, high)`` in the parameter's unit.
@@ -336,7 +483,7 @@ def describe_row(
 
     Spec: Spec 01 R24, R30; ADR 0021 "Families".
     """
-    parsed = ParameterRow.from_csv(row)
+    parsed = widen_expert_row(ParameterRow.from_csv(row), widening)
     values = draw_row(parsed, ROW_SUMMARY_DRAWS, np.random.default_rng(0))
     low, median, high = np.quantile(values, (interval[0], 0.5, interval[1]))
     return float(median), float(low), float(high)

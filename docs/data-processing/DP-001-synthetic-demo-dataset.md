@@ -4,7 +4,7 @@
 | --- | --- |
 | Status | done |
 | Author | SolidarityNode contributors |
-| Date | 2026-11-24 |
+| Date | 2026-11-24 (OQ-45 rows: 2026-12-16) |
 | Municipality / study area | fictional municipalities M-A (core) and M-B (buffer) |
 | Used in | data package `demo-synthetic` 0.1.0 (`data/synthetic/demo/`); tests and UAT only, no paper |
 | Updated | 2026-12-15: zones for traffic and parking, edges split at their boundaries (#208) |
@@ -51,7 +51,7 @@ same tooling is exercised. The grid origin (130000, 3880000) lies in open sea (a
 | `demo.gpkg` | `zones` | 3: the zone types for traffic and parking (OQ-53, OQ-54; #208), cut at the municipal boundary: `urban` the town on the plain of M-A (A1–A3, 6 × 2 km), `peri_urban` its villages on the slopes to the north (A4–A6), `rural` the whole of M-B; units, facilities and origins carry the `zone_type` they lie in | `zone_id`, `municipality_id`, `zone_type` |
 | `groups.csv`, `population.csv` | groups, population | 3 groups, 24 rows | `group_id`, `unit_id` |
 | `total_population.csv` | all residents per unit (OQ-6) | 8 rows | `unit_id` |
-| `parameters/values.csv`, `parameters/services.csv` | Paper 1 parameter set, all placeholders (ADR 0021 schema) | 46 rows, 2 rows | `parameter` + key columns, `service_id` |
+| `parameters/values.csv`, `parameters/services.csv` | Paper 1 parameter set, all placeholders (ADR 0021 schema); since 2026-12-16 with `expert_widening` 2.4 and `width_expert` 0.5 (OQ-45, #234) | 48 rows, 2 rows | `parameter` + key columns, `service_id` |
 | `services.csv`, `facility_services.csv` | services, capacity inputs (places, staff, services delivered per week as `throughput`; staff hours per week, opening hours, declared maximum per week and source level per input, OQ-42) | 2, 6 rows | `service_id`, `facility_id` |
 | `network_nodes.csv`, `network_edges.csv` | network, with a time per direction (`travel_time_min` from → to, `travel_time_tf_min` to → from, empty = not passable; ADR 0024): E11 one-way for cars (B2 → B1 only), walking E04 9 min F4 → B1 and 6 min back; placeholder `elevation_m` per node (the land rises to the north, a hill at A4; F2 lies 40 m below A6); E10 a winding road from F2 up to A6 (900 m) and E14 a straight flight of steps between them for people on foot only (500 m, 8 %, `steps` true, no car times; #63, OQ-36); `zone_type` per edge (#208): E03, E06, E08 and E09 crossed a zone boundary and are split there into parts `a` and `b`, at the nodes `N-Z03`, `N-Z06`, `N-Z08`, `N-Z09` (`kind` `zone_boundary`, elevation by the share of the length) | 17 nodes, 19 edges × 2 modes (the hamlet of A5, `N-A5-H` at 150 m, joined to `N-A5` by the local road E15, 1.2 km, a dead end) | `node_id`, `edge_id`, `mode` |
 | `hand_check_travel_times.csv` | expected travel times, unit → facility and facility → unit; scenario `steps_avoided`: walking with the steps closed, as the mobility-limited group will (#63) | 320 rows (2 directions × (2 scenarios × 2 modes + steps avoided on foot) × 8 units × 4 facilities) | `scenario_id`, `mode`, `direction`, `unit_id`, `facility_id` |

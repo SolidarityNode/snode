@@ -106,6 +106,7 @@ from solidaritynode_core.uncertainty import (
     MissingParameterError,
     ParameterDraws,
     ParameterSetSampler,
+    expert_sigma,
 )
 
 __all__ = [
@@ -119,7 +120,7 @@ __all__ = [
 
 PAPER1_MODEL_ID = "paper1-service-gap"
 """Model id recorded on every run (Spec 01 §8.2)."""
-PAPER1_MODEL_VERSION = "0.7.0"
+PAPER1_MODEL_VERSION = "0.8.0"
 """Model version: bump whenever outputs can change (Spec 01 §8.2)."""
 
 _MAX_SAMPLES = 10_000
@@ -408,8 +409,10 @@ def _capacity(
     facilities: Sequence[str],
     changed: Mapping[tuple[str, str], CapacityInputs] | None = None,
     added: Mapping[tuple[str, str], CapacityInputs] | None = None,
-) -> tuple[IndexedValues, list[dict[str, Any]], list[dict[str, Any]]]:
-    """Functional capacity per facility and service, its explanations and warnings (R15–R18).
+) -> tuple[IndexedValues, list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]]]:
+    """Functional capacity per facility and service, explanations, warnings, estimated inputs.
+
+    R15–R18; inputs from a source are exact, expert inputs are drawn (OQ-45 amended).
 
     ``changed`` holds the inputs of package facilities after a scenario's capacity changes, and
     ``added`` those of the facilities a scenario adds, by facility and service (#78); the
@@ -450,8 +453,37 @@ def _capacity(
     for (facility, service), planned in sorted((added or {}).items()):
         if service in services:
             rows.append(_new_facility_inputs(facility, service, planned))
+    # Facility data from a source are exact; an expert's value is drawn as value × a lognormal
+    # factor, 90 % within the expert width (OQ-45 amended 2026-12-16), one stream per input.
+    width_row = draws.find("width_expert")
+    sigma = expert_sigma(width_row.numbers["value"]) if width_row is not None else None
+    factors: dict[tuple[Hashable, Hashable, CapacityComponent | None], Any] = {}
+    estimated: list[dict[str, Any]] = []
+    for fi in rows:
+        used = components.get(str(fi.service), [])
+        expert_inputs: list[CapacityComponent | None] = [
+            c for c in used if fi.levels.get(c) is SourceLevel.EXPERT
+        ]
+        if fi.declared_level is SourceLevel.EXPERT:
+            expert_inputs.append(None)
+        for c in expert_inputs:
+            estimated.append(
+                {
+                    "facility_id": str(fi.facility),
+                    "service_id": str(fi.service),
+                    "input": c.value if c is not None else "declared_max_week",
+                    "drawn": sigma is not None,
+                }
+            )
+            if sigma is None:
+                continue
+            label = f"expert_input|{fi.facility}|{fi.service}|{c.value if c else 'declared'}"
+            factors[(str(fi.facility), str(fi.service), c)] = draws.generator(label).lognormal(
+                0.0, sigma, draws.n
+            )
     result = capacity_from_inputs(
         rows,
+        input_factors=factors,
         components={s: c for s, c in components.items() if c},
         productivity={
             (s, c): draws.resolve("productivity", service=s, component=c.value)
@@ -495,7 +527,7 @@ def _capacity(
         }
         for w in result.warnings
     ]
-    return IndexedValues.from_dataarray(functional), explanations, warnings
+    return IndexedValues.from_dataarray(functional), explanations, warnings, estimated
 
 
 def _cells(
@@ -1077,7 +1109,7 @@ def run_paper1_service_gap(
     )
     progress(0.6)
 
-    functional, explanations, warnings = _capacity(
+    functional, explanations, warnings, estimated = _capacity(
         area, inputs, draws, services_cfg, facilities, changed, added
     )
     allocation = TwoStepAllocator().allocate(functional, by_class, weights)
@@ -1096,7 +1128,7 @@ def run_paper1_service_gap(
         base_times, _, _ = _car_times(
             base_area, base_inputs, draws, units, base_facilities, base_network
         )
-        base_capacity, _, _ = _capacity(
+        base_capacity, _, _, _ = _capacity(
             base_area, base_inputs, draws, services_cfg, base_facilities
         )
         shared = share_supply_change(
@@ -1223,6 +1255,10 @@ def run_paper1_service_gap(
                 {"facility_id": f, "service_id": s} for f, s in allocation.unreached
             ],
             "throughput_warnings": warnings,
+            # OQ-45 (amended 2026-12-16): expert inputs and whether they were drawn (not when
+            # the set has no width_expert row); the factor of expert ranges, 1 without a row.
+            "estimated_inputs": estimated,
+            "expert_widening": {"factor": draws.widening, "default": draws.widening_default},
             "coverage_categories": {
                 "categories": list(COVERAGE_CATEGORIES),
                 "thresholds": [round(t, 6) for t in COVERAGE_THRESHOLDS],
