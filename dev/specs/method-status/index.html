@@ -3233,7 +3233,7 @@
 <tr>
 <td>Monte Carlo</td>
 <td>partly implemented</td>
-<td>every run keeps its draws; median and 90 % interval per cell; totals draw by draw (municipality totals of a Paper 1 run per service and group, stored with the run, <code>GET /runs/{id}/totals</code>, #82); joint draws of the parameter set, one random stream per row, the most specific row per cell (<code>uncertainty.sampling</code>); a Paper 1 run stores the draws of every input next to its samples (<code>inputs.parquet</code>, #75)</td>
+<td>every run keeps its draws; median and 90 % interval per cell; totals draw by draw (municipality totals of a Paper 1 run per service and group, stored with the run, <code>GET /runs/{id}/totals</code>, #82); joint draws of the parameter set, one random stream per row, the most specific row per cell (<code>uncertainty.sampling</code>); a Paper 1 run stores the draws of every input next to its samples (<code>inputs.parquet</code>, #75); OQ-45 (amended): facility data from a source exact, expert facility inputs drawn ±50 %, expert ranges widened at the draw (<code>expert_widening</code>), group and <code>ALL</code> demand rows sharing a quantile (#234)</td>
 <td>R23, R24</td>
 <td>OQ-45</td>
 </tr>

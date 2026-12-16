@@ -3335,6 +3335,24 @@
 <td><code>lognormal</code>, <code>pert</code>, <code>triangular</code>, <code>fixed</code></td>
 <td>not defined (OQ-45)</td>
 </tr>
+<tr>
+<td><code>expert_widening</code></td>
+<td>factor that widens an expert's three-point range at the draw (OQ-45 point 4, amended 2026-12-16; default 2.4)</td>
+<td></td>
+<td></td>
+<td>factor</td>
+<td><code>fixed</code></td>
+<td>none</td>
+</tr>
+<tr>
+<td><code>width_expert</code></td>
+<td>width of a facility input given by an expert: 90 % of its draws within ± this share (OQ-45, amended 2026-12-16; ±50 % provisionally)</td>
+<td></td>
+<td></td>
+<td>share</td>
+<td><code>fixed</code></td>
+<td>none</td>
+</tr>
 </tbody>
 </table>
 <p>Shares take values in <code>[0, 1]</code> (<code>pert</code>, <code>triangular</code> and <code>fixed</code> rows are checked against it); <code>lognormal</code> is refused for shares. Key columns not listed for a parameter must be empty.</p>
