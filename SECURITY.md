@@ -4,7 +4,7 @@ SolidarityNode is early-stage research software and is **not** ready for product
 
 ## Supported versions
 
-Only the `main` branch is supported. There are no releases yet.
+Security fixes go into the `main` branch and the latest release (see [Releases](https://github.com/SolidarityNode/snode/releases)). Earlier releases are not supported.
 
 ## Reporting a vulnerability
 
