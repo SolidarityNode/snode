@@ -578,3 +578,19 @@ def test_slope_is_read_and_checked_against_the_ends(tmp_path: Path) -> None:
         db.execute("UPDATE network_edges SET slope_pct = 9.5 WHERE edge_id = 'E14'")
     _rechecksum(steeper)
     assert read_package(steeper).features["network_edges"]["E14"][0]["slope_pct"] == 9.5
+
+
+def test_import_warns_where_a_group_exceeds_all_residents(tmp_path: Path) -> None:
+    """OQ-45 point 6: checked at the most likely values; a warning, never a refusal."""
+    demo = read_package(PACKAGES / "demo-1.0.0").warnings
+    assert not any("exceeds that of all residents" in w for w in demo)
+    pkg = _copy(tmp_path)
+    path = pkg / "parameters" / "values.csv"
+    text = path.read_text()
+    old = "demand_rate,G-OLD,S-HC,,,,,,pert,0.005,0.012,0.02"
+    assert old in text
+    path.write_text(text.replace(old, "demand_rate,G-OLD,S-HC,,,,,,pert,0.03,0.04,0.05"))
+    _rechecksum(pkg)
+    warnings = [w for w in read_package(pkg).warnings if "exceeds that of all residents" in w]
+    assert warnings
+    assert all("group G-OLD, service S-HC" in w for w in warnings)

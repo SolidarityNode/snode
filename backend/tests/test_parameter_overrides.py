@@ -188,3 +188,12 @@ def test_an_expert_row_is_described_as_it_is_drawn(as_admin, as_analyst, worker)
     # the expert's own low value, while the expert's range alone would start at about 0.83.
     assert row["low"] < 0.8
     assert row["high"] > 0.95
+
+
+def test_an_expert_row_says_its_widening(as_admin, as_analyst, worker) -> None:  # type: ignore[no-untyped-def]
+    import_version(as_admin, "1.0.0")
+    rows = as_analyst.get("/parameter-set").json()["values"]
+    general = next(r for r in rows if r["parameter"] == "availability" and not r["key"])
+    own = next(r for r in rows if r["parameter"] == "availability" and r["key"])
+    assert general["widened_by"] == 2.4  # an expert's range
+    assert own["widened_by"] is None  # F2's row is from the facility's data

@@ -862,6 +862,7 @@
   "params.way.exact": "I know the exact value",
   "params.way.measured": "Measured: typical value and how much it varies",
   "params.way.three": "Lowest, most likely and highest value",
+  "params.widened": "An expert's range: widened ×{factor} when drawn (experts' ranges are usually too narrow).",
   "phrase.accessibility_car.decrease": "if everyone went by car, the share of the demand for {service} that could be covered falls by {amount}",
   "phrase.accessibility_car.increase": "if everyone went by car, the share of the demand for {service} that could be covered rises by {amount}",
   "phrase.accessibility_car.same": "the share of the demand that could be covered by car does not change",

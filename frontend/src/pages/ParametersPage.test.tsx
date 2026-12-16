@@ -130,6 +130,34 @@ describe("ParametersPage", () => {
     expect(share).toHaveTextContent("counted: 140 of 400");
   });
 
+  it("says that an expert's range is widened when drawn", async () => {
+    const expert = { ...T0, source_level: "expert" };
+    stub(
+      state({
+        values: [
+          {
+            parameter: "t0",
+            key: { group_id: "G-OLD", mode: "walk" },
+            effective: expert,
+            package: expert,
+            overridden: false,
+            median: 20.4,
+            low: 13.1,
+            high: 32.0,
+            widened_by: 2.4,
+          },
+        ],
+      }),
+    );
+    render();
+    const row = await screen.findByRole("row", { name: /time limit of the trip/ });
+    expect(row).toHaveTextContent("20.4 min (most likely 13.1 min–32 min)");
+    expect(within(row).getByTestId("widened")).toHaveTextContent(
+      "An expert's range: widened ×2.4 when drawn",
+    );
+    expect(row).toHaveTextContent("lowest 15 min, most likely 20 min, highest 30 min");
+  });
+
   it("asks how the value is known, never for a distribution, and says the numbers in words", async () => {
     const { calls } = stub();
     render();

@@ -8,7 +8,7 @@
 
 Each row says what the value applies to (a group, a service, a mode) and gives its **most likely value with its range**: 9 times in 10 the value drawn lies in that range. **In the data package** says the package's value in words. A row you changed is marked **local change**, with your value and its source.
 
-A range given by an expert is kept as the expert said it, and widened when the runs draw it, because experts' ranges are usually too narrow. The row **Widening of expert ranges** gives the factor (2.4 unless your installation changes it). The range shown is the one drawn.
+A range given by an expert is kept as the expert said it, and widened when the runs draw it, because experts' ranges are usually too narrow. The row **Widening of expert ranges** gives the factor (2.4 unless your installation changes it). The range shown is the one drawn, with a note under it; **In the data package** keeps what the expert said.
 
 The line **Version in use** names the set the runs use, for example `demo-study-area-a 1.0.0+local.1`: the package version, then the number of your changes (`+local.0` when there are none). Every run records it under **Reproducibility**.
 

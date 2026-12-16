@@ -8,6 +8,7 @@ Every pull request that changes behaviour adds a line under **Unreleased** (AGEN
 
 ### Added
 
+- Expert ranges and an import check (OQ-45; #234, second part): the **Parameters** page notes under an expert's range that it is widened ×2.4 when drawn (API field `widened_by`), next to what the expert said; the import preview warns where, at the most likely values, a group's demand in a spatial unit exceeds that of all its residents (a warning, the import goes ahead).
 - Uncertainty as amended in OQ-45 (Spec 01 R34; #234, first part): `paper1-service-gap` 0.8.0.
   - Facility data from a source (opening hours, staff hours, places, declared maximum) are used as given. A facility input given by an expert, such as one of a new facility in a scenario, is drawn ±50 % (90 % of draws; row `width_expert`), and the run lists it (`estimated_inputs`).
   - A three-point range whose source is an expert is stored as said and widened at the draw by the factor `expert_widening`, 2.4 by default (McKenzie et al. 2008). The **Parameters** page shows the range as drawn. On the demo, home-care productivity 0.7–0.9 is drawn between 0.56 and 1.04.

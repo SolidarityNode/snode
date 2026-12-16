@@ -124,6 +124,11 @@ def get_parameter_set(user: CurrentUser, db: Db) -> ParameterSetOut:
                 median=median,
                 low=low,
                 high=high,
+                widened_by=widening
+                if widening != 1.0
+                and r.get("source_level") == "expert"
+                and r.get("family") in ("pert", "triangular")
+                else None,
             )
         )
     service_rows = [

@@ -5385,6 +5385,18 @@
           "parameter": {
             "title": "Parameter",
             "type": "string"
+          },
+          "widened_by": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "For an expert's range: the factor that widens it when drawn (OQ-45); ``median``, ``low`` and ``high`` describe the widened range, the row keeps what the expert said",
+            "title": "Widened By"
           }
         },
         "required": [
@@ -6474,7 +6486,7 @@
     },
     "/parameter-set/describe": {
       "post": {
-        "description": "Median and 90 % interval of one row, for the form to say the numbers in words.",
+        "description": "Median and 90 % interval of one row, for the form to say the numbers in words.\n\nAn expert's range is described as it will be drawn, widened by the active set's factor\n(OQ-45 point 4).",
         "operationId": "describe_parameter_set_describe_post",
         "requestBody": {
           "content": {
@@ -7302,7 +7314,7 @@
     },
     "/runs/{run_id}/tables/{name}": {
       "get": {
-        "description": "Model tables of a run.\n\n``travel_times`` (before/after, hand-check) and ``unit_changes`` of the diagnostic model;\n``capacity``, ``facility_coverage``, ``nearest_facility`` and ``coverage_categories`` of\n``paper1-service-gap`` (Spec 01 R14, R15\u2013R18; OQ-46); ``change_causes`` of its scenario runs\n(why the supply changes: the trip and hours per person, Spec 01 \u00a78.4; OQ-60).",
+        "description": "Model tables of a run.\n\n``travel_times`` (before/after, hand-check) and ``unit_changes`` of the diagnostic model;\n``capacity``, ``facility_coverage``, ``nearest_facility`` and ``coverage_categories`` of\n``paper1-service-gap`` (Spec 01 R14, R15\u2013R18; OQ-46); ``change_causes`` of its scenario runs\n(why the supply changes: the trip and hours per person, Spec 01 \u00a78.4; OQ-60); ``bbn_cpts``\n(the BBN's CPTs learned from the draws, for expert checking) and ``bbn_explanations`` (per\ncore unit and gap state, how often each cause is in each state in the unit's draws and in the\nnetwork over all core units; Spec 01 \u00a74.4, R26; OQ-50).",
         "operationId": "run_table_runs__run_id__tables__name__get",
         "parameters": [
           {
@@ -7327,7 +7339,9 @@
                 "facility_coverage",
                 "nearest_facility",
                 "coverage_categories",
-                "change_causes"
+                "change_causes",
+                "bbn_cpts",
+                "bbn_explanations"
               ],
               "title": "Name",
               "type": "string"
