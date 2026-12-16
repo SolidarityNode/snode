@@ -256,6 +256,14 @@ export function ParametersPage() {
                       low: amount(t, lang, r.low, i),
                       high: amount(t, lang, r.high, i),
                     })}
+                    {r.widened_by != null && (
+                      <>
+                        <br />
+                        <span className="muted" data-testid="widened">
+                          {t("params.widened", { factor: num(r.widened_by, lang) })}
+                        </span>
+                      </>
+                    )}
                     {r.overridden && (
                       <>
                         {" "}

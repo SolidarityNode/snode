@@ -37,6 +37,7 @@ from pathlib import Path, PurePosixPath
 from typing import Any
 
 from solidaritynode_core.accessibility import directed_graph, reach_problems
+from solidaritynode_core.demand import UnitPopulation, groups_above_all
 from solidaritynode_core.model import (
     OpeningHoursError,
     TransportMode,
@@ -46,6 +47,7 @@ from solidaritynode_core.model import (
 from solidaritynode_core.model.messages import message
 from solidaritynode_core.model.opening_hours import WEEKDAYS
 from solidaritynode_core.model.study_area import NetworkEdge
+from solidaritynode_core.uncertainty.sampling import ParameterRow
 from sqlalchemy import select, text, update
 from sqlalchemy.orm import Session
 
@@ -779,6 +781,8 @@ def read_package(directory: Path) -> PackageContent:
 
     parameter_set = _parameter_set(manifest, listed, tables, features, municipalities)
     reach_warnings = [*_reach_warnings(features), *_hours_warnings(features["facilities"])]
+    if parameter_set is not None:
+        reach_warnings += _group_demand_warnings(tables, features)
 
     coverage = [
         (mun, layer, str(entry["status"]), str(entry.get("version", manifest["version"])))
@@ -803,6 +807,34 @@ _REACH_TEXT = {
     "no_exit": "can be reached from the main network but has no way out",
     "disconnected": "is not connected to the main network",
 }
+
+
+def _group_demand_warnings(
+    tables: dict[str, list[dict[str, Any]]],
+    features: dict[str, dict[str, tuple[dict[str, Any], bytes]]],
+) -> list[str]:
+    """Units where a group's demand exceeds all residents' at the most likely values (OQ-45).
+
+    A warning, never a correction (Spec 01 R7); units without a total population are skipped.
+    """
+    rows = [ParameterRow.from_csv(r) for r in tables["parameter_values"]]
+    units = [
+        UnitPopulation(
+            uid,
+            props.get("municipality_id"),
+            float(props["population_total"]),
+            {g: float(n) for g, n in props.get("population", {}).items()},
+        )
+        for uid, (props, _) in features["spatial_units"].items()
+        if "population_total" in props
+    ]
+    services = [str(s["service_id"]) for s in tables["services"]]
+    return [
+        f"spatial unit {f.unit}, group {f.group}, service {f.service}: at the most likely values "
+        f"the group's demand ({f.group_demand:.3g}) exceeds that of all residents "
+        f"({f.all_demand:.3g}); check the demand rates and intensities (OQ-45)"
+        for f in groups_above_all(rows, units, services)
+    ]
 
 
 def _hours_warnings(facilities: dict[str, tuple[dict[str, Any], Any]]) -> list[str]:

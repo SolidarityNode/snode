@@ -200,3 +200,34 @@ def test_the_general_availability_is_one_draw_for_all_facilities(area: StudyArea
     f2 = draws.resolve("availability", facility="F2", service="S-SD")
     assert f1 is f3
     assert not np.array_equal(f1, f2)  # F2 has a row of its own
+
+
+def test_most_likely_values_and_the_import_check() -> None:
+    """OQ-45 point 6: a group whose demand exceeds all residents' at the most likely values."""
+    from solidaritynode_core.demand import UnitPopulation, groups_above_all, most_likely
+
+    assert most_likely(ParameterRow.from_csv(_csv("demand_rate", "beta", alpha=6, beta=994))) == (
+        pytest.approx(5 / 998)
+    )
+    assert most_likely(
+        ParameterRow.from_csv(_csv("t0", "lognormal", median=20, gsd=1.2))
+    ) == pytest.approx(20 * np.exp(-(np.log(1.2) ** 2)))
+    rows = [
+        ParameterRow.from_csv(r)
+        for r in (
+            _csv("demand_rate", "fixed", group_id="ALL", service_id="S", value=0.01),
+            _csv("demand_rate", "fixed", group_id="G", service_id="S", value=0.06),
+            _csv("intensity", "fixed", group_id="ALL", service_id="S", value=2),
+            _csv("intensity", "fixed", group_id="G", service_id="S", value=2),
+        )
+    ]
+    units = [
+        UnitPopulation("U1", None, 1000, {"G": 200}),  # 200 · 0.06 · 2 = 24 > 1000 · 0.01 · 2 = 20
+        UnitPopulation("U2", None, 1000, {"G": 100}),  # 12 < 20
+    ]
+    found = groups_above_all(rows, units, ["S"])
+    assert [(f.unit, f.group, f.group_demand, f.all_demand) for f in found] == [
+        ("U1", "G", pytest.approx(24.0), pytest.approx(20.0))
+    ]
+    # A group without its rows is not computed, so it is not checked.
+    assert groups_above_all(rows[:1] + rows[2:3], units, ["S"]) == []

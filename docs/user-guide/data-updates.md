@@ -28,6 +28,8 @@ sequenceDiagram
 4. In **Scenarios**, a scenario without a run on the new data shows **Latest run on data 1.0.0**.
 5. **Compare** two runs of the same scenario across the two data versions to see what the update changed ([Compare](compare.md)).
 
+The preview before an import also warns where, at the most likely values of the parameter set, a group's demand in a spatial unit would exceed the demand of all its residents. The import still goes ahead; the hub should check those demand rates.
+
 ## Going back
 
 An administrator can make an earlier version active again (**Admin** → **Imported versions** → **Make … active again**). The same things happen: a baseline run is queued, scenarios are checked again, nothing is deleted.

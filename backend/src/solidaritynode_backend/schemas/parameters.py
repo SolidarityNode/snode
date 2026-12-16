@@ -72,6 +72,12 @@ class ValueRowOut(BaseModel):
     median: float | None
     low: float | None
     high: float | None
+    widened_by: float | None = Field(
+        default=None,
+        description="For an expert's range: the factor that widens it when drawn (OQ-45); "
+        "``median``, ``low`` and ``high`` describe the widened range, the row keeps what the "
+        "expert said",
+    )
 
 
 class ServiceRowOut(BaseModel):

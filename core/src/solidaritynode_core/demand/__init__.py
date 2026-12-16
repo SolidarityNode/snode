@@ -11,6 +11,12 @@ from __future__ import annotations
 
 from typing import Protocol
 
+from solidaritynode_core.demand.check import (
+    GroupAboveAllAtMostLikely,
+    UnitPopulation,
+    groups_above_all,
+    most_likely,
+)
 from solidaritynode_core.demand.estimate import (
     ALL_RESIDENTS,
     ESTIMATED,
@@ -26,9 +32,13 @@ __all__ = [
     "ESTIMATED",
     "DemandEstimate",
     "DemandEstimator",
+    "GroupAboveAllAtMostLikely",
     "GroupAboveTotal",
     "PopulationDemandEstimator",
+    "UnitPopulation",
     "estimate_demand",
+    "groups_above_all",
+    "most_likely",
 ]
 
 

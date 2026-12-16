@@ -1360,7 +1360,10 @@ export interface paths {
      *     ``travel_times`` (before/after, hand-check) and ``unit_changes`` of the diagnostic model;
      *     ``capacity``, ``facility_coverage``, ``nearest_facility`` and ``coverage_categories`` of
      *     ``paper1-service-gap`` (Spec 01 R14, R15–R18; OQ-46); ``change_causes`` of its scenario runs
-     *     (why the supply changes: the trip and hours per person, Spec 01 §8.4; OQ-60).
+     *     (why the supply changes: the trip and hours per person, Spec 01 §8.4; OQ-60); ``bbn_cpts``
+     *     (the BBN's CPTs learned from the draws, for expert checking) and ``bbn_explanations`` (per
+     *     core unit and gap state, how often each cause is in each state in the unit's draws and in the
+     *     network over all core units; Spec 01 §4.4, R26; OQ-50).
      */
     get: operations["run_table_runs__run_id__tables__name__get"];
     put?: never;
@@ -6518,7 +6521,9 @@ export interface operations {
           | "facility_coverage"
           | "nearest_facility"
           | "coverage_categories"
-          | "change_causes";
+          | "change_causes"
+          | "bbn_cpts"
+          | "bbn_explanations";
       };
       cookie?: never;
     };
