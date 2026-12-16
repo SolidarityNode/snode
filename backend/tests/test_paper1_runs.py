@@ -37,7 +37,7 @@ def test_import_runs_the_baseline_with_paper1(as_admin, as_analyst, worker) -> N
     assert set(baselines) == {"paper1-service-gap", "diagnostic-v0"}
     main = as_analyst.get(f"/runs/{outcome['baseline_run_id']}").json()
     assert main["id"] == baselines["paper1-service-gap"]["id"]
-    assert (main["status"], main["model_version"]) == ("succeeded", "0.9.0")
+    assert (main["status"], main["model_version"]) == ("succeeded", "0.10.0")
     assert main["diagnostic"] is False
     assert main["all_residents"] is True
     assert main["parameter_set_version"] == "demo-study-area-a 1.0.0+local.0"
@@ -312,3 +312,22 @@ def test_the_baseline_checks_whether_the_buffer_is_enough(as_admin, as_analyst, 
     rows = as_analyst.get(f"/runs/{run['id']}/tables/edge_effect_test").json()
     assert {r["service_id"] for r in rows} == {"S-HC", "S-SD"}
     assert all(r["low"] <= r["median"] <= r["high"] for r in rows)
+
+
+def test_a5_has_two_origins_and_their_gaps(as_admin, as_analyst, worker) -> None:  # type: ignore[no-untyped-def]
+    """#194, R13a: the package's origins reach the run; A5's gap is split by origin."""
+    import_version(as_admin, "1.0.0")
+    worker.run_until_idle()
+    run = _baselines(as_analyst)["paper1-service-gap"]
+    rows = as_analyst.get(f"/runs/{run['id']}/tables/origin_gaps").json()
+    a5 = [r for r in rows if (r["group_id"], r["service_id"]) == ("ALL", "S-SD")]
+    assert {r["origin_id"]: r["population_share"] for r in a5} == {"A5-1": 0.8, "A5-2": 0.2}
+    assert {r["unit_id"] for r in rows} == {"A5"}  # only units with several origins
+    hamlet = next(r for r in a5 if r["origin_id"] == "A5-2")
+    assert hamlet["gap_share_median"] > hamlet["population_share"]  # more gap than residents
+    nearest = as_analyst.get(f"/runs/{run['id']}/tables/nearest_facility").json()
+    walk = next(
+        r for r in nearest if (r["unit_id"], r["service_id"], r["mode"]) == ("A5", "S-SD", "walk")
+    )
+    # The hamlet (20 %) reaches no desk on foot within the drawn T0 in most draws.
+    assert 0.1 < walk["beyond_share"] <= 0.2

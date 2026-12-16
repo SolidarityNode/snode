@@ -21,6 +21,7 @@ from solidaritynode_core.model import (
     GroupId,
     HandCheck,
     NetworkEdge,
+    Origin,
     Paper1Inputs,
     PopulationGroup,
     Service,
@@ -157,4 +158,8 @@ def load(version: str) -> StudyArea:
             for r in _rows(pkg, "checks/hand_check_travel_times.csv")
         ),
         paper1=paper1,
+        origins=tuple(
+            Origin(o["origin_id"], UnitId(o["unit_id"]), o["node_id"], float(o["population_share"]))
+            for o in _features(pkg, "origins")
+        ),
     )

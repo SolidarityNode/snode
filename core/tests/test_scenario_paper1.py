@@ -99,7 +99,7 @@ def test_staff_plus_one_lowers_the_home_care_gap_and_keeps_the_draws(
 ) -> None:
     """Staff is the bottleneck of home care (R29): more capacity, never a larger gap."""
     result = _run(area, _scenario(STAFF_PLUS_ONE))
-    assert result.model_version == "0.9.0"
+    assert result.model_version == "0.10.0"
     # Same seed, same parameter draws as the baseline (R28).
     assert [d.values.tolist() for d in result.input_draws] == [
         d.values.tolist() for d in baseline.input_draws

@@ -32,6 +32,7 @@ from __future__ import annotations
 
 import dataclasses
 from collections.abc import Hashable, Mapping, Sequence
+from dataclasses import dataclass
 from typing import Any
 
 import numpy as np
@@ -94,6 +95,7 @@ from solidaritynode_core.model import (
 )
 from solidaritynode_core.model.notation import Dim
 from solidaritynode_core.model.opening_hours import WEEKDAYS
+from solidaritynode_core.model.study_area import NodeId
 from solidaritynode_core.scenarios import apply_overlay, open_edges, slower_roads
 from solidaritynode_core.service_gap.bbn import (
     CAUSES,
@@ -123,7 +125,7 @@ __all__ = [
 
 PAPER1_MODEL_ID = "paper1-service-gap"
 """Model id recorded on every run (Spec 01 §8.2)."""
-PAPER1_MODEL_VERSION = "0.9.0"
+PAPER1_MODEL_VERSION = "0.10.0"
 """Model version: bump whenever outputs can change (Spec 01 §8.2)."""
 
 _MAX_SAMPLES = 10_000
@@ -198,11 +200,18 @@ def _municipality(inputs: Paper1Inputs, unit: Hashable) -> str | None:
 
 
 def _times(
-    area: StudyArea, direction: TravelDirection, units: Sequence[str], facilities: Sequence[str]
+    area: StudyArea,
+    direction: TravelDirection,
+    points: Mapping[str, NodeId],
+    facilities: Sequence[str],
 ) -> IndexedValues:
-    """Shortest times per unit, facility and mode, ``inf`` where unreachable (R13)."""
+    """Shortest times per demand point, facility and mode, ``inf`` where unreachable (R13).
+
+    A demand point is an origin of a unit (R13a), or the unit itself without an origins layer.
+    """
+    units = list(points)
     values = np.full((len(units), len(facilities), len(_MODES)), np.inf)
-    origins = {u: area.unit_nodes[UnitId(u)] for u in units}
+    origins = dict(points)
     targets = {f: area.facility_nodes[FacilityId(f)] for f in facilities}
     for k, mode in enumerate(_MODES):
         found = travel_times(directed_graph(area.edges, mode), origins, targets, direction)
@@ -248,7 +257,8 @@ def _car_times(
     area: StudyArea,
     inputs: Paper1Inputs,
     draws: ParameterDraws,
-    units: Sequence[str],
+    points: Mapping[str, NodeId],
+    point_zone: Mapping[str, str | None],
     facilities: Sequence[str],
     times: Mapping[TravelDirection, IndexedValues],
 ) -> tuple[
@@ -262,7 +272,8 @@ def _car_times(
         the same times without parking (for the way back, where nobody parks at the facility),
         and the parameters and zone types that had no value (factor 1, 0 minutes).
     """
-    unit_zone = {u: inputs.unit_zone.get(UnitId(u)) for u in units}
+    units = list(points)
+    unit_zone = dict(point_zone)
     facility_zone = {f: inputs.facility_zone.get(FacilityId(f)) for f in facilities}
     traffic, no_traffic = _by_zone(draws, "traffic_factor", {e.zone_type for e in area.edges}, 1.0)
     parking, no_parking = _by_zone(
@@ -270,7 +281,7 @@ def _car_times(
     )
     park_at_facility = np.stack([parking[facility_zone[f]] for f in facilities])
     park_at_unit = np.stack([parking[unit_zone[u]] for u in units])
-    origins = {u: area.unit_nodes[UnitId(u)] for u in units}
+    origins = dict(points)
     targets = {f: area.facility_nodes[FacilityId(f)] for f in facilities}
     walk_k, car_k = (_MODES.index(TransportMode.WALK), _MODES.index(TransportMode.CAR))
     parked: dict[TravelDirection, IndexedValues] = {}
@@ -632,8 +643,13 @@ def _bbn(
     share: xr.DataArray,
     core: Sequence[str],
     skipped: set[tuple[str, str, str]],
+    point_unit: Mapping[str, str],
+    point_share: Mapping[str, float],
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[CellSamples], dict[str, Any]]:
     """The Paper 1 BBN of every lens and service: CPTs, explanations, node draws (§4.4, R26).
+
+    Access and capacity in reach are computed per demand point and averaged over each unit's
+    origins with their population shares (OQ-51 amended 2026-12-16), one case per unit and draw.
 
     Node values per core unit and draw (OQ-50): demand; access without and with a car, the sums
     of the class weights over the facilities offering the service (staff weight for staff-travel
@@ -649,7 +665,9 @@ def _bbn(
         Dim.SERVICE.value,
         Dim.SAMPLE.value,
     )
-    w = weights.to_dataarray().sel({unit: list(core)})
+    wanted = set(core)
+    core_points = [p for p in weights.labels(Dim.UNIT) if point_unit[str(p)] in wanted]
+    w = weights.to_dataarray().sel({unit: core_points})
     offered = xr.DataArray(
         [
             [s in {str(x) for x in f.services} for s in w.coords[service].values.tolist()]
@@ -662,16 +680,17 @@ def _bbn(
         },
     ).reindex({fac: w.coords[fac].values.tolist()}, fill_value=False)
     w = w.where(offered, 0.0)
-    no_car = w.sel({klass: "no_car"}).sum(fac)
-    car = w.sel({klass: "car"}).sum(fac)
-    a = share.sel({unit: list(core)})
+    a = share.sel({unit: core_points})
     mixed = a * w.sel({klass: "car"}) + (1 - a) * w.sel({klass: "no_car"})
-    in_reach = (functional.to_dataarray() * mixed).sum(fac)
+
+    def per_unit(values: xr.DataArray) -> xr.DataArray:
+        return _mean_by_unit(values, point_unit, point_share, core)
+
     nodes = {
         "demand": demand.sel({unit: list(core)}),
-        "access_no_car": no_car,
-        "access_car": car,
-        "capacity_in_reach": in_reach,
+        "access_no_car": per_unit(w.sel({klass: "no_car"}).sum(fac)),
+        "access_car": per_unit(w.sel({klass: "car"}).sum(fac)),
+        "capacity_in_reach": per_unit((functional.to_dataarray() * mixed).sum(fac)),
     }
     ratio = gap_ratio.sel({unit: list(core)})
     cpt_rows: list[dict[str, Any]] = []
@@ -808,6 +827,7 @@ def _smaller_buffer(area: StudyArea, limit_min: float) -> StudyArea:
         facilities=facilities,
         facility_nodes={f: n for f, n in area.facility_nodes.items() if f in kept_facilities},
         facility_units={f: u for f, u in area.facility_units.items() if f in kept_facilities},
+        origins=tuple(o for o in area.origins if o.unit in kept_units),
     )
 
 
@@ -873,6 +893,174 @@ def _edge_effect_test(
         "modes": [m.value for m in BUFFER_MODES],
     }
     return rows, summary
+
+
+@dataclass(frozen=True)
+class _Point:
+    """A demand point: an origin of a unit, or the unit itself (R13a; OQ-51)."""
+
+    unit: str
+    node: NodeId
+    share: float
+    zone: str | None
+
+
+def _points(area: StudyArea, inputs: Paper1Inputs) -> dict[str, _Point]:
+    """The demand points of the area, in a stable order (R13a; OQ-51 decision 6).
+
+    Without an origins layer each unit is its own point, with its id and node, so results are
+    the same as before origins existed.
+    """
+    if not area.origins:
+        return {
+            str(u.id): _Point(str(u.id), area.unit_nodes[u.id], 1.0, inputs.unit_zone.get(u.id))
+            for u in sorted(area.units, key=lambda u: u.id)
+        }
+    # Origins of a unit on the same node have the same travel times: they merge into one point
+    # with their shares added, named after the first (OQ-51 amended).
+    merged: dict[tuple[str, NodeId], _Point] = {}
+    names: dict[tuple[str, NodeId], str] = {}
+    for o in sorted(area.origins, key=lambda o: (o.unit, o.id)):
+        key = (str(o.unit), o.node)
+        if key in merged:
+            merged[key] = dataclasses.replace(merged[key], share=merged[key].share + o.share)
+        else:
+            zone = o.zone_type or inputs.unit_zone.get(o.unit)
+            merged[key] = _Point(str(o.unit), o.node, o.share, zone)
+            names[key] = o.id
+    return {names[k]: point for k, point in merged.items()}
+
+
+def _mean_by_unit(
+    values: xr.DataArray,
+    point_unit: Mapping[str, str],
+    point_share: Mapping[str, float],
+    units: Sequence[str],
+) -> xr.DataArray:
+    """Population-weighted mean over each unit's origins (OQ-46 decision 4; OQ-51 amended).
+
+    ``values`` has a ``unit`` dimension of demand points; the result has one row per unit of
+    ``units`` that has points, in that order.
+    """
+    dim = Dim.UNIT.value
+    wanted = set(units)
+    present = [p for p in values.coords[dim].values.tolist() if point_unit[p] in wanted]
+    order = [u for u in units if u in {point_unit[p] for p in present}]
+    if all(p == point_unit[p] for p in present):
+        return values.sel({dim: order})
+    w = xr.DataArray([point_share[p] for p in present], dims=dim, coords={dim: present})
+    owner = xr.DataArray(
+        [point_unit[p] for p in present], dims=dim, coords={dim: present}, name="owner"
+    )
+    weighted = (values.sel({dim: present}) * w).groupby(owner).sum(dim)
+    total = w.groupby(owner).sum(dim)
+    return (weighted / total).rename({"owner": dim}).sel({dim: order})
+
+
+DISPROPORTION_FACTOR = 2.0
+"""A part is named when its share of the unit's gap is at least this many times its share of
+residents (OQ-51 amended 2026-12-16; a display threshold with this default)."""
+DISPROPORTION_MIN_SHARE = 0.10
+"""…and it holds at least this share of the unit's residents (same amendment)."""
+
+
+def _origin_gaps(
+    by_class: IndexedValues,
+    supply: IndexedValues,
+    points: Mapping[str, _Point],
+    core: Sequence[str],
+    skipped: set[tuple[str, str, str]],
+) -> list[dict[str, Any]]:
+    """Gap per origin of the core units with several origins, and its share of the unit's gap.
+
+    Per origin, lens and service: demand, supply and gap (median and 5th–95th percentile), and
+    the share of the unit's gap that falls on the origin, draw by draw (draws where the unit has
+    no gap left out). ``disproportionate`` marks an origin whose median share of the gap is at
+    least :data:`DISPROPORTION_FACTOR` times its share of residents, with at least
+    :data:`DISPROPORTION_MIN_SHARE` of them (OQ-51 amended 2026-12-16).
+    """
+    wanted = set(core)
+    several = {u for u in wanted if sum(1 for o in points.values() if o.unit == u) > 1}
+    own = [p for p, o in points.items() if o.unit in several]
+    if not own:
+        return []
+    per_point = service_gap(by_class, supply, core_units=own)
+    unit_gap = service_gap(by_class, supply, unit_of={p: o.unit for p, o in points.items()})
+    q = (DEFAULT_INTERVAL[0], 0.5, DEFAULT_INTERVAL[1])
+    rows = []
+    g_point = per_point.gap.to_dataarray()
+    g_unit = unit_gap.gap.to_dataarray()
+    d_point = per_point.demand_by_class.to_dataarray().sum(Dim.CAR_ACCESS_CLASS.value)
+    s_point = per_point.supply_by_class.to_dataarray().sum(Dim.CAR_ACCESS_CLASS.value)
+    for p in own:
+        unit = points[p].unit
+        for group in g_point.coords[Dim.GROUP.value].values.tolist():
+            for service in g_point.coords[Dim.SERVICE.value].values.tolist():
+                if (unit, group, service) in skipped:
+                    continue
+                at = {Dim.GROUP.value: group, Dim.SERVICE.value: service}
+                gap = np.atleast_1d(g_point.sel({Dim.UNIT.value: p, **at}).values).astype(float)
+                total = np.atleast_1d(g_unit.sel({Dim.UNIT.value: unit, **at}).values).astype(float)
+                has = total > 0
+                share_of_gap = (gap[has] / total[has]) if has.any() else np.array([])
+                row: dict[str, Any] = {
+                    "unit_id": unit,
+                    "origin_id": p,
+                    "group_id": group,
+                    "service_id": service,
+                    "population_share": points[p].share,
+                }
+                for name, values in (
+                    ("demand", np.atleast_1d(d_point.sel({Dim.UNIT.value: p, **at}).values)),
+                    ("supply", np.atleast_1d(s_point.sel({Dim.UNIT.value: p, **at}).values)),
+                    ("gap", gap),
+                ):
+                    low, median, high = np.quantile(np.asarray(values, dtype=float), q)
+                    row[f"{name}_median"] = float(median)
+                    row[f"{name}_low"] = float(low)
+                    row[f"{name}_high"] = float(high)
+                if share_of_gap.size:
+                    low, median, high = np.quantile(share_of_gap, q)
+                    row.update(
+                        gap_share_median=float(median),
+                        gap_share_low=float(low),
+                        gap_share_high=float(high),
+                        disproportionate=bool(
+                            points[p].share >= DISPROPORTION_MIN_SHARE
+                            and median >= DISPROPORTION_FACTOR * points[p].share
+                        ),
+                    )
+                else:
+                    row.update(
+                        gap_share_median=None,
+                        gap_share_low=None,
+                        gap_share_high=None,
+                        disproportionate=False,
+                    )
+                rows.append(row)
+    return rows
+
+
+def _sum_by_unit(values: xr.DataArray, point_unit: Mapping[str, str]) -> xr.DataArray:
+    """Sum over each unit's origins (supply and gap are sums, OQ-51 decision 3)."""
+    dim = Dim.UNIT.value
+    points = values.coords[dim].values.tolist()
+    if all(p == point_unit[p] for p in points):
+        return values
+    owner = xr.DataArray([point_unit[p] for p in points], dims=dim, coords={dim: points})
+    summed = values.groupby(owner.rename("owner")).sum(dim)
+    return summed.rename({"owner": dim})
+
+
+def _sum_causes_by_unit(
+    causes: SupplyChangeCauses, point_unit: Mapping[str, str]
+) -> SupplyChangeCauses:
+    """The causes of a change of supply per unit: sums over its origins (OQ-60; OQ-51)."""
+    out = {}
+    for name in ("change", "trip", "hours", "capacity", "competition"):
+        data = _sum_by_unit(getattr(causes, name).to_dataarray(), point_unit)
+        out[name] = IndexedValues.from_dataarray(data)
+    return SupplyChangeCauses(**out)
 
 
 def _sel(values: IndexedValues, **labels: object) -> IndexedValues:
@@ -1010,12 +1198,77 @@ def _by_facility(
     }
 
 
+def _weighted_quantiles(
+    values: npt.NDArray[np.float64], weights: npt.NDArray[np.float64], qs: Sequence[float]
+) -> list[float]:
+    """Return the quantiles ``qs`` of ``values`` weighted by ``weights``.
+
+    Linear interpolation on the cumulative weights (centred on each value); equal weights give
+    the usual quantiles up to interpolation.
+    """
+    order = np.argsort(values)
+    v, w = values[order], weights[order]
+    cum = (np.cumsum(w) - w / 2) / w.sum()
+    return [float(np.interp(q, cum, v)) for q in qs]
+
+
+def _pooled_nearest(
+    outward: Mapping[str, Mapping[Hashable, Any]],
+    back: Mapping[str, Mapping[Hashable, Any]],
+    shares: Mapping[str, float],
+    facilities: Sequence[str],
+) -> dict[str, Any] | None:
+    """The facility nearest for the most residents of a unit with several origins (OQ-51).
+
+    Every origin and draw counts with the origin's share of residents. Returns the facility,
+    the share of residents (over draws) for whom it is the nearest, its minutes there and back
+    (weighted median, 5th and 95th percentile) and the origin whose median minutes are closest
+    to the unit's median (the route shown), or ``None`` if nothing is reachable.
+    """
+    pts = list(outward)
+    times = np.stack([np.stack([outward[p][f] for f in facilities]) for p in pts])  # P, F, n
+    n = times.shape[2]
+    weight = np.repeat(np.array([shares[p] for p in pts])[:, None], n, axis=1)  # P, n
+    finite = np.isfinite(times)
+    reach = finite.any(axis=1)  # P, n
+    if not reach.any():
+        return None
+    nearest = np.argmin(np.where(finite, times, np.inf), axis=1)  # P, n
+    counts = np.array([weight[(nearest == k) & reach].sum() for k in range(len(facilities))])
+    k = int(np.argmax(counts))
+    at_k = times[:, k, :]
+    ok = np.isfinite(at_k)
+    there = _weighted_quantiles(
+        at_k[ok], weight[ok], (0.5, DEFAULT_INTERVAL[0], DEFAULT_INTERVAL[1])
+    )
+    way_back = np.stack([back[p][facilities[k]] for p in pts])
+    okb = np.isfinite(way_back)
+    returned = (
+        _weighted_quantiles(
+            way_back[okb], weight[okb], (0.5, DEFAULT_INTERVAL[0], DEFAULT_INTERVAL[1])
+        )
+        if okb.any()
+        else [None, None, None]
+    )
+    medians = [float(np.median(at_k[i][ok[i]])) if ok[i].any() else np.inf for i in range(len(pts))]
+    route = pts[int(np.argmin([abs(m - there[0]) for m in medians]))]
+    return {
+        "facility": facilities[k],
+        "share": float(counts[k] / weight[reach].sum()),
+        "there": there,
+        "back": returned,
+        "origin": route,
+    }
+
+
 def _nearest(
     parked: Mapping[TravelDirection, IndexedValues],
     plain: Mapping[TravelDirection, IndexedValues],
     travel: Mapping[str, ServiceTravel],
     offered: Sequence[tuple[str, str]],
     core: Sequence[str],
+    points: Mapping[str, _Point],
+    draws: ParameterDraws,
 ) -> list[dict[str, Any]]:
     """Nearest facility offering each service, per core unit and mode, both ways (R14; OQ-46).
 
@@ -1024,6 +1277,11 @@ def _nearest(
     times vary by draw (traffic and parking, OQ-53): the facility is the nearest in the most
     draws, with the median and 5th–95th percentile of its minutes (maintainer, 2026-12-15). The
     way there includes parking at its destination; the way back does not.
+
+    With several origins (OQ-51 amended 2026-12-16) the facility is the nearest for the most
+    residents, each origin weighted by its share, and ``origin_id`` names the origin the route
+    starts from. ``beyond_share`` is the share of residents (over draws) who reach no facility
+    within the all-residents ``T₀`` of the mode (``t0_staff`` for staff-travel services).
     """
     rows = []
     for service, how in travel.items():
@@ -1036,29 +1294,72 @@ def _nearest(
             out_dir, back_dir = "from_facility", "to_facility"
         there, back = parked[out_dir].to_dataarray(), plain[back_dir].to_dataarray()
         for unit in core:
+            own = [p for p, o in points.items() if o.unit == unit]
             for mode in _MODES:
-                at = {Dim.UNIT.value: unit, Dim.MODE.value: mode.value}
-                best = nearest_facility_draws(
-                    _by_facility(there, at, facilities), _by_facility(back, at, facilities)
+                if how.who_travels is WhoTravels.RESIDENTS:
+                    t0 = draws.find("t0", mode=mode.value, group=ALL_RESIDENTS, service=service)
+                else:
+                    t0 = draws.find("t0_staff", mode=mode.value, service=service)
+                limit = draws.draws[t0.label] if t0 is not None else None
+                outward = {
+                    p: _by_facility(
+                        there, {Dim.UNIT.value: p, Dim.MODE.value: mode.value}, facilities
+                    )
+                    for p in own
+                }
+                returns = {
+                    p: _by_facility(
+                        back, {Dim.UNIT.value: p, Dim.MODE.value: mode.value}, facilities
+                    )
+                    for p in own
+                }
+                beyond = None
+                if limit is not None and facilities:
+                    total = 0.0
+                    for p in own:
+                        best = np.min(np.stack([outward[p][f] for f in facilities]), axis=0)
+                        total += points[p].share * float(np.mean(~(best <= limit)))
+                    beyond = round(total, 6)
+                row: dict[str, Any] = {
+                    "unit_id": unit,
+                    "service_id": service,
+                    "mode": mode.value,
+                    "who_travels": how.who_travels.value,
+                    "beyond_share": beyond,
+                }
+                if own == [unit]:
+                    best_one = nearest_facility_draws(outward[unit], returns[unit])
+                    there_min = best_one.outward_min if best_one else (None, None, None)
+                    back_min = (
+                        best_one.return_min
+                        if best_one and best_one.return_min
+                        else (None, None, None)
+                    )
+                    row.update(
+                        facility_id=str(best_one.facility) if best_one else None,
+                        nearest_share=round(best_one.share, 6) if best_one else None,
+                        origin_id=None,
+                    )
+                else:
+                    pooled = _pooled_nearest(
+                        outward, returns, {p: points[p].share for p in own}, facilities
+                    )
+                    there_min = tuple(pooled["there"]) if pooled else (None, None, None)
+                    back_min = tuple(pooled["back"]) if pooled else (None, None, None)
+                    row.update(
+                        facility_id=pooled["facility"] if pooled else None,
+                        nearest_share=round(pooled["share"], 6) if pooled else None,
+                        origin_id=pooled["origin"] if pooled else None,
+                    )
+                row.update(
+                    outward_min=there_min[0],
+                    outward_low_min=there_min[1],
+                    outward_high_min=there_min[2],
+                    return_min=back_min[0],
+                    return_low_min=back_min[1],
+                    return_high_min=back_min[2],
                 )
-                there_min = best.outward_min if best else (None, None, None)
-                back_min = best.return_min if best and best.return_min else (None, None, None)
-                rows.append(
-                    {
-                        "unit_id": unit,
-                        "service_id": service,
-                        "mode": mode.value,
-                        "who_travels": how.who_travels.value,
-                        "facility_id": str(best.facility) if best else None,
-                        "nearest_share": round(best.share, 6) if best else None,
-                        "outward_min": there_min[0],
-                        "outward_low_min": there_min[1],
-                        "outward_high_min": there_min[2],
-                        "return_min": back_min[0],
-                        "return_low_min": back_min[1],
-                        "return_high_min": back_min[2],
-                    }
-                )
+                rows.append(row)
     return rows
 
 
@@ -1169,29 +1470,38 @@ def run_paper1_service_gap(
         )
         for s in services
     }
-    units = [str(u.id) for u in sorted(area.units, key=lambda u: u.id)]
     core = [str(u.id) for u in sorted(area.core_units, key=lambda u: u.id)]
     facilities = [str(f.id) for f in sorted(area.facilities, key=lambda f: f.id)]
     groups = [str(g.id) for g in sorted(area.groups, key=lambda g: g.id)]
     lenses = [ALL_RESIDENTS, *groups]
     sample_labels = list(range(n))
     population_by_group = {str(u.id): u.population_by_group for u in area.units}
+    # Demand points (R13a; OQ-51): the origins of each unit, or the unit itself with share 1.
+    points = _points(area, inputs)
+    point_ids = list(points)
+    point_unit = {p: o.unit for p, o in points.items()}
+    point_share = {p: o.share for p, o in points.items()}
+    point_nodes = {p: o.node for p, o in points.items()}
+    point_zone = {p: o.zone for p, o in points.items()}
+    core_points = [p for p in point_ids if point_unit[p] in set(core)]
     progress(0.1)
 
     network: dict[TravelDirection, IndexedValues] = {
-        d: _times(area, d, units, facilities) for d in ("to_facility", "from_facility")
+        d: _times(area, d, point_nodes, facilities) for d in ("to_facility", "from_facility")
     }
-    times, plain, car_defaults = _car_times(area, inputs, draws, units, facilities, network)
+    times, plain, car_defaults = _car_times(
+        area, inputs, draws, point_nodes, point_zone, facilities, network
+    )
     weights = _weights(times, draws, travel, lenses)
     progress(0.4)
 
     # Demand inputs per unit, lens and service; car-access share per unit and lens. A group cell
     # whose parameter row is missing is not computed (ADR 0021); buffer group cells take no draws.
     skipped: dict[tuple[str, str, str], str] = {}
-    pop = np.zeros((len(units), len(lenses)))
-    rate = np.zeros((len(units), len(lenses), len(services), n))
+    pop = np.zeros((len(point_ids), len(lenses)))
+    rate = np.zeros((len(point_ids), len(lenses), len(services), n))
     intensity = np.zeros((len(lenses), len(services), n))
-    share = np.zeros((len(units), len(lenses), n))
+    share = np.zeros((len(point_ids), len(lenses), n))
     for j, g in enumerate(lenses):
         for k, s in enumerate(services):
             try:
@@ -1201,12 +1511,14 @@ def run_paper1_service_gap(
                     raise
                 for u in core:
                     skipped.setdefault((u, g, s), "intensity")
-    for i, u in enumerate(units):
+    for i, point in enumerate(point_ids):
+        # An origin holds its share of every group of its unit (OQ-51 decision 1).
+        u = point_unit[point]
         where = {"unit": u, "municipality": _municipality(inputs, u)}
         for j, g in enumerate(lenses):
             if g != ALL_RESIDENTS and u not in core:
                 continue
-            pop[i, j] = (
+            pop[i, j] = point_share[point] * (
                 inputs.total_population[UnitId(u)]
                 if g == ALL_RESIDENTS
                 else population_by_group[u].get(GroupId(g), 0.0)
@@ -1226,9 +1538,11 @@ def run_paper1_service_gap(
                         raise
                     skipped.setdefault((u, g, s), "demand_rate")
     for u, g, s in skipped:  # zero demand: the cell takes no capacity and has no result row
-        rate[units.index(u), lenses.index(g), services.index(s)] = 0.0
+        for i, point in enumerate(point_ids):
+            if point_unit[point] == u:
+                rate[i, lenses.index(g), services.index(s)] = 0.0
 
-    unit_group = {Dim.UNIT: units, Dim.GROUP: lenses}
+    unit_group = {Dim.UNIT: point_ids, Dim.GROUP: lenses}
     estimate = estimate_demand(
         IndexedValues(pop, unit_group, name="population"),
         IndexedValues(
@@ -1250,20 +1564,26 @@ def run_paper1_service_gap(
         area, inputs, draws, services_cfg, facilities, changed, added
     )
     allocation = TwoStepAllocator().allocate(functional, by_class, weights)
-    gap = service_gap(by_class, allocation.supply, core_units=core)
-    coverage = _coverage(
-        allocation.ratio, weights, times["to_facility"], draws, travel, lenses, core
+    gap = service_gap(
+        by_class, allocation.supply, unit_of=dict(point_unit.items()), core_units=core
     )
+    # Demand coverage per origin, then the population-weighted mean per unit (OQ-46 decision 4).
+    coverage = [
+        (name, _mean_by_unit(values, point_unit, point_share, core))
+        for name, values in _coverage(
+            allocation.ratio, weights, times["to_facility"], draws, travel, lenses, core_points
+        )
+    ]
     causes: list[dict[str, Any]] = []
     if overlay is not None:
         # Why the supply changes (OQ-60): the current situation on the same draws gives w, C.
         base_facilities = [str(f.id) for f in sorted(base_area.facilities, key=lambda f: f.id)]
         base_network: dict[TravelDirection, IndexedValues] = {
-            d: _times(base_area, d, units, base_facilities)
+            d: _times(base_area, d, point_nodes, base_facilities)
             for d in ("to_facility", "from_facility")
         }
         base_times, _, _ = _car_times(
-            base_area, base_inputs, draws, units, base_facilities, base_network
+            base_area, base_inputs, draws, point_nodes, point_zone, base_facilities, base_network
         )
         base_capacity, _, _, _ = _capacity(
             base_area, base_inputs, draws, services_cfg, base_facilities
@@ -1275,7 +1595,7 @@ def run_paper1_service_gap(
             functional,
             weights,
         )
-        causes = _change_causes(shared, core, set(skipped), travel)
+        causes = _change_causes(_sum_causes_by_unit(shared, point_unit), core, set(skipped), travel)
     offered = sorted({(e["facility_id"], e["service_id"]) for e in explanations})
     unreached = {(str(f), str(s)) for f, s in allocation.unreached}
     progress(0.8)
@@ -1310,13 +1630,15 @@ def run_paper1_service_gap(
             share,
             dims=(Dim.UNIT.value, Dim.GROUP.value, Dim.SAMPLE.value),
             coords={
-                Dim.UNIT.value: units,
+                Dim.UNIT.value: point_ids,
                 Dim.GROUP.value: lenses,
                 Dim.SAMPLE.value: sample_labels,
             },
         ),
         core,
         skipped_cells,
+        point_unit,
+        point_share,
     )
     samples.extend(bbn_samples)
 
@@ -1328,7 +1650,12 @@ def run_paper1_service_gap(
             "draws": a.draws,
             "largest_excess": a.largest_excess,
         }
-        for a in estimate.above_total
+        for a in {  # per unit: its origins hold the same shares of every group (OQ-51)
+            (point_unit[str(x.unit)], x.group, x.service): dataclasses.replace(
+                x, unit=point_unit[str(x.unit)]
+            )
+            for x in estimate.above_total
+        }.values()
         if a.unit in core and (a.unit, a.group, a.service) not in skipped_cells
     ]
     progress(1.0)
@@ -1371,10 +1698,19 @@ def run_paper1_service_gap(
         tables={
             "capacity": tuple(explanations),
             "facility_coverage": tuple(_facility_coverage(allocation.ratio, offered, unreached)),
-            "nearest_facility": tuple(_nearest(times, plain, travel, offered, core)),
+            "nearest_facility": tuple(_nearest(times, plain, travel, offered, core, points, draws)),
             "coverage_categories": tuple(_coverage_categories(coverage, skipped_cells)),
             "bbn_cpts": tuple(bbn_cpts),
             "bbn_explanations": tuple(bbn_explanations),
+            **(
+                {
+                    "origin_gaps": tuple(
+                        _origin_gaps(by_class, allocation.supply, points, core, set(skipped))
+                    )
+                }
+                if area.origins
+                else {}
+            ),
             **({"edge_effect_test": tuple(edge_rows)} if edge_summary else {}),
             **({"change_causes": tuple(causes)} if overlay is not None else {}),
         },

@@ -4,7 +4,7 @@
 | --- | --- |
 | Status | done |
 | Author | SolidarityNode contributors |
-| Date | 2026-11-24 (schema 2.0: 2026-11-25; public transport: 2026-12-13; 1.1.0 parameter: 2026-12-14; zones: 2026-12-15; OQ-45 rows: 2026-12-16) |
+| Date | 2026-11-24 (schema 2.0: 2026-11-25; public transport: 2026-12-13; 1.1.0 parameter: 2026-12-14; zones: 2026-12-15; OQ-45 rows and origins: 2026-12-16) |
 | Municipality / study area | fictional study area A: municipality M-A (core) plus M-B (buffer) |
 | Used in | data package `demo-study-area-a` 1.0.0 and 1.1.0 (`data/synthetic/packages/`); tests and UAT only, no paper |
 | QGIS version | not used (built by script); `layers.gpkg` opens in QGIS 3.x |
@@ -76,6 +76,12 @@ obsolete `crs` member, which RFC 7946 does not allow; schema 2.0 replaced it.)
    parts (`E03a`, `E03b`, …) and the nodes between them (`kind` `zone_boundary`); each part takes
    the municipality of its first node, so `E03b` and `E06b` belong to M-B. The traffic and
    parking rows of the parameter set come with the column `zone_type`. Both versions carry them.
+10a. **Origins** (#194; R13a, OQ-51): the settlements of DP-001 become the point layer `origins`
+   (`origin_id`, `unit_id`, `name`, `node_id`, `population_share`, metadata as above, quality
+   `estimated`): one origin per unit with share 1, and A5 with its central village (0.8, `N-A5`)
+   and its hamlet (0.2, `N-A5-H`). Both versions carry it. The known answers with these origins and
+   with one point per unit are `core/tests/fixtures/paper1_known_answers*.csv`
+   (`scripts/paper1_known_answers.py`).
 11. **Write** `layers.gpkg` with the shared standard-library GeoPackage writer
    (`backend/src/solidaritynode_backend/gpkg.py`; one table per layer, typed columns, BOOLEAN
    as 0/1, the SQLite version field of the header fixed so the bytes do not depend on the SQLite

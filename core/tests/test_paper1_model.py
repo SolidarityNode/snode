@@ -100,7 +100,7 @@ def central_result(area: StudyArea) -> ModelResult:
 
 def test_model_is_registered_with_its_id_and_version() -> None:
     model = get_registry().get(PAPER1_MODEL_ID)
-    assert (model.id, model.version) == ("paper1-service-gap", "0.9.0")
+    assert (model.id, model.version) == ("paper1-service-gap", "0.10.0")
     assert model.reads_parameter_set
     assert not model.diagnostic
     assert [i.id for i in model.indicators] == [
@@ -280,6 +280,8 @@ def test_nearest_facility_matches_the_hand_check_times(central_result: ModelResu
     rows = central_result.tables["nearest_facility"]
     assert len(rows) == len(CORE_UNITS) * 2 * 2
     for row in rows:
+        if row["unit_id"] == "A5":  # two origins: the facility of most residents (OQ-51)
+            continue
         there, back = who[row["service_id"]]
         table = {**times, **car}
         back_mode = "car-back" if row["mode"] == "car" else "walk"

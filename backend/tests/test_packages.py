@@ -594,3 +594,40 @@ def test_import_warns_where_a_group_exceeds_all_residents(tmp_path: Path) -> Non
     warnings = [w for w in read_package(pkg).warnings if "exceeds that of all residents" in w]
     assert warnings
     assert all("group G-OLD, service S-HC" in w for w in warnings)
+
+
+def test_the_origins_layer_is_read_and_checked(tmp_path: Path) -> None:
+    """R13a, OQ-51: every unit has an origin; shares of a unit sum to 1; nodes exist."""
+    import sqlite3
+
+    origins = read_package(PACKAGES / "demo-1.0.0").features["origins"]
+    assert origins["A5-2"][0]["population_share"] == 0.2
+    assert {p["unit_id"] for p, _ in origins.values()} == {
+        "A1",
+        "A2",
+        "A3",
+        "A4",
+        "A5",
+        "A6",
+        "B1",
+        "B2",
+    }
+
+    count = iter(range(10))
+
+    def broken(sql: str) -> str:
+        pkg = _copy(tmp_path / f"case{next(count)}")
+        with sqlite3.connect(pkg / "layers.gpkg") as db:
+            db.execute(sql)
+        _rechecksum(pkg)
+        with pytest.raises(PackageError) as caught:
+            read_package(pkg)
+        return str(caught.value)
+
+    assert "missing for B2" in broken("DELETE FROM origins WHERE unit_id = 'B2'")
+    assert "do not sum to 1 for A5" in broken(
+        "UPDATE origins SET population_share = 0.5 WHERE origin_id = 'A5-1'"
+    )
+    assert "not in the network" in broken(
+        "UPDATE origins SET node_id = 'N-NOWHERE' WHERE origin_id = 'A5-2'"
+    )
