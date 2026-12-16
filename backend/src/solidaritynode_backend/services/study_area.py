@@ -132,7 +132,16 @@ def _paper1(
             for f in facilities
             if f.get("zone_type")
         },
+        # The hub's buffer limit, for the edge-effect test (OQ-28 decision 3; #198).
+        buffer_limit_min=_buffer_limit(dv),
     )
+
+
+def _buffer_limit(dv: DataVersion) -> float | None:
+    """``buffer.time_limit_min`` of a ``travel_time`` buffer in the manifest, if any."""
+    buffer = (dv.manifest or {}).get("buffer") or {}
+    limit = buffer.get("time_limit_min")
+    return float(limit) if buffer.get("rule") == "travel_time" and limit else None
 
 
 def load_study_area(db: Session, data_version_id: int, override_set: int = 0) -> StudyArea:

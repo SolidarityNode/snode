@@ -37,7 +37,7 @@ def test_import_runs_the_baseline_with_paper1(as_admin, as_analyst, worker) -> N
     assert set(baselines) == {"paper1-service-gap", "diagnostic-v0"}
     main = as_analyst.get(f"/runs/{outcome['baseline_run_id']}").json()
     assert main["id"] == baselines["paper1-service-gap"]["id"]
-    assert (main["status"], main["model_version"]) == ("succeeded", "0.8.0")
+    assert (main["status"], main["model_version"]) == ("succeeded", "0.9.0")
     assert main["diagnostic"] is False
     assert main["all_residents"] is True
     assert main["parameter_set_version"] == "demo-study-area-a 1.0.0+local.0"
@@ -299,3 +299,16 @@ def test_a_new_facility_must_give_the_inputs_its_service_uses(as_admin, as_analy
         "/scenarios/validate", json={"name": "New desk", "visibility": "shared", "body": body}
     ).json()
     assert checked["valid"] is True
+
+
+def test_the_baseline_checks_whether_the_buffer_is_enough(as_admin, as_analyst, worker) -> None:  # type: ignore[no-untyped-def]
+    """#198, R3a: the manifest's 45-minute limit and 3/4 of it; on the demo the same units."""
+    import_version(as_admin, "1.0.0")
+    worker.run_until_idle()
+    run = _baselines(as_analyst)["paper1-service-gap"]
+    summary = as_analyst.get(f"/runs/{run['id']}").json()["diagnostics"]["edge_effect_test"]
+    assert (summary["limit_min"], summary["smaller_limit_min"]) == (45.0, 33.75)
+    assert summary["sufficient"] is True
+    rows = as_analyst.get(f"/runs/{run['id']}/tables/edge_effect_test").json()
+    assert {r["service_id"] for r in rows} == {"S-HC", "S-SD"}
+    assert all(r["low"] <= r["median"] <= r["high"] for r in rows)

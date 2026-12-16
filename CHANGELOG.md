@@ -8,6 +8,7 @@ Every pull request that changes behaviour adds a line under **Unreleased** (AGEN
 
 ### Added
 
+- Edge-effect test (Spec 01 R3a; OQ-28 decision 3 and its clarification; #198): a run of the current situation computes the municipality's service gap ratio again with the neighbouring municipalities chosen at 3/4 of the hub's time limit, on the same draws. When the medians differ by less than a tenth of the 90 % range at the full limit, the run page says **The buffer is enough**; otherwise a warning names the services. Run table `edge_effect_test`; `paper1-service-gap` 0.9.0. On the demo (45 and 33.75 minutes) the buffer holds the same units and is enough. **Upgrade:** run "Baseline (no changes)" again.
 - Expert ranges and an import check (OQ-45; #234, second part): the **Parameters** page notes under an expert's range that it is widened ×2.4 when drawn (API field `widened_by`), next to what the expert said; the import preview warns where, at the most likely values, a group's demand in a spatial unit exceeds that of all its residents (a warning, the import goes ahead).
 - Uncertainty as amended in OQ-45 (Spec 01 R34; #234, first part): `paper1-service-gap` 0.8.0.
   - Facility data from a source (opening hours, staff hours, places, declared maximum) are used as given. A facility input given by an expert, such as one of a new facility in a scenario, is drawn ±50 % (90 % of draws; row `width_expert`), and the run lists it (`estimated_inputs`).
