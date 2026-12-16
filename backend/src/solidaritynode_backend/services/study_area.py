@@ -16,6 +16,7 @@ from solidaritynode_core.model import (
     GroupId,
     HandCheck,
     NetworkEdge,
+    Origin,
     Paper1Inputs,
     PopulationGroup,
     Service,
@@ -256,6 +257,18 @@ def load_study_area(db: Session, data_version_id: int, override_set: int = 0) ->
                 r.get("direction") or "to_facility",
             )
             for r in records.get("hand_checks", [])
+        ),
+        # Origins of each unit (R13a, OQ-51; #194); none without the layer.
+        origins=tuple(
+            Origin(
+                str(o["origin_id"]),
+                UnitId(str(o["unit_id"])),
+                str(o["node_id"]),
+                float(o["population_share"]),
+                str(o["zone_type"]) if o.get("zone_type") else None,
+            )
+            for o in layers.get("origins", [])
+            if is_open(o, dv.created) and str(o["unit_id"]) in {str(u["unit_id"]) for u in units}
         ),
         paper1=_paper1(
             dv,

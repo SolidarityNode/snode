@@ -26,7 +26,15 @@ from solidaritynode_core.model.entities import (
 )
 from solidaritynode_core.model.ids import FacilityId, UnitId
 
-__all__ = ["HandCheck", "NetworkEdge", "NodeId", "Paper1Inputs", "StudyArea", "UnitRole"]
+__all__ = [
+    "HandCheck",
+    "NetworkEdge",
+    "NodeId",
+    "Origin",
+    "Paper1Inputs",
+    "StudyArea",
+    "UnitRole",
+]
 
 type NodeId = str
 """Stable network node identifier (Spec 00 §3, Stable identifiers)."""
@@ -131,6 +139,38 @@ class HandCheck:
 
 
 @dataclass(frozen=True, slots=True)
+class Origin:
+    """A place where residents of a spatial unit start their trips (Spec 01 R13a; OQ-51).
+
+    Attributes:
+        id: Stable origin id.
+        unit: The spatial unit it belongs to.
+        node: The network node trips start from.
+        share: Its share of the unit's residents, in (0, 1]; the shares of a unit sum to 1.
+        zone_type: Zone type of the origin (OQ-54), where staff park on a staff trip; ``None``
+            to use the unit's.
+
+    Raises:
+        ValueError: On a share outside (0, 1].
+    """
+
+    id: str
+    unit: UnitId
+    node: NodeId
+    share: float
+    zone_type: str | None = None
+
+    def __post_init__(self) -> None:
+        """Check the share."""
+        if not 0.0 < self.share <= 1.0:
+            raise ValueError(f"origin {self.id}: population share must be in (0, 1]")
+
+
+ORIGIN_SHARE_TOLERANCE = 1e-6
+"""How far from 1 the shares of a unit's origins may add up (rounding in a package)."""
+
+
+@dataclass(frozen=True, slots=True)
 class Paper1Inputs:
     """Inputs of a package version that only the Paper 1 model reads (Spec 01 §4.1, §8.3).
 
@@ -196,6 +236,8 @@ class StudyArea:
         edges: Network edges.
         hand_checks: Expected travel times shipped with the package, if any.
         paper1: Inputs of the Paper 1 model, when the caller provides them (#72).
+        origins: The places residents start from (R13a, OQ-51); empty when the package has no
+            origins layer, and then each unit's node is its one origin.
     """
 
     package_id: str
@@ -212,6 +254,7 @@ class StudyArea:
     edges: tuple[NetworkEdge, ...]
     hand_checks: tuple[HandCheck, ...] = field(default=())
     paper1: Paper1Inputs | None = None
+    origins: tuple[Origin, ...] = field(default=())
 
     def __post_init__(self) -> None:
         """Check that every unit and facility is placed on the network."""
@@ -223,6 +266,17 @@ class StudyArea:
         facility_ids = {f.id for f in self.facilities}
         if lost := facility_ids - set(self.facility_nodes):
             raise ValueError(f"facilities without a network node: {sorted(lost)}")
+        if self.origins:
+            # With an origins layer every unit has origins whose shares sum to 1 (R13a, OQ-51).
+            shares: dict[UnitId, float] = {}
+            for o in self.origins:
+                if o.unit not in unit_ids:
+                    raise ValueError(f"origin {o.id}: unknown unit {o.unit}")
+                shares[o.unit] = shares.get(o.unit, 0.0) + o.share
+            if missing := unit_ids - set(shares):
+                raise ValueError(f"units without an origin: {sorted(missing)}")
+            if off := sorted(u for u, t in shares.items() if abs(t - 1.0) > ORIGIN_SHARE_TOLERANCE):
+                raise ValueError(f"origin shares do not sum to 1 for units {off}")
         for name in ("unit_roles", "unit_nodes", "facility_nodes", "facility_units", "node_units"):
             object.__setattr__(self, name, MappingProxyType(dict(getattr(self, name))))
 

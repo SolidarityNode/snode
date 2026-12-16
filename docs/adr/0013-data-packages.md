@@ -169,6 +169,15 @@ without the layer. Optional: a package without it keeps its meaning, and one val
 and parking parameter applies to the whole study area. The parameter set may key
 `traffic_factor` and `parking_min` by `zone_type` (ADR 0021).
 
+**Schema 2.1 (2026-12-16, #194; R13a, OQ-51): origins of the spatial units.** A package may
+carry the point layer `origins` of `layers.gpkg`: each origin with `origin_id`, `unit_id`,
+`node_id` (a network node), `population_share` in (0, 1] and the usual metadata. With it, every
+spatial unit has at least one origin and the shares of a unit sum to 1; the import refuses a
+package that leaves out a unit, names a node outside the network or has shares off 1. Optional:
+a package without it keeps one node per unit (`centroid_node_id`), with the same results. In
+the urban zone origins are grid cells of building blocks (500 m by default), elsewhere one per
+residential part (OQ-51 amendment); the preparation is recorded in the package's DP note.
+
 **Schema 2.1 (2026-12-04, #162): spatial unit type.** The optional manifest key
 `spatial_unit_type` says what the spatial units are, for screens: `postal_code` (a Greek
 postal code, ΤΚ, ταχυδρομικός κώδικας; #201), `local_community` (a Τοπική Κοινότητα, valid for

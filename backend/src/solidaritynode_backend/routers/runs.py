@@ -485,6 +485,7 @@ def run_table(
         "bbn_cpts",
         "bbn_explanations",
         "edge_effect_test",
+        "origin_gaps",
     ],
     user: CurrentUser,
     db: Db,
@@ -498,7 +499,9 @@ def run_table(
     (the BBN's CPTs learned from the draws, for expert checking) and ``bbn_explanations`` (per
     core unit and gap state, how often each cause is in each state in the unit's draws and in the
     network over all core units; Spec 01 §4.4, R26; OQ-50); ``edge_effect_test`` (the current
-    situation again with 3/4 of the buffer limit, per service; Spec 01 R3a; OQ-28 decision 3).
+    situation again with 3/4 of the buffer limit, per service; Spec 01 R3a; OQ-28 decision 3);
+    ``origin_gaps`` (per origin of a unit with several: its gap and its share of the unit's gap,
+    and whether that share is disproportionate; Spec 01 R13a; OQ-51).
     """
     run = get_visible_run(db, run_id, user)
     _require_succeeded(db, run)

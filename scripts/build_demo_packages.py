@@ -170,6 +170,19 @@ LAYER_SPECS: dict[str, tuple[str, tuple[tuple[str, str], ...]]] = {
     # Zone types for traffic and parking (schema 2.1, #208; OQ-53, OQ-54): polygons of urban,
     # peri_urban or rural, cut at the municipal boundary.
     "zones": ("POLYGON", (("zone_id", "TEXT"), ("zone_type", "TEXT"), *_META_COLUMNS)),
+    # Origins of each spatial unit with their share of its residents (schema 2.1, optional;
+    # R13a, OQ-51; #194): A5 has a central village (0.8) and a hamlet (0.2).
+    "origins": (
+        "POINT",
+        (
+            ("origin_id", "TEXT"),
+            ("unit_id", "TEXT"),
+            ("name", "TEXT"),
+            ("node_id", "TEXT"),
+            ("population_share", "REAL"),
+            *_META_COLUMNS,
+        ),
+    ),
 }
 # GTFS tables of the timetable (schema 2.1, #64): GTFS file names and required columns.
 TRANSIT_FILES = ("routes.txt", "trips.txt", "stop_times.txt", "calendar.txt")
@@ -290,8 +303,8 @@ def _node_table() -> dict[str, tuple[float, float, str, str]]:
         out[f"N-{uid}"] = ((x0 + x1) / 2, (y0 + y1) / 2, "unit_centroid", uid)
     for _, _, _, _, _, node, (x, y) in demo.FACILITIES:
         out[node] = (x, y, "facility_access", _unit_of_point(x, y))
-    # Settlement nodes that are not a unit centroid (the hamlet of A5, #193). The origins layer
-    # itself joins the packages with its format (#194).
+    # Settlement nodes that are not a unit centroid (the hamlet of A5, #193); the origins layer
+    # that names them is written below (#194).
     for _, uid, _, node, x, y, *_ in demo.SETTLEMENTS:
         out.setdefault(node, (x, y, "settlement", uid))
     # Where an edge crosses a zone boundary it is split (#208; OQ-53).
@@ -421,6 +434,19 @@ def build_layers(v: Version) -> dict[str, Any]:
         for zid, mun, zone_type, box in demo.ZONES
     ]
 
+    origins = []
+    for oid, uid, name, node, x, y, share, _ in demo.SETTLEMENTS:
+        mun, role = _municipality_of_unit(uid)
+        props = {
+            "origin_id": oid,
+            "unit_id": uid,
+            "name": name,
+            "node_id": node,
+            "population_share": share,
+            **_meta(mun, role, "estimated"),
+        }
+        origins.append(_feature(oid, props, {"type": "Point", "coordinates": _xy(x, y)}))
+
     population = [
         (uid, gid, demo.POPULATION[uid][k])
         for uid, *_ in demo.UNITS
@@ -464,6 +490,7 @@ def build_layers(v: Version) -> dict[str, Any]:
             "network_edges": edges,
             "transit_stops": stops,
             "zones": zones,
+            "origins": origins,
         },
         "tables/groups.csv": (["group_id", "name", "definition_rule"], demo.GROUPS),
         "tables/population.csv": (["unit_id", "group_id", "population"], population),

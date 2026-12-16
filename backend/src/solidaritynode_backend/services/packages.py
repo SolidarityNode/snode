@@ -102,7 +102,12 @@ FEATURE_LAYERS: dict[str, str] = {
     "transit_stops": "stop_id",
     # Zone types for traffic and parking (schema 2.1, optional; #208, OQ-53, OQ-54).
     "zones": "zone_id",
+    # Origins of each spatial unit with their population shares (schema 2.1, optional;
+    # R13a, OQ-51; #194).
+    "origins": "origin_id",
 }
+ORIGIN_SHARE_TOLERANCE = 1e-6
+"""How far from 1 the shares of a unit's origins may add up (rounding)."""
 REQUIRED_LAYERS = ("municipalities", "spatial_units", "network_nodes", "network_edges")
 TABLE_FILES = {
     "groups": "tables/groups.csv",
@@ -373,6 +378,40 @@ def _check_zones(features: dict[str, dict[str, tuple[dict[str, Any], bytes]]]) -
                 raise PackageError(
                     f"{layer}/{fid}: has a zone_type, but the package has no zones layer"
                 )
+
+
+def _check_origins(features: dict[str, dict[str, tuple[dict[str, Any], bytes]]]) -> None:
+    """Check the origins of a package (schema 2.1, optional; R13a, OQ-51; #194).
+
+    Without an ``origins`` layer each unit has one node. With one, every spatial unit has at
+    least one origin, the shares of a unit sum to 1, and every origin is on a network node.
+    """
+    origins = features["origins"]
+    if not origins:
+        return
+    units, nodes = features["spatial_units"], features["network_nodes"]
+    shares: dict[str, float] = {}
+    for oid, (props, _) in origins.items():
+        unit = str(props.get("unit_id") or "")
+        if unit not in units:
+            raise PackageError(f"origins/{oid}: unit_id {unit!r} is not a spatial unit")
+        node = str(props.get("node_id") or "")
+        if node not in nodes:
+            raise PackageError(f"origins/{oid}: node_id {node!r} not in the network")
+        try:
+            share = float(props.get("population_share"))  # type: ignore[arg-type]
+        except (TypeError, ValueError):
+            raise PackageError(f"origins/{oid}: population_share must be a number") from None
+        if not 0.0 < share <= 1.0:
+            raise PackageError(f"origins/{oid}: population_share must be in (0, 1], got {share}")
+        shares[unit] = shares.get(unit, 0.0) + share
+    if missing := sorted(set(units) - set(shares)):
+        raise PackageError(
+            "origins: every spatial unit needs at least one origin when the layer is given; "
+            f"missing for {', '.join(missing)}"
+        )
+    if off := sorted(u for u, t in shares.items() if abs(t - 1.0) > ORIGIN_SHARE_TOLERANCE):
+        raise PackageError(f"origins: the population shares do not sum to 1 for {', '.join(off)}")
 
 
 def _check_slope(
@@ -772,6 +811,7 @@ def read_package(directory: Path) -> PackageContent:
         _check_slope(eid, props, nodes)
     _check_transit(tables, features["transit_stops"], nodes)
     _check_zones(features)
+    _check_origins(features)
     for n, row in enumerate(tables.get("hand_checks", []), start=2):
         if row.get("direction", "") not in HAND_CHECK_DIRECTIONS:
             raise PackageError(

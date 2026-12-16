@@ -25,9 +25,15 @@ Steps (Spec 01 §4.3):
    residents travel to, and with the staff weight for staff-travel services; facility coverage
    ``R_f``, empty when no demand reaches the facility (R14, R20; OQ-46).
 
+Origins (R13a, OQ-51; #194): the package's ``origins`` layer gives each unit's demand points
+with their shares of its residents. Walking and car times are searched from each origin's
+node; an origin's demand is its unit's times its share; all origins compete in step 5; a unit's
+supply and gap are the sums over its origins, its demand coverage their share-weighted mean.
+
 Writes ``core/tests/fixtures/paper1_known_answers.csv`` and
-``core/tests/fixtures/paper1_known_facility_coverage.csv``; ``--check`` exits 1 if either
-differs.
+``core/tests/fixtures/paper1_known_facility_coverage.csv`` (with the origins), and the same with
+one point per unit (``*_one_point.csv``: walking times from the hand-check table, as before
+origins), which a package without origins must reproduce; ``--check`` exits 1 if any differs.
 """
 
 from __future__ import annotations
@@ -44,6 +50,8 @@ ROOT = Path(__file__).resolve().parents[1]
 PKG = ROOT / "data" / "synthetic" / "packages" / "demo-1.0.0"
 OUT = ROOT / "core" / "tests" / "fixtures" / "paper1_known_answers.csv"
 OUT_FACILITY = ROOT / "core" / "tests" / "fixtures" / "paper1_known_facility_coverage.csv"
+OUT_ONE = ROOT / "core" / "tests" / "fixtures" / "paper1_known_answers_one_point.csv"
+OUT_FACILITY_ONE = ROOT / "core" / "tests" / "fixtures" / "paper1_known_facility_coverage_one_point.csv"
 ALL = "ALL"
 CLASSES = ("car", "no_car")
 DAYS = {"Mo": 0, "Tu": 1, "We": 2, "Th": 3, "Fr": 4, "Sa": 5, "Su": 6}
@@ -99,7 +107,14 @@ def zone_param(name: str, zone: str | None, default: float) -> float:
 
 
 def car_times(
-    db: sqlite3.Connection, direction: str, units: list[str], facilities: list[str], *, park: bool = True
+    db: sqlite3.Connection,
+    direction: str,
+    units: list[str],
+    facilities: list[str],
+    *,
+    park: bool = True,
+    nodes: dict[str, str] | None = None,
+    zones: dict[str, str] | None = None,
 ) -> dict[tuple[str, str], float]:
     """Car minutes with traffic between every unit and facility, with parking at the
     destination unless ``park`` is false (the way back of the nearest-facility table; step 0)."""
@@ -114,8 +129,8 @@ def car_times(
             if direction == "to_facility":  # search from the facility on the reversed graph
                 start, end = end, start
             graph.setdefault(start, []).append((end, minutes * k))
-    unit_node = dict(db.execute("SELECT unit_id, centroid_node_id FROM spatial_units"))
-    unit_zone = dict(db.execute("SELECT unit_id, zone_type FROM spatial_units"))
+    unit_node = nodes or dict(db.execute("SELECT unit_id, centroid_node_id FROM spatial_units"))
+    unit_zone = zones or dict(db.execute("SELECT unit_id, zone_type FROM spatial_units"))
     facility_node = dict(db.execute("SELECT facility_id, node_id FROM facilities"))
     facility_zone = dict(db.execute("SELECT facility_id, zone_type FROM facilities"))
     out = {}
@@ -137,6 +152,39 @@ def car_times(
     return out
 
 
+def walk_times(
+    db: sqlite3.Connection, direction: str, nodes: dict[str, str], facilities: list[str]
+) -> dict[tuple[str, str], float]:
+    """Walking minutes between every point and facility on the package's edges (no traffic)."""
+    graph: dict[str, list[tuple[str, float]]] = {}
+    for a, b, there, back in db.execute(
+        "SELECT from_node_id, to_node_id, travel_time_walk_min, travel_time_walk_tf_min FROM network_edges"
+    ):
+        for start, end, minutes in ((a, b, there), (b, a, back)):
+            if minutes is None:
+                continue
+            if direction == "to_facility":
+                start, end = end, start
+            graph.setdefault(start, []).append((end, minutes))
+    facility_node = dict(db.execute("SELECT facility_id, node_id FROM facilities"))
+    out = {}
+    for f in facilities:
+        best: dict[str, float] = {}
+        heap = [(0.0, facility_node[f])]
+        while heap:
+            d, node = heapq.heappop(heap)
+            if node in best:
+                continue
+            best[node] = d
+            for nxt, minutes in graph.get(node, []):
+                if nxt not in best:
+                    heapq.heappush(heap, (d + minutes, nxt))
+        for p, node in nodes.items():
+            if node in best:
+                out[(p, f)] = best[node]
+    return out
+
+
 def weight(t: float, t0: float) -> float:
     if t > t0:
         return 0.0
@@ -153,7 +201,7 @@ def weekly_hours(text: str) -> float:
     return (DAYS[last] - DAYS[first] + 1) * minutes / 60
 
 
-def compute() -> tuple[list[dict[str, str]], list[dict[str, str]]]:
+def compute(use_origins: bool = True) -> tuple[list[dict[str, str]], list[dict[str, str]]]:
     db = sqlite3.connect(f"file:{PKG / 'layers.gpkg'}?mode=ro", uri=True)
     unit_rows = db.execute("SELECT unit_id, municipality_id, role FROM spatial_units ORDER BY unit_id").fetchall()
     created = __import__("json").loads((PKG / "manifest.json").read_text("utf-8"))["created"]
@@ -170,13 +218,35 @@ def compute() -> tuple[list[dict[str, str]], list[dict[str, str]]]:
     config = {r["service_id"]: r for r in rows("parameters/services.csv")}
     total = {r["unit_id"]: float(r["population"]) for r in rows("tables/total_population.csv")}
     by_group = {(r["unit_id"], r["group_id"]): float(r["population"]) for r in rows("tables/population.csv")}
+    # Demand points: the origins of each unit, or the unit itself with share 1 (R13a).
+    has_layer = db.execute("SELECT 1 FROM sqlite_master WHERE name = 'origins'").fetchone()
+    if use_origins and has_layer:
+        origin_rows = db.execute(
+            "SELECT origin_id, unit_id, node_id, population_share FROM origins ORDER BY unit_id, origin_id"
+        ).fetchall()
+        point_unit = {o: u for o, u, _, _ in origin_rows}
+        point_node = {o: n for o, _, n, _ in origin_rows}
+        point_share = {o: float(sh) for o, _, _, sh in origin_rows}
+    else:
+        node_of = dict(db.execute("SELECT unit_id, centroid_node_id FROM spatial_units"))
+        point_unit = {u: u for u in units}
+        point_node = {u: node_of[u] for u in units}
+        point_share = {u: 1.0 for u in units}
+    unit_zone = dict(db.execute("SELECT unit_id, zone_type FROM spatial_units"))
+    point_zone = {p: unit_zone[u] for p, u in point_unit.items()}
+    points = list(point_unit)
     times: dict[tuple[str, str, str, str], float] = {}
-    for r in rows("checks/hand_check_travel_times.csv"):
-        if r["closed_edges"] == "" and r["mode"] == "walk":
-            times[(r["direction"], r["mode"], r["unit_id"], r["facility_id"])] = float(r["travel_time_min"])
     for direction in ("to_facility", "from_facility"):
-        for (u, f), minutes in car_times(db, direction, units, open_facilities).items():
-            times[(direction, "car", u, f)] = minutes
+        if use_origins and has_layer:
+            for (p, f), minutes in walk_times(db, direction, point_node, open_facilities).items():
+                times[(direction, "walk", p, f)] = minutes
+        found = car_times(db, direction, points, open_facilities, nodes=point_node, zones=point_zone)
+        for (p, f), minutes in found.items():
+            times[(direction, "car", p, f)] = minutes
+    if not (use_origins and has_layer):
+        for r in rows("checks/hand_check_travel_times.csv"):
+            if r["closed_edges"] == "" and r["mode"] == "walk":
+                times[(r["direction"], r["mode"], r["unit_id"], r["facility_id"])] = float(r["travel_time_min"])
 
     # Capacity per facility and service (step 4).
     capacity: dict[tuple[str, str], float] = {}
@@ -207,9 +277,10 @@ def compute() -> tuple[list[dict[str, str]], list[dict[str, str]]]:
         """Weight of residents by one mode alone (R14)."""
         return weight(times.get(("to_facility", m, u, f), math.inf), param("t0", mode=m, group_id=g, service_id=s))
 
-    def demand(u: str, g: str, s: str, k: str) -> float:
+    def demand(point: str, g: str, s: str, k: str) -> float:
+        u = point_unit[point]
         where = {"unit": u, "municipality": municipality[u]}
-        pop = total[u] if g == ALL else by_group[(u, g)]
+        pop = point_share[point] * (total[u] if g == ALL else by_group[(u, g)])
         d = pop * param("demand_rate", group_id=g, service_id=s, **where) * param("intensity", group_id=g, service_id=s)
         a = param("car_access_share", group_id=g, **where)
         return d * a if k == "car" else d * (1 - a)
@@ -220,14 +291,22 @@ def compute() -> tuple[list[dict[str, str]], list[dict[str, str]]]:
         offering = [f for f in open_facilities if (f, s) in capacity]
         ratio = {}
         for f in offering:  # step 5, step 1 of 2SFCA: all residents of all units
-            load = sum(demand(u, ALL, s, k) * w(u, f, ALL, s, k) for u in units for k in CLASSES)
+            load = sum(demand(p, ALL, s, k) * w(p, f, ALL, s, k) for p in points for k in CLASSES)
             ratio[f] = capacity[(f, s)] / load if load > 0 else 0.0
             facility_out.append({"facility_id": f, "service_id": s, "value": f"{ratio[f]:.6f}" if load > 0 else ""})
         for u in core:
+            own = [p for p in points if point_unit[p] == u]
             for g in lenses:
-                d = {k: demand(u, g, s, k) for k in CLASSES}
-                sup = {k: sum(ratio[f] * d[k] * w(u, f, g, s, k) for f in offering) for k in CLASSES}
-                gap = {k: max(0.0, d[k] - sup[k]) for k in CLASSES}
+                d = {k: 0.0 for k in CLASSES}
+                sup = {k: 0.0 for k in CLASSES}
+                gap = {k: 0.0 for k in CLASSES}
+                for p in own:  # supply and gap per origin and class, summed to the unit
+                    for k in CLASSES:
+                        dp = demand(p, g, s, k)
+                        sp = sum(ratio[f] * dp * w(p, f, g, s, k) for f in offering)
+                        d[k] += dp
+                        sup[k] += sp
+                        gap[k] += max(0.0, dp - sp)
                 total_d = sum(d.values())
                 values = {
                     "estimated_demand": total_d,
@@ -237,11 +316,17 @@ def compute() -> tuple[list[dict[str, str]], list[dict[str, str]]]:
                     "service_gap_car": gap["car"],
                     "service_gap_no_car": gap["no_car"],
                 }
+                # Demand coverage: the share-weighted mean over the origins (OQ-46 decision 4).
                 if config[s]["who_travels"] == "staff":  # the same weight in both classes
-                    values["accessibility_staff"] = sum(ratio[f] * w(u, f, g, s, "car") for f in offering)
+                    values["accessibility_staff"] = sum(
+                        point_share[p] * sum(ratio[f] * w(p, f, g, s, "car") for f in offering) for p in own
+                    )
                 else:
                     for m in ("walk", "car"):
-                        values[f"accessibility_{m}"] = sum(ratio[f] * w_mode(u, f, g, s, m) for f in offering)
+                        values[f"accessibility_{m}"] = sum(
+                            point_share[p] * sum(ratio[f] * w_mode(p, f, g, s, m) for f in offering)
+                            for p in own
+                        )
                 for indicator, v in values.items():
                     out.append({"unit_id": u, "group_id": g, "service_id": s, "indicator": indicator, "value": f"{v:.6f}"})
     return out, facility_out
@@ -257,7 +342,13 @@ def render(table: list[dict[str, str]]) -> str:
 
 def main() -> int:
     cells, facilities = compute()
-    outputs = {OUT: render(cells), OUT_FACILITY: render(facilities)}
+    one_cells, one_facilities = compute(use_origins=False)
+    outputs = {
+        OUT: render(cells),
+        OUT_FACILITY: render(facilities),
+        OUT_ONE: render(one_cells),
+        OUT_FACILITY_ONE: render(one_facilities),
+    }
     if "--check" in sys.argv[1:]:
         stale = [p for p, text in outputs.items() if not p.exists() or p.read_text("utf-8") != text]
         for p in stale:
