@@ -73,7 +73,7 @@
 | psycopg | 3.3.10 | LGPL-3.0-only | backend |
 | psycopg-binary | 3.3.10 | LGPL-3.0-only | backend |
 | pyarrow | 26.0.1 | Apache-2.0 | backend |
-| pyarrow-stubs | 20.0.0.20260819 | BSD-2-Clause | dev only: backend |
+| pyarrow-stubs | 26.0.1.20261216 | BSD-2-Clause | dev only: backend |
 | pydantic | 2.14.4 | MIT | backend |
 | pydantic-core | 2.50.5 | MIT | backend |
 | pydantic-settings | 2.16.4 | MIT | backend |
