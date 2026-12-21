@@ -97,7 +97,7 @@
 | threadpoolctl | 3.8.0 | BSD-3-Clause | backend, core |
 | tqdm | 4.70.1 | MPL-2.0 AND MIT | backend, core |
 | truststore | 0.10.5 | MIT | backend, core |
-| types-networkx | 3.6.1.20261204 | Apache-2.0 | dev only: core |
+| types-networkx | 3.7.0.20261217 | Apache-2.0 | dev only: core |
 | types-openpyxl | 3.1.5.20261204 | Apache-2.0 | dev only: backend |
 | typing-extensions | 4.16.0 | PSF-2.0 | backend, core |
 | typing-inspection | 0.4.5 | MIT | backend |
