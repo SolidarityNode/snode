@@ -149,7 +149,7 @@
 | @humanfs/types | 0.15.0 | Apache-2.0 | dev only: frontend |
 | @humanwhocodes/module-importer | 1.0.1 | Apache-2.0 | dev only: frontend |
 | @humanwhocodes/retry | 0.4.3 | Apache-2.0 | dev only: frontend |
-| @isaacs/nonrecursive-glob-match | 1.1.0 | BlueOak-1.0.0 | dev only: frontend |
+| @isaacs/nonrecursive-glob-match | 1.1.9 | BlueOak-1.0.0 | dev only: frontend |
 | @jridgewell/gen-mapping | 0.3.13 | MIT | dev only: frontend |
 | @jridgewell/remapping | 2.3.5 | MIT | dev only: frontend |
 | @jridgewell/resolve-uri | 3.1.3 | MIT | dev only: frontend |
@@ -300,7 +300,7 @@
 | lz-string | 1.5.0 | MIT | dev only: frontend |
 | magic-string | 1.4.5 | MIT | dev only: frontend |
 | min-indent | 1.0.1 | MIT | dev only: frontend |
-| minimatch | 11.0.9 | BlueOak-1.0.0 | dev only: frontend |
+| minimatch | 11.0.21 | BlueOak-1.0.0 | dev only: frontend |
 | minimatch | 5.1.9 | ISC | dev only: frontend |
 | ms | 2.1.3 | MIT | dev only: frontend |
 | nanoid | 3.3.20 | MIT | dev only: frontend |
