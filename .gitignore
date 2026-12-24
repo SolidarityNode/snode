@@ -19,6 +19,9 @@ frontend/coverage/
 *.tsbuildinfo
 .pnpm-store/
 
+# --- Application run without containers (make local-up) ---
+.local-stack/
+
 # --- Environment and secrets ---
 .env
 .env.*
