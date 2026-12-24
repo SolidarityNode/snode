@@ -25,6 +25,7 @@ The texts themselves live in the UI catalogues (`frontend/src/i18n/en.json`, `el
 | recorded only | recorded, but not used by the results yet | καταγράφεται, δεν επηρεάζει ακόμη τα αποτελέσματα |
 | slower roads (scenario D, OQ-44) | if roads E01, E02 take 20 % longer by car | αν οι δρόμοι E01, E02 κρατούν 20 % περισσότερο με αυτοκίνητο |
 | why the supply changes (scenario, OQ-60) | A1: the supply of Home care rises by 0.9 hours per week (most likely between +0.4 and +2.6). The trip to the facilities gets worse (−0.7), but hours per person at the facilities rise (+1.6). | A1: η προσφορά «Κατ' οίκον φροντίδα» αυξάνεται κατά 0,9 ώρες την εβδομάδα (πιθανότατα από +0,4 έως +2,6). Η διαδρομή προς τις δομές χειροτερεύει (−0,7), αλλά οι ώρες ανά άνθρωπο στις δομές αυξάνονται (+1,6). |
+| a new facility as a cause (scenario, OQ-60 amendment) | The new facility F-NEW adds (+4). / The new facilities F-NEW, F-NEW2 add (+6). | Η νέα δομή F-NEW προσθέτει (+4). / Οι νέες δομές F-NEW, F-NEW2 προσθέτουν (+6). |
 | probability of being unable to serve (Paper 1, future indicator) | the probability that the service cannot serve | η πιθανότητα αδυναμίας εξυπηρέτησης |
 
 ## Phrases per indicator
