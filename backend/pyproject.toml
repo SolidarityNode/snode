@@ -24,7 +24,7 @@ dependencies = [
 dev = [
   "httpx==0.29.0",
   "mypy==2.4.1",
-  "pyarrow-stubs==20.0.0.20260819",
+  "pyarrow-stubs==26.0.1.20261216",
   "pytest==9.2.0",
   "ruff==0.17.7",
   "types-openpyxl==3.1.5.20261204",
