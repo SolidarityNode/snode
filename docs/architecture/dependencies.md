@@ -24,7 +24,7 @@
 | colorama | 0.4.6 | BSD-3-Clause | dev only: docs tooling |
 | defusedxml | 0.7.1 | PSF-2.0 | backend |
 | et-xmlfile | 2.0.0 | MIT | backend |
-| fastapi | 0.167.0 | MIT | backend |
+| fastapi | 0.168.3 | MIT | backend |
 | filelock | 4.6.1 | MIT | backend, core |
 | formulaic | 1.2.2 | MIT | backend, core |
 | fsspec | 2026.9.0 | BSD-3-Clause | backend, core |
