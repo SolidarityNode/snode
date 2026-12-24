@@ -87,8 +87,7 @@
 | pyyaml | 6.0.5 | MIT | backend, core |
 | pyyaml-env-tag | 1.1 | MIT | dev only: docs tooling |
 | requests | 2.34.2 | Apache-2.0 | dev only: docs tooling |
-| ruff | 0.17.7 | MIT | dev only: core |
-| ruff | 0.17.8 | MIT | dev only: backend |
+| ruff | 0.17.8 | MIT | dev only: backend, core |
 | scikit-base | 1.2.1 | BSD-3-Clause | backend, core |
 | scikit-learn | 1.10.0 | BSD-3-Clause | backend, core |
 | scipy | 1.18.1 | BSD-3-Clause | backend, core |
