@@ -64,11 +64,21 @@ test("the run, comparison and map pages fit a phone in both languages", async ({
   ];
   for (const lang of ["el", "en"]) {
     await page.goto("/");
+    // The account's saved language is applied when the session has loaded, and every page reads it
+    // again: choose after the session has loaded, and wait until the choice is saved.
+    await expect(page.getByRole("button", { name: /^(Log out|Αποσύνδεση)$/ })).toBeVisible();
+    const saved = page.waitForResponse(
+      (r) => r.request().method() === "PATCH" && r.url().endsWith("/api/auth/me"),
+    );
     await page.locator('select:has(option[value="el"])').first().selectOption(lang);
-    await expect(page.locator(`html[lang="${lang}"]`)).toBeAttached();
+    expect((await saved).ok(), `${lang}: the language is saved`).toBe(true);
     for (const { path, table } of screens) {
       await page.goto(path);
       await expect(page.getByTestId(table), `${lang} ${path}: the results`).toBeVisible();
+      await expect(
+        page.locator(`html[lang="${lang}"]`),
+        `${lang} ${path}: language`,
+      ).toBeAttached();
       await expectNoSidewaysScroll(page, `${lang} ${path}`);
       const lists = await page.locator("fieldset.selectors select").all();
       expect(lists.length, `${lang} ${path}: the lists of the Show panel`).toBeGreaterThan(0);
