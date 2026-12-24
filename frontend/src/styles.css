@@ -143,6 +143,8 @@ label {
   flex-direction: column;
   gap: 0.25rem;
   margin: 0 1rem 0.75rem 0;
+  /* A list with long options is shortened to the screen instead of widening the page (#352). */
+  max-width: 100%;
 }
 
 input,
@@ -175,6 +177,8 @@ fieldset {
   border: 1px solid var(--border);
   border-radius: 4px;
   margin: 0 0 1rem;
+  /* Browsers keep a fieldset as wide as its longest content unless told otherwise (#352). */
+  min-width: 0;
 }
 
 fieldset.inline {
@@ -408,6 +412,8 @@ progress {
 }
 
 .table-scroll {
+  /* Hidden texts for screen readers are positioned: they scroll with the table, not the page (#352). */
+  position: relative;
   max-width: 100%;
   overflow-x: auto;
 }

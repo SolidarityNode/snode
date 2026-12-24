@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { checkScreens } from "./axe";
+import { checkScreens, expectNoSidewaysScroll } from "./axe";
 import { MAIL, signIn } from "./signin";
 
 // Interface review (#238): every screen of the municipal installation is checked with axe
@@ -35,6 +35,55 @@ for (const scheme of THEMES) {
     await context.close();
   });
 }
+
+// The results of a Paper 1 run have the longest list options and the widest tables (#352). The
+// scenario run is the one the platform test made; the walk changes the analyst's language, so it
+// stays in this project, which runs after every other test that signs in as demo-analyst.
+test("the run, comparison and map pages fit a phone in both languages", async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 412, height: 839 } });
+  const page = await context.newPage();
+  await signIn(page, "", MAIL, "demo-analyst");
+  const runs = (await (await page.request.get("/api/runs")).json()) as {
+    id: string;
+    model_id: string;
+    status: string;
+    is_baseline: boolean;
+  }[];
+  const paper1 = runs.filter(
+    (r) => r.model_id === "paper1-service-gap" && r.status === "succeeded",
+  );
+  const baseline = paper1.find((r) => r.is_baseline)?.id;
+  const scenario = paper1.find((r) => !r.is_baseline)?.id;
+  expect(baseline, "a finished run of the current situation").toBeDefined();
+  expect(scenario, "a finished run of a scenario").toBeDefined();
+  const screens = [
+    { path: `/runs/${baseline ?? ""}`, table: "results-table" },
+    { path: `/runs/${scenario ?? ""}`, table: "results-table" },
+    { path: `/runs/${scenario ?? ""}/compare`, table: "compare-table" },
+    { path: `/runs/${baseline ?? ""}/accessibility`, table: "access-units" },
+  ];
+  for (const lang of ["el", "en"]) {
+    await page.goto("/");
+    await page.locator('select:has(option[value="el"])').first().selectOption(lang);
+    await expect(page.locator(`html[lang="${lang}"]`)).toBeAttached();
+    for (const { path, table } of screens) {
+      await page.goto(path);
+      await expect(page.getByTestId(table), `${lang} ${path}: the results`).toBeVisible();
+      await expectNoSidewaysScroll(page, `${lang} ${path}`);
+      const lists = await page.locator("fieldset.selectors select").all();
+      expect(lists.length, `${lang} ${path}: the lists of the Show panel`).toBeGreaterThan(0);
+      for (const list of lists) {
+        const box = await list.boundingBox();
+        expect(box?.x, `${lang} ${path}: a list starts on the screen`).toBeGreaterThanOrEqual(0);
+        expect(
+          (box?.x ?? 0) + (box?.width ?? 0),
+          `${lang} ${path}: a list ends on the screen`,
+        ).toBeLessThanOrEqual(412);
+      }
+    }
+  }
+  await context.close();
+});
 
 test("the keyboard reaches the skip link first and every main link", async ({ browser }) => {
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
