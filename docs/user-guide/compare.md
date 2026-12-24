@@ -19,7 +19,7 @@ Only runs of the same model are compared. B is the run of the current situation 
 ![A3 selected: its route on map B and on map A](../uat/screenshots/01-platform/22-compare-route.png)
 
 - **Uncertainty** switches maps A and B to the width of their intervals, again with one scale, in greys.
-- **Why the supply changes**: when A is a scenario and B the current situation, a sentence per spatial unit says how much of the change of supply comes from the trip to the facilities and how much from hours per person at the facilities ([Why the supply changes](run.md#results-of-the-current-situation-paper-1)).
+- **Why the supply changes**: when A is a scenario and B the current situation, a sentence per spatial unit says how much of the change of supply comes from the trip to the facilities how much from hours per person at the facilities, and how much a new facility adds ([Why the supply changes](run.md#results-of-the-current-situation-paper-1)).
 
 ## Which runs can be compared
 

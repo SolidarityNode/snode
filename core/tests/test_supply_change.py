@@ -1,8 +1,10 @@
 """Why a scenario changes the supply: the symmetric rule of OQ-60 (Spec 01 §8.4; #313).
 
+A facility the scenario adds is a cause of its own (OQ-60 amendment; #317).
+
 Known answer: KA-2 of Spec 01 §9 with U2's road 25 % slower on foot (30 → 37.5 min, so
 ``w = 0.25445``, KA-1), worked by hand below; a capacity change with the same weights; and a
-property test on random synthetic inputs, with a new facility, that the parts add up to the
+property test on random synthetic inputs, with new facilities, that the parts add up to the
 change in every draw.
 """
 
@@ -97,8 +99,45 @@ def test_a_capacity_change_is_all_capacity() -> None:
     assert _at(causes.competition, "U1") == pytest.approx(0.0, abs=1e-9)
 
 
-def test_the_parts_add_up_to_the_change_in_every_draw() -> None:
-    """Random inputs with draws, three facilities before and a new fourth after (#313)."""
+def test_a_second_facility_is_a_cause_of_its_own() -> None:
+    """KA-2 plus F2 with capacity 100 at U2 (0 min from U2, 30 min from U1), by hand (#317).
+
+    w(30) = 0.493580 (KA-1). F keeps its load 149.358 and ratio 0.669532; F2 has the mirrored
+    load 100 × 0.493580 + 100 = 149.358, so R'_F2 = 0.669532 too. F2 gives U1
+    100 × 0.493580 × 0.669532 = 33.047 and U2 100 × 1 × 0.669532 = 66.953 (together 100, its
+    capacity). F does not change, so the trip and hours per person are 0:
+    the load of F (step 1 of the 2SFCA) sums the weights to F alone, so F2 does not change it.
+    """
+    walk = np.array([[[0.0, math.inf], [30.0, math.inf]], [[30.0, math.inf], [0.0, math.inf]]])
+    times = IndexedValues(
+        walk,
+        {Dim.UNIT: ["U1", "U2"], Dim.FACILITY: ["F", "F2"], Dim.MODE: ["walk", "car"]},
+        name="t",
+    )
+    weights = access_weights(
+        times,
+        groups=[ALL_RESIDENTS, "G"],
+        services={"S": ServiceTravel(WhoTravels.RESIDENTS, 30)},
+        t0={T0Key(WALK): 45.0, T0Key(CAR): 20.0},
+        t0_staff={},
+    )
+    capacity = IndexedValues(
+        [[100.0], [100.0]], {Dim.FACILITY: ["F", "F2"], Dim.SERVICE: ["S"]}, name="c"
+    )
+    causes = share_supply_change(_demand(), _capacity(100.0), _weights([0, 30]), capacity, weights)
+    for unit, hand in (("U1", 33.047), ("U2", 66.953)):
+        assert _at(causes.new_facility, unit) == pytest.approx(hand, abs=1e-3)
+        assert _at(causes.change, unit) == pytest.approx(hand, abs=1e-3)
+        assert _at(causes.new_facility, unit, "G") == pytest.approx(hand / 5, abs=1e-3)
+        for part in (causes.trip, causes.hours, causes.capacity, causes.competition):
+            assert _at(part, unit) == pytest.approx(0.0, abs=1e-9)
+    assert causes.new_facilities is not None
+    assert causes.new_facilities.to_dataarray().coords["facility"].values.tolist() == ["F2"]
+
+
+@pytest.mark.parametrize("added", [[], ["F4"], ["F0", "F4"]])
+def test_the_parts_add_up_to_the_change_in_every_draw(added: list[str]) -> None:
+    """Random inputs with draws, three facilities before and none, one or two new after."""
     rng = np.random.default_rng(313)
     units, groups, classes = ["A", "B", "C"], [ALL_RESIDENTS, "G"], ["car", "no_car"]
     n = 50
@@ -131,7 +170,8 @@ def test_the_parts_add_up_to_the_change_in_every_draw() -> None:
         {**coords, Dim.SERVICE: ["S"], Dim.SAMPLE: list(range(n))},
         name="d",
     )
-    before, after = ["F1", "F2", "F3"], ["F1", "F2", "F3", "F4"]
+    before = ["F1", "F2", "F3"]
+    after = [*before, *added]
     c0, w0, c1, w1 = capacity(before), weights(before), capacity(after), weights(after)
     causes = share_supply_change(demand, c0, w0, c1, w1)
     allocator = TwoStepAllocator()
@@ -142,7 +182,16 @@ def test_the_parts_add_up_to_the_change_in_every_draw() -> None:
     change = causes.change.to_dataarray()
     trip, hours = causes.trip.to_dataarray(), causes.hours.to_dataarray()
     np.testing.assert_allclose(change, expected.transpose(*change.dims), atol=1e-9)
-    np.testing.assert_allclose(trip + hours, change, atol=1e-9)
+    new = causes.new_facility.to_dataarray()
+    np.testing.assert_allclose(trip + hours + new, change, atol=1e-9)
+    if added:
+        assert causes.new_facilities is not None
+        each = causes.new_facilities.to_dataarray()
+        assert sorted(each.coords["facility"].values.tolist()) == added
+        np.testing.assert_allclose(each.sum("facility"), new, atol=1e-9)
+    else:
+        assert causes.new_facilities is None
+        np.testing.assert_array_equal(new, 0.0)
     np.testing.assert_allclose(
         causes.capacity.to_dataarray() + causes.competition.to_dataarray(), hours, atol=1e-9
     )

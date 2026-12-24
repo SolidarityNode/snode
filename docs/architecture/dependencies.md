@@ -24,7 +24,7 @@
 | colorama | 0.4.6 | BSD-3-Clause | dev only: docs tooling |
 | defusedxml | 0.7.1 | PSF-2.0 | backend |
 | et-xmlfile | 2.0.0 | MIT | backend |
-| fastapi | 0.167.0 | MIT | backend |
+| fastapi | 0.168.3 | MIT | backend |
 | filelock | 4.6.1 | MIT | backend, core |
 | formulaic | 1.2.2 | MIT | backend, core |
 | fsspec | 2026.9.0 | BSD-3-Clause | backend, core |
@@ -54,8 +54,7 @@
 | mkdocs-material | 9.8.2 | MIT | dev only: docs tooling |
 | mkdocs-material-extensions | 1.3.1 | MIT | dev only: docs tooling |
 | mkdocs-static-i18n | 1.3.1 | MIT | dev only: docs tooling |
-| mypy | 2.4.1 | MIT | dev only: core |
-| mypy | 2.5.0 | MIT | dev only: backend |
+| mypy | 2.5.0 | MIT | dev only: backend, core |
 | mypy-extensions | 1.2.0 | MIT | dev only: backend, core |
 | narwhals | 2.31.0 | MIT | backend, core |
 | networkx | 3.7 | BSD-3-Clause | backend, core |
@@ -74,7 +73,7 @@
 | psycopg | 3.3.10 | LGPL-3.0-only | backend |
 | psycopg-binary | 3.3.10 | LGPL-3.0-only | backend |
 | pyarrow | 26.0.1 | Apache-2.0 | backend |
-| pyarrow-stubs | 20.0.0.20260819 | BSD-2-Clause | dev only: backend |
+| pyarrow-stubs | 26.0.1.20261216 | BSD-2-Clause | dev only: backend |
 | pydantic | 2.14.4 | MIT | backend |
 | pydantic-core | 2.50.5 | MIT | backend |
 | pydantic-settings | 2.16.4 | MIT | backend |
@@ -88,7 +87,8 @@
 | pyyaml | 6.0.5 | MIT | backend, core |
 | pyyaml-env-tag | 1.1 | MIT | dev only: docs tooling |
 | requests | 2.34.2 | Apache-2.0 | dev only: docs tooling |
-| ruff | 0.17.7 | MIT | dev only: backend, core |
+| ruff | 0.17.7 | MIT | dev only: core |
+| ruff | 0.17.8 | MIT | dev only: backend |
 | scikit-base | 1.2.1 | BSD-3-Clause | backend, core |
 | scikit-learn | 1.10.0 | BSD-3-Clause | backend, core |
 | scipy | 1.18.1 | BSD-3-Clause | backend, core |
@@ -98,7 +98,7 @@
 | threadpoolctl | 3.8.0 | BSD-3-Clause | backend, core |
 | tqdm | 4.70.1 | MPL-2.0 AND MIT | backend, core |
 | truststore | 0.10.5 | MIT | backend, core |
-| types-networkx | 3.6.1.20261204 | Apache-2.0 | dev only: core |
+| types-networkx | 3.7.0.20261217 | Apache-2.0 | dev only: core |
 | types-openpyxl | 3.1.5.20261204 | Apache-2.0 | dev only: backend |
 | typing-extensions | 4.16.0 | PSF-2.0 | backend, core |
 | typing-inspection | 0.4.5 | MIT | backend |
@@ -150,7 +150,7 @@
 | @humanfs/types | 0.15.0 | Apache-2.0 | dev only: frontend |
 | @humanwhocodes/module-importer | 1.0.1 | Apache-2.0 | dev only: frontend |
 | @humanwhocodes/retry | 0.4.3 | Apache-2.0 | dev only: frontend |
-| @isaacs/nonrecursive-glob-match | 1.1.0 | BlueOak-1.0.0 | dev only: frontend |
+| @isaacs/nonrecursive-glob-match | 1.1.9 | BlueOak-1.0.0 | dev only: frontend |
 | @jridgewell/gen-mapping | 0.3.13 | MIT | dev only: frontend |
 | @jridgewell/remapping | 2.3.5 | MIT | dev only: frontend |
 | @jridgewell/resolve-uri | 3.1.3 | MIT | dev only: frontend |
@@ -221,7 +221,7 @@
 | colorette | 1.4.0 | MIT | dev only: frontend |
 | convert-source-map | 2.0.0 | MIT | dev only: frontend |
 | cookie-es | 3.1.1 | MIT | frontend |
-| cross-spawn | 7.0.6 | MIT | dev only: frontend |
+| cross-spawn | 7.1.2 | MIT | dev only: frontend |
 | css.escape | 1.5.1 | MIT | dev only: frontend |
 | csstype | 3.2.4 | MIT | dev only: frontend |
 | data-urls | 8.0.0 | MIT | dev only: frontend |
@@ -301,7 +301,7 @@
 | lz-string | 1.5.0 | MIT | dev only: frontend |
 | magic-string | 1.4.5 | MIT | dev only: frontend |
 | min-indent | 1.0.1 | MIT | dev only: frontend |
-| minimatch | 11.0.9 | BlueOak-1.0.0 | dev only: frontend |
+| minimatch | 11.0.21 | BlueOak-1.0.0 | dev only: frontend |
 | minimatch | 5.1.9 | ISC | dev only: frontend |
 | ms | 2.1.3 | MIT | dev only: frontend |
 | nanoid | 3.3.20 | MIT | dev only: frontend |
@@ -333,7 +333,7 @@
 | react | 19.3.1 | MIT | frontend |
 | react-dom | 19.3.1 | MIT | frontend |
 | react-is | 17.0.2 | MIT | dev only: frontend |
-| react-router | 8.5.4 | MIT | frontend |
+| react-router | 8.5.5 | MIT | frontend |
 | redent | 3.0.0 | MIT | dev only: frontend |
 | require-from-string | 2.0.2 | MIT | dev only: frontend |
 | rolldown | 1.4.0 | MIT | dev only: frontend |

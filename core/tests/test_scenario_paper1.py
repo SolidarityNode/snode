@@ -99,7 +99,7 @@ def test_staff_plus_one_lowers_the_home_care_gap_and_keeps_the_draws(
 ) -> None:
     """Staff is the bottleneck of home care (R29): more capacity, never a larger gap."""
     result = _run(area, _scenario(STAFF_PLUS_ONE))
-    assert result.model_version == "0.10.0"
+    assert result.model_version == "0.11.0"
     # Same seed, same parameter draws as the baseline (R28).
     assert [d.values.tolist() for d in result.input_draws] == [
         d.values.tolist() for d in baseline.input_draws
@@ -123,10 +123,12 @@ def test_staff_plus_one_is_all_hours_per_person_through_capacity(area: StudyArea
     rows = _run(area, _scenario(STAFF_PLUS_ONE)).tables["change_causes"]
     home_care = [r for r in rows if r["service_id"] == "S-HC"]
     assert any(r["change_median"] > 1e-6 for r in home_care)
+    assert all(r["new_facilities"] == [] for r in rows)
     for row in home_care:
         for bound in ("low", "median", "high"):
             assert row[f"trip_{bound}"] == pytest.approx(0.0, abs=1e-9)
             assert row[f"competition_{bound}"] == pytest.approx(0.0, abs=1e-9)
+            assert row[f"new_facility_{bound}"] == 0.0
             assert row[f"capacity_{bound}"] == pytest.approx(row[f"change_{bound}"], abs=1e-9)
     desk = [r for r in rows if r["service_id"] == "S-SD"]
     assert all(r["change_median"] == 0.0 for r in desk)
@@ -174,6 +176,21 @@ def test_a_new_facility_adds_supply_with_the_chosen_source_levels(
     after = sum(float(np.mean(v)) for v in _draws(result, "supply", "S-SD").values())
     assert after > before
     assert any("F-NEW" in line for line in result.diagnostics["scenario_changes"])
+    # OQ-60 amendment (#317): the desk is a cause of its own, not half "the trip".
+    rows = [r for r in result.tables["change_causes"] if r["service_id"] == "S-SD"]
+    a5 = next(
+        r
+        for r in rows
+        if (r["unit_id"], r["group_id"], r["car_access_class"]) == ("A5", "ALL", "total")
+    )
+    assert a5["new_facility_low"] > 0
+    assert [f["facility_id"] for f in a5["new_facilities"]] == ["F-NEW"]
+    for row in rows:
+        for bound in ("low", "median", "high"):
+            assert row[f"trip_{bound}"] == pytest.approx(0.0, abs=1e-9)  # no road changed
+            assert row["new_facilities"][0][bound] == row[f"new_facility_{bound}"]
+    home_care = [r for r in result.tables["change_causes"] if r["service_id"] == "S-HC"]
+    assert all(r["new_facility_high"] == 0.0 for r in home_care)
 
 
 def test_a_new_facility_input_without_a_source_level_is_refused(area: StudyArea) -> None:
