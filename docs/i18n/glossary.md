@@ -49,7 +49,7 @@ concept's term the same everywhere; do not translate one concept two ways.
 | staff hours per week / opening hours / declared maximum per week (OQ-42) | ώρες προσωπικού την εβδομάδα / ωράριο / δηλωμένο μέγιστο την εβδομάδα | in use | study area |
 | the trip to the facilities (cause of a scenario's change, OQ-60); for staff-travel services: the staff's trip to the spatial unit | η διαδρομή προς τις δομές· η διαδρομή του προσωπικού προς τη χωρική μονάδα | in use (OQ-60, #313) | run page, comparison |
 | hours per person at the facilities (cause of a scenario's change, OQ-60); details: capacity, competition | οι ώρες ανά άνθρωπο στις δομές· δυναμικότητα, ανταγωνισμός | in use (OQ-60, #313) | run page, comparison |
-| the new facility (cause of a scenario's change, OQ-60 amendment) | η νέα δομή | proposed (OQ-60) | run page, comparison |
+| the new facility (cause of a scenario's change, OQ-60 amendment) | η νέα δομή | in use (OQ-60, #317) | run page, comparison |
 | widening of expert ranges (OQ-45, `expert_widening`) | άνοιγμα των ευρών ειδικών | proposed (OQ-45) | Parameters page |
 | hours open per week (a capacity input of a scenario, #78) | ώρες λειτουργίας την εβδομάδα | proposed (#78) | scenario editor |
 | companion run of a scenario (its travel times, diagnostic model) | συνοδευτική εκτέλεση· link: «Χρόνοι διαδρομής (χωρίς κίνηση και στάθμευση)» | proposed (#78) | run page |

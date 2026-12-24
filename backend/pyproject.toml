@@ -8,7 +8,7 @@ requires-python = ">=3.12,<3.13"
 authors = [{ name = "SolidarityNode contributors" }]
 dependencies = [
   "solidaritynode-core",
-  "fastapi==0.167.0",
+  "fastapi==0.168.3",
   "pydantic==2.14.4",
   "pydantic-settings==2.16.4",
   "sqlalchemy==2.1.10",
@@ -23,10 +23,10 @@ dependencies = [
 [dependency-groups]
 dev = [
   "httpx==0.29.0",
-  "mypy==2.4.1",
-  "pyarrow-stubs==20.0.0.20260819",
+  "mypy==2.5.0",
+  "pyarrow-stubs==26.0.1.20261216",
   "pytest==9.2.0",
-  "ruff==0.17.7",
+  "ruff==0.17.8",
   "types-openpyxl==3.1.5.20261204",
 ]
 
@@ -35,7 +35,7 @@ dev = [
 solidaritynode-core = { path = "../core", editable = true }
 
 [build-system]
-requires = ["uv_build>=0.13.9,<0.14"]
+requires = ["uv_build>=0.13.9,<0.15"]
 build-backend = "uv_build"
 
 [tool.uv.build-backend]

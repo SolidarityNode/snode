@@ -49,7 +49,7 @@ MAILPIT_URL := http://127.0.0.1:$(MAILPIT_HOST_PORT)
         clear-login-locks expire-samples version version-sync docs docs-setup docs-build docs-generate docs-check docs-stamp docs-links \
         deps-report deps-report-check hub-up hub-down hub-seed hub-register-source hub-export-package \
         uat-hub hub-link-network uat-screenshots uat-screenshots-01 uat-screenshots-02 \
-        compress-screenshots uat-video
+        compress-screenshots uat-video local-up local-down
 
 help: ## Show this help
 	@grep -E '^[a-zA-Z0-9_-]+:.*?## ' $(THIS_MAKEFILE) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2}'
@@ -581,6 +581,12 @@ UAT_MUNI_ENV := DEPLOYMENT_MODE=municipality FRONTEND_HOST_PORT=$(UAT_MUNI_FRONT
   SOLIDARITYNODE_HUB_URL=http://$(HUB_LINK_HOST):8080/api \
   SOLIDARITYNODE_HUB_TOKEN=$(HUB_LINK_DEV_TOKEN) SOLIDARITYNODE_HUB_SYNC_SECONDS=30
 UAT_INSTALLATION ?= Study area A (UAT municipal installation)
+
+local-up: ## Run the application without containers, fresh, on the demo data (needs a local PostGIS and Mailpit; EMPTIES the database uat)
+	scripts/local-stack.sh up
+
+local-down: ## Stop what local-up started
+	scripts/local-stack.sh down
 
 hub-link-network: check-engine ## Development only: create the network shared by a hub and a municipal installation
 	@$(CONTAINER_ENGINE) network inspect $(HUB_LINK_NETWORK) >/dev/null 2>&1 || \

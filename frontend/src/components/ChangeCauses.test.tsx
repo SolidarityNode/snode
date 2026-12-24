@@ -11,7 +11,7 @@ function row(
   parts: Record<string, [number, number, number]>,
   extra: Record<string, string> = {},
 ) {
-  const out: Record<string, string | number> = {
+  const out: Record<string, unknown> = {
     unit_id: unit,
     group_id: "ALL",
     service_id: "S-HC",
@@ -40,6 +40,11 @@ const ROWS = [
   row("A2", {}),
   row("A3", { change: [2.0, 1.0, 3.0], hours: [2.0, 1.0, 3.0], capacity: [2.0, 1.0, 3.0] }),
 ];
+
+/** What a new facility gives a spatial unit (OQ-60 amendment, #317). */
+function added(id: string, median: number, low: number, high: number) {
+  return { facility_id: id, median, low, high };
+}
 
 const UNITS = [
   { id: "A1", name: "A1 town" },
@@ -94,6 +99,44 @@ describe("ChangeCauses", () => {
     expect(panel).toHaveTextContent(
       "A1 town: η προσφορά «Home care» αυξάνεται κατά 0,9 ώρες την εβδομάδα (πιθανότατα από +0,4 έως +2,6). Η διαδρομή του προσωπικού προς τη χωρική μονάδα χειροτερεύει (−0,7), αλλά οι ώρες ανά άνθρωπο στις δομές αυξάνονται (+1,6).",
     );
+  });
+
+  it("names a new facility as a cause of its own, first, with a line in the details", async () => {
+    const a5 = {
+      ...row("A1", { change: [4.5, 2, 7], hours: [0.5, 0, 1], competition: [0.5, 0, 1] }),
+      new_facility_median: 4,
+      new_facility_low: 2,
+      new_facility_high: 6,
+      new_facilities: [added("F-NEW", 4, 2, 6)],
+    };
+    stubApi({ "GET /runs/r1/tables/change_causes": () => [a5] });
+    show();
+    const panel = await screen.findByTestId("change-causes");
+    expect(panel.querySelector("li > p")).toHaveTextContent(
+      "The new facility F-NEW adds (+4), and hours per person at the facilities rise (+0.5).",
+    );
+    expect(panel).not.toHaveTextContent("The trip to the facilities gets");
+    expect(screen.getByRole("row", { name: /new facility F-NEW/, hidden: true })).toHaveTextContent(
+      "+4 hours per week (most likely between +2 and +6)",
+    );
+  });
+
+  it("names several new facilities in one clause and leaves out one that gives nothing", async () => {
+    localStorage.setItem("sn-lang", "el");
+    const a5 = {
+      ...row("A1", { change: [5, 3, 8], trip: [-1, -2, -0.5] }),
+      new_facility_median: 6,
+      new_facility_low: 4,
+      new_facility_high: 9,
+      new_facilities: [added("F-NEW", 4, 2, 6), added("F-NEW2", 2, 1, 3), added("F-FAR", 0, 0, 0)],
+    };
+    stubApi({ "GET /runs/r1/tables/change_causes": () => [a5] });
+    show();
+    const panel = await screen.findByTestId("change-causes");
+    expect(panel).toHaveTextContent(
+      "Οι νέες δομές F-NEW, F-NEW2 προσθέτουν (+6), αλλά η διαδρομή προς τις δομές χειροτερεύει (−1).",
+    );
+    expect(panel).not.toHaveTextContent("F-FAR");
   });
 
   it("is left out for a run without causes", async () => {
