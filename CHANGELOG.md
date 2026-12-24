@@ -63,6 +63,7 @@ Documentation fix only: no change to the platform, no migration, nothing to do w
 
 ### Fixed
 
+- On a phone the run page, the comparison and the maps no longer scroll sideways (#352): the lists of the **Show** panel are shortened to the screen and wide tables scroll in their own area.
 - The video did not play on the Greek home page and the Greek user guide (the player stayed empty): the pages are one folder deeper (`el/`), so their relative link to the video pointed to a missing file.
 
 ## [0.2.0] - 2026-12-13
