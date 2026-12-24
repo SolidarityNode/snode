@@ -220,7 +220,7 @@
 | colorette | 1.4.0 | MIT | dev only: frontend |
 | convert-source-map | 2.0.0 | MIT | dev only: frontend |
 | cookie-es | 3.1.1 | MIT | frontend |
-| cross-spawn | 7.0.6 | MIT | dev only: frontend |
+| cross-spawn | 7.1.2 | MIT | dev only: frontend |
 | css.escape | 1.5.1 | MIT | dev only: frontend |
 | csstype | 3.2.4 | MIT | dev only: frontend |
 | data-urls | 8.0.0 | MIT | dev only: frontend |
