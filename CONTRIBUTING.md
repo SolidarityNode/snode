@@ -37,6 +37,20 @@ With Docker instead of Podman:
 CONTAINER_ENGINE=docker COMPOSE="docker compose" make up
 ```
 
+### Without containers
+
+Where neither Podman nor Docker runs (for example a cloud development machine), the application can run directly on the machine, on the demo data:
+
+```bash
+make local-up     # fresh state: empties the database "uat", imports the demo, starts everything
+node scripts/browser-look.cjs /scenarios --lang el --phone --out scenarios.png
+make local-down
+```
+
+It needs `make setup`, a running PostgreSQL with PostGIS, and [Mailpit](https://mailpit.axllent.org/) on `PATH` (or its path in `MAILPIT_BIN`). `LOCAL_DATABASE_URL` names the database (default `postgresql://solidaritynode:ci-only@127.0.0.1:5432/uat`): it must be on this machine and be called `uat` or end in `_uat`, because `make local-up` **deletes and recreates it**; its user must be allowed to create databases and the `postgis` extension. The ports are `LOCAL_BACKEND_PORT` (8000), `LOCAL_FRONTEND_PORT` (5173), `LOCAL_MAILPIT_PORT` (8025) and `LOCAL_SMTP_PORT` (1025). Development only: it uses the Vite server, not the nginx image.
+
+`scripts/browser-look.cjs` opens a page in Chromium, signed in as a demo user, and reports errors, a screenshot and, with `--phone`, whether the page is wider than the screen. The end-to-end tests stay in `frontend/e2e` (`make test-e2e`).
+
 `make help` lists all targets. Optional local hooks: `uvx pre-commit install`.
 
 ## Configuration

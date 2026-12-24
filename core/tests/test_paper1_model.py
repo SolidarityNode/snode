@@ -100,7 +100,7 @@ def central_result(area: StudyArea) -> ModelResult:
 
 def test_model_is_registered_with_its_id_and_version() -> None:
     model = get_registry().get(PAPER1_MODEL_ID)
-    assert (model.id, model.version) == ("paper1-service-gap", "0.10.0")
+    assert (model.id, model.version) == ("paper1-service-gap", "0.11.0")
     assert model.reads_parameter_set
     assert not model.diagnostic
     assert [i.id for i in model.indicators] == [

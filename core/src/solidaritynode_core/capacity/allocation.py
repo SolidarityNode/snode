@@ -220,7 +220,9 @@ class SupplyChangeCauses:
     """A scenario's change of supply shared between its causes (Spec 01 §8.4; OQ-60).
 
     All arrays are in service units per week, dims ``(unit, group, class, service[, sample])``,
-    and in every draw ``change = trip + hours`` and ``hours = capacity + competition``.
+    and in every draw ``change = trip + hours + new_facility`` and
+    ``hours = capacity + competition``. The trip and hours per person cover the facilities present
+    in both situations.
 
     Attributes:
         change: Supply with the scenario minus supply without it.
@@ -229,6 +231,9 @@ class SupplyChangeCauses:
         hours: Part due to the ratios ``R_{f,s}`` (hours per person at the facilities).
         capacity: Part of ``hours`` due to the functional capacity ``C_{f,s}``.
         competition: Part of ``hours`` due to the weighted demand ``L_{f,s}`` competing for it.
+        new_facility: Supply from the facilities the scenario adds, together (0 without one).
+        new_facilities: The same per added facility, dims ``(facility, unit, group, class,
+            service[, sample])``; ``None`` when the scenario adds none.
     """
 
     change: IndexedValues
@@ -236,6 +241,8 @@ class SupplyChangeCauses:
     hours: IndexedValues
     capacity: IndexedValues
     competition: IndexedValues
+    new_facility: IndexedValues
+    new_facilities: IndexedValues | None = None
 
 
 def _inverse_load(demand: xr.DataArray, weights: xr.DataArray) -> xr.DataArray:
@@ -262,9 +269,13 @@ def share_supply_change(
     * ``hours = Σ_f D (R'_f − R_f)(w_f + w'_f)/2``;
 
     and ``R = C · (1/L)`` shares ``R' − R`` the same way into
-    ``capacity = (C' − C)(1/L + 1/L')/2`` and ``competition = (1/L' − 1/L)(C + C')/2``. The parts
-    add up exactly to the change in every draw. A facility present on one side only (a new
-    facility) has capacity and weights 0 on the other.
+    ``capacity = (C' − C)(1/L + 1/L')/2`` and ``competition = (1/L' − 1/L)(C + C')/2``.
+
+    These sums run over the facilities present before. A facility only in ``capacity_after`` (a new
+    facility) is a cause of its own, ``new_facility = Σ_{f new} R'_f · D · w'_f`` (OQ-60 amendment):
+    its weight and ratio are 0 before, so the rule would give half of its supply to each cause by
+    construction. Any change of the other facilities' ``L`` stays in ``competition``. The parts
+    add up exactly to the change in every draw.
 
     Args:
         demand: Demand per class (:func:`split_by_car_access`), service units per week, dims
@@ -280,9 +291,10 @@ def share_supply_change(
     Returns:
         The change of supply and its parts.
 
-    Spec: Spec 01 §8.4, R19, R28; OQ-60 (decision 1, 2).
+    Spec: Spec 01 §8.4, R19, R28; OQ-60 (decision 1, 2; amendment of 2026-12-15).
     """
     d = demand.to_dataarray()
+    present = set(capacity_before.to_dataarray().coords[_FAC].values.tolist())
     c0, c1 = xr.align(
         capacity_before.to_dataarray(), capacity_after.to_dataarray(), join="outer", fill_value=0.0
     )
@@ -291,10 +303,15 @@ def share_supply_change(
     )
     u0, u1 = _inverse_load(d, w0), _inverse_load(d, w1)
     r0, r1 = c0 * u0, c1 * u1
-    trip = (d * (w1 - w0) * (r0 + r1) / 2).sum(dim=_FAC)
+    # Loads and ratios include every facility; only the sharing separates the new ones.
+    facilities = c1.coords[_FAC].values.tolist()
+    kept = {_FAC: [f for f in facilities if f in present]}
+    new = [f for f in facilities if f not in present]
     w_mean = (w0 + w1) / 2
-    capacity = (d * w_mean * (c1 - c0) * (u0 + u1) / 2).sum(dim=_FAC)
-    competition = (d * w_mean * (u1 - u0) * (c0 + c1) / 2).sum(dim=_FAC)
+    trip = (d * (w1 - w0) * (r0 + r1) / 2).sel(kept).sum(dim=_FAC)
+    capacity = (d * w_mean * (c1 - c0) * (u0 + u1) / 2).sel(kept).sum(dim=_FAC)
+    competition = (d * w_mean * (u1 - u0) * (c0 + c1) / 2).sel(kept).sum(dim=_FAC)
+    added = (d * r1 * w1).sel({_FAC: new})
     change = (d * (r1 * w1 - r0 * w0)).sum(dim=_FAC)
 
     def out(data: xr.DataArray, name: str) -> IndexedValues:
@@ -306,4 +323,12 @@ def share_supply_change(
         hours=out(capacity + competition, "supply_change_hours"),
         capacity=out(capacity, "supply_change_capacity"),
         competition=out(competition, "supply_change_competition"),
+        new_facility=out(added.sum(dim=_FAC), "supply_change_new_facility"),
+        new_facilities=_wrap(
+            _order(added, _FAC, _UNIT, _GROUP, _CLASS, _SERVICE),
+            "supply_change_new_facilities",
+            _WEEKLY,
+        )
+        if new
+        else None,
     )

@@ -16,7 +16,8 @@ One run draws the parameter set jointly (R23, R24; ADR 0021) and, on all draws a
    nearest facility per unit, service and mode (R14; OQ-46);
 8. for a scenario, why the supply of each unit changes: steps 1, 2 and 4 again for the current
    situation on the same draws, and the change shared between the trip to the facilities and
-   hours per person at the facilities by the symmetric rule (Spec 01 §8.4; OQ-60).
+   hours per person at the facilities by the symmetric rule, with the supply of a facility the
+   scenario adds as a cause of its own (Spec 01 §8.4; OQ-60 and its amendment).
 
 Results are reported for core units only (R1), for all residents (``ALL``) as its own lens and
 for each group; groups are never summed (R8). Every value is in service units of its service per
@@ -125,7 +126,7 @@ __all__ = [
 
 PAPER1_MODEL_ID = "paper1-service-gap"
 """Model id recorded on every run (Spec 01 §8.2)."""
-PAPER1_MODEL_VERSION = "0.10.0"
+PAPER1_MODEL_VERSION = "0.11.0"
 """Model version: bump whenever outputs can change (Spec 01 §8.2)."""
 
 _MAX_SAMPLES = 10_000
@@ -573,8 +574,14 @@ def _cells(
                 cells.append(ResultCell(unit, group, service, STATIC_TIME, name, value, *bounds))
 
 
-CHANGE_CAUSES = ("change", "trip", "hours", "capacity", "competition")
+CHANGE_CAUSES = ("change", "trip", "hours", "capacity", "competition", "new_facility")
 """Columns of the run table ``change_causes`` (OQ-60): the change of supply and its parts."""
+
+
+def _spread(draws: np.ndarray) -> tuple[float, float, float]:
+    """Median, 5th and 95th percentile over the draws."""
+    low, median, high = np.quantile(draws, [DEFAULT_INTERVAL[0], 0.5, DEFAULT_INTERVAL[1]])
+    return float(median), float(low), float(high)
 
 
 def _change_causes(
@@ -589,10 +596,20 @@ def _change_causes(
     the staff's to the unit (R12; OQ-60 decision 4).
 
     Each part has its median and 5th–95th percentile over the draws; in every draw
-    ``change = trip + hours`` and ``hours = capacity + competition`` (OQ-60).
+    ``change = trip + hours + new_facility`` and ``hours = capacity + competition`` (OQ-60).
+    ``new_facilities`` lists the facilities the scenario adds, each with what it gives the cell.
     """
     data = {name: getattr(causes, name).to_dataarray() for name in CHANGE_CAUSES}
     klass = Dim.CAR_ACCESS_CLASS.value
+    fac = Dim.FACILITY.value
+    added = None if causes.new_facilities is None else causes.new_facilities.to_dataarray()
+    new_ids = [] if added is None else added.coords[fac].values.tolist()
+
+    def spread(values: xr.DataArray, at: Mapping[str, str], car_class: str) -> tuple[float, ...]:
+        cell = values.sel(at)
+        cell = cell.sum(klass) if car_class == "total" else cell.sel({klass: car_class})
+        return _spread(np.atleast_1d(np.asarray(cell.values, dtype=np.float64)))
+
     lenses = data["change"].coords[Dim.GROUP.value].values.tolist()
     services = data["change"].coords[Dim.SERVICE.value].values.tolist()
     classes = data["change"].coords[klass].values.tolist()
@@ -612,18 +629,17 @@ def _change_causes(
                         "who_travels": travel[service].who_travels.value,
                     }
                     for name, values in data.items():
-                        cell = values.sel(at)
-                        if car_class == "total":
-                            cell = cell.sum(klass)
-                        else:
-                            cell = cell.sel({klass: car_class})
-                        draws = np.atleast_1d(np.asarray(cell.values, dtype=np.float64))
-                        low, median, high = np.quantile(
-                            draws, [DEFAULT_INTERVAL[0], 0.5, DEFAULT_INTERVAL[1]]
+                        median, low, high = spread(values, at, car_class)
+                        row[f"{name}_median"] = median
+                        row[f"{name}_low"] = low
+                        row[f"{name}_high"] = high
+                    row["new_facilities"] = []
+                    for facility in new_ids:
+                        assert added is not None
+                        median, low, high = spread(added, {**at, fac: facility}, car_class)
+                        row["new_facilities"].append(
+                            {"facility_id": facility, "median": median, "low": low, "high": high}
                         )
-                        row[f"{name}_median"] = float(median)
-                        row[f"{name}_low"] = float(low)
-                        row[f"{name}_high"] = float(high)
                     row["unit"] = "service units per week"
                     rows.append(row)
     return rows
@@ -1057,9 +1073,11 @@ def _sum_causes_by_unit(
 ) -> SupplyChangeCauses:
     """The causes of a change of supply per unit: sums over its origins (OQ-60; OQ-51)."""
     out = {}
-    for name in ("change", "trip", "hours", "capacity", "competition"):
-        data = _sum_by_unit(getattr(causes, name).to_dataarray(), point_unit)
-        out[name] = IndexedValues.from_dataarray(data)
+    for name in (*CHANGE_CAUSES, "new_facilities"):
+        values = getattr(causes, name)
+        if values is not None:  # no new facility
+            data = _sum_by_unit(values.to_dataarray(), point_unit)
+            out[name] = IndexedValues.from_dataarray(data)
     return SupplyChangeCauses(**out)
 
 
@@ -1400,8 +1418,9 @@ def run_paper1_service_gap(
         same category columns; for a scenario, ``change_causes`` (per core unit, lens, service
         and car-access class or ``total``: the change of supply against the current situation
         on the same draws, shared by the symmetric rule into the trip to the facilities and
-        hours per person at the facilities, these split into capacity and competition, each
-        with its median and 5th–95th percentile; OQ-60);
+        hours per person at the facilities, these split into capacity and competition, and the
+        supply of the facilities the scenario adds, together and one by one, each with its
+        median and 5th–95th percentile; OQ-60);
         diagnostics with the parameter-set version, ``P1W``, the weight
         form, the traffic and parking parameters without a value (``car_time_defaults``),
         cells not computed, groups above all residents (R7), unreached facilities (R20),
