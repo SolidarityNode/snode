@@ -106,7 +106,7 @@ Future-work notes (`N-…`): N-2a 3SFCA, N-2b constrained allocation for sensiti
   2. The same `w` is used in both steps of the 2SFCA allocation (OQ-2).
   3. **Three levels of `T₀`:** (a) **per mode**, required; (b) **per group**, an optional correction (for example a shorter walking `T₀` for older people); (c) **per service**, only where a source gives one. Where a value is missing, the value of the level above applies, with a **wider** uncertainty range (the same source-ladder logic as OQ-42).
   4. `T₀` is an uncertain parameter sampled in Monte Carlo.
-  5. A plain cut-off (`w = 1` up to `T₀`, then 0) is computed **as an alternative form in sensitivity analysis**, not as the baseline, to show that conclusions do not depend on the shape of the curve.
+  5. A plain cut-off (`w = 1` up to `T₀`, then 0) is computed **as an alternative form in sensitivity analysis**, not as the baseline, to show how much the results depend on the shape of the curve.
 - **Rationale.**
   1. Needs **the same data as a plain cut-off**: one time limit, "beyond this nobody goes".
   2. **Small change in an assumption, small change in the result.** On the synthetic demo (older people, social services desk, walking; capacities and demand rate invented for the example), moving a plain cut-off from 29 to 31 min changes the gap of unit A1 from 31 to 7 appointments a week, because facility F1 is exactly 30 min away; with the Gaussian form it changes from 31 to 29.
