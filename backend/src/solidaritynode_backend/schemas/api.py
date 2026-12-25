@@ -535,8 +535,8 @@ class RunOut(BaseModel):
     can_cancel: bool
     w_form: WeightForm | None = Field(
         default=None,
-        description="Form of the access weight (Spec 01 R10): gaussian, the form of every "
-        "baseline result, or cutoff, a run for sensitivity analysis only; null for a model "
+        description="Form of the access weight (Spec 01 R10): gaussian, the default, "
+        "or cutoff, a run for sensitivity analysis only; null for a model "
         "without access weights",
     )
     interval_quantiles: list[float] | None = Field(
@@ -773,6 +773,10 @@ class CompareRow(BaseModel):
     edge_effect_warning: bool
 
 
+RunDifference = Literal["parameter_set", "seed", "n_samples", "model_version", "interval_quantiles"]
+"""An input of a run, besides its scenario, data version and weight form, that can differ."""
+
+
 class CompareOut(BaseModel):
     """Comparison of run ``a`` (scenario) with run ``b`` (baseline or another run)."""
 
@@ -780,6 +784,11 @@ class CompareOut(BaseModel):
     run_b: RunOut
     cross_data_version: bool
     label: str
+    other_differences: list[RunDifference] = Field(
+        description="What else differs between the runs, besides the scenario, the data version "
+        "and the form of the access weight. Two forms are compared by the form alone only when "
+        "this is empty (Spec 01 R10; OQ-43)"
+    )
     rows: list[CompareRow]
 
 

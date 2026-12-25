@@ -444,6 +444,7 @@ def test_the_plain_cutoff_is_recorded_hashed_and_reaches_the_model(
     # Same draws: the comparison with the Gaussian run shows the form alone (OQ-43).
     compared = as_analyst.get(f"/runs/{cutoff['id']}/compare").json()
     assert compared["run_b"]["id"] == gaussian["id"]
+    assert compared["other_differences"] == []
     rows = [r for r in compared["rows"] if r["group_id"] == "ALL" and r["service_id"] == "S-SD"]
     demand = [r for r in rows if r["indicator"] == "estimated_demand"]
     assert demand
@@ -458,6 +459,46 @@ def test_the_plain_cutoff_is_recorded_hashed_and_reaches_the_model(
     assert (again.status_code, again.json()["id"]) == (200, cutoff["id"])
     assert as_analyst.post("/runs", json=body).json()["id"] == gaussian["id"]
     assert as_analyst.post("/runs", json={**body, "config": {"w_form": "x"}}).status_code == 422
+
+
+def test_the_comparison_of_two_forms_names_what_else_differs(as_admin, as_analyst, worker) -> None:  # type: ignore[no-untyped-def]
+    """#81: a difference is put down to the form only when nothing else differs (R10, OQ-43)."""
+    outcome = import_version(as_admin, "1.0.0")
+    worker.run_until_idle()
+    first = as_analyst.get(f"/runs/{outcome['baseline_run_id']}").json()
+    body = {"scenario_id": first["scenario_id"], "seed": first["seed"]}
+    cutoff_body = {**body, "config": {"w_form": "cutoff"}}
+
+    def start(request: dict[str, object]) -> str:
+        run = as_analyst.post("/runs", json=request)
+        assert run.status_code == 201, run.text
+        worker.run_until_idle()
+        return str(run.json()["id"])
+
+    def compare(run_id: str, other: str | None = None) -> tuple[str, list[str]]:
+        params = {"with": other} if other else {}
+        out = as_analyst.get(f"/runs/{run_id}/compare", params=params).json()
+        return out["run_b"]["id"], out["other_differences"]
+
+    # A newer Gaussian run with another seed and number of draws does not replace the matching one.
+    cutoff = start(cutoff_body)
+    newer = start({**body, "seed": 7, "config": {"n_samples": 500}})
+    assert compare(cutoff) == (first["id"], [])
+    assert compare(cutoff, newer) == (newer, ["seed", "n_samples"])
+
+    # After a local override the new cut-off run draws from another set than every Gaussian run.
+    rows = as_analyst.get("/parameter-set").json()["values"]
+    t0 = next(r for r in rows if r["key"] == {"group_id": "G-OLD", "mode": "walk"})["effective"]
+    override = {"kind": "values", "row": {**t0, "high": "25", "source": "test"}}
+    saved = as_analyst.post("/parameter-set/overrides", json={"overrides": [override], "note": ""})
+    assert saved.status_code == 201, saved.text
+    changed = start(cutoff_body)
+    assert compare(changed, first["id"]) == (first["id"], ["parameter_set"])
+    assert compare(changed) == (newer, ["parameter_set", "seed", "n_samples"])
+    # A Gaussian run with the set now in use makes the pair complete; the first pair stays.
+    current = start(body)
+    assert compare(changed) == (current, [])
+    assert compare(cutoff) == (first["id"], [])
 
 
 def test_a_cutoff_run_never_stands_for_the_current_situation(as_admin, as_analyst, worker) -> None:  # type: ignore[no-untyped-def]

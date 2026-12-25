@@ -36,6 +36,7 @@ from solidaritynode_backend.schemas.api import (
     NearestRouteOut,
     ResultRow,
     ResultSummaryOut,
+    RunDifference,
     RunIn,
     RunOut,
     TotalRow,
@@ -347,11 +348,12 @@ def _baseline_run(db: Session, run: Run) -> Run | None:
     A run with the plain cut-off (Spec 01 R10) never stands for the current situation of other
     runs. A scenario run is compared with a run of its own weight form, so the difference shows
     the scenario; a cut-off run of the current situation with the Gaussian one, so the
-    difference shows the form (OQ-43 decision 5).
+    difference shows the form (OQ-43 decision 5): the latest one with the same parameter set,
+    seed and draws, or else the latest one, and the comparison then names what else differs.
     """
     form = BASELINE_WEIGHT_FORM if run.is_baseline else weight_form(run) or BASELINE_WEIGHT_FORM
     recorded = func.coalesce(Run.config["w_form"].as_string(), BASELINE_WEIGHT_FORM)
-    return db.scalar(
+    newest_first = (
         select(Run)
         .join(Job, Job.id == Run.job_id)
         .where(
@@ -362,8 +364,30 @@ def _baseline_run(db: Session, run: Run) -> Run | None:
             Job.status == JobStatus.SUCCEEDED,
         )
         .order_by(Run.created_at.desc())
-        .limit(1)
     )
+    if run.is_baseline and weight_form(run) not in (None, form):
+        candidates = db.scalars(newest_first).all()
+        same = (c for c in candidates if not _other_differences(run, c))
+        return next(same, candidates[0] if candidates else None)
+    return db.scalar(newest_first.limit(1))
+
+
+def _other_differences(a: Run, b: Run) -> list[RunDifference]:
+    """What differs between two runs besides scenario, data version and weight form (R10).
+
+    The parameter set is compared by the SHA-256 of what is drawn, so a change of a source only
+    is no difference (ADR 0021).
+    """
+    config_a, config_b = a.config or {}, b.config or {}
+    differs: dict[RunDifference, bool] = {
+        "parameter_set": a.parameter_set_sha256 != b.parameter_set_sha256,
+        "seed": a.seed != b.seed,
+        "n_samples": config_a.get("n_samples") != config_b.get("n_samples"),
+        "model_version": a.model_version != b.model_version,
+        "interval_quantiles": config_a.get("interval_quantiles")
+        != config_b.get("interval_quantiles"),
+    }
+    return [name for name, different in differs.items() if different]
 
 
 def _difference(with_scenario: float | None, without: float | None) -> float | None:
@@ -658,7 +682,8 @@ def compare_runs(
     of the run's model (#72).
 
     Runs with different forms of the access weight are compared only for the same scenario
-    version on the same data version, so the difference shows the form alone (OQ-43).
+    version on the same data version (OQ-43). ``other_differences`` names what else differs, such
+    as the parameter set or the seed; the difference shows the form alone only when it is empty.
 
     Runs on different data versions are compared only if they belong to the same scenario; the
     result is then labelled as a cross-data-version comparison.
@@ -729,6 +754,7 @@ def compare_runs(
         run_b=run_out(db, b, user),
         cross_data_version=cross,
         label=label,
+        other_differences=_other_differences(a, b),
         rows=rows,
     )
 

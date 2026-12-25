@@ -327,7 +327,11 @@ export function ComparePage() {
         <p className="banner banner--warning" role="note" data-testid="compare-weight-form">
           {data.run_a.w_form === data.run_b.w_form
             ? t("compare.weight_form_both")
-            : t("compare.weight_form_differs")}
+            : data.other_differences.length === 0
+              ? t("compare.weight_form_differs")
+              : t("compare.weight_form_mixed", {
+                  what: data.other_differences.map((d) => label(t, "compare.other", d)).join(", "),
+                })}
         </p>
       )}
       <ResultSelectors

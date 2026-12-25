@@ -721,7 +721,8 @@ export interface paths {
      *     of the run's model (#72).
      *
      *     Runs with different forms of the access weight are compared only for the same scenario
-     *     version on the same data version, so the difference shows the form alone (OQ-43).
+     *     version on the same data version (OQ-43). ``other_differences`` names what else differs, such
+     *     as the parameter set or the seed; the difference shows the form alone only when it is empty.
      *
      *     Runs on different data versions are compared only if they belong to the same scenario; the
      *     result is then labelled as a cross-data-version comparison.
@@ -1495,6 +1496,13 @@ export interface components {
       cross_data_version: boolean;
       /** Label */
       label: string;
+      /**
+       * Other Differences
+       * @description What else differs between the runs, besides the scenario, the data version and the form of the access weight. Two forms are compared by the form alone only when this is empty (Spec 01 R10; OQ-43)
+       */
+      other_differences: (
+        "parameter_set" | "seed" | "n_samples" | "model_version" | "interval_quantiles"
+      )[];
       /** Rows */
       rows: components["schemas"]["CompareRow"][];
       run_a: components["schemas"]["RunOut"];
@@ -2640,7 +2648,7 @@ export interface components {
       unit_type: "postal_code" | "local_community" | "spatial_unit";
       /**
        * W Form
-       * @description Form of the access weight (Spec 01 R10): gaussian, the form of every baseline result, or cutoff, a run for sensitivity analysis only; null for a model without access weights
+       * @description Form of the access weight (Spec 01 R10): gaussian, the default, or cutoff, a run for sensitivity analysis only; null for a model without access weights
        */
       w_form?: ("gaussian" | "cutoff") | null;
     };
