@@ -54,6 +54,7 @@ Every pull request that changes behaviour adds a line under **Unreleased** (AGEN
 
 ### Changed
 
+- Every checkbox and radio button is to the left of its text, on a phone and on a computer (#357): **Map layers** on the run page and the comparison, the **Parameters** form, submissions, and the hub's facility and conflict pages showed it above the text.
 - «ΤΚ» means the postal code (ταχυδρομικός κώδικας), not the Local Community, in specs, screens, glossary and pages (#201). Packages may say `spatial_unit_type: postal_code`; the demo and hub packages do; packages with `local_community` still import and their units are named «τοπική κοινότητα», never ΤΚ. A postal code with residents in two municipalities is split into one unit per municipality (OQ-58, decided; the hub step is #274).
 - Demo data: new placeholder capacities, opening hours and social services desk demand rates, so that the service gap is Low, Medium or High in different draws for every group and service (#219, DP-001). Demo packages 1.0.0 and 1.1.0 are rebuilt; an installation that already imported them keeps the old values until it is reset (`make reset`).
 
