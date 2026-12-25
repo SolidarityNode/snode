@@ -277,9 +277,9 @@ def test_capacity_fields_and_one_facility_over_the_bottleneck_rule() -> None:
     }
     levels = {"declared", "facility_data", "regulatory", "expert"}
     weekly_hours = {
-        "Mo-Fr 08:00-16:00": 40,
+        "Mo-Fr 08:00-20:00; Sa 09:00-13:00": 64,
         "Mo-Fr 08:00-20:00": 60,
-        "Mo-Fr 08:00-15:00": 35,
+        "Mo-Fr 14:00-21:00": 35,
         "Mo-Sa 08:00-16:00": 48,
         "Mo-Fr 08:00-18:00": 50,
     }

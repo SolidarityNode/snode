@@ -821,6 +821,7 @@ def read_package(directory: Path) -> PackageContent:
 
     parameter_set = _parameter_set(manifest, listed, tables, features, municipalities)
     reach_warnings = [*_reach_warnings(features), *_hours_warnings(features["facilities"])]
+    reach_warnings += _service_hours_warnings(features["facilities"])
     if parameter_set is not None:
         reach_warnings += _group_demand_warnings(tables, features)
 
@@ -888,6 +889,25 @@ def _hours_warnings(facilities: dict[str, tuple[dict[str, Any], Any]]) -> list[s
         "tell when it is open"
         for fid, (props, _) in facilities.items()
         if not props.get("operating_hours_pattern")
+    ]
+
+
+def _service_hours_warnings(facilities: dict[str, tuple[dict[str, Any], Any]]) -> list[str]:
+    """Warn about each service open while its facility is closed (#278; OQ-39, a warning only).
+
+    "Find a service" reads the facility's hours and the capacity rule the service's, so the two
+    must agree. Facilities and services without hours are skipped.
+    """
+    return [
+        f"facilities/{fid}, service {sid}: its opening hours ({service['opening_hours']}) are not "
+        f"within the facility's ({props.get('operating_hours') or 'operating_hours_pattern'})"
+        for fid, (props, _) in facilities.items()
+        if props.get("operating_hours_pattern")
+        for sid, service in props.get("services", {}).items()
+        if service.get("opening_hours")
+        and not WeeklyHours.from_json(str(props["operating_hours_pattern"])).covers(
+            parse_opening_hours(service["opening_hours"])
+        )
     ]
 
 

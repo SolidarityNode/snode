@@ -222,10 +222,10 @@ test("UAT 01 video", async ({ browser }) => {
     await expect(page.getByTestId("find-summary")).toContainText(t("find.suggested"));
     await page.waitForTimeout(4000);
     await lookAt(page.locator(".leaflet-container").first(), 4);
-    // The nearest facility closes at 16:00: in the evening another one is suggested.
+    // The nearest facility closes at 20:00: in the evening another one is suggested.
     await scrollTo(page, 0);
     await page.waitForTimeout(1200);
-    await control(page, t("find.time"), "input").fill("17:00");
+    await control(page, t("find.time"), "input").fill("20:30");
     await expect(page.getByTestId("find-summary")).toContainText(t("find.suggested"));
     await page.waitForTimeout(4500);
     await lookAt(page.locator(".leaflet-container").first(), 4);
