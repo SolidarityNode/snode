@@ -17,12 +17,13 @@ The run page also warns when a T₀ of the run is above the time limit of the da
 
 ### Run with the plain cut-off
 
-In a Paper 1 run, a facility counts less the longer the trip, down to zero at the time limit T₀. To see how much the results depend on this gradual decrease, open a finished run and click **Run with the plain cut-off**. The same scenario runs again on the same data, seed and number of draws. This time a facility counts in full up to T₀ and not at all beyond it.
+In a Paper 1 run, a facility counts less the longer the trip, down to zero at the time limit T₀. To see how much the results depend on this gradual decrease, open a finished run and click **Run with the plain cut-off**. The same scenario runs again on the same data, seed and number of draws, with the [parameter set](parameters.md) now in use. This time a facility counts in full up to T₀ and not at all beyond it.
 
 Such a run is for comparison only, and its page says so:
 
 - **From a run of the current situation**, **Compare with baseline** shows the plain cut-off next to the gradual decrease.
 - **From a scenario run**, **Compare with baseline** needs a run of the current situation with the plain cut-off too. To compare the two forms of the same scenario, use **Runs of this scenario** → **Compare with this run**.
+- **If something else differs** between the two runs, such as the parameter set or the seed, the comparison names it: the difference then does not come from the form alone. When the parameter set has changed, first run the scenario again, then click **Run with the plain cut-off** on that new run.
 
 ## Follow it
 
