@@ -200,6 +200,24 @@ class WeeklyHours:
         minute = _minutes(_time(at, at))
         return any(_minutes(s) <= minute < _minutes(e) for s, e in self.days[day])
 
+    def covers(self, other: WeeklyHours) -> bool:
+        """Return whether every opening minute of ``other`` lies within this pattern (OQ-39).
+
+        A service is open only while its facility is, so the hours of a facility cover those of
+        each of its services. Intervals that touch count as one: ``08:00-12:00,12:00-16:00``
+        covers ``08:00-16:00``.
+
+        Args:
+            other: The weekly pattern to look for in this one, for example of a service.
+
+        Returns:
+            ``True`` when no day of ``other`` has a minute outside this pattern.
+        """
+        return all(self._open_minutes(d) >= other._open_minutes(d) for d in WEEKDAYS)
+
+    def _open_minutes(self, day: str) -> set[int]:
+        return {m for s, e in self.days[day] for m in range(_minutes(s), _minutes(e))}
+
     def minutes_open(self, day: str) -> int:
         """Return how many minutes the facility is open on ``day`` (a :data:`WEEKDAYS` key)."""
         return sum(_minutes(e) - _minutes(s) for s, e in self.days[day])

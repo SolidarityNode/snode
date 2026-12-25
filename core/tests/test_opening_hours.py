@@ -124,3 +124,23 @@ def test_canonical_keeps_unreadable_text() -> None:
     assert canonical_opening_hours("κατόπιν ραντεβού ") == "κατόπιν ραντεβού"
     assert canonical_opening_hours("  ") is None
     assert canonical_opening_hours(None) is None
+
+
+@pytest.mark.parametrize(
+    ("facility", "service", "expected"),
+    [
+        ("Mo-Fr 08:00-20:00", "Mo-Fr 08:00-20:00", True),
+        ("Mo-Fr 08:00-20:00; Sa 09:00-13:00", "Mo-Fr 08:00-16:00", True),
+        ("Mo-Fr 08:00-12:00,12:00-16:00", "Mo 08:00-16:00", True),  # intervals that touch
+        ("Mo-Fr 08:00-20:00", "Mo-Su off", True),
+        ("Mo-Fr 08:00-16:00", "Mo-Fr 08:00-16:01", False),
+        ("Mo-Fr 08:00-16:00", "Mo-Fr 07:59-16:00", False),
+        ("Mo-Fr 08:00-16:00", "Sa 09:00-13:00", False),  # a day the facility is closed
+        ("Mo-Fr 08:00-12:00,17:00-20:00", "Mo 08:00-20:00", False),  # the break
+    ],
+)
+def test_facility_hours_cover_the_hours_of_a_service(
+    facility: str, service: str, expected: bool
+) -> None:
+    """A service is open only while its facility is (#278)."""
+    assert parse_opening_hours(facility).covers(parse_opening_hours(service)) is expected
