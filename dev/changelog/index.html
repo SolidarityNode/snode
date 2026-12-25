@@ -2940,6 +2940,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#fixed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Fixed
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -2958,7 +2969,7 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#fixed" class="md-nav__link">
+  <a href="#fixed_1" class="md-nav__link">
     <span class="md-ellipsis">
       
         Fixed
@@ -2997,7 +3008,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#fixed_1" class="md-nav__link">
+  <a href="#fixed_2" class="md-nav__link">
     <span class="md-ellipsis">
       
         Fixed
@@ -3207,6 +3218,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#fixed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Fixed
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -3225,7 +3247,7 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#fixed" class="md-nav__link">
+  <a href="#fixed_1" class="md-nav__link">
     <span class="md-ellipsis">
       
         Fixed
@@ -3264,7 +3286,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#fixed_1" class="md-nav__link">
+  <a href="#fixed_2" class="md-nav__link">
     <span class="md-ellipsis">
       
         Fixed
@@ -3499,9 +3521,13 @@
 <li>«ΤΚ» means the postal code (ταχυδρομικός κώδικας), not the Local Community, in specs, screens, glossary and pages (#201). Packages may say <code>spatial_unit_type: postal_code</code>; the demo and hub packages do; packages with <code>local_community</code> still import and their units are named «τοπική κοινότητα», never ΤΚ. A postal code with residents in two municipalities is split into one unit per municipality (OQ-58, decided; the hub step is #274).</li>
 <li>Demo data: new placeholder capacities, opening hours and social services desk demand rates, so that the service gap is Low, Medium or High in different draws for every group and service (#219, DP-001). Demo packages 1.0.0 and 1.1.0 are rebuilt; an installation that already imported them keeps the old values until it is reset (<code>make reset</code>).</li>
 </ul>
+<h3 id="fixed">Fixed<a class="headerlink" href="#fixed" title="Permanent link">&para;</a></h3>
+<ul>
+<li>The results table of a scenario run of the Paper 1 model fills <strong>Without the scenario</strong> and <strong>Difference</strong> (#356), with the values of the baseline run that <strong>Compare with baseline</strong> uses and their ranges, and the sentence above it counts the spatial units that change. Without a baseline run the table shows "—" and the sentence says that there is no value to compare with, not that nothing changes. The API adds the ranges: <code>baseline_low</code> and <code>baseline_high</code> in <code>GET /runs/{id}/results</code>, <code>before_low</code>, <code>before_high</code>, <code>after_low</code> and <code>after_high</code> in <code>GET /runs/{id}/summary</code>. Calculated values do not change; no need to run scenarios again.</li>
+</ul>
 <h2 id="021-2026-12-13"><a href="https://github.com/SolidarityNode/snode/compare/v0.2.0...v0.2.1">0.2.1</a> - 2026-12-13<a class="headerlink" href="#021-2026-12-13" title="Permanent link">&para;</a></h2>
 <p>Documentation fix only: no change to the platform, no migration, nothing to do when upgrading from 0.2.0.</p>
-<h3 id="fixed">Fixed<a class="headerlink" href="#fixed" title="Permanent link">&para;</a></h3>
+<h3 id="fixed_1">Fixed<a class="headerlink" href="#fixed_1" title="Permanent link">&para;</a></h3>
 <ul>
 <li>On a phone the run page, the comparison and the maps no longer scroll sideways (#352): the lists of the <strong>Show</strong> panel are shortened to the screen and wide tables scroll in their own area.</li>
 <li>The video did not play on the Greek home page and the Greek user guide (the player stayed empty): the pages are one folder deeper (<code>el/</code>), so their relative link to the video pointed to a missing file.</li>
@@ -3587,7 +3613,7 @@
 <li><strong>User guide link</strong> in the footer of every page, to the documentation of the running version (<code>SOLIDARITYNODE_DOCS_BASE_URL</code>, <code>dev</code> in development).</li>
 <li>User guide pages <strong>Hub</strong> and <strong>Working with the hub</strong> (English and Greek); UAT 02.</li>
 </ul>
-<h3 id="fixed_1">Fixed<a class="headerlink" href="#fixed_1" title="Permanent link">&para;</a></h3>
+<h3 id="fixed_2">Fixed<a class="headerlink" href="#fixed_2" title="Permanent link">&para;</a></h3>
 <ul>
 <li>A quick click on the menu right after signing in (for example on <strong>Admin</strong>) could be undone: the sign-in page then moved back to the start page (#176). The menu now appears only when the sign-in page moves on.</li>
 <li>The link check (<code>make docs-links</code>, docs workflow) skips <code>doi.org</code> links, which publishers answer with 403 for bots; DOIs are checked against Crossref by <code>make refs-doi</code>.</li>
