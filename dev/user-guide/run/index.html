@@ -995,6 +995,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Start a run">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#run-with-the-plain-cut-off" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Run with the plain cut-off
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -3061,6 +3078,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Start a run">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#run-with-the-plain-cut-off" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Run with the plain cut-off
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -3198,6 +3232,14 @@
 </ul>
 <p>Before it starts, the platform estimates the size of the results file and warns if it is large.</p>
 <p>The run page also warns when a T₀ of the run is above the time limit of the data package's buffer. The package then lacks neighbouring spatial units and facilities farther away, so results near the municipality's boundary may be biased. Ask the hub for a package with a larger limit.</p>
+<h3 id="run-with-the-plain-cut-off">Run with the plain cut-off<a class="headerlink" href="#run-with-the-plain-cut-off" title="Permanent link">&para;</a></h3>
+<p>In a Paper 1 run, a facility counts less the longer the trip, down to zero at the time limit T₀. To see how much the results depend on this gradual decrease, open a finished run and click <strong>Run with the plain cut-off</strong>. The same scenario runs again on the same data, seed and number of draws, with the <a href="../parameters/">parameter set</a> now in use. This time a facility counts in full up to T₀ and not at all beyond it.</p>
+<p>Such a run is for comparison only, and its page says so:</p>
+<ul>
+<li><strong>From a run of the current situation</strong>, <strong>Compare with baseline</strong> shows the plain cut-off next to the gradual decrease.</li>
+<li><strong>From a scenario run</strong>, <strong>Compare with baseline</strong> needs a run of the current situation with the plain cut-off too. To compare the two forms of the same scenario, use <strong>Runs of this scenario</strong> → <strong>Compare with this run</strong>.</li>
+<li><strong>If something else differs</strong> between the two runs, such as the parameter set or the seed, the comparison names it: the difference then does not come from the form alone. When the parameter set has changed, first run the scenario again, then click <strong>Run with the plain cut-off</strong> on that new run.</li>
+</ul>
 <h2 id="follow-it">Follow it<a class="headerlink" href="#follow-it" title="Permanent link">&para;</a></h2>
 <p>The <strong>Status</strong> goes <strong>queued</strong> → <strong>running</strong> (with a progress bar and "… % done") → <strong>succeeded</strong>, <strong>failed</strong> or <strong>cancelled</strong>. You can leave the page; the run continues.</p>
 <p><img alt="A run while it is running" src="../../uat/screenshots/01-platform/05-run-running.png" /></p>
@@ -3261,7 +3303,7 @@
 <li><strong>Recorded, but not used by the results yet</strong>: changes the platform keeps but does not apply yet (<a href="../scenario-editor/#what-has-an-effect-today">Scenario editor</a>).</li>
 </ul>
 <h2 id="reproducibility">Reproducibility<a class="headerlink" href="#reproducibility" title="Permanent link">&para;</a></h2>
-<p>The <strong>Reproducibility</strong> section lists what is needed to repeat the run: scenario and data versions, code version, model and version, random seed, configuration, checksums and the software versions that executed it. A Paper 1 run also lists its <strong>parameter set and version</strong> (with its SHA-256) and its <strong>reference period</strong>, <code>P1W</code> (one week). An orange note marks code with local changes (<code>-dirty</code>): such a run can be repeated only on the machine that made it.</p>
+<p>The <strong>Reproducibility</strong> section lists what is needed to repeat the run: scenario and data versions, code version, model and version, random seed, configuration, checksums and the software versions that executed it. A Paper 1 run also lists the <strong>form of the access weight</strong> (gradual decrease or plain cut-off), its <strong>parameter set and version</strong> (with its SHA-256) and its <strong>reference period</strong>, <code>P1W</code> (one week). An orange note marks code with local changes (<code>-dirty</code>): such a run can be repeated only on the machine that made it.</p>
 <h2 id="export">Export<a class="headerlink" href="#export" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>Export CSV</strong>: a zip with <code>results.csv</code> (median, interval, mean), the model's tables (travel times and changes per spatial unit, or, for a Paper 1 run, the capacity of each facility and the probability tables of the Bayesian network, <code>bbn_cpts.csv</code>, for experts to check) and <code>metadata.json</code> with every reproducibility field. For a Paper 1 run, <code>metadata.json</code> also holds the parameter set the run drew from.</li>
