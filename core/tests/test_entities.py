@@ -24,6 +24,7 @@ from solidaritynode_core.model import (
     ServiceUnit,
     SpatialUnit,
     UnitId,
+    parse_opening_hours,
 )
 from tests.fixtures import synthetic
 
@@ -105,6 +106,15 @@ def test_facility_capacity_only_for_offered_services() -> None:
         )
     with pytest.raises(ValueError, match="staff"):
         CapacityInputs(staff=-1.0)
+
+
+def test_facility_service_hours_only_for_offered_services() -> None:
+    hours = parse_opening_hours("Mo-Fr 08:00-16:00")
+    offered = frozenset({ServiceId("S-1")})
+    f = Facility(FacilityId("F"), "x", "t", offered, service_hours={ServiceId("S-1"): hours})
+    assert f.service_hours[ServiceId("S-1")] == hours
+    with pytest.raises(ValueError, match="not offered"):
+        Facility(FacilityId("F"), "x", "t", offered, service_hours={ServiceId("S-2"): hours})
 
 
 def test_group_definition_indicators_cannot_be_susceptibility_evidence() -> None:

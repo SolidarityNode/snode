@@ -97,6 +97,60 @@ def test_without_a_time_every_facility_is_listed_and_the_nearest_suggested(  # t
     assert response.json()["facilities"][0]["facility_id"] == "F1"  # nearest first
 
 
+@pytest.mark.parametrize(
+    ("day", "at", "f4_open", "suggested"),
+    [
+        ("mo", "15:59", True, "F4"),
+        ("mo", "16:00", False, "F1"),  # home care ends; F4 stays open for its other service
+        ("mo", "17:00", False, "F1"),
+        ("sa", "15:59", True, "F4"),
+    ],
+)
+def test_a_service_that_closes_before_its_facility_is_closed_and_not_suggested(  # type: ignore[no-untyped-def]
+    as_admin, as_analyst, day, at, f4_open, suggested
+) -> None:
+    """#367: F4 is open Mo-Fr 08:00-18:00, its home care Mo-Sa 08:00-16:00 (DP-002)."""
+    import_version(as_admin, "1.0.0")
+    import_version(as_admin, "1.1.0")
+    found = _by_id(_find(as_analyst, day=day, time=at))
+    assert found["F4"]["open"] is f4_open
+    assert found["F4"]["opening_hours"] == "Mo-Sa 08:00-16:00"
+    assert [i for i, f in found.items() if f["suggested"]] == [suggested]
+    # The other service of F4 keeps its own, longer hours on weekdays.
+    desk = _by_id(_find(as_analyst, service="S-SD", day="mo", time="17:00"))
+    assert desk["F4"]["open"] is True
+    assert desk["F4"]["opening_hours"] == "Mo-Fr 08:00-18:00"
+
+
+@pytest.mark.parametrize(
+    ("facility_hours", "state", "shown"),
+    [
+        (True, True, "Mo-Fr 08:00-18:00; Sa 08:00-16:00"),  # the facility's hours: open at 17:00
+        (False, None, None),  # neither has hours: not known, and not treated as closed
+    ],
+)
+def test_a_service_without_hours_uses_those_of_the_facility(  # type: ignore[no-untyped-def]
+    as_admin, as_analyst, db, facility_hours, state, shown
+) -> None:
+    import_version(as_admin, "1.0.0")
+    import_version(as_admin, "1.1.0")
+    change = "properties #- '{services,S-HC,opening_hours}'"
+    if not facility_hours:
+        change = f"({change}) - 'operating_hours' - 'operating_hours_pattern'"
+    done = db.execute(
+        text(
+            f"UPDATE data_features SET properties = {change} "
+            "WHERE layer = 'facilities' AND feature_id = 'F4'"
+        )
+    )
+    assert done.rowcount == 1
+    db.commit()
+    f4 = _by_id(_find(as_analyst, day="mo", time="17:00"))["F4"]
+    assert f4["open"] is state
+    assert f4["opening_hours"] == shown
+    assert f4["suggested"]
+
+
 def test_errors(as_admin, as_analyst, app) -> None:  # type: ignore[no-untyped-def]
     assert _find(as_analyst).status_code == 404  # no data version yet
     import_version(as_admin, "1.0.0")

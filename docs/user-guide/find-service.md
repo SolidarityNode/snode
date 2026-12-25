@@ -16,11 +16,11 @@
 
 - **A sentence** with the suggested facility and its travel time, for example "Suggested: Community centre 1, 30 min (walking)." When no facility qualifies, the sentence says so.
 - **The map**: the spatial units, the road network, the starting place outlined with its starting point (the dot from which travel times are measured), the **quickest route** to the suggested facility in yellow (the suggested facility is yellow too), and the facilities that offer the service. The suggested one is highlighted; a closed one is grey.
-- **The table**: each facility with its travel time, whether it is open at the chosen time ("open", "closed" or "opening hours not given") and its opening hours. A facility that cannot be reached on the network says so.
+- **The table**: each facility with its travel time, whether it is open at the chosen time ("open", "closed" or "opening hours not given") and the opening hours of the service there. A facility that cannot be reached on the network says so.
 
 ## What the numbers mean
 
-- The **suggested facility** is the nearest one that is not closed. A facility without opening hours in the data is not treated as closed.
+- The **suggested facility** is the nearest one that is not closed. A facility is closed when the service you chose is closed there, even if the facility is still open for other services. Without opening hours in the data, it is not treated as closed.
 - **Travel times** are the shortest times on the network by the chosen way of travel, the same as in the baseline of a run. They do not include waiting.
-- **Opening hours** are the weekly hours in the data. Public holidays are not included. A package or a facility import without opening hours for a facility gives a warning; the facility is then listed as "opening hours not given". A package also gives a warning when a service is open while its facility is closed.
+- **Opening hours** are the weekly hours of the service at each facility. When the data give none for the service, the hours of the facility are used; without either, the facility is listed as "opening hours not given". Public holidays are not included. A package or a facility import without opening hours for a facility gives a warning. A package also gives a warning when a service is open while its facility is closed.
 - Nothing about you is sent or stored: no address, only the service, the starting place, the way of travel and the day and time.
