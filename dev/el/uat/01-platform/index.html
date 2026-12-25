@@ -3417,8 +3417,8 @@ administrator or viewer, so both stay logged in.</p>
 </tr>
 <tr>
 <td>10b</td>
-<td>Click facility <strong>F2</strong></td>
-<td>Its opening hours, one row per day: Mon–Fri 08:00–16:00, Sat and Sun closed.</td>
+<td>Click facility <strong>F2</strong>, then <strong>F1</strong> and <strong>F3</strong></td>
+<td>Their opening hours, one row per day. F2: Mon–Fri 08:00–18:00, Sat and Sun closed. F1: Mon–Fri 08:00–20:00, Sat 09:00–13:00. F3: Mon–Fri 14:00–21:00. The hours of each service, listed below them, are never outside the hours of the facility.</td>
 <td>☐</td>
 </tr>
 <tr>
@@ -3449,6 +3449,12 @@ administrator or viewer, so both stay logged in.</p>
 <td>13</td>
 <td>Switch <strong>Language</strong> to Ελληνικά, then back to English</td>
 <td>All texts change to Greek (menu, titles, legend, table headings) and back, with the terms of <code>docs/i18n/glossary.md</code>: "φαινόμενο ορίου" for the edge effect, "ανοιχτά δεδομένα" (not ανοικτά).</td>
+<td>☐</td>
+</tr>
+<tr>
+<td>13a</td>
+<td>Click <strong>Find a service</strong>; choose <strong>Home care</strong>, starting place <strong>Unit A3</strong>, on foot, <strong>Monday</strong>, time <code>16:00</code>; then change the time to <code>20:30</code></td>
+<td>At 16:00 the suggested facility is F1 (30 min on foot) and it is open (Mon–Fri 08:00–20:00; Sat 09:00–13:00). At 20:30 F1 is closed and F3 (54 min, open until 21:00) is suggested.</td>
 <td>☐</td>
 </tr>
 </tbody>
@@ -3740,6 +3746,12 @@ administrator or viewer, so both stay logged in.</p>
 <td>33g</td>
 <td><strong>Scenarios</strong> → open <strong>UAT new road A4-F1</strong> → <strong>Run this version</strong>, wait for <strong>succeeded</strong>, click <strong>Open the travel times</strong> and wait again; under <strong>Show</strong> choose <strong>Social services desk</strong> and "Walking time to nearest facility (diagnostic)"</td>
 <td><strong>Unit A4</strong> shows <code>30 min</code>, <strong>Before the scenario</strong> <code>78</code>, <strong>Changed: changed</strong>; with "Car time to nearest facility (diagnostic)", <code>5 min</code> before <code>13</code>. The other units do not change. <strong>What changed per unit</strong> lists A4 and A2 (F1 is in A2): "new network edge E-A4-F1 N-A4-N-F1 (car 5 min, walking 30 min)". The hand-check says "No hand-check times exist for this scenario's network."</td>
+<td>☐</td>
+</tr>
+<tr>
+<td>33h</td>
+<td><strong>Scenarios</strong> → open <strong>UAT new road A4-F1</strong>. Look at <strong>Save and run</strong>, then change the <strong>Description</strong> to <code>saved and run</code> and click <strong>Save and run</strong> once</td>
+<td>The button is greyed out until you change something. One click opens the run page of the new version: <strong>Status</strong> goes to <strong>succeeded</strong> and <strong>Reproducibility</strong> shows <code>UAT new road A4-F1 (v2)</code>.</td>
 <td>☐</td>
 </tr>
 </tbody>

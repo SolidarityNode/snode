@@ -3122,7 +3122,7 @@
     participant C as core (model registry)
     participant R as results volume
 
-    U-&gt;&gt;FE: Run this version (seed optional)
+    U-&gt;&gt;FE: Run this version, or Save and run&lt;br/&gt;(saves a new version first; seed optional)
     FE-&gt;&gt;API: POST /runs {scenario, version, seed, config}
     API-&gt;&gt;API: draw a seed if none, input hash of scenario version,&lt;br/&gt;data version, code, model, seed, configuration
     alt a succeeded run has the same hash and its samples file passes SHA-256

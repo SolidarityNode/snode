@@ -3175,7 +3175,7 @@
 </tr>
 <tr>
 <td>Date</td>
-<td>2026-11-24 (schema 2.0: 2026-11-25; public transport: 2026-12-13; 1.1.0 parameter: 2026-12-14; zones: 2026-12-15; OQ-45 rows and origins: 2026-12-16)</td>
+<td>2026-11-24 (schema 2.0: 2026-11-25; public transport: 2026-12-13; 1.1.0 parameter: 2026-12-14; zones: 2026-12-15; OQ-45 rows and origins: 2026-12-16; opening hours: 2026-12-25)</td>
 </tr>
 <tr>
 <td>Municipality / study area</td>
@@ -3235,10 +3235,13 @@ obsolete <code>crs</code> member, which RFC 7946 does not allow; schema 2.0 repl
    <code>verified_by_municipality</code>, network <code>open_data</code>.</li>
 <li><strong>Opening hours</strong> (find a service, #239): each facility gets <code>operating_hours</code> in the
    documented format of OQ-39 and the same hours as a weekly pattern in
-   <code>operating_hours_pattern</code> (F1 <code>Mo-Fr 08:00-16:00; Sa 09:00-13:00</code>, F2 <code>Mo-Fr 08:00-16:00</code>,
-   F3 <code>Mo-Fr 12:00-20:00</code>, F4 <code>Mo-Sa 08:00-20:00</code>; invented placeholders, with F1 closing before
-   F3 so that in the evening the suggested facility from A3 is F3). The backend test
-   <code>test_demo_hours_text_and_pattern_agree</code> checks that the pattern equals the text.</li>
+   <code>operating_hours_pattern</code>. They are the union of the hours of its services in DP-001
+   (<code>facility_hours</code>, #278), so no service is open while its facility is closed: F1
+   <code>Mo-Fr 08:00-20:00; Sa 09:00-13:00</code>, F2 <code>Mo-Fr 08:00-18:00</code>, F3 <code>Mo-Fr 14:00-21:00</code>, F4
+   <code>Mo-Fr 08:00-18:00; Sa 08:00-16:00</code>. F1 closes before F3, so in the evening the suggested
+   facility from A3 is F3. The backend tests <code>test_demo_hours_text_and_pattern_agree</code> and
+   <code>test_demo_services_are_open_only_while_their_facility_is</code> check that the pattern equals the
+   text and covers the hours of every service.</li>
 <li><strong>Assign facilities and nodes to spatial units</strong> by point-in-square on the synthetic grid
    (F1 → A2, F2 → A6, F3 → A1, F4 → B1); network edges take the municipality of their start node.</li>
 <li><strong>Edges</strong>: one feature per stable <code>edge_id</code> with <code>travel_time_walk_min</code> and
