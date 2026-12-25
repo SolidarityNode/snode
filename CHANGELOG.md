@@ -64,6 +64,7 @@ Every pull request that changes behaviour adds a line under **Unreleased** (AGEN
 
 ### Fixed
 
+- Hub: publishing no longer fails when a road within the buffer's time limit enters a neighbouring municipality none of whose spatial units or facilities is kept, for example before any facility is imported (#366, DP-006). The package now also carries that municipality (boundary and coverage), and the study area lists it in its buffer; the spatial units, facilities and roads of the buffer are chosen as before.
 - A language chosen while a page is still loading stays and is saved in the account of the signed-in user (#359). At sign-in the account's own language still wins over one chosen before it.
 - The results table of a scenario run of the Paper 1 model fills **Without the scenario** and **Difference** (#356), with the values of the baseline run that **Compare with baseline** uses and their ranges, and the sentence above it counts the spatial units that change. Without a baseline run the table shows "—" and the sentence says that there is no value to compare with, not that nothing changes. The API adds the ranges: `baseline_low` and `baseline_high` in `GET /runs/{id}/results`, `before_low`, `before_high`, `after_low` and `after_high` in `GET /runs/{id}/summary`. Calculated values do not change; no need to run scenarios again.
 
