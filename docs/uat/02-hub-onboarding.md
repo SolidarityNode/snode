@@ -213,7 +213,7 @@ name `Study area A (fictional)`, core municipality **M-A**, buffer rule "hub def
 **Create study area**. ☐
 
 *Expected:* the card **Study area A (fictional) (study-area-a)**: "core: M-A · buffer: M-B,
-M-C, M-D (travel time, limit 45 min)": within 45 car minutes every demo unit reaches a facility
+M-C, M-D (travel time) · limit 45 min (hub setting)": within 45 car minutes every demo unit reaches a facility
 of A, "not published yet", "Next version: 1.0.0 (first
 version)". **Update available** says "No study area has changes since its last package."
 
@@ -618,7 +618,8 @@ not a number". Nothing is saved.
 
 *Expected:* "The files pass the checks: 46 values, configuration of 2 services; 46 marked as
 placeholders." and "Rows naming a facility or area that the package does not have: 1", with the
-box "Keep line 41: availability facility_id=F2 (facility F2 is not in the package)": `F2` is the
+line "Buffer with these files: limit 45 min (parameter set version 1)." (the upper car T₀ of
+the demo) and the box "Keep line 41: availability facility_id=F2 (facility F2 is not in the package)": `F2` is the
 id of the installation demo; the hub calls its facilities `HF-…`. Tick the box and click
 **Save as version 1**.
 
@@ -648,6 +649,40 @@ archive** → choose `hub-exports/study-area-a-1.3.0.zip`. ☐
 "Parameter set: 45 values in 10 parameters, configuration of 2 services; 45 marked as
 placeholders." (the F2 row stayed out). Click **Confirm import**: "Imported as data version 4;
 it is now active."
+
+**59a.** The buffer's time limit from the car T₀ (#307). Make a copy whose car T₀ goes up to 40
+minutes, in the terminal:
+
+```bash
+sed 's/^t0,,,car,,,,,pert,20,30,45,/t0,,,car,,,,,pert,20,30,40,/' data/synthetic/demo/parameters/values.csv > /tmp/values-car-40.csv
+```
+
+In the hub, upload it as **values.csv** with the same **services.csv** and source, **Check**,
+tick the box of `F2` again, **Save as version 2**. ☐
+
+*Expected:* the check says "Buffer with these files: limit 40 min (parameter set version 2)."
+After saving, the card says "limit 40 min (parameter set version 2)" and "Buffer of the next
+package: limit 40 min (parameter set version 2). The last package has 45 min." **Update
+available** lists "study-area-a: 1.3.0 → 1.4.0" with the line "buffer time limit 45 → 40 min".
+
+**59b.** Click **Publish 1.4.0**, wait for **succeeded**, and look into it:
+
+```bash
+make hub-export-package STUDY_AREA=study-area-a VERSION=1.4.0 OUT=hub-exports
+unzip -p hub-exports/study-area-a-1.4.0.zip manifest.json | grep time_limit_min
+```
+
+☐ *Expected:* `"time_limit_min": 40.0`.
+
+**59c.** Make a copy with a lognormal car T₀, upload it the same way and save it as version 3:
+
+```bash
+sed 's/^t0,,,car,,,,,pert,20,30,45,,,,,/t0,,,car,,,,,lognormal,,,,,,30,1.2,/' data/synthetic/demo/parameters/values.csv > /tmp/values-car-lognormal.csv
+```
+
+☐ *Expected:* the check and the card say "limit 45 min (hub setting)" and "Version 3 of the
+parameter set gives no time limit for the buffer: a car T₀ in it is lognormal, so it has no
+upper value. The hub setting applies."
 
 ## K. Finish
 
