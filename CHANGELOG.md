@@ -57,6 +57,10 @@ Every pull request that changes behaviour adds a line under **Unreleased** (AGEN
 - «ΤΚ» means the postal code (ταχυδρομικός κώδικας), not the Local Community, in specs, screens, glossary and pages (#201). Packages may say `spatial_unit_type: postal_code`; the demo and hub packages do; packages with `local_community` still import and their units are named «τοπική κοινότητα», never ΤΚ. A postal code with residents in two municipalities is split into one unit per municipality (OQ-58, decided; the hub step is #274).
 - Demo data: new placeholder capacities, opening hours and social services desk demand rates, so that the service gap is Low, Medium or High in different draws for every group and service (#219, DP-001). Demo packages 1.0.0 and 1.1.0 are rebuilt; an installation that already imported them keeps the old values until it is reset (`make reset`).
 
+### Fixed
+
+- A language chosen while a page is still loading stays and is saved in the account of the signed-in user (#359). At sign-in the account's own language still wins over one chosen before it.
+
 ## [0.2.1] - 2026-12-13
 
 Documentation fix only: no change to the platform, no migration, nothing to do when upgrading from 0.2.0.

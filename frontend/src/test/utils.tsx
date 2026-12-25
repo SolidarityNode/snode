@@ -17,7 +17,7 @@ type Handler = (url: string, init: { method: string; body: string | null }) => u
 
 /**
  * Stub `fetch` with a router of `METHOD path` handlers; unknown requests answer 404. A handler
- * returns a JSON body (status 200) or a full `Response`.
+ * returns a JSON body (status 200) or a full `Response`, or a promise of one (a slow answer).
  */
 export function stubApi(routes: Record<string, Handler>) {
   const calls: { method: string; path: string; body: unknown }[] = [];
@@ -37,7 +37,7 @@ export function stubApi(routes: Record<string, Handler>) {
         pattern !== undefined &&
         new RegExp(`^${pattern}$`).test(path)
       ) {
-        const result = handler(path, { method: request.method, body });
+        const result = await handler(path, { method: request.method, body });
         return result instanceof Response ? result : jsonResponse(result);
       }
     }
@@ -77,6 +77,7 @@ export const SESSION: Session = {
   signInWithCode: () => Promise.resolve(),
   signInWithLink: () => Promise.resolve(),
   updateProfile: () => Promise.resolve(),
+  chooseLanguage: () => undefined,
   logout: () => Promise.resolve(),
   refreshDataVersion: () => Promise.resolve(),
 };
