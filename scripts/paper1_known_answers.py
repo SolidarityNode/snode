@@ -193,12 +193,15 @@ def weight(t: float, t0: float) -> float:
 
 
 def weekly_hours(text: str) -> float:
-    """Hours per week of patterns like ``Mo-Fr 08:00-20:00`` (the demo's only form)."""
-    days, span = text.split(" ")
-    first, last = days.split("-")
-    start, end = span.split("-")
-    minutes = (int(end[:2]) * 60 + int(end[3:])) - (int(start[:2]) * 60 + int(start[3:]))
-    return (DAYS[last] - DAYS[first] + 1) * minutes / 60
+    """Hours per week of patterns like ``Mo-Fr 08:00-20:00; Sa 09:00-13:00``."""
+    total = 0.0
+    for rule in text.split("; "):
+        days, span = rule.split(" ")
+        first, _, last = days.partition("-")
+        start, end = span.split("-")
+        minutes = (int(end[:2]) * 60 + int(end[3:])) - (int(start[:2]) * 60 + int(start[3:]))
+        total += (DAYS[last or first] - DAYS[first] + 1) * minutes / 60
+    return total
 
 
 def compute(use_origins: bool = True) -> tuple[list[dict[str, str]], list[dict[str, str]]]:

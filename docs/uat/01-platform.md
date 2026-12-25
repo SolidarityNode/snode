@@ -49,12 +49,13 @@ administrator or viewer, so both stay logged in.
 | 9 | Click unit **A3** | The panel shows A3, role core, quality open data, the edge-effect explanation and population by group. | ☐ |
 | 10 | Click the line **E02** (between A2 and A3) | The panel shows edge E02 with length 2000, walking time 24, car time 4 and "Can be closed: true". | ☐ |
 | 10a | Look at **Public transport** below the legend, then click a green-ringed stop on the map | Two lines: "Line 1: A1 – A2 – Community centre 1 (fictional)", runs Mon–Sat, 262 trips a week; "Line 2: A4 – A5 – A6 – Service desk 2 – A3 (fictional)", runs Mon, Wed, Fri, 12 trips a week, each with its stops. The map draws the stops and the two lines in green. A stop shows its node and the minutes on foot to it (ST-A4: N-A4, 3). | ☐ |
-| 10b | Click facility **F2** | Its opening hours, one row per day: Mon–Fri 08:00–16:00, Sat and Sun closed. | ☐ |
+| 10b | Click facility **F2**, then **F1** and **F3** | Their opening hours, one row per day. F2: Mon–Fri 08:00–18:00, Sat and Sun closed. F1: Mon–Fri 08:00–20:00, Sat 09:00–13:00. F3: Mon–Fri 14:00–21:00. The hours of each service, listed below them, are never outside the hours of the facility. | ☐ |
 | 10c | Look at the map and the legend, then click inside the top half of municipality A, on the orange dashed outline | Three zones for traffic and parking: the south of A outlined in red (urban), the north of A in orange dashes (peri-urban), all of B in green dots (rural). The legend names the three types. The panel shows zone Z-A-PERI, "Zone type (traffic and parking): peri-urban". Clicking edge E08a shows "urban", E08b "peri-urban". | ☐ |
 | 11 | Look at **Data coverage per municipality and layer** | M-A: facilities `verified`, transit `open data`. M-B: population `estimated`, facilities **`missing`** (in red), transit `missing`. | ☐ |
 | 12 | Press **Tab** until the map has a blue focus frame, then press the arrow keys and `+` / `-` | The map pans and zooms with the keyboard. | ☐ |
 | 12a | In the terminal: `curl -sI http://127.0.0.1:8080/ \| grep -i referrer` | `Referrer-Policy: strict-origin-when-cross-origin` (map tiles keep a Referer, as the OSMF tile usage policy requires; ADR 0007). | ☐ |
 | 13 | Switch **Language** to Ελληνικά, then back to English | All texts change to Greek (menu, titles, legend, table headings) and back, with the terms of `docs/i18n/glossary.md`: "φαινόμενο ορίου" for the edge effect, "ανοιχτά δεδομένα" (not ανοικτά). | ☐ |
+| 13a | Click **Find a service**; choose **Home care**, starting place **Unit A3**, on foot, **Monday**, time `16:00`; then change the time to `20:30` | At 16:00 the suggested facility is F1 (30 min on foot) and it is open (Mon–Fri 08:00–20:00; Sat 09:00–13:00). At 20:30 F1 is closed and F3 (54 min, open until 21:00) is suggested. | ☐ |
 
 ## D. Scenarios list
 

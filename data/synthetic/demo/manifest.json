@@ -45,13 +45,13 @@
   "files": [
     {
       "path": "demo.gpkg",
-      "sha256": "ed3dbd07a47564dd2556736838086fdd1a48b4bd3db5ee64205eff70107d8134",
+      "sha256": "be09a584861dbd657824cb723aba39214806914cd636610057817b2633d0e6f1",
       "bytes": 90112
     },
     {
       "path": "facility_services.csv",
-      "sha256": "92de9bfe4fa83f067d15ac79ef27f8b7b40ea9a93df23d404c8995b7fe563ea8",
-      "bytes": 634
+      "sha256": "712317d9c8e7393cbcd985bc50e2f30521d04e1307a2f0645d80e05a394dfc0d",
+      "bytes": 650
     },
     {
       "path": "groups.csv",

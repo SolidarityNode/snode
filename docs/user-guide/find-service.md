@@ -22,5 +22,5 @@
 
 - The **suggested facility** is the nearest one that is not closed. A facility without opening hours in the data is not treated as closed.
 - **Travel times** are the shortest times on the network by the chosen way of travel, the same as in the baseline of a run. They do not include waiting.
-- **Opening hours** are the weekly hours in the data. Public holidays are not included. A package or a facility import without opening hours for a facility gives a warning; the facility is then listed as "opening hours not given".
+- **Opening hours** are the weekly hours in the data. Public holidays are not included. A package or a facility import without opening hours for a facility gives a warning; the facility is then listed as "opening hours not given". A package also gives a warning when a service is open while its facility is closed.
 - Nothing about you is sent or stored: no address, only the service, the starting place, the way of travel and the day and time.

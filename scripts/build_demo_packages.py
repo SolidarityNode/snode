@@ -52,33 +52,35 @@ OUT = ROOT / "data" / "synthetic" / "packages"
 PACKAGE_ID = "demo-study-area-a"
 SCHEMA_VERSION = "2.1"
 NOTE = "DP-002"
-# Opening hours of the fictional facilities (placeholders; the format of OQ-39). F1 is the nearest
-# facility for home care from unit A3 and closes at 16:00, so in the evening F3 is suggested
-# (find a service, #239, UAT).
-_OPENING = {
-    "F1": "Mo-Fr 08:00-16:00; Sa 09:00-13:00",
-    "F2": "Mo-Fr 08:00-16:00",
-    "F3": "Mo-Fr 12:00-20:00",
-    "F4": "Mo-Sa 08:00-20:00",
-}
+_DAYS = ("Mo", "Tu", "We", "Th", "Fr", "Sa", "Su")
 
 
-def _pattern(text: str) -> str:
-    """Return the weekly pattern JSON of the simple hours above (as ``WeeklyHours.to_json``).
+def _opening_hours(fid: str) -> tuple[str, str]:
+    """Return a facility's hours as text (the format of OQ-39) and as weekly pattern JSON.
 
-    The backend checks the pattern when it imports the package, and ``tests/test_find_service.py``
-    checks that it equals the text.
+    Both are written from the hours of its services (``generate_demo_data.facility_hours``), as
+    ``WeeklyHours.to_text`` and ``to_json`` write them; ``backend/tests/test_find_service.py``
+    checks that they agree.
     """
-    days = ("mo", "tu", "we", "th", "fr", "sa", "su")
-    names = ("Mo", "Tu", "We", "Th", "Fr", "Sa", "Su")
-    week: dict[str, list[list[str]]] = {d: [] for d in days}
-    for rule in text.split("; "):
-        span, interval = rule.split(" ")
-        first, _, last = span.partition("-")
-        start, end = interval.split("-")
-        for i in range(names.index(first), names.index(last or first) + 1):
-            week[days[i]] = [[start, end]]
-    return json.dumps(week, separators=(",", ":"))
+    week = {
+        day: [[demo.hhmm(start), demo.hhmm(end)] for start, end in intervals]
+        for day, intervals in demo.facility_hours(fid).items()
+    }
+    rules: list[tuple[list[str], list[list[str]]]] = []  # consecutive days with the same hours
+    for i, day in enumerate(_DAYS):
+        if day not in week:
+            continue
+        if rules and rules[-1][0][-1] == _DAYS[i - 1] and rules[-1][1] == week[day]:
+            rules[-1][0].append(day)
+        else:
+            rules.append(([day], week[day]))
+    text = "; ".join(
+        f"{days[0] if len(days) == 1 else f'{days[0]}-{days[-1]}'} "
+        + ",".join(f"{start}-{end}" for start, end in intervals)
+        for days, intervals in rules
+    )
+    pattern = {day.lower(): week.get(day, []) for day in _DAYS}
+    return text, json.dumps(pattern, separators=(",", ":"))
 
 
 LAYERS = ("boundaries", "population", "network", "facilities", "transit")
@@ -364,14 +366,15 @@ def build_layers(v: Version) -> dict[str, Any]:
     for fid, name, ftype, mun, role, node, (x, y) in demo.FACILITIES:
         if fid not in v.facilities:
             continue
+        hours_text, hours_pattern = _opening_hours(fid)
         props = {
             "facility_id": fid,
             "name": name,
             "facility_type": ftype,
             "node_id": node,
             "unit_id": _unit_of_point(x, y),
-            "operating_hours": _OPENING[fid],
-            "operating_hours_pattern": _pattern(_OPENING[fid]),
+            "operating_hours": hours_text,
+            "operating_hours_pattern": hours_pattern,
             "zone_type": demo.facility_zone(fid),
             **_meta(mun, role, VERIFIED, v.closed.get(fid)),
         }

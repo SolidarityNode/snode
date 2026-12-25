@@ -56,6 +56,7 @@ Every pull request that changes behaviour adds a line under **Unreleased** (AGEN
 ### Changed
 
 - «ΤΚ» means the postal code (ταχυδρομικός κώδικας), not the Local Community, in specs, screens, glossary and pages (#201). Packages may say `spatial_unit_type: postal_code`; the demo and hub packages do; packages with `local_community` still import and their units are named «τοπική κοινότητα», never ΤΚ. A postal code with residents in two municipalities is split into one unit per municipality (OQ-58, decided; the hub step is #274).
+- Demo data: the opening hours of every facility now cover the hours of its services (#278, DP-001, DP-002). F1 is open Mo-Fr 08:00-20:00 and Sa 09:00-13:00, F2 Mo-Fr 08:00-18:00, F3 Mo-Fr 14:00-21:00, F4 Mo-Fr 08:00-18:00 and Sa 08:00-16:00; in **Find a service**, home care from A3 moves from F1 to F3 at 20:00. Importing a package gives a warning when a service is open while its facility is closed. Calculated values do not change. Demo packages 1.0.0 and 1.1.0 are rebuilt; an installation that already imported them keeps the old hours until it is reset (`make reset`).
 - Demo data: new placeholder capacities, opening hours and social services desk demand rates, so that the service gap is Low, Medium or High in different draws for every group and service (#219, DP-001). Demo packages 1.0.0 and 1.1.0 are rebuilt; an installation that already imported them keeps the old values until it is reset (`make reset`).
 
 ### Fixed

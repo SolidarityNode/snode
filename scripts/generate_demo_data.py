@@ -382,6 +382,10 @@ FACILITY_SERVICES = [
 # never capacity (R18). With the most likely productivities of the parameter set, only F2 /
 # S-SD delivers more than the bottleneck rule allows: min(45 h x 2, 50 h x 2) = 90 < 100.
 # Values chosen so that every gap state occurs in the demo draws (#219; DP-001).
+# These are the only opening hours of the demo: a facility is open whenever one of its services is
+# (``facility_hours``, #278). F1 is the nearest facility for home care from unit A3 and closes at
+# 20:00, F3 at 21:00, so in the evening F3 is suggested (find a service, #239, UAT). Opening hours
+# are no capacity component of home care (SERVICE_CONFIG), so its hours do not change the results.
 FACILITY_CAPACITY_COLUMNS = (
     "staff_hours_week",
     "opening_hours",
@@ -394,7 +398,7 @@ FACILITY_CAPACITY_COLUMNS = (
 FACILITY_CAPACITY = {
     ("F1", "S-HC"): (
         130,
-        "Mo-Fr 08:00-16:00",
+        "Mo-Fr 08:00-20:00; Sa 09:00-13:00",
         None,
         "facility_data",
         "facility_data",
@@ -419,7 +423,7 @@ FACILITY_CAPACITY = {
         "facility_data",
         "",
     ),
-    ("F3", "S-HC"): (90, "Mo-Fr 08:00-15:00", None, "expert", "regulatory", "facility_data", ""),
+    ("F3", "S-HC"): (90, "Mo-Fr 14:00-21:00", None, "expert", "regulatory", "facility_data", ""),
     ("F4", "S-HC"): (
         105,
         "Mo-Sa 08:00-16:00",
@@ -727,7 +731,7 @@ def stop_xy() -> dict[str, tuple[float, float]]:
     }
 
 
-def _hhmm(minute: int) -> str:
+def hhmm(minute: int) -> str:
     return f"{minute // 60:02d}:{minute % 60:02d}"
 
 
@@ -750,6 +754,24 @@ def _service_hours(fid: str, sid: str) -> dict[str, list[tuple[int, int]]]:
         start, end = (int(t[:2]) * 60 + int(t[3:]) for t in interval.split("-"))
         for k in range(names.index(first), names.index(last or first) + 1):
             out.setdefault(names[k], []).append((start, end))
+    return out
+
+
+def facility_hours(fid: str) -> dict[str, list[tuple[int, int]]]:
+    """Opening intervals per day of a facility: the union of the hours of its services (#278)."""
+    out: dict[str, list[tuple[int, int]]] = {}
+    for f, sid in FACILITY_CAPACITY:
+        if f == fid:
+            for day, intervals in _service_hours(f, sid).items():
+                out.setdefault(day, []).extend(intervals)
+    for day, intervals in out.items():
+        merged: list[tuple[int, int]] = []
+        for start, end in sorted(intervals):
+            if merged and start <= merged[-1][1]:
+                merged[-1] = (merged[-1][0], max(end, merged[-1][1]))
+            else:
+                merged.append((start, end))
+        out[day] = merged
     return out
 
 
@@ -814,7 +836,7 @@ def transit_round_trips() -> list[tuple[str, ...]]:
                             fid,
                             sid,
                             day,
-                            _hhmm(tau),
+                            hhmm(tau),
                             *("" if v is None else _fmt(v) for v in (out, ret, total)),
                             f"{w:.6f}",
                         )
@@ -1409,7 +1431,7 @@ def gtfs_rows() -> dict[str, list[tuple[object, ...]]]:
         "routes.txt": [(r, GTFS_AGENCY[0], short, long, 3) for r, short, long in TRANSIT_ROUTES],
         "trips.txt": [(route, cal, trip, head, d) for trip, route, cal, d, head, _ in trips],
         "stop_times.txt": [
-            (trip, f"{_hhmm(m)}:00", f"{_hhmm(m)}:00", stop, k)
+            (trip, f"{hhmm(m)}:00", f"{hhmm(m)}:00", stop, k)
             for trip, *_, calls in trips
             for k, (stop, m) in enumerate(calls, start=1)
         ],
