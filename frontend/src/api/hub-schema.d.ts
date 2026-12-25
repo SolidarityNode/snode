@@ -1733,6 +1733,32 @@ export interface components {
       version: string | null;
     };
     /**
+     * BufferLimitOut
+     * @description Time limit of a study area's travel_time buffer and where it comes from (OQ-28; #307).
+     */
+    BufferLimitOut: {
+      /**
+       * Fallback
+       * @description Why the parameter set gives no limit: a car t0 row has no upper bound (lognormal), or there is no car t0 row with a value above 0
+       */
+      fallback: ("no_upper_bound" | "no_car_t0") | null;
+      /**
+       * Limit Min
+       * @description Minutes; buffer.time_limit_min of the next package
+       */
+      limit_min: number;
+      /**
+       * Parameter Set Version
+       * @description Version of the parameter set the limit was read from, or that gave none
+       */
+      parameter_set_version: number | null;
+      /**
+       * Source
+       * @enum {string}
+       */
+      source: "study_area" | "parameter_set" | "hub_setting";
+    };
+    /**
      * BufferWarningOut
      * @description A ``T₀`` of the run can exceed the package's buffer time limit (Spec 01 R2; OQ-28).
      */
@@ -2798,6 +2824,8 @@ export interface components {
      * @description The check of an upload, before it is saved.
      */
     ParameterCheckOut: {
+      /** @description Buffer time limit with this set (travel_time rule) */
+      buffer_limit?: components["schemas"]["BufferLimitOut"] | null;
       changes: components["schemas"]["ParameterChangesOut"] | null;
       /** Latest Version */
       latest_version: number | null;
@@ -2909,6 +2937,13 @@ export interface components {
      * @description What the next version would change (the propagation list's draft).
      */
     PendingOut: {
+      /** @description Buffer time limit of the next package (travel_time rule) */
+      buffer_limit?: components["schemas"]["BufferLimitOut"] | null;
+      /**
+       * Buffer Limit Previous Min
+       * @description Buffer time limit of the last package, in minutes
+       */
+      buffer_limit_previous_min?: number | null;
       /** Bump */
       bump: string;
       /** Changed */
@@ -3912,7 +3947,7 @@ export interface components {
       buffer_rule?: ("travel_time" | "whole_neighbouring_municipalities" | "distance") | null;
       /**
        * Buffer Time Limit Min
-       * @description Time limit of the travel_time rule in minutes (OQ-28); default the hub setting
+       * @description The study area's own time limit of the travel_time rule in minutes (OQ-28); empty: from its parameter set, or the hub setting (#307)
        */
       buffer_time_limit_min?: number | null;
       /** Core Municipalities */
@@ -3929,13 +3964,15 @@ export interface components {
     StudyAreaOut: {
       /** Buffer Distance M */
       buffer_distance_m: number | null;
+      /** @description The time limit in use and its source (travel_time rule) */
+      buffer_limit?: components["schemas"]["BufferLimitOut"] | null;
       /** Buffer Municipalities */
       buffer_municipalities: string[];
       /** Buffer Rule */
       buffer_rule: string;
       /**
        * Buffer Time Limit Min
-       * @description Time limit of the travel_time rule in minutes (OQ-28)
+       * @description The study area's own time limit in minutes, if it has one (OQ-28)
        */
       buffer_time_limit_min?: number | null;
       /** Core Municipalities */

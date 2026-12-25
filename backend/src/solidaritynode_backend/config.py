@@ -132,9 +132,10 @@ class Settings(BaseSettings):
             the municipality's residents reach within ``hub_buffer_time_limit_min`` and the
             units that reach them; ``whole_neighbouring_municipalities`` and ``distance`` (units
             within ``hub_buffer_distance_m``) remain as alternatives.
-        hub_buffer_time_limit_min: Hub only: time limit of the ``travel_time`` rule of new study
-            areas, in minutes: the upper value of the car ``T₀`` (OQ-28), recorded in the
-            package manifest as ``buffer.time_limit_min``.
+        hub_buffer_time_limit_min: Hub only: time limit of the ``travel_time`` rule in minutes,
+            for the base step and for study areas that have no limit of their own and no
+            parameter set with an upper value of the car ``T₀`` (OQ-28; #307). A package records
+            its limit in the manifest as ``buffer.time_limit_min``.
         hub_buffer_distance_m: Hub only: distance for the ``distance`` buffer rule, in metres.
         hub_duplicate_distance_m: Hub only: a facility within this distance of another (or with
             the same name in the same municipality) is reported as a likely duplicate.

@@ -457,6 +457,27 @@ def _upper(row: Mapping[str, Any]) -> float | None:
     return None
 
 
+def car_t0_upper(values: Sequence[Mapping[str, Any]]) -> tuple[float | None, str | None]:
+    """The buffer's time limit a parameter set gives: the upper value of the car ``T₀``.
+
+    Args:
+        values: Rows of ``parameters/values.csv``.
+
+    Returns:
+        ``(minutes, None)``: the largest value the car ``t0`` rows can draw, over every group
+        and service; or ``(None, reason)`` with the reason ``no_upper_bound`` (a car ``t0`` row
+        is lognormal) or ``no_car_t0`` (no car ``t0`` row with a value above 0).
+
+    Spec: Spec 01 R2; OQ-28 decision 1 (#307). ``t0_staff`` and walking rows do not set the
+    limit; :func:`buffer_limit_warning` warns when one of them exceeds it.
+    """
+    uppers = [_upper(r) for r in values if r.get("parameter") == "t0" and r.get("mode") == "car"]
+    if any(u is None for u in uppers):
+        return None, "no_upper_bound"
+    largest = max((u for u in uppers if u is not None), default=0.0)
+    return (largest, None) if largest > 0 else (None, "no_car_t0")
+
+
 def buffer_limit_warning(
     manifest: Mapping[str, Any], values: Sequence[Mapping[str, Any]]
 ) -> BufferLimitWarning | None:

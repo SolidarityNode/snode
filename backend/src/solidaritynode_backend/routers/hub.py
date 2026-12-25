@@ -647,7 +647,7 @@ def revoke_token(installation_id: uuid.UUID, _: Admin, db: Db) -> dict[str, Any]
 
 
 @router.get("/study-areas", response_model=list[StudyAreaOut])
-def study_areas(_: CurrentUser, db: Db) -> list[dict[str, Any]]:
+def study_areas(_: CurrentUser, db: Db, settings: Config) -> list[dict[str, Any]]:
     """Study areas with their packages; ``update_available`` is the propagation list."""
     return [
         {
@@ -657,7 +657,7 @@ def study_areas(_: CurrentUser, db: Db) -> list[dict[str, Any]]:
                 {**p, "job_id": str(p["job_id"]) if p["job_id"] else None} for p in a["packages"]
             ],
         }
-        for a in list_study_areas(db)
+        for a in list_study_areas(db, settings)
     ]
 
 
@@ -680,7 +680,7 @@ def new_study_area(body: StudyAreaIn, admin: Admin, db: Db, settings: Config) ->
         db.rollback()
         raise _fail(exc) from None
     db.commit()
-    return next(a for a in study_areas(admin, db) if a["id"] == body.id)
+    return next(a for a in study_areas(admin, db, settings) if a["id"] == body.id)
 
 
 def _upload(body: ParameterSetIn) -> tuple[bytes, bytes, hub_parameters.ParameterSetSource]:
@@ -691,10 +691,12 @@ def _upload(body: ParameterSetIn) -> tuple[bytes, bytes, hub_parameters.Paramete
 
 
 @router.get("/study-areas/{study_area_id}/parameter-sets", response_model=list[ParameterSetOut])
-def parameter_sets(study_area_id: str, _: CurrentUser, db: Db) -> list[dict[str, Any]]:
+def parameter_sets(
+    study_area_id: str, _: CurrentUser, db: Db, settings: Config
+) -> list[dict[str, Any]]:
     """Versions of a study area's parameter set, newest first, with their changes (#121)."""
     try:
-        publish_service.study_area(db, study_area_id)
+        publish_service.study_area(db, settings, study_area_id)
     except HubError as exc:
         raise _fail(exc) from None
     return hub_parameters.list_parameter_sets(db, study_area_id)

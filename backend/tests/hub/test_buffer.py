@@ -1,4 +1,5 @@
-"""The ``travel_time`` buffer rule (Spec 01 R2; OQ-28 decision 1; DP-003, DP-006; #74).
+"""The ``travel_time`` buffer rule (Spec 01 R2; OQ-28 decision 1; DP-003, DP-006; #74)
+and where its limit comes from (#307).
 
 Hub demo network, car minutes: A3 -E03 3- F4 -E04 1- B1; A6 -E10 1.8- F2; A2 -E07 1- F1;
 B2 -E06 4- A6; B1 -E23 4- D1; A4 -E21 4- C1. F4 is a facility of M-B, F1-F3 of M-A.
@@ -9,10 +10,12 @@ from __future__ import annotations
 from typing import Any
 
 import pytest
+from fastapi.testclient import TestClient
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from tests.hub.conftest import onboard
+from tests.hub.conftest import hub_login, onboard
+from tests.hub.test_parameters import BASE, VALUES, _body
 from tests.hub.test_publish import _import_facilities, _package_dir, _publish
 
 
@@ -109,3 +112,194 @@ def test_study_area_stores_its_limit_and_refuses_unknown_rules(
     with pytest.raises(HubError):
         create_study_area(hub_db, travel_settings, "x-1", "X", ["M-A"], "radius", None, 1)
     hub_db.rollback()
+
+
+# --- Where the limit comes from (#307) ------------------------------------------------------
+
+CAR_T0 = "t0,,,car,,,,,pert,20,30,45,,,,,"
+ALL_UNITS = ["A1", "A2", "A3", "A4", "A5", "A6", "B1", "B2", "C1", "C2", "D1", "D2"]
+
+
+def _car_t0(row: str) -> str:
+    """The demo parameter set with another car ``t0`` row for all residents."""
+    assert VALUES.count(CAR_T0) == 1
+    return VALUES.replace(CAR_T0, row)
+
+
+HIGH_40 = _car_t0("t0,,,car,,,,,pert,20,30,40,,,,,")
+HIGH_3 = _car_t0("t0,,,car,,,,,pert,1,2,3,,,,,")
+LOGNORMAL = _car_t0("t0,,,car,,,,,lognormal,,,,,,30,1.2,")
+
+
+@pytest.fixture
+def travel_admin(hub_app: Any, travel_settings: Any, onboarded: dict[str, Any]) -> TestClient:
+    from solidaritynode_backend.config import get_settings
+
+    hub_app.dependency_overrides[get_settings] = lambda: travel_settings
+    return hub_login(hub_app, "admin")
+
+
+def _card(client: TestClient) -> dict[str, Any]:
+    areas: list[dict[str, Any]] = client.get("/hub/study-areas").json()
+    return next(a for a in areas if a["id"] == "study-area-a")
+
+
+def test_the_limit_is_the_upper_car_t0_of_the_parameter_set(
+    hub_db: Session, travel_settings: Any, hub_worker: Any, travel_admin: TestClient
+) -> None:
+    """UAT 1. Known answers: every demo unit lies within 40 (and so 45) car minutes of A's
+    facilities, so both limits keep the whole demo; only the recorded limit changes."""
+    from solidaritynode_backend.services.packages import read_package
+
+    _area(hub_db, travel_settings, None)
+    card = _card(travel_admin)
+    assert card["buffer_time_limit_min"] is None
+    assert card["buffer_limit"] == {
+        "limit_min": 45,
+        "source": "hub_setting",
+        "parameter_set_version": None,
+        "fallback": None,
+    }
+    travel_admin.post(BASE, json=_body()).raise_for_status()  # the demo set: car T0 up to 45
+    first = read_package(
+        _package_dir(travel_settings, _publish(hub_db, travel_settings, hub_worker, "study-area-a"))
+    )
+    assert first.manifest["buffer"]["time_limit_min"] == 45
+    assert sorted(first.features["spatial_units"]) == ALL_UNITS
+    assert _card(travel_admin)["update_available"] is False
+
+    checked = travel_admin.post(f"{BASE}/check", json=_body(HIGH_40)).json()
+    expected = {
+        "limit_min": 40,
+        "source": "parameter_set",
+        "parameter_set_version": 2,
+        "fallback": None,
+    }
+    assert checked["buffer_limit"] == expected
+    travel_admin.post(BASE, json=_body(HIGH_40)).raise_for_status()
+    card = _card(travel_admin)
+    assert card["buffer_limit"] == card["pending"]["buffer_limit"] == expected
+    assert card["pending"]["buffer_limit_previous_min"] == 45
+    assert card["update_available"] is True
+    assert "buffer time limit 45 -> 40 min" in card["pending"]["changelog"]
+
+    row = _publish(hub_db, travel_settings, hub_worker, "study-area-a")
+    assert row["version"] == "1.1.0"
+    second = read_package(_package_dir(travel_settings, row))
+    assert second.manifest["buffer"]["time_limit_min"] == 40
+    assert sorted(second.features["spatial_units"]) == ALL_UNITS
+    assert _card(travel_admin)["update_available"] is False
+
+
+def test_the_parameter_sets_limit_chooses_the_buffer(
+    hub_db: Session, travel_settings: Any, travel_admin: TestClient
+) -> None:
+    """With an upper car T0 of 3 the buffer is the one computed by hand for limit 3."""
+    _area(hub_db, travel_settings, None)
+    assert _card(travel_admin)["buffer_municipalities"] == ["M-B", "M-C", "M-D"]
+    # A row for area M-D: in the package at 45, out of it with this set's own limit.
+    values = HIGH_3.replace("demand_rate,ALL,S-HC,,,,", "demand_rate,ALL,S-HC,,,M-D,", 1)
+    assert values != HIGH_3
+    checked = travel_admin.post(f"{BASE}/check", json=_body(values)).json()
+    assert {"column": "area_id", "id": "M-D"} in [
+        m for u in checked["unmatched"] for m in u["missing"]
+    ]
+    travel_admin.post(BASE, json=_body(HIGH_3)).raise_for_status()
+    card = _card(travel_admin)
+    assert card["buffer_limit"]["limit_min"] == 3
+    assert card["buffer_municipalities"] == ["M-B"]
+
+
+def test_a_car_t0_without_upper_bound_keeps_the_hub_setting(
+    hub_db: Session, travel_settings: Any, hub_worker: Any, travel_admin: TestClient
+) -> None:
+    """UAT 2: a lognormal car T0 falls back to the setting, and the preview says why."""
+    _area(hub_db, travel_settings, None)
+    travel_admin.post(BASE, json=_body(HIGH_40)).raise_for_status()
+    _publish(hub_db, travel_settings, hub_worker, "study-area-a")
+    checked = travel_admin.post(f"{BASE}/check", json=_body(LOGNORMAL)).json()
+    travel_admin.post(BASE, json=_body(LOGNORMAL)).raise_for_status()
+    card = _card(travel_admin)
+    assert card["pending"]["buffer_limit"] == checked["buffer_limit"]
+    assert checked["buffer_limit"] == {
+        "limit_min": 45,
+        "source": "hub_setting",
+        "parameter_set_version": 2,
+        "fallback": "no_upper_bound",
+    }
+    assert "buffer time limit 40 -> 45 min" in card["pending"]["changelog"]
+
+
+def test_the_study_areas_own_limit_comes_first(
+    hub_db: Session, travel_settings: Any, travel_admin: TestClient
+) -> None:
+    _area(hub_db, travel_settings, 30)
+    travel_admin.post(BASE, json=_body(HIGH_40)).raise_for_status()
+    card = _card(travel_admin)
+    assert card["buffer_time_limit_min"] == 30
+    assert card["buffer_limit"] == {
+        "limit_min": 30,
+        "source": "study_area",
+        "parameter_set_version": None,
+        "fallback": None,
+    }
+
+
+def test_a_changed_hub_setting_is_an_update(
+    hub_db: Session, travel_settings: Any, hub_worker: Any, onboarded: dict[str, Any]
+) -> None:
+    """The recorded limit is part of the package: a new setting alone makes an update."""
+    from solidaritynode_backend.services.hub.publish import pending_changes
+
+    _area(hub_db, travel_settings, None)
+    _publish(hub_db, travel_settings, hub_worker, "study-area-a")
+    raised = travel_settings.model_copy(update={"hub_buffer_time_limit_min": 60.0})
+    pending = pending_changes(hub_db, raised, "study-area-a")
+    assert (pending["changed"], pending["bump"]) == (True, "minor")
+    assert pending["changelog"] == "buffer time limit 45 -> 60 min"
+
+
+def test_a_broken_car_t0_row_is_refused_by_the_check(
+    hub_db: Session, travel_settings: Any, travel_admin: TestClient
+) -> None:
+    _area(hub_db, travel_settings, None)
+    broken = _car_t0("t0,,,car,,,,,pert,20,30,,,,,,")
+    r = travel_admin.post(f"{BASE}/check", json=_body(broken))
+    assert r.status_code == 422
+    assert "family pert needs high" in r.json()["detail"]
+
+
+def test_migration_0020_clears_only_the_copies_of_the_setting(
+    hub_db: Session, travel_settings: Any, hub_url: str, onboarded: dict[str, Any]
+) -> None:
+    from alembic import command
+    from alembic.config import Config
+
+    from solidaritynode_backend.config import get_settings
+    from solidaritynode_backend.services.hub.publish import create_study_area
+    from tests.conftest import BACKEND
+
+    def limits() -> dict[str, float | None]:
+        rows = hub_db.execute(text("SELECT id, buffer_time_limit_min FROM hub_study_areas")).all()
+        hub_db.commit()
+        return {str(i): limit for i, limit in rows}
+
+    for area, rule, limit in (
+        ("own", "travel_time", 30.0),
+        ("copy", "travel_time", None),
+        ("other", "distance", None),
+    ):
+        create_study_area(hub_db, travel_settings, area, area, ["M-A"], rule, None, 1, limit)
+    hub_db.commit()
+    cfg = Config(str(BACKEND / "alembic.ini"))
+    cfg.set_main_option("script_location", str(BACKEND / "migrations"))
+    with pytest.MonkeyPatch.context() as env:
+        env.setenv("SOLIDARITYNODE_DATABASE_URL", hub_url)
+        env.setenv("DEPLOYMENT_MODE", "hub")
+        get_settings.cache_clear()
+        command.downgrade(cfg, "0019")
+        before = limits()
+        command.upgrade(cfg, "head")
+    get_settings.cache_clear()
+    assert before == {"own": 30, "copy": 45, "other": None}
+    assert limits() == {"own": 30, "copy": None, "other": None}

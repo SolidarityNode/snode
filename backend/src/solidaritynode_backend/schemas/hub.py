@@ -316,8 +316,8 @@ class StudyAreaIn(BaseModel):
     buffer_time_limit_min: float | None = Field(
         default=None,
         gt=0,
-        description="Time limit of the travel_time rule in minutes (OQ-28); default the hub "
-        "setting",
+        description="The study area's own time limit of the travel_time rule in minutes "
+        "(OQ-28); empty: from its parameter set, or the hub setting (#307)",
     )
 
 
@@ -379,6 +379,20 @@ class UnmatchedRowOut(LeftOutRowOut):
     line: int = Field(description="Line in values.csv (the header is line 1)")
 
 
+class BufferLimitOut(BaseModel):
+    """Time limit of a study area's travel_time buffer and where it comes from (OQ-28; #307)."""
+
+    limit_min: float = Field(description="Minutes; buffer.time_limit_min of the next package")
+    source: Literal["study_area", "parameter_set", "hub_setting"]
+    parameter_set_version: int | None = Field(
+        description="Version of the parameter set the limit was read from, or that gave none"
+    )
+    fallback: Literal["no_upper_bound", "no_car_t0"] | None = Field(
+        description="Why the parameter set gives no limit: a car t0 row has no upper bound "
+        "(lognormal), or there is no car t0 row with a value above 0"
+    )
+
+
 class PendingOut(BaseModel):
     """What the next version would change (the propagation list's draft)."""
 
@@ -394,6 +408,12 @@ class PendingOut(BaseModel):
         default=None, description="Parameter set version the next package carries"
     )
     parameters_left_out: list[LeftOutRowOut] = Field(default_factory=list)
+    buffer_limit: BufferLimitOut | None = Field(
+        default=None, description="Buffer time limit of the next package (travel_time rule)"
+    )
+    buffer_limit_previous_min: float | None = Field(
+        default=None, description="Buffer time limit of the last package, in minutes"
+    )
     bump: str
     next_version: str
 
@@ -407,7 +427,11 @@ class StudyAreaOut(BaseModel):
     buffer_rule: str
     buffer_distance_m: float | None
     buffer_time_limit_min: float | None = Field(
-        default=None, description="Time limit of the travel_time rule in minutes (OQ-28)"
+        default=None,
+        description="The study area's own time limit in minutes, if it has one (OQ-28)",
+    )
+    buffer_limit: BufferLimitOut | None = Field(
+        default=None, description="The time limit in use and its source (travel_time rule)"
     )
     buffer_municipalities: list[str]
     last_version: str | None
@@ -455,6 +479,9 @@ class ParameterCheckOut(BaseModel):
     unmatched: list[UnmatchedRowOut]
     changes: ParameterChangesOut | None
     latest_version: int | None
+    buffer_limit: BufferLimitOut | None = Field(
+        default=None, description="Buffer time limit with this set (travel_time rule)"
+    )
 
 
 class ParameterSetOut(BaseModel):

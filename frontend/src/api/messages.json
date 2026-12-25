@@ -101,6 +101,7 @@
   "hub.base.unit_no_exit": "spatial unit {id}, {mode}: its node {node} can be reached from the main network, but there is no way out (check one-way edges)",
   "hub.base.unit_no_return": "spatial unit {id}, {mode}: from its node {node} the main network can be reached, but the way back is missing (check one-way edges)",
   "hub.base.unit_without_node": "spatial unit {id} has no network node",
+  "hub.buffer.changelog": "buffer time limit {before:g} -> {after:g} min",
   "hub.coverage.changeset": "changeset {id}",
   "hub.error.changeset_decided": "changeset {id} was already {state}",
   "hub.error.changeset_not_found": "changeset {id} not found",

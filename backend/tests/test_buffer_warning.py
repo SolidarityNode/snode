@@ -8,7 +8,11 @@ from typing import Any
 import pytest
 from sqlalchemy import text
 
-from solidaritynode_backend.services.parameter_set import BufferLimitWarning, buffer_limit_warning
+from solidaritynode_backend.services.parameter_set import (
+    BufferLimitWarning,
+    buffer_limit_warning,
+    car_t0_upper,
+)
 from tests.conftest import import_version
 
 LIMIT_45 = {"buffer": {"rule": "travel_time", "time_limit_min": 45}}
@@ -66,3 +70,31 @@ def test_the_run_page_shows_the_warning(as_admin, as_analyst, worker, db) -> Non
         r for r in as_analyst.get("/runs", params={"baseline": True}).json() if r["diagnostic"]
     )
     assert as_analyst.get(f"/runs/{diagnostic['id']}").json()["buffer_warning"] is None
+
+
+@pytest.mark.parametrize(
+    ("rows", "expected"),
+    [
+        # The largest over the car rows of every group; walking and staff rows do not count.
+        (
+            [_t0("car", 40), {**_t0("car", 35), "group_id": "G-OLD"}, _t0("walk", 60)],
+            (40, None),
+        ),
+        ([_t0("car", 40, family="triangular"), _t0("car", 50, "t0_staff")], (40, None)),
+        ([{"parameter": "t0", "mode": "car", "family": "fixed", "value": 30}], (30, None)),
+        (
+            [
+                _t0("car", 40),
+                {"parameter": "t0", "mode": "car", "family": "lognormal", "median": 20, "gsd": 1.2},
+            ],
+            (None, "no_upper_bound"),
+        ),
+        ([_t0("walk", 40)], (None, "no_car_t0")),
+        ([{"parameter": "t0", "mode": "car", "family": "fixed", "value": 0}], (None, "no_car_t0")),
+    ],
+)
+def test_the_limit_a_parameter_set_gives(
+    rows: list[dict[str, Any]], expected: tuple[float | None, str | None]
+) -> None:
+    """Spec 01 R2, OQ-28 decision 1: the upper value of the car T0 (#307)."""
+    assert car_t0_upper(rows) == expected

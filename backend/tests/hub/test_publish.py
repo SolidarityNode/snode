@@ -124,7 +124,7 @@ def test_onboarding_b_marks_a_for_update_and_b_arrives_as_verified_buffer(
     from solidaritynode_backend.services.packages import import_package, read_package
 
     def area_a() -> dict[str, Any]:
-        return next(a for a in list_study_areas(hub_db) if a["id"] == "study-area-a")
+        return next(a for a in list_study_areas(hub_db, hub_settings) if a["id"] == "study-area-a")
 
     assert area_a()["update_available"] is False
     runner = PostgresJobRunner(hub_db)
