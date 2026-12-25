@@ -99,6 +99,93 @@ def test_short_limit_keeps_only_what_interacts(
     assert "E06" not in content.features["network_edges"]  # A6-B2: B2 is out
 
 
+def _assert_no_road_without_its_municipality(content: Any) -> None:
+    study_area = content.manifest["study_area"]
+    listed = {*study_area["core_municipalities"], *study_area["buffer_municipalities"]}
+    assert set(content.features["municipalities"]) == listed
+    for layer in ("network_nodes", "network_edges"):
+        assert {p["municipality_id"] for p, _ in content.features[layer].values()} <= listed
+
+
+def test_a_study_area_without_any_facility_is_published(
+    hub_db: Session, travel_settings: Any, hub_worker: Any, demo_sources: None, hub_users: Any
+) -> None:
+    """#366: only roads of the neighbours are kept, and their municipalities come with them."""
+    from solidaritynode_backend.services.hub.publish import list_study_areas
+    from solidaritynode_backend.services.packages import read_package
+
+    onboard(hub_db, travel_settings, hub_worker, "M-A")
+    onboard(hub_db, travel_settings, hub_worker, "M-B")
+    _area(hub_db, travel_settings, None)
+    content = read_package(
+        _package_dir(travel_settings, _publish(hub_db, travel_settings, hub_worker, "study-area-a"))
+    )
+    assert content.features["facilities"] == {}
+    assert sorted(content.features["spatial_units"]) == ["A1", "A2", "A3", "A4", "A5", "A6"]
+    # Every demo node is within 45 car minutes of A.
+    assert {"N-B1", "N-C1", "N-D1"} <= set(content.features["network_nodes"])
+    neighbours = ["M-B", "M-C", "M-D"]
+    assert content.manifest["study_area"]["buffer_municipalities"] == neighbours
+    assert content.manifest["coverage"]["M-B"]["facilities"]["status"] == "missing"
+    _assert_no_road_without_its_municipality(content)
+    card = list_study_areas(hub_db, travel_settings)[0]
+    assert card["buffer_municipalities"] == neighbours
+    assert card["update_available"] is False
+
+
+def test_a_road_into_a_neighbour_brings_its_municipality_only(
+    hub_db: Session, travel_settings: Any, hub_worker: Any, onboarded: dict[str, Any]
+) -> None:
+    """#366, by hand with limit 4: C1 is 4 car minutes from A4 (E21), so its node is on a route
+    within the limit; A4 has no facility, so C1 is farther than 4 from every facility: out."""
+    from solidaritynode_backend.services.packages import read_package
+
+    _area(hub_db, travel_settings, 4)
+    content = read_package(
+        _package_dir(travel_settings, _publish(hub_db, travel_settings, hub_worker, "study-area-a"))
+    )
+    assert "N-C1" in content.features["network_nodes"]
+    assert "E21" in content.features["network_edges"]  # the route A4-C1 stays complete
+    owners = {
+        p["municipality_id"]
+        for layer in ("spatial_units", "facilities")
+        for p, _ in content.features[layer].values()
+    }
+    assert owners == {"M-A", "M-B"}
+    assert content.manifest["study_area"]["buffer_municipalities"] == ["M-B", "M-C"]
+    assert content.features["municipalities"]["M-C"][0]["role"] == "buffer"
+    _assert_no_road_without_its_municipality(content)
+
+
+@pytest.mark.parametrize("rule", ["whole_neighbouring_municipalities", "distance"])
+def test_the_other_rules_keep_the_municipality_of_a_node_too(
+    hub_db: Session,
+    travel_settings: Any,
+    hub_worker: Any,
+    onboarded: dict[str, Any],
+    rule: str,
+) -> None:
+    """#366: a node inside a kept unit may belong to a municipality the rule does not choose."""
+    from solidaritynode_backend.services.hub.publish import create_study_area
+    from solidaritynode_backend.services.packages import read_package
+
+    hub_db.execute(
+        text(
+            "UPDATE hub_features SET municipality_id = 'M-D' "
+            "WHERE layer = 'network_nodes' AND feature_id = 'N-A1'"
+        )
+    )
+    create_study_area(hub_db, travel_settings, "study-area-a", "A", ["M-A"], rule, 1, 1)
+    hub_db.commit()
+    content = read_package(
+        _package_dir(travel_settings, _publish(hub_db, travel_settings, hub_worker, "study-area-a"))
+    )
+    assert "M-D" in content.manifest["study_area"]["buffer_municipalities"]
+    units = content.features["spatial_units"].values()
+    assert "M-D" not in {p["municipality_id"] for p, _ in units}
+    _assert_no_road_without_its_municipality(content)
+
+
 def test_study_area_stores_its_limit_and_refuses_unknown_rules(
     hub_db: Session, travel_settings: Any, hub_worker: Any, onboarded: dict[str, Any]
 ) -> None:

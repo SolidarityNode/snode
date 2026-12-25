@@ -15,7 +15,8 @@ alternatives. Publishing a package for it is a background job that:
    on a route within the limit) and edges with both ends kept, and their facilities, **valid at
    the publish date** plus every feature an earlier version of the
    package had (closed features keep their ``valid_to``; a package never drops a feature, so
-   the installation's import accepts it);
+   the installation's import accepts it). The municipality of every kept node and edge is a
+   municipality of the package, also when none of its units or facilities is kept (#366);
 2. writes the package in the format of ADR 0013 (one GeoPackage ``layers.gpkg`` in the hub CRS,
    CSV tables, ``manifest.json`` with checksums, coverage of every municipality and layer,
    licences, sources, provenance and changelog), schema ``2.1``;
@@ -102,7 +103,6 @@ __all__ = [
     "run_publish",
     "start_publish",
     "study_area",
-    "study_area_municipalities",
     "travel_buffer",
 ]
 
@@ -355,12 +355,14 @@ def travel_buffer(
     }
 
 
-def study_area_municipalities(
+def _rule_municipalities(
     db: Session,
     area: Mapping[str, Any],
     previous: Mapping[str, Sequence[str]] | None = None,
 ) -> tuple[list[str], list[str]]:
-    """Return ``(core, buffer)`` municipality ids of a study area, from the curated boundaries.
+    """Return the ``(core, buffer)`` municipality ids the buffer rule gives.
+
+    A package may need more municipalities, for its roads: :func:`_selection`.
 
     For the ``travel_time`` rule the buffer municipalities are those of the features the
     buffer keeps today (:func:`travel_buffer`), with the features of ``previous`` (the last
@@ -395,8 +397,7 @@ def package_features(
 ) -> dict[str, list[dict[str, Any]]]:
     """Return the features a package of ``area`` would hold if published today."""
     prev = {k: list(v) for k, v in previous.items()}
-    core, buffer = study_area_municipalities(db, area, prev)
-    return _features(db, area, core, buffer, datetime.now(UTC).date(), prev)
+    return _selection(db, area, datetime.now(UTC).date(), prev)[2]
 
 
 def study_area(db: Session, settings: Settings, study_area_id: str) -> dict[str, Any]:
@@ -472,9 +473,8 @@ def pending_changes(
     last = _last_package(db, study_area_id)
     since = int(last["manifest"]["provenance_until_record"]) if last else 0
     before: dict[str, dict[str, str]] = dict(last["feature_ids"]) if last else {}
-    core, buffer = study_area_municipalities(db, area, {k: list(v) for k, v in before.items()})
     today = datetime.now(UTC).date()
-    now = _features(db, area, core, buffer, today, {k: list(v) for k, v in before.items()})
+    core, buffer, now = _selection(db, area, today, {k: list(v) for k, v in before.items()})
     features: dict[str, dict[str, list[str]]] = {}
     for layer, rows in now.items():
         old = before.get(layer, {})
@@ -814,16 +814,21 @@ def _manifest_buffer(area: Mapping[str, Any]) -> dict[str, Any]:
     }
 
 
-def _features(
+def _selection(
     db: Session,
     area: Mapping[str, Any],
-    core: list[str],
-    buffer: list[str],
     publish_date: date,
     previous: Mapping[str, list[str]],
-) -> dict[str, list[dict[str, Any]]]:
-    """Select the features of the package (see the module docstring)."""
-    municipalities = [*core, *buffer]
+) -> tuple[list[str], list[str], dict[str, list[dict[str, Any]]]]:
+    """Select the package's municipalities and features (see the module docstring).
+
+    Returns:
+        ``(core, buffer, features)``: the core municipalities, the buffer municipalities (those
+        of the buffer rule and those of every kept node and edge, #366) and the features per
+        layer.
+    """
+    core, rule_buffer = _rule_municipalities(db, area, previous)
+    municipalities = [*core, *rule_buffer]
     keep = {layer: set(ids) for layer, ids in previous.items()}
     distance = area.get("buffer_distance_m") or 0
 
@@ -857,7 +862,6 @@ def _features(
         return [dict(r) for r in rows]
 
     out: dict[str, list[dict[str, Any]]] = {}
-    out["municipalities"] = select("municipalities", f"f.feature_id = ANY(:m) AND {valid()}")
     chosen = (
         travel_buffer(db, area, publish_date, previous)
         if area["buffer_rule"] == "travel_time"
@@ -913,7 +917,14 @@ def _features(
         props = edge["properties"]
         for mode in ("walk", "car"):  # onboarded before ADR 0024: the same time both ways
             props.setdefault(f"travel_time_{mode}_tf_min", props.get(f"travel_time_{mode}_min"))
-    return out
+    # A road can enter a neighbour without reaching any of its units or facilities. Its
+    # municipality comes too; the units and facilities above are not selected again (#366).
+    roads = {str(f["municipality_id"]) for f in (*out["network_nodes"], *out["network_edges"])}
+    buffer = sorted({*rule_buffer, *roads} - set(core))
+    out["municipalities"] = select(
+        "municipalities", f"f.feature_id = ANY(:kept) AND {valid()}", {"kept": [*core, *buffer]}
+    )
+    return core, buffer, out
 
 
 def _csv(header: Sequence[str], rows: Sequence[Sequence[object]]) -> bytes:
@@ -959,9 +970,8 @@ def _publish(
     changes = pending_changes(db, settings, area["id"], int(params["until_record"]))
     publish_date: date = pkg["created"]
     previous = {k: list(v) for k, v in (last or {}).get("feature_ids", {}).items()} if last else {}
-    core, buffer = study_area_municipalities(db, area, previous)
     ctx.progress(0.1)
-    features = _features(db, area, core, buffer, publish_date, previous)
+    core, buffer, features = _selection(db, area, publish_date, previous)
     ctx.progress(0.4)
 
     latest = latest_sources(db)
