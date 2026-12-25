@@ -176,6 +176,61 @@
         "title": "AvailablePackage",
         "type": "object"
       },
+      "BufferLimitOut": {
+        "description": "Time limit of a study area's travel_time buffer and where it comes from (OQ-28; #307).",
+        "properties": {
+          "fallback": {
+            "anyOf": [
+              {
+                "enum": [
+                  "no_upper_bound",
+                  "no_t0"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why the hub setting counts too: a walking or car T0 row has no upper bound (lognormal), or none has a value above 0",
+            "title": "Fallback"
+          },
+          "limit_min": {
+            "description": "Minutes; buffer.time_limit_min of the next package",
+            "title": "Limit Min",
+            "type": "number"
+          },
+          "parameter_set_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Version of the parameter set the limit was read from, or that gave none",
+            "title": "Parameter Set Version"
+          },
+          "source": {
+            "enum": [
+              "study_area",
+              "parameter_set",
+              "hub_setting"
+            ],
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "limit_min",
+          "source",
+          "parameter_set_version",
+          "fallback"
+        ],
+        "title": "BufferLimitOut",
+        "type": "object"
+      },
       "BufferWarningOut": {
         "description": "A ``T\u2080`` of the run can exceed the package's buffer time limit (Spec 01 R2; OQ-28).",
         "properties": {
@@ -2880,6 +2935,17 @@
       "ParameterCheckOut": {
         "description": "The check of an upload, before it is saved.",
         "properties": {
+          "buffer_limit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BufferLimitOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Buffer time limit with this set (travel_time rule)"
+          },
           "changes": {
             "anyOf": [
               {
@@ -3135,6 +3201,29 @@
       "PendingOut": {
         "description": "What the next version would change (the propagation list's draft).",
         "properties": {
+          "buffer_limit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BufferLimitOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Buffer time limit of the next package (travel_time rule)"
+          },
+          "buffer_limit_previous_min": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Buffer time limit of the last package, in minutes",
+            "title": "Buffer Limit Previous Min"
+          },
           "bump": {
             "title": "Bump",
             "type": "string"
@@ -5626,7 +5715,7 @@
                 "type": "null"
               }
             ],
-            "description": "Time limit of the travel_time rule in minutes (OQ-28); default the hub setting",
+            "description": "The study area's own time limit of the travel_time rule in minutes (OQ-28); empty: from its parameter set, or the hub setting (#307)",
             "title": "Buffer Time Limit Min"
           },
           "core_municipalities": {
@@ -5670,6 +5759,17 @@
             ],
             "title": "Buffer Distance M"
           },
+          "buffer_limit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BufferLimitOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The time limit in use and its source (travel_time rule)"
+          },
           "buffer_municipalities": {
             "items": {
               "type": "string"
@@ -5690,7 +5790,7 @@
                 "type": "null"
               }
             ],
-            "description": "Time limit of the travel_time rule in minutes (OQ-28)",
+            "description": "The study area's own time limit in minutes, if it has one (OQ-28)",
             "title": "Buffer Time Limit Min"
           },
           "core_municipalities": {

@@ -256,6 +256,7 @@ HUB_MESSAGES: Final[Mapping[str, str]] = MappingProxyType(
             "the parameter set is the same as version {version}; nothing was saved"
         ),
         "hub.parameters.changelog": "parameter set version {version}",
+        "hub.buffer.changelog": "buffer time limit {before:g} -> {after:g} min",
         # Coverage version of a layer last changed by a changeset (hub matrix, package coverage)
         "hub.coverage.changeset": "changeset {id}",
         # Submissions from municipal installations (ADR 0014 Part A)

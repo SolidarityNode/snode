@@ -4,7 +4,9 @@ A **study area** is registered in the hub for each installation: one or more cor
 municipalities and a buffer rule. ``travel_time`` (the default; OQ-28 decision 1, Spec 01 R2)
 keeps the facilities the core units reach within the study area's time limit and the units that
 reach those facilities, by walking or by car, in either direction
-(:func:`solidaritynode_core.accessibility.travel_time_buffer`); the limit goes into the manifest
+(:func:`solidaritynode_core.accessibility.travel_time_buffer`). The limit is the study area's
+own, or the largest upper value of the ``T₀`` in its parameter set, or the hub setting
+(:func:`solidaritynode_backend.services.hub.parameters.buffer_limit`); it goes into the manifest
 as ``buffer.time_limit_min``. ``whole_neighbouring_municipalities`` and ``distance`` remain as
 alternatives. Publishing a package for it is a background job that:
 
@@ -76,6 +78,7 @@ from solidaritynode_backend.services.hub.facilities import hours_pattern
 from solidaritynode_backend.services.hub.parameters import (
     SOURCE_LAYER_TYPE,
     PackageParameters,
+    buffer_limit,
     package_changes,
     package_parameters,
 )
@@ -190,9 +193,9 @@ def create_study_area(
 ) -> None:
     """Register a study area (core municipalities and buffer rule) for an installation.
 
-    The ``travel_time`` rule takes ``buffer_time_limit_min`` (default
-    ``hub_buffer_time_limit_min``), the ``distance`` rule ``buffer_distance_m`` (default
-    ``hub_buffer_distance_m``); the other value is not stored.
+    The ``travel_time`` rule takes ``buffer_time_limit_min`` (without it, the limit comes from
+    the parameter set or the hub setting, :func:`buffer_limit`), the ``distance`` rule
+    ``buffer_distance_m`` (default ``hub_buffer_distance_m``); the other value is not stored.
 
     Raises:
         HubError: On an invalid id, an existing id, or a core municipality without base data.
@@ -203,11 +206,7 @@ def create_study_area(
     if rule not in ("travel_time", "whole_neighbouring_municipalities", "distance"):
         raise HubError("hub.study_area.bad_rule", rule=rule)
     distance = (buffer_distance_m or settings.hub_buffer_distance_m) if rule == "distance" else None
-    limit = (
-        (buffer_time_limit_min or settings.hub_buffer_time_limit_min)
-        if rule == "travel_time"
-        else None
-    )
+    limit = buffer_time_limit_min if rule == "travel_time" else None
     if not core:
         raise HubError("hub.source.field_required", field="core_municipalities")
     for mun in core:
@@ -239,7 +238,7 @@ def create_study_area(
     )
 
 
-def _study_area(db: Session, study_area_id: str) -> dict[str, Any]:
+def _study_area(db: Session, settings: Settings, study_area_id: str) -> dict[str, Any]:
     row = (
         db.execute(text("SELECT * FROM hub_study_areas WHERE id = :i"), {"i": study_area_id})
         .mappings()
@@ -247,7 +246,9 @@ def _study_area(db: Session, study_area_id: str) -> dict[str, Any]:
     )
     if row is None:
         raise HubError("hub.error.study_area_not_found", status=404, id=study_area_id)
-    return dict(row)
+    area = dict(row)
+    area["buffer_limit"] = buffer_limit(db, settings, area)
+    return area
 
 
 def travel_buffer(
@@ -321,7 +322,7 @@ def travel_buffer(
         {u: str(n) for u, (m, n) in units.items() if m in core and n},
         {u: str(n) for u, (_, n) in units.items() if n},
         {f: str(n) for f, (_, n, _) in facilities.items() if n},
-        float(area["buffer_time_limit_min"]),
+        float(area["buffer_limit"]["limit_min"]),
     )
     kept_facilities = {
         f for f, (m, _, _) in facilities.items() if m in core or f in chosen.facilities
@@ -398,13 +399,13 @@ def package_features(
     return _features(db, area, core, buffer, datetime.now(UTC).date(), prev)
 
 
-def study_area(db: Session, study_area_id: str) -> dict[str, Any]:
-    """Return a study area's row.
+def study_area(db: Session, settings: Settings, study_area_id: str) -> dict[str, Any]:
+    """Return a study area's row, with its time limit in ``buffer_limit`` (:func:`buffer_limit`).
 
     Raises:
         HubError: If there is no such study area (404).
     """
-    return _study_area(db, study_area_id)
+    return _study_area(db, settings, study_area_id)
 
 
 def last_package(db: Session, study_area_id: str) -> dict[str, Any] | None:
@@ -450,22 +451,24 @@ def _fingerprint(f: Mapping[str, Any], core: Sequence[str]) -> str:
 
 
 def pending_changes(
-    db: Session, study_area_id: str, until_record: int | None = None
+    db: Session, settings: Settings, study_area_id: str, until_record: int | None = None
 ) -> dict[str, Any]:
     """Return what the next package of a study area would change against the last one.
 
     The next package's features are selected as if publishing today and compared, feature by
     feature (a hash of geometry, metadata and properties), with those of the last published
-    version; coverage statuses are compared too. So only changes that reach this study area's
-    package count: a neighbour's onboarding that adds features outside it does not.
+    version; coverage statuses and the buffer's time limit are compared too. So only changes that
+    reach this study area's package count: a neighbour's onboarding that adds features outside
+    it does not.
 
     Returns:
         ``features`` (per layer: ``added``, ``changed``, ``closed`` ids), ``coverage``
         (changed statuses), ``records`` (base steps and approved changesets behind them),
         ``changelog`` (a draft), ``bump`` (``initial``, ``minor`` or ``patch``),
-        ``next_version``, ``last`` (the last published version) and ``changed``.
+        ``next_version``, ``last`` (the last published version), ``buffer_limit`` (with its
+        source), ``buffer_limit_previous_min`` (of the last package) and ``changed``.
     """
-    area = _study_area(db, study_area_id)
+    area = _study_area(db, settings, study_area_id)
     last = _last_package(db, study_area_id)
     since = int(last["manifest"]["provenance_until_record"]) if last else 0
     before: dict[str, dict[str, str]] = dict(last["feature_ids"]) if last else {}
@@ -555,11 +558,17 @@ def pending_changes(
         in_now.get("municipalities", set()) | in_now.get("spatial_units", set()),
         in_now.get("facilities", set()),
     )
+    limit = area["buffer_limit"]
+    limit_before = (last["manifest"].get("buffer") or {}).get("time_limit_min") if last else None
+    limit_changed = (
+        limit is not None and limit_before is not None and limit["limit_min"] != limit_before
+    )
     changed = (
         last is None
         or bool(features)
         or bool(coverage)
         or transit_changed
+        or limit_changed
         or parameters is not None
     )
     if last is None:
@@ -574,6 +583,7 @@ def pending_changes(
             and corrections
             and not coverage
             and not transit_changed
+            and not limit_changed
             and parameters is None
             else "minor"
         )
@@ -594,6 +604,8 @@ def pending_changes(
             lines.append(f"public transport: {transit['name']} {transit['version']}")
         if parameters is not None:
             lines.append(msg("hub.parameters.changelog", version=parameters["version"]))
+        if limit_changed and limit is not None:
+            lines.append(msg("hub.buffer.changelog", before=limit_before, after=limit["limit_min"]))
     lines += [str(r["summary"]) for r in records if changed]
     return {
         "study_area_id": study_area_id,
@@ -610,18 +622,20 @@ def pending_changes(
         "parameters": parameters,
         "parameters_version": next_layer.version if next_layer else None,
         "parameters_left_out": next_layer.left_out if next_layer else [],
+        "buffer_limit": limit,
+        "buffer_limit_previous_min": limit_before,
         "bump": bump,
         "next_version": version,
         "until_record": max((int(r["id"]) for r in records), default=since),
     }
 
 
-def list_study_areas(db: Session) -> list[dict[str, Any]]:
+def list_study_areas(db: Session, settings: Settings) -> list[dict[str, Any]]:
     """Return every study area with its versions and whether an update is available."""
     out = []
     for row in db.execute(text("SELECT * FROM hub_study_areas ORDER BY id")).mappings():
         area = dict(row)
-        changes = pending_changes(db, area["id"])
+        changes = pending_changes(db, settings, area["id"])
         packages = [
             dict(p)
             for p in db.execute(
@@ -640,6 +654,7 @@ def list_study_areas(db: Session) -> list[dict[str, Any]]:
         out.append(
             {
                 **area,
+                "buffer_limit": changes["buffer_limit"],
                 "buffer_municipalities": changes["buffer"],
                 "packages": packages,
                 "last_version": changes["last"]["version"] if changes["last"] else None,
@@ -667,7 +682,7 @@ def start_publish(
         HubError: If a build is already running, a core municipality has no base data, or
             nothing changed since the last published version.
     """
-    area = _study_area(db, study_area_id)
+    area = _study_area(db, settings, study_area_id)
     busy = db.execute(
         text("SELECT version FROM hub_packages WHERE study_area_id = :s AND status = 'building'"),
         {"s": study_area_id},
@@ -680,7 +695,7 @@ def start_publish(
         ).scalar_one_or_none()
         if ready in (None, "not_started"):
             raise HubError("hub.error.not_onboarded", municipality=mun)
-    changes = pending_changes(db, study_area_id)
+    changes = pending_changes(db, settings, study_area_id)
     if changes["last"] is not None and not changes["changed"]:
         raise HubError(
             "hub.publish.no_changes",
@@ -700,7 +715,10 @@ def start_publish(
             "until_record": changes["until_record"],
             "buffer_rule": area["buffer_rule"],
             "buffer_distance_m": area["buffer_distance_m"],
-            "buffer_time_limit_min": area["buffer_time_limit_min"],
+            "buffer_time_limit_min": area["buffer_limit"]["limit_min"]
+            if area["buffer_limit"]
+            else None,
+            "buffer_limit": area["buffer_limit"],
             "comment": comment,
         },
         user_id=user_id,
@@ -783,7 +801,7 @@ def _manifest_buffer(area: Mapping[str, Any]) -> dict[str, Any]:
     if area["buffer_rule"] == "travel_time":
         return {
             "rule": "travel_time",
-            "time_limit_min": area["buffer_time_limit_min"],
+            "time_limit_min": area["buffer_limit"]["limit_min"],
             "distance_m": None,
             "description": "Facilities the core units reach within the time limit by walking "
             "or by car, and the units that reach them (OQ-28 decision 1). An installation warns "
@@ -936,9 +954,9 @@ def _publish(
     params = db.execute(
         text("SELECT parameters FROM hub_processing_records WHERE id = :id"), {"id": record_id}
     ).scalar_one()
-    area = _study_area(db, str(pkg["study_area_id"]))
+    area = _study_area(db, settings, str(pkg["study_area_id"]))
     last = _last_package(db, area["id"])
-    changes = pending_changes(db, area["id"], int(params["until_record"]))
+    changes = pending_changes(db, settings, area["id"], int(params["until_record"]))
     publish_date: date = pkg["created"]
     previous = {k: list(v) for k, v in (last or {}).get("feature_ids", {}).items()} if last else {}
     core, buffer = study_area_municipalities(db, area, previous)
@@ -1128,6 +1146,7 @@ def _publish(
             "version": pkg["version"],
             "core": core,
             "buffer": buffer,
+            "buffer_limit": area["buffer_limit"],
             "counts": {layer: len(fs) for layer, fs in features.items()},
             "archive_sha256": sha,
             **({"transit": transit.report} if transit is not None else {}),

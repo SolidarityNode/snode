@@ -41,7 +41,6 @@ from solidaritynode_backend.services.hub.facilities import (
     create_import,
     diff_fields,
 )
-from solidaritynode_backend.services.hub.publish import study_area_municipalities
 
 __all__ = [
     "installation_packages",
@@ -343,7 +342,7 @@ def installation_packages(db: Session, inst: Mapping[str, Any]) -> dict[str, Any
                     "changeset_ids": changesets,
                 }
             )
-    core = study_area_municipalities(db, dict(area))[0] if area is not None else []
+    core = sorted(area["core_municipalities"]) if area is not None else []
     return {
         "installation_id": str(inst["id"]),
         "installation": inst["name"],

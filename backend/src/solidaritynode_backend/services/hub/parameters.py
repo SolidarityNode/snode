@@ -17,10 +17,14 @@ is in it; the package preview lists the rows left out. The rest of the file is c
 
 **Versions.** Each saved set is a new version (1, 2, …) that is never changed. A package carries
 the latest version; its preview shows what changed in the set since the previous package.
+
+**Buffer time limit.** The set also gives the time limit of the study area's ``travel_time``
+buffer, the largest upper value of its walking and car ``T₀`` (OQ-28; #307): :func:`buffer_limit`.
 """
 
 from __future__ import annotations
 
+import contextlib
 import csv
 import hashlib
 import io
@@ -40,6 +44,7 @@ from solidaritynode_backend.services.parameter_set import (
     SERVICE_COLUMNS,
     VALUE_COLUMNS,
     ParameterSetError,
+    buffer_t0_upper,
     check_parameter_set,
     summary_dict,
 )
@@ -48,6 +53,7 @@ __all__ = [
     "CITED_SOURCE_TYPES",
     "PackageParameters",
     "ParameterSetSource",
+    "buffer_limit",
     "check_upload",
     "diff_sets",
     "latest_parameter_set",
@@ -166,13 +172,16 @@ def _catalogue_ids(settings: Settings, source: Mapping[str, Any] | None, column:
 
 
 def _package_ids(
-    db: Session, settings: Settings, study_area_id: str
+    db: Session, settings: Settings, study_area_id: str, values: Sequence[Mapping[str, Any]]
 ) -> tuple[_Ids, dict[str, Any]]:
-    """Return the ids a package of the study area would hold if published today."""
+    """Return the ids a package with the uploaded ``values`` would hold if published today."""
     # Imported here: publish imports this module to write the layer.
     from solidaritynode_backend.services.hub import publish
 
-    area = publish.study_area(db, study_area_id)
+    area = publish.study_area(db, settings, study_area_id)
+    # A row without its numbers gives no limit here; the check of the rules then refuses it.
+    with contextlib.suppress(ValueError):
+        area["buffer_limit"] = buffer_limit(db, settings, area, values)
     last = publish.last_package(db, study_area_id)
     previous = {k: list(v) for k, v in (last or {}).get("feature_ids", {}).items()}
     features = publish.package_features(db, area, previous)
@@ -250,14 +259,15 @@ def check_upload(
     Returns:
         ``summary`` (rows, rows per parameter, placeholders), ``unmatched`` (rows naming a
         facility or area not in the package today: line, row and the missing ids), ``changes``
-        (against the latest version: added, removed and changed rows) and ``latest_version``.
+        (against the latest version: added, removed and changed rows), ``latest_version`` and
+        ``buffer_limit`` (the buffer's time limit with this set, see :func:`buffer_limit`).
 
     Raises:
         HubError: ``hub.parameters.invalid`` naming the file, line and rule; or a missing field.
     """
     source.check()
     values, services = _read(values_csv, services_csv)
-    ids, _ = _package_ids(db, settings, study_area_id)
+    ids, area = _package_ids(db, settings, study_area_id, values)
     unmatched = _unmatched(values, ids)
     loose = {
         c: {m["id"] for u in unmatched for m in u["missing"] if m["column"] == c}
@@ -272,6 +282,7 @@ def check_upload(
         "unmatched": unmatched,
         "changes": diff_sets(latest, values, services) if latest else None,
         "latest_version": latest["version"] if latest else None,
+        "buffer_limit": area["buffer_limit"],
     }
 
 
@@ -465,6 +476,54 @@ def list_parameter_sets(db: Session, study_area_id: str) -> list[dict[str, Any]]
         )
         previous = row
     return list(reversed(out))
+
+
+# --- Buffer time limit ----------------------------------------------------------------------
+
+
+def buffer_limit(
+    db: Session,
+    settings: Settings,
+    area: Mapping[str, Any],
+    upload: Sequence[Mapping[str, Any]] | None = None,
+) -> dict[str, Any] | None:
+    """The time limit of a study area's ``travel_time`` buffer and where it comes from.
+
+    In this order: the study area's own ``buffer_time_limit_min``; the largest
+    upper value of the walking and car ``T₀``, of residents and staff, in the latest version of its
+    parameter set; the hub setting
+    ``hub_buffer_time_limit_min`` (OQ-28 decision 1, Spec 01 R2; #307). When one of these ``T₀``
+    has no upper value (lognormal), the limit is the larger of the hub setting and the largest
+    upper value of the others.
+
+    Args:
+        db: Hub database session.
+        settings: Hub settings (the default limit).
+        area: The study area's row.
+        upload: Values rows of a set not saved yet; they stand for the next version.
+
+    Returns:
+        ``limit_min`` (minutes), ``source`` (``study_area``, ``parameter_set`` or
+        ``hub_setting``), ``parameter_set_version`` (the version read, if any) and ``fallback``
+        (why the hub setting counts too: ``no_upper_bound`` or ``no_t0``); ``None`` for the
+        other buffer rules.
+    """
+    if area["buffer_rule"] != "travel_time":
+        return None
+    out: dict[str, Any] = {"parameter_set_version": None, "fallback": None}
+    if area["buffer_time_limit_min"] is not None:
+        return {**out, "limit_min": float(area["buffer_time_limit_min"]), "source": "study_area"}
+    latest = latest_parameter_set(db, str(area["id"]))
+    values = upload
+    if values is None and latest is not None:
+        values = _stored_rows(latest)[0]
+    if values is not None:
+        out["parameter_set_version"] = (latest["version"] if latest else 0) + (upload is not None)
+        limit, out["fallback"] = buffer_t0_upper(values)
+        bounded = out["fallback"] is None
+        if limit is not None and (bounded or limit > settings.hub_buffer_time_limit_min):
+            return {**out, "limit_min": limit, "source": "parameter_set"}
+    return {**out, "limit_min": settings.hub_buffer_time_limit_min, "source": "hub_setting"}
 
 
 # --- Package assembly -----------------------------------------------------------------------

@@ -247,7 +247,7 @@ def test_a_new_feed_closes_a_stop_it_no_longer_has(
         hub_db, hub_settings, io.BytesIO(_zip(files)), "gtfs.zip", _meta(version="2026-12"), None
     )
     hub_db.commit()
-    pending = pending_changes(hub_db, "study-area-a")
+    pending = pending_changes(hub_db, hub_settings, "study-area-a")
     assert pending["changed"] is True
     assert pending["bump"] == "minor"
     assert (

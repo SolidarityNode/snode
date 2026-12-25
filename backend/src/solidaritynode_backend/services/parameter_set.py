@@ -457,6 +457,37 @@ def _upper(row: Mapping[str, Any]) -> float | None:
     return None
 
 
+def _buffer_t0_uppers(values: Sequence[Mapping[str, Any]]) -> list[float | None]:
+    """Upper values of the ``T₀`` rows the buffer must cover: residents and staff, walk and car."""
+    return [
+        _upper(r)
+        for r in values
+        if r.get("parameter") in ("t0", "t0_staff") and r.get("mode") in BUFFER_T0_MODES
+    ]
+
+
+def buffer_t0_upper(values: Sequence[Mapping[str, Any]]) -> tuple[float | None, str | None]:
+    """The buffer's time limit a parameter set gives: the largest upper value of its ``T₀``.
+
+    Args:
+        values: Rows of ``parameters/values.csv``.
+
+    Returns:
+        ``(minutes, None)``: the largest value the walking and car rows of ``t0`` (residents)
+        and ``t0_staff`` can draw, over every group and service. When one of these rows is
+        lognormal the reason is ``no_upper_bound`` and the minutes are the largest of the other
+        rows (``None`` without any). ``(None, "no_t0")`` when none has a value above 0.
+
+    Spec: Spec 01 R2; OQ-28 decision 1 and its amendment of 2026-12-25 (#307). Public transport
+    does not count: the buffer is selected with walking and car times.
+    """
+    uppers = _buffer_t0_uppers(values)
+    largest = max((u for u in uppers if u is not None), default=0.0)
+    if any(u is None for u in uppers):
+        return (largest if largest > 0 else None), "no_upper_bound"
+    return (largest, None) if largest > 0 else (None, "no_t0")
+
+
 def buffer_limit_warning(
     manifest: Mapping[str, Any], values: Sequence[Mapping[str, Any]]
 ) -> BufferLimitWarning | None:
@@ -474,12 +505,7 @@ def buffer_limit_warning(
     limit = (manifest.get("buffer") or {}).get("time_limit_min")
     if limit is None:
         return None
-    rows = [
-        r
-        for r in values
-        if r.get("parameter") in ("t0", "t0_staff") and r.get("mode") in BUFFER_T0_MODES
-    ]
-    uppers = [_upper(r) for r in rows]
+    uppers = _buffer_t0_uppers(values)
     if any(u is None for u in uppers):
         return BufferLimitWarning(float(limit), None)
     largest = max((u for u in uppers if u is not None), default=None)

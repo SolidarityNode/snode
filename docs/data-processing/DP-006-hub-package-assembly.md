@@ -4,7 +4,7 @@
 | --- | --- |
 | Status | done (v0.2) |
 | Author | SolidarityNode contributors |
-| Date | 2026-11-26 (parameter set: 2026-12-15) |
+| Date | 2026-11-26 (parameter set: 2026-12-15; source of the time limit: 2026-12-25) |
 | Municipality / study area | any study area registered in a hub |
 | Used in | every package published by a hub |
 | QGIS version | not used; `layers.gpkg` opens in QGIS 3.x |
@@ -28,9 +28,19 @@ The hub CRS, declared in every table of `layers.gpkg` and in the manifest.
    time limit and (b) the units that reach those facilities within it, plus each kept
    facility's own unit; core units and facilities are always kept
    (`solidaritynode_core.accessibility.travel_time_buffer`). The buffer municipalities are those
-   of the kept features. The limit (`buffer_time_limit_min` of the study area, default
-   `SOLIDARITYNODE_HUB_BUFFER_TIME_LIMIT_MIN`, the upper value of the car `T₀`) goes into the
-   manifest as `buffer.time_limit_min`. Alternatives: whole neighbouring municipalities, or
+   of the kept features. The time limit is the first of these that exists (#307):
+      1. the study area's own `buffer_time_limit_min`;
+      2. the largest upper value of `T₀` in the latest version of the study area's parameter
+         set: the largest value the walking and car rows of `t0` and `t0_staff` can draw, over
+         every group and service
+         (`high` for `pert` and `triangular`, `value` for `fixed`);
+      3. the hub setting `SOLIDARITYNODE_HUB_BUFFER_TIME_LIMIT_MIN`. It also applies when
+         none of these rows has a value above 0. When one of them is lognormal, it has no upper
+         value: the limit is the larger of the setting and the upper values of the other rows; the study area then says why.
+
+   The limit goes into the manifest as `buffer.time_limit_min`, and its source into the
+   processing record of the package. A limit that differs from the last package's makes the
+   study area **Update available** (a minor version). Alternatives: whole neighbouring municipalities, or
    units within a distance.
 2. **Features valid at the publish date** of those municipalities (the kept units and
    facilities for `travel_time`; units within the distance for `distance`), plus every feature an earlier version had, so the installation's
@@ -79,8 +89,24 @@ The hub CRS, declared in every table of `layers.gpkg` and in the manifest.
       also reach A's facilities within 45 car minutes); limit 3 keeps only B1 and F4 of the
       neighbours, with the route A3–F4–B1 (tests `test_default_limit_keeps_b1_b2_and_f4`,
       `test_short_limit_keeps_only_what_interacts`; core `test_demo_buffer_known_answers`)
+- [x] The limit from the parameter set, on the demo: a car `T₀` up to 45 gives 45 and one up to
+      40 gives 40, both with all twelve units; a walking or staff `T₀` up to 50 gives 50; every
+      `T₀` up to 3 keeps only M-B of the neighbours; with a lognormal one the larger of the hub setting
+      and the others counts (tests
+      `test_the_limit_is_the_largest_upper_t0_of_the_parameter_set`,
+      `test_walking_and_staff_t0_set_the_limit_too`,
+      `test_the_parameter_sets_limit_chooses_the_buffer`,
+      `test_a_t0_without_upper_bound_keeps_the_hub_setting`,
+      `test_a_larger_upper_t0_beats_the_setting_next_to_a_lognormal_one`)
 
 ## Assumptions and limitations
 - Version: minor for additions, closures or updates; patch when every change comes from
   changesets marked as corrections; major only for a schema change.
+- The base step (DP-003) loads the area around a municipality with the hub setting's limit. For
+  a study area whose limit is larger than the setting, raise the setting to that limit and run
+  the base step of its municipalities again, so that no neighbour is missing.
+- The public transport `T₀` does not set the limit: the buffer is selected with walking and car
+  times.
+- A package keeps every feature of the version before it, so a smaller limit removes nothing
+  from a study area already published.
 - Packages are not signed (ADR 0013, ADR 0014).
