@@ -1,6 +1,7 @@
 import { createContext, useContext } from "react";
 
 import type { Schemas } from "../api/client";
+import type { Lang } from "../i18n/context";
 
 export interface Session {
   config: Schemas["AppConfigOut"] | null;
@@ -16,6 +17,8 @@ export interface Session {
   signInWithLink: (token: string) => Promise<void>;
   /** Change one's own name or interface language. */
   updateProfile: (patch: Schemas["ProfilePatch"]) => Promise<void>;
+  /** Change the interface language; kept in the profile of the signed-in user (sign-in emails). */
+  chooseLanguage: (lang: Lang) => void;
   logout: () => Promise<void>;
   refreshDataVersion: () => Promise<void>;
 }
@@ -29,6 +32,7 @@ export const SessionContext = createContext<Session>({
   signInWithCode: () => Promise.resolve(),
   signInWithLink: () => Promise.resolve(),
   updateProfile: () => Promise.resolve(),
+  chooseLanguage: () => undefined,
   logout: () => Promise.resolve(),
   refreshDataVersion: () => Promise.resolve(),
 });

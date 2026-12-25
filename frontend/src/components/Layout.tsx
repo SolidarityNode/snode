@@ -7,8 +7,8 @@ import { BuildInfo } from "./BuildInfo";
 import { label } from "./labels";
 
 export function Layout() {
-  const { t, lang, setLang } = useT();
-  const { user, logout, updateProfile, activeDataVersion: dv, config } = useSession();
+  const { t, lang } = useT();
+  const { user, logout, chooseLanguage, activeDataVersion: dv, config } = useSession();
   const hub = config?.deployment_mode === "hub";
   const navigate = useNavigate();
   return (
@@ -62,12 +62,7 @@ export function Layout() {
             <select
               value={lang}
               onChange={(e) => {
-                const next = e.target.value as Lang;
-                setLang(next);
-                // Signed in: the choice is kept in the profile and used for sign-in emails.
-                if (user) {
-                  void updateProfile({ language: next }).catch(() => undefined);
-                }
+                chooseLanguage(e.target.value as Lang);
               }}
             >
               <option value="en">English</option>
