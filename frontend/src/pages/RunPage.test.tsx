@@ -428,6 +428,8 @@ describe("RunPage readable results (#162)", () => {
       ...result(unit, value, value, value),
       indicator: "travel_time_walk_min",
       baseline: before,
+      baseline_low: before,
+      baseline_high: before,
       difference: value - before,
     });
     stubApi({
@@ -447,7 +449,19 @@ describe("RunPage readable results (#162)", () => {
         group_id: "G1",
         service_id: "S1",
         units: 2,
-        changed: [{ unit_id: "U1", unit_name: "Unit U1", before: 30, after: 66, difference: 36 }],
+        changed: [
+          {
+            unit_id: "U1",
+            unit_name: "Unit U1",
+            before: 30,
+            before_low: 30,
+            before_high: 30,
+            after: 66,
+            after_low: 66,
+            after_high: 66,
+            difference: 36,
+          },
+        ],
         unchanged: 1,
         without_baseline: 0,
       }),
@@ -585,6 +599,92 @@ describe("RunPage Paper 1 results (#73)", () => {
     expect(
       within(details).getByText(/sum of the gaps of residents with a car and without/),
     ).toBeVisible();
+  });
+});
+
+describe("RunPage without the scenario, Paper 1 model (#356)", () => {
+  const gap = { ...indicator("service_gap", "service units per week"), better: "lower" };
+  const scenario = run("r1", [gap], { model_id: "paper1-service-gap", diagnostic: false });
+  const row = (unit: string, value: number, before: number | null) => ({
+    ...result(unit, value, value - 1, value + 1),
+    indicator: "service_gap",
+    baseline: before,
+    baseline_low: before === null ? null : before - 2,
+    baseline_high: before === null ? null : before + 2,
+    difference: before === null ? null : value - before,
+  });
+  const show = (rows: ReturnType<typeof row>[], summary: object) => {
+    stubApi({
+      "GET /runs/r1": () => scenario,
+      "GET /runs": () => [scenario],
+      "GET /data-versions/1/layers/spatial_units": () => UNITS,
+      "GET /data-versions/1/catalog": () => CATALOG,
+      "GET /runs/r1/results": () => rows,
+      "GET /runs/r1/summary": () => ({
+        indicator: "service_gap",
+        group_id: "G1",
+        service_id: "S1",
+        units: 2,
+        ...summary,
+      }),
+      "GET /runs/r1/tables/unit_changes": () => [],
+    });
+    renderWithSession(<RunPage />, { path: "/runs/r1", route: "/runs/:runId" });
+  };
+  const change = {
+    unit_id: "U1",
+    unit_name: "Unit U1",
+    before: 5,
+    before_low: 3,
+    before_high: 7,
+    after: 12,
+    after_low: 11,
+    after_high: 13,
+    difference: 7,
+  };
+
+  it("shows both values with their ranges, in the table and in the sentence", async () => {
+    show([row("U1", 12, 5), row("U2", 4, 4)], {
+      changed: [change],
+      unchanged: 1,
+      without_baseline: 0,
+    });
+    const summary = await screen.findByTestId("results-summary");
+    expect(summary).toHaveTextContent("changes in 1 of the 2");
+    expect(summary).toHaveTextContent(
+      "(from 5 per week (most likely 3–7) to 12 per week (most likely 11–13))",
+    );
+    const line = within(screen.getByTestId("results-table")).getByRole("row", { name: /U1/ });
+    const cells = within(line).getAllByRole("cell");
+    expect(cells[0]).toHaveTextContent("12 per week (most likely 11–13)");
+    expect(cells[1]).toHaveTextContent("5 per week (most likely 3–7)");
+    expect(cells[2]).toHaveTextContent("+7 per week (worse)");
+  });
+
+  it("shows — without a baseline run and does not say that nothing changes", async () => {
+    show([row("U1", 12, null), row("U2", 4, null)], {
+      changed: [],
+      unchanged: 0,
+      without_baseline: 2,
+    });
+    expect(await screen.findByTestId("results-summary")).toHaveTextContent(
+      /^“Service gap” has no value without the scenario to compare with\.$/,
+    );
+    const line = within(screen.getByTestId("results-table")).getByRole("row", { name: /U1/ });
+    const cells = within(line).getAllByRole("cell");
+    expect(cells[1]).toHaveTextContent(/^—$/);
+    expect(cells[2]).toHaveTextContent(/^—$/);
+  });
+
+  it("counts apart the units without a value when none of the others changes", async () => {
+    show([row("U1", 4, 4), row("U2", 4, null)], {
+      changed: [],
+      unchanged: 1,
+      without_baseline: 1,
+    });
+    expect(await screen.findByTestId("results-summary")).toHaveTextContent(
+      "does not change in any of the 1 spatial units. 1 have no value without the scenario.",
+    );
   });
 });
 

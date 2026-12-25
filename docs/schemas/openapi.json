@@ -260,9 +260,53 @@
             "title": "After",
             "type": "number"
           },
+          "after_high": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "After High"
+          },
+          "after_low": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "After Low"
+          },
           "before": {
             "title": "Before",
             "type": "number"
+          },
+          "before_high": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Before High"
+          },
+          "before_low": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Before Low"
           },
           "difference": {
             "title": "Difference",
@@ -281,7 +325,11 @@
           "unit_id",
           "unit_name",
           "before",
+          "before_low",
+          "before_high",
           "after",
+          "after_low",
+          "after_high",
           "difference"
         ],
         "title": "ChangedUnitOut",
@@ -2282,7 +2330,32 @@
                 "type": "null"
               }
             ],
+            "description": "Value without the scenario (median); empty when there is none to compare with",
             "title": "Baseline"
+          },
+          "baseline_high": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Upper interval bound of the value without the scenario",
+            "title": "Baseline High"
+          },
+          "baseline_low": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Lower interval bound of the value without the scenario",
+            "title": "Baseline Low"
           },
           "difference": {
             "anyOf": [
@@ -2387,7 +2460,7 @@
         "type": "object"
       },
       "ResultSummaryOut": {
-        "description": "What changes with the scenario for one indicator, group and service (core units only).\n\n``after`` is the median with the scenario and ``before`` the value without it; units are\nlisted from the largest change to the smallest. Screens turn this into a sentence.",
+        "description": "What changes with the scenario for one indicator, group and service (core units only).\n\n``after`` is the median with the scenario and ``before`` the value without it, each with its\ninterval; units are listed from the largest change to the smallest. Screens turn this into a\nsentence.",
         "properties": {
           "changed": {
             "items": {
@@ -6978,7 +7051,7 @@
     },
     "/runs/{run_id}/results": {
       "get": {
-        "description": "Summary values per ``unit \u00d7 group \u00d7 service \u00d7 time`` (core units only).",
+        "description": "Summary values per ``unit \u00d7 group \u00d7 service \u00d7 time`` (core units only).\n\nA scenario run also gives the value without the scenario and the difference. For the Paper 1\nmodel they are those of ``GET /runs/{id}/compare`` and are empty when no baseline run exists.",
         "operationId": "run_results_runs__run_id__results_get",
         "parameters": [
           {
