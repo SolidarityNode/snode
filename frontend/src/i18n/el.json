@@ -270,6 +270,7 @@
   "editor.revalidation": "Αναφορές που δεν υπάρχουν στα ενεργά δεδομένα ({data}):",
   "editor.run": "Εκτέλεση αυτής της έκδοσης",
   "editor.save": "Αποθήκευση",
+  "editor.save_run": "Αποθήκευση και εκτέλεση",
   "editor.save_version": "Αποθήκευση ως νέα έκδοση",
   "editor.saved": "Αποθηκεύτηκε ως έκδοση {version}.",
   "editor.seed": "Σπόρος τυχαιότητας",

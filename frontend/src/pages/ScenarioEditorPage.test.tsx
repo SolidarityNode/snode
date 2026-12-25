@@ -1,8 +1,10 @@
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { Route, Routes, useLocation } from "react-router";
 import { describe, expect, it, vi } from "vitest";
 
-import { renderWithSession, stubApi } from "../test/utils";
+import type { Session } from "../app/session";
+import { jsonResponse, renderWithSession, SESSION, stubApi } from "../test/utils";
 import { ScenarioEditorPage } from "./ScenarioEditorPage";
 
 vi.mock("../map/MapView", () => ({ MapView: () => <div data-testid="map" /> }));
@@ -303,5 +305,168 @@ describe("ScenarioEditorPage slower roads (#199)", () => {
     });
     await user.click(screen.getByRole("button", { name: "Remove" }));
     expect(screen.queryByTestId("slower-roads")).toBeNull();
+  });
+});
+
+describe("ScenarioEditorPage save and run (#187)", () => {
+  const VALID = () => ({ valid: true, errors: [], problems: [] });
+
+  function saved(id: string, version: number) {
+    const data = { id: 1, package_id: "demo-study-area-a", version: "1.0.0", active: true };
+    return {
+      id,
+      can_edit: true,
+      visibility: "private",
+      is_baseline: false,
+      latest_version: version,
+      problems: [],
+      name: "Close E02",
+      description: "",
+      owner: "analyst",
+      owner_id: 1,
+      latest_run: null,
+      latest_run_other_data: null,
+      data_version: data,
+      current: { version, name: "Close E02", description: "", data_version: data, body: {} },
+    };
+  }
+
+  /** The editor of an existing scenario "s1" (version 1), or of a new one, plus a run page. */
+  function open(
+    routes: Parameters<typeof stubApi>[0],
+    { path = "/scenarios/s1", session = {} }: { path?: string; session?: Partial<Session> } = {},
+  ) {
+    const { calls } = stubApi({
+      "GET /data-versions/1/layers/.*": () => EMPTY,
+      "GET /data-versions/1/catalog": () => ({ groups: [], services: [] }),
+      "POST /scenarios/validate": VALID,
+      "GET /scenarios/s1": () => saved("s1", 1),
+      ...routes,
+    });
+    renderWithSession(
+      <Routes>
+        <Route path="/scenarios/new" element={<ScenarioEditorPage />} />
+        <Route path="/scenarios/:scenarioId" element={<ScenarioEditorPage />} />
+        <Route path="/runs/:runId" element={<RunAddress />} />
+      </Routes>,
+      { path, route: "*", session: { activeDataVersion: DV, ...session } },
+    );
+    const writes = () =>
+      calls.filter((c) => c.method !== "GET" && c.path !== "/scenarios/validate");
+    return { writes };
+  }
+
+  function RunAddress() {
+    return <p data-testid="run-address">{useLocation().pathname}</p>;
+  }
+
+  const button = () => screen.findByRole("button", { name: "Save and run" });
+
+  async function edit() {
+    await screen.findByDisplayValue("Close E02");
+    await userEvent.type(screen.getByRole("textbox", { name: "Description" }), "x");
+  }
+
+  /** Click the button once the live validation has answered. */
+  async function saveAndRun() {
+    await screen.findByText("The scenario is valid for the active data.");
+    await userEvent.click(await button());
+  }
+
+  it("saves a new version, queues its run with the chosen settings and opens the run", async () => {
+    const { writes } = open({
+      "PUT /scenarios/s1": () => saved("s1", 2),
+      "POST /runs": () => jsonResponse({ id: "r2", reused: false }, 201),
+    });
+    await screen.findByText("The scenario is valid for the active data.");
+    expect(await button()).toBeDisabled(); // no changes yet
+    await edit();
+    await userEvent.clear(screen.getByLabelText("Random seed"));
+    await userEvent.type(screen.getByLabelText("Random seed"), "7");
+    expect(await button()).toBeEnabled();
+    await userEvent.dblClick(await button());
+    expect(await screen.findByTestId("run-address")).toHaveTextContent("/runs/r2");
+    expect(writes().map((c) => `${c.method} ${c.path}`)).toEqual([
+      "PUT /scenarios/s1",
+      "POST /runs",
+    ]);
+    expect(writes()[0]?.body).toMatchObject({ name: "Close E02", description: "x" });
+    expect(writes()[1]?.body).toEqual({ scenario_id: "s1", seed: 7, force: false, config: {} });
+  });
+
+  it("creates a new scenario and runs it", async () => {
+    const { writes } = open(
+      {
+        "POST /scenarios": () => jsonResponse(saved("s1", 1), 201),
+        "POST /runs": () => jsonResponse({ id: "r1", reused: false }, 201),
+      },
+      { path: "/scenarios/new" },
+    );
+    await userEvent.type(screen.getByRole("textbox", { name: "Name" }), "Close E02");
+    await saveAndRun();
+    expect(await screen.findByTestId("run-address")).toHaveTextContent("/runs/r1");
+    expect(writes().map((c) => c.path)).toEqual(["/scenarios", "/runs"]);
+    expect(writes()[1]?.body).toMatchObject({ scenario_id: "s1", force: false });
+  });
+
+  it("opens the identical run the server answers with", async () => {
+    open({
+      "PUT /scenarios/s1": () => saved("s1", 2),
+      "POST /runs": () => jsonResponse({ id: "r-earlier", reused: true }, 200),
+    });
+    await edit();
+    await saveAndRun();
+    expect(await screen.findByTestId("run-address")).toHaveTextContent("/runs/r-earlier");
+  });
+
+  it("runs nothing when saving fails, and shows the message", async () => {
+    const { writes } = open({
+      "PUT /scenarios/s1": () =>
+        jsonResponse(
+          {
+            detail: {
+              message: "The scenario does not match the active data",
+              problems: ["facility F4: closed or missing in data 1.0.0"],
+            },
+          },
+          422,
+        ),
+    });
+    await edit();
+    await saveAndRun();
+    expect(await screen.findByRole("alert")).toHaveTextContent("facility F4: closed or missing");
+    expect(writes().map((c) => c.path)).toEqual(["/scenarios/s1"]);
+    expect(await button()).toBeEnabled(); // the changes are still there, to correct and retry
+  });
+
+  it("keeps the saved version when only the run cannot start", async () => {
+    open({
+      "PUT /scenarios/s1": () => saved("s1", 2),
+      "POST /runs": () => jsonResponse({ detail: "no worker" }, 409),
+    });
+    await edit();
+    await saveAndRun();
+    expect(await screen.findByRole("alert")).toHaveTextContent("no worker");
+    expect(screen.getByText("Saved as version 2.")).toBeVisible();
+    expect(await button()).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Run this version" })).toBeEnabled();
+  });
+
+  it("is greyed out while the scenario is not valid", async () => {
+    open({
+      "POST /scenarios/validate": () => ({ valid: false, errors: [], problems: ["not valid"] }),
+    });
+    await edit();
+    expect(await screen.findByTestId("validation-errors")).toBeVisible();
+    expect(await button()).toBeDisabled();
+  });
+
+  it("is not shown to viewers", async () => {
+    open(
+      { "GET /scenarios/s1": () => ({ ...saved("s1", 1), can_edit: false }) },
+      { session: { user: { ...SESSION.user, role: "viewer" } as Session["user"] } },
+    );
+    expect(await screen.findByText(/^Read only:/)).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Save and run" })).toBeNull();
   });
 });

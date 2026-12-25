@@ -270,6 +270,7 @@
   "editor.revalidation": "References that do not exist in the active data ({data}):",
   "editor.run": "Run this version",
   "editor.save": "Save",
+  "editor.save_run": "Save and run",
   "editor.save_version": "Save as new version",
   "editor.saved": "Saved as version {version}.",
   "editor.seed": "Random seed",
