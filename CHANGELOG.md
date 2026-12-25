@@ -64,6 +64,7 @@ Every pull request that changes behaviour adds a line under **Unreleased** (AGEN
 
 ### Fixed
 
+- **Find a service** uses the opening hours of the chosen service at each facility (#367), so a facility whose service has closed shows as closed and is not suggested, even if it is still open for other services. The hours of the facility are used when the data give none for the service. On demo package 1.1.0, home care at F4 closes at 16:00. The package warning for a facility without hours says so. Calculated values do not change.
 - A language chosen while a page is still loading stays and is saved in the account of the signed-in user (#359). At sign-in the account's own language still wins over one chosen before it.
 - The results table of a scenario run of the Paper 1 model fills **Without the scenario** and **Difference** (#356), with the values of the baseline run that **Compare with baseline** uses and their ranges, and the sentence above it counts the spatial units that change. Without a baseline run the table shows "—" and the sentence says that there is no value to compare with, not that nothing changes. The API adds the ranges: `baseline_low` and `baseline_high` in `GET /runs/{id}/results`, `before_low`, `before_high`, `after_low` and `after_high` in `GET /runs/{id}/summary`. Calculated values do not change; no need to run scenarios again.
 

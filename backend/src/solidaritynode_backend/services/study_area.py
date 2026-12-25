@@ -27,6 +27,7 @@ from solidaritynode_core.model import (
     TransportMode,
     UnitId,
     WeeklyHours,
+    parse_opening_hours,
 )
 from sqlalchemy import text
 from sqlalchemy.orm import Session
@@ -228,6 +229,12 @@ def load_study_area(db: Session, data_version_id: int, override_set: int = 0) ->
                     if f.get("operating_hours_pattern")
                     else None
                 ),
+                # The text was checked at import, so it parses.
+                service_hours={
+                    ServiceId(sid): parse_opening_hours(c["opening_hours"])
+                    for sid, c in sorted(f.get("services", {}).items())
+                    if c.get("opening_hours")
+                },
             )
             for f in facilities
         ),

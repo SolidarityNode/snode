@@ -277,6 +277,8 @@ class Facility:
         operating_hours: Opening hours as written in the data (kept for display), if known.
         weekly_hours: The same hours as a weekly pattern (OQ-39: weekly pattern only), when the
             text follows the template's format; ``None`` otherwise.
+        service_hours: Weekly pattern of the services that have their own hours at the facility
+            (OQ-39: weekly pattern only); a service may close earlier than the facility.
         availability: Availability of the facility (``PARAMETER``, Paper 1 §7), uncertain.
     """
 
@@ -288,14 +290,19 @@ class Facility:
     capacity: Mapping[ServiceId, CapacityInputs] = field(default_factory=dict)
     operating_hours: str | None = None
     weekly_hours: WeeklyHours | None = None
+    service_hours: Mapping[ServiceId, WeeklyHours] = field(default_factory=dict)
     availability: Uncertain | None = None
 
     def __post_init__(self) -> None:
-        """Validate that capacity is given only for offered services; freeze the mapping."""
+        """Validate that capacity and hours are of offered services; freeze the mappings."""
         unknown = set(self.capacity) - set(self.services)
         if unknown:
             raise ValueError(f"capacity given for services not offered: {sorted(unknown)}")
+        unknown = set(self.service_hours) - set(self.services)
+        if unknown:
+            raise ValueError(f"opening hours given for services not offered: {sorted(unknown)}")
         object.__setattr__(self, "capacity", _freeze(self.capacity))
+        object.__setattr__(self, "service_hours", _freeze(self.service_hours))
 
 
 # ---------------------------------------------------------------------------------------------

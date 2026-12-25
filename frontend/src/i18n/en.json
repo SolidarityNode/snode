@@ -323,7 +323,7 @@
   "find.mode": "How you travel",
   "find.none_offer": "No facility offers {service}.",
   "find.none_open": "No facility that offers {service} is open at this time and reachable from {unit}.",
-  "find.note": "Travel times are the shortest times on the network by the chosen way of travel, as in the baseline of the analysis; they do not include waiting. Opening hours are the weekly hours in the data; holidays are not included. The suggestion is the nearest facility that is not closed.",
+  "find.note": "Travel times are the shortest times on the network by the chosen way of travel, as in the baseline of the analysis; they do not include waiting. Opening hours are the weekly hours of the service at each facility, or of the facility when the data give none for the service; holidays are not included. The suggestion is the nearest facility that is not closed.",
   "find.now": "Use the current day and time",
   "find.open": "open",
   "find.start": "Starting place",

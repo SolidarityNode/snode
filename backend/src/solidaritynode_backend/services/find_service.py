@@ -5,6 +5,9 @@ version only (the baseline, never a scenario) and the same shortest travel times
 (:func:`solidaritynode_core.validation.shortest_travel_times`), so the minutes equal the
 matrix of a baseline run. Nothing about the person is sent, stored or logged: only the service,
 the spatial unit, the mode and optionally a weekday and time.
+
+The opening hours are those of the service at the facility, which may close before the facility
+does; a service without hours in the data uses the facility's (OQ-39, weekly hours; #367).
 """
 
 from __future__ import annotations
@@ -40,7 +43,11 @@ class UnknownUnitError(LookupError):
 
 @dataclass(frozen=True, slots=True)
 class FoundFacility:
-    """A facility that offers the service, as seen from the chosen unit."""
+    """A facility that offers the service, as seen from the chosen unit.
+
+    ``open`` and ``opening_hours`` are of the service there, or of the facility when the service
+    has no hours in the data.
+    """
 
     facility_id: str
     name: str
@@ -73,7 +80,9 @@ def find_service(
 
     Returns:
         The facilities ordered by travel time (unreachable last), the suggested one flagged.
-        ``open`` is ``None`` when no time was given or the facility has no hours in the data.
+        ``open`` and ``opening_hours`` follow the hours of ``service`` at the facility, or the
+        facility's when the service has none; ``open`` is ``None`` when no time was given or
+        neither has hours in the data.
 
     Raises:
         UnknownServiceError: If ``service`` is not in ``area``.
@@ -86,15 +95,19 @@ def find_service(
     times = shortest_travel_times(area, mode)
     options: list[ServiceOption] = []
     rows = {}
+    hours_text: dict[str, str | None] = {}
     for f in area.facilities:
         if ServiceId(service) not in f.services:
             continue
         minutes = times.get((UnitId(unit), f.id))
         state: bool | None = None
-        if day is not None and at is not None and f.weekly_hours is not None:
-            state = f.weekly_hours.is_open_at(day, at)
+        own = f.service_hours.get(ServiceId(service))
+        hours = f.weekly_hours if own is None else own
+        if day is not None and at is not None and hours is not None:
+            state = hours.is_open_at(day, at)
         options.append(ServiceOption(str(f.id), minutes, state))
         rows[str(f.id)] = f
+        hours_text[str(f.id)] = f.operating_hours if own is None else own.to_text()
     chosen = suggest_facility(options)
     found = [
         FoundFacility(
@@ -103,7 +116,7 @@ def find_service(
             facility_type=rows[o.facility_id].facility_type,
             travel_time_min=o.travel_time_min,
             open=o.open,
-            opening_hours=rows[o.facility_id].operating_hours,
+            opening_hours=hours_text[o.facility_id],
             suggested=o.facility_id == chosen,
         )
         for o in options

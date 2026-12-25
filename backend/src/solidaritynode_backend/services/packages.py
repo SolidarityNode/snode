@@ -881,12 +881,12 @@ def _group_demand_warnings(
 def _hours_warnings(facilities: dict[str, tuple[dict[str, Any], Any]]) -> list[str]:
     """Warn about each facility without weekly opening hours (OQ-39; a warning, not an error).
 
-    Without hours, "Find a service" cannot tell whether the facility is open: it lists it with
-    "opening hours not given" and does not treat it as closed.
+    Without them, "Find a service" knows only the hours of the services that have their own: for
+    the others it lists the facility with "opening hours not given", not as closed.
     """
     return [
-        f"facilities/{fid}: no opening hours (operating_hours_pattern); Find a service cannot "
-        "tell when it is open"
+        f"facilities/{fid}: no opening hours (operating_hours_pattern); Find a service can "
+        "tell when it is open only for services with their own hours"
         for fid, (props, _) in facilities.items()
         if not props.get("operating_hours_pattern")
     ]
@@ -895,8 +895,9 @@ def _hours_warnings(facilities: dict[str, tuple[dict[str, Any], Any]]) -> list[s
 def _service_hours_warnings(facilities: dict[str, tuple[dict[str, Any], Any]]) -> list[str]:
     """Warn about each service open while its facility is closed (#278; OQ-39, a warning only).
 
-    "Find a service" reads the facility's hours and the capacity rule the service's, so the two
-    must agree. Facilities and services without hours are skipped.
+    "Find a service" and the capacity rule read the service's hours, and the facility's are shown
+    on the study area page, so the two must agree. Facilities and services without hours are
+    skipped.
     """
     return [
         f"facilities/{fid}, service {sid}: its opening hours ({service['opening_hours']}) are not "
