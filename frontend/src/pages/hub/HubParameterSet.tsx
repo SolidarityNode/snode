@@ -6,6 +6,7 @@ import { ErrorMessage } from "../../components/ErrorMessage";
 import { FileInput } from "../../components/FileInput";
 import { formatDateTime } from "../../components/dates";
 import { useT } from "../../i18n/context";
+import { limitFallback, limitText } from "./bufferLimit";
 
 type ParameterSet = HubSchemas["ParameterSetOut"];
 type Check = HubSchemas["ParameterCheckOut"];
@@ -184,6 +185,19 @@ export function HubParameterSet({
           <ChangeList changes={pending.parameters} />
         </div>
       )}
+      {pending.buffer_limit &&
+        pending.buffer_limit_previous_min != null &&
+        pending.buffer_limit_previous_min !== pending.buffer_limit.limit_min && (
+          <p data-testid="buffer-limit-pending">
+            {t("hub.params.limit_next", {
+              limit: limitText(t, pending.buffer_limit),
+              previous: pending.buffer_limit_previous_min,
+            })}
+          </p>
+        )}
+      {pending.buffer_limit?.fallback && (
+        <p data-testid="buffer-limit-fallback">{limitFallback(t, pending.buffer_limit)}</p>
+      )}
       {leftOut.length > 0 && (
         <div data-testid="parameter-set-left-out">
           <p>{t("hub.params.left_out", { count: leftOut.length })}</p>
@@ -275,6 +289,12 @@ export function HubParameterSet({
                   placeholders: check.summary.placeholders,
                 })}
               </p>
+              {check.buffer_limit && (
+                <p data-testid="buffer-limit-check">
+                  {t("hub.params.limit_with_set", { limit: limitText(t, check.buffer_limit) })}{" "}
+                  {limitFallback(t, check.buffer_limit)}
+                </p>
+              )}
               {check.unmatched.length > 0 && (
                 <fieldset data-testid="parameter-unmatched">
                   <legend>{t("hub.params.unmatched", { count: check.unmatched.length })}</legend>

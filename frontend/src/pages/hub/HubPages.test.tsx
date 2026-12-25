@@ -358,7 +358,13 @@ describe("study area buffer rule", () => {
           core_municipalities: ["M-A"],
           buffer_rule: "travel_time",
           buffer_distance_m: null,
-          buffer_time_limit_min: 45,
+          buffer_time_limit_min: null,
+          buffer_limit: {
+            limit_min: 45,
+            source: "hub_setting",
+            parameter_set_version: null,
+            fallback: null,
+          },
           buffer_municipalities: ["M-B"],
           last_version: null,
           update_available: false,
@@ -379,7 +385,7 @@ describe("study area buffer rule", () => {
     });
     renderWithSession(<HubStudyAreasPage />, { session: { config: HUB_CONFIG, user: ADMIN } });
     expect(
-      await screen.findByText(/buffer: M-B \(travel time, limit 45 min\)/),
+      await screen.findByText(/buffer: M-B \(travel time\) · limit 45 min \(hub setting\)/),
     ).toBeInTheDocument();
     const rule = screen.getByRole("combobox", { name: /Buffer rule/ });
     await userEvent.selectOptions(rule, "travel_time");
@@ -464,13 +470,20 @@ describe("propagation list", () => {
   });
 });
 
+const FROM_SET = {
+  limit_min: 40,
+  source: "parameter_set",
+  parameter_set_version: 2,
+  fallback: null,
+};
 const PENDING_AREA = {
   id: "study-area-a",
   name: "Study area A",
   core_municipalities: ["M-A"],
   buffer_rule: "travel_time",
   buffer_distance_m: null,
-  buffer_time_limit_min: 45,
+  buffer_time_limit_min: null,
+  buffer_limit: FROM_SET,
   buffer_municipalities: ["M-B"],
   last_version: "1.0.0",
   update_available: true,
@@ -491,6 +504,8 @@ const PENDING_AREA = {
       source_changed: false,
     },
     parameters_version: 2,
+    buffer_limit: FROM_SET,
+    buffer_limit_previous_min: 45,
     parameters_left_out: [
       { row: "availability facility_id=F2", missing: [{ column: "facility_id", id: "F2" }] },
     ],
@@ -537,6 +552,50 @@ describe("parameter set of a study area (#121)", () => {
     );
   });
 
+  it("says where the buffer's time limit comes from (#307)", async () => {
+    const fallback = {
+      limit_min: 45,
+      source: "hub_setting",
+      parameter_set_version: 3,
+      fallback: "no_upper_bound",
+    };
+    stubApi({
+      "GET /hub/study-areas": () => [
+        PENDING_AREA,
+        {
+          ...PENDING_AREA,
+          id: "study-area-b",
+          buffer_limit: fallback,
+          pending: {
+            ...PENDING_AREA.pending,
+            buffer_limit: fallback,
+            changelog: "buffer time limit 40 -> 45 min",
+            buffer_limit_previous_min: 40,
+          },
+        },
+      ],
+      "GET /hub/coverage": () => [],
+      "GET /hub/study-areas/[^/]+/parameter-sets": () => [SET_V2],
+    });
+    renderWithSession(<HubStudyAreasPage />, { session: { config: HUB_CONFIG, user: ADMIN } });
+    expect(
+      await screen.findByText(/\(travel time\) · limit 40 min \(parameter set version 2\)/),
+    ).toBeInTheDocument();
+    const a = within(screen.getByTestId("parameter-set-study-area-a"));
+    expect(a.getByTestId("buffer-limit-pending")).toHaveTextContent(
+      "Buffer of the next package: limit 40 min (parameter set version 2). The last package has 45 min.",
+    );
+    expect(a.queryByTestId("buffer-limit-fallback")).toBeNull();
+    const b = within(screen.getByTestId("parameter-set-study-area-b"));
+    expect(b.getByTestId("buffer-limit-pending")).toHaveTextContent("limit 45 min (hub setting)");
+    expect(b.getByTestId("buffer-limit-fallback")).toHaveTextContent(
+      "Version 3 of the parameter set gives no time limit for the buffer: a car T₀ in it is lognormal",
+    );
+    expect(screen.getByTestId("draft-changelog-study-area-b")).toHaveTextContent(
+      "buffer time limit 40 → 45 min",
+    );
+  });
+
   it("checks an upload, lists rows the package lacks and saves only the ticked ones", async () => {
     const { calls } = stubApi({
       "GET /hub/study-areas": () => [
@@ -558,6 +617,7 @@ describe("parameter set of a study area (#121)", () => {
         ],
         changes: null,
         latest_version: null,
+        buffer_limit: { ...FROM_SET, parameter_set_version: 1 },
       }),
       "POST /hub/study-areas/study-area-a/parameter-sets": () => SET_V2,
     });
@@ -581,6 +641,9 @@ describe("parameter set of a study area (#121)", () => {
     // button's form validation would stop the submit: submit the form itself.
     fireEvent.submit(within(panel).getByRole("form", { name: "Upload a parameter set" }));
     const unmatched = await within(panel).findByTestId("parameter-unmatched");
+    expect(within(panel).getByTestId("buffer-limit-check")).toHaveTextContent(
+      "Buffer with these files: limit 40 min (parameter set version 1).",
+    );
     expect(unmatched).toHaveTextContent(
       "Rows naming a facility or area that the package does not have: 1",
     );

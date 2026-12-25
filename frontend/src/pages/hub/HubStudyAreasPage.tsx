@@ -10,6 +10,7 @@ import { ChecksList } from "./ChecksList";
 import { HubParameterSet } from "./HubParameterSet";
 import { useT } from "../../i18n/context";
 import { serverText } from "../../i18n/server";
+import { limitText } from "./bufferLimit";
 import { useCoverage } from "./shared";
 import { formatDateTime } from "../../components/dates";
 
@@ -90,11 +91,9 @@ export function HubStudyAreasPage() {
             {t("hub.areas.core", { list: a.core_municipalities.join(", ") })} ·{" "}
             {t("hub.areas.buffer", {
               list: a.buffer_municipalities.join(", ") || "—",
-              rule:
-                a.buffer_rule === "travel_time" && a.buffer_time_limit_min != null
-                  ? t("hub.areas.rule_travel_time", { limit: a.buffer_time_limit_min })
-                  : label(t, "hub.buffer_rule", a.buffer_rule),
+              rule: label(t, "hub.buffer_rule", a.buffer_rule),
             })}
+            {a.buffer_limit && <> · {limitText(t, a.buffer_limit)}</>}
           </p>
           <p data-testid="area-state">
             {a.last_version
