@@ -15,6 +15,15 @@ Before it starts, the platform estimates the size of the results file and warns 
 
 The run page also warns when a T₀ of the run is above the time limit of the data package's buffer. The package then lacks neighbouring spatial units and facilities farther away, so results near the municipality's boundary may be biased. Ask the hub for a package with a larger limit.
 
+### Run with the plain cut-off
+
+In a Paper 1 run, a facility counts less the longer the trip, down to zero at the time limit T₀. To see how much the results depend on this gradual decrease, open a finished run and click **Run with the plain cut-off**. The same scenario runs again on the same data, seed and number of draws. This time a facility counts in full up to T₀ and not at all beyond it.
+
+Such a run is for comparison only, and its page says so:
+
+- **From a run of the current situation**, **Compare with baseline** shows the plain cut-off next to the gradual decrease.
+- **From a scenario run**, **Compare with baseline** needs a run of the current situation with the plain cut-off too. To compare the two forms of the same scenario, use **Runs of this scenario** → **Compare with this run**.
+
 ## Follow it
 
 The **Status** goes **queued** → **running** (with a progress bar and "… % done") → **succeeded**, **failed** or **cancelled**. You can leave the page; the run continues.
@@ -89,7 +98,7 @@ Below the table:
 
 ## Reproducibility
 
-The **Reproducibility** section lists what is needed to repeat the run: scenario and data versions, code version, model and version, random seed, configuration, checksums and the software versions that executed it. A Paper 1 run also lists its **parameter set and version** (with its SHA-256) and its **reference period**, `P1W` (one week). An orange note marks code with local changes (`-dirty`): such a run can be repeated only on the machine that made it.
+The **Reproducibility** section lists what is needed to repeat the run: scenario and data versions, code version, model and version, random seed, configuration, checksums and the software versions that executed it. A Paper 1 run also lists the **form of the access weight** (gradual decrease or plain cut-off), its **parameter set and version** (with its SHA-256) and its **reference period**, `P1W` (one week). An orange note marks code with local changes (`-dirty`): such a run can be repeated only on the machine that made it.
 
 ## Export
 
