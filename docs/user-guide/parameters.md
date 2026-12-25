@@ -27,6 +27,24 @@ Shares are typed as percentages. As you type, a sentence says what the numbers m
 
 A run uses the newest version. A change that only corrects the source text does not change what is drawn, so running the same scenario again reuses the earlier result.
 
+## Add a more specific value
+
+**Add a more specific value**, on any row whose parameter can apply to a part of the area, opens the same form with a choice of what the value is **only for**: a group, a service, a mode, a municipality or spatial unit, a facility or a zone type, whichever that parameter takes. For example, a walking time limit only for the social services desk.
+
+The form says in words what the new value applies to. Where several values fit, the most specific one is used: first a value for one facility, then for a spatial unit or a municipality, then for a service, then for a group. So a time limit for one service also applies to older people at that service, even when they have a general time limit of their own.
+
+The new value appears after the package's values of the same kind, marked **added locally**. **Undo my change** removes it.
+
+## Change how a service works
+
+**How each service works** lists the configuration of each service next to the package's. Analysts and administrators click **Change** and answer three questions:
+
+- **Who goes to whom?** The residents go to the facility, or the staff go to the residents. When the staff travel, the service needs a time limit of the staff's trip on foot and by car; the form asks for them if they are missing.
+- **How long is a visit, in minutes?** Only trips by public transport depend on it, and the model does not compute them.
+- **What limits how many can be served?** Places, staff hours, opening hours. Each needs a **productivity** value for the service: if it is missing, add it first from a productivity row.
+
+When a rule is broken, nothing is saved and a message names the row and says what is missing. A service whose time limits of the staff's trip come from the data package cannot be changed to one where the residents travel. The source you give appears in **History of changes**. **Undo my change** goes back to the package's configuration.
+
 ## After a data update
 
 Your changes stay when a new data package version is activated. If the package's value of a row you changed is now different, or gone, or the row names something the new data no longer have, a box **After the data update** lists it with the package's value now. **Remove my change** drops it; **Keep my changes as they are** keeps them all. A change that names something the data no longer have does not apply until you remove it.

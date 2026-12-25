@@ -187,7 +187,12 @@ def get_parameter_set(user: CurrentUser, db: Db) -> ParameterSetOut:
         ],
         parameters=[
             ParameterInfoOut(
-                code=code, families=sorted(spec.families), share=spec.share, unit=spec.unit
+                code=code,
+                required=list(spec.required),
+                optional=list(spec.optional),
+                families=sorted(spec.families),
+                share=spec.share,
+                unit=spec.unit,
             )
             for code, spec in PARAMETERS.items()
         ],

@@ -24,6 +24,8 @@ from collections.abc import Mapping, Sequence, Set
 from dataclasses import dataclass
 from typing import Any
 
+from solidaritynode_backend.messages import msg
+
 ALL = "ALL"
 """The all-residents lens in ``group_id``; never a package group id (ADR 0021)."""
 
@@ -229,9 +231,9 @@ def _check_visit_length(where: str, text: str) -> None:
     try:
         minutes = float(text)
     except ValueError:
-        raise ParameterSetError(f"{where}: visit_length_min must be a number of minutes") from None
+        raise ParameterSetError(msg("params.visit_length", where=where)) from None
     if not 0 < minutes <= 24 * 60:
-        raise ParameterSetError(f"{where}: visit_length_min must be > 0 and at most 1440")
+        raise ParameterSetError(msg("params.visit_length", where=where))
 
 
 def check_parameter_set(
@@ -343,11 +345,10 @@ def check_parameter_set(
         _check_visit_length(where, row["visit_length_min"])
         if who == "staff" and (missing := [m for m in STAFF_MODES if (sid, m) not in staff_t0]):
             raise ParameterSetError(
-                f"{where}: staff travel needs a t0_staff row for {sid} and mode "
-                f"{', '.join(missing)} (the staff use the fastest mode)"
+                msg("params.no_staff_t0", where=where, service=sid, modes=", ".join(missing))
             )
         if who == "residents" and any(s == sid for s, _ in staff_t0):
-            raise ParameterSetError(f"{where}: t0_staff rows only for staff-travel services")
+            raise ParameterSetError(msg("params.unused_staff_t0", where=where, service=sid))
         used = []
         for component in COMPONENTS:
             flag = row[f"uses_{component}"]
@@ -357,10 +358,15 @@ def check_parameter_set(
                 used.append(component)
                 if (sid, component) not in productivity:
                     raise ParameterSetError(
-                        f"{where}: {sid} uses {component}, but no productivity row has it"
+                        msg(
+                            "params.no_productivity",
+                            where=where,
+                            service=sid,
+                            component=component,
+                        )
                     )
         if not used:
-            raise ParameterSetError(f"{where}: {sid} needs at least one capacity component")
+            raise ParameterSetError(msg("params.no_component", where=where, service=sid))
     if missing := sorted(set(package_services) - seen):
         raise ParameterSetError(f"parameters/services.csv: no row for {', '.join(missing)}")
 

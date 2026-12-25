@@ -42,12 +42,16 @@ const SHARE = {
 const PARAMETERS = [
   {
     code: "t0",
+    required: ["mode"],
+    optional: ["group_id", "service_id"],
     families: ["fixed", "lognormal", "pert", "triangular"],
     share: false,
     unit: "minutes",
   },
   {
     code: "car_access_share",
+    required: ["group_id"],
+    optional: ["area_id"],
     families: ["beta", "fixed", "pert", "triangular"],
     share: true,
     unit: "share",
@@ -98,8 +102,33 @@ const CATALOG = {
   services: [{ service_id: "S-SD", name: "Social services desk" }],
 };
 
-function stub(s = state()) {
+const UNITS = {
+  type: "FeatureCollection",
+  features: ["A1", "A4"].map((id) => ({
+    type: "Feature",
+    id,
+    properties: { unit_id: id, name: `Unit ${id}`, municipality_id: "M-A" },
+    geometry: null,
+  })),
+};
+const DESK = {
+  service_id: "S-SD",
+  who_travels: "residents",
+  visit_length_min: "30",
+  uses_places: "false",
+  uses_staff_hours: "true",
+  uses_opening_hours: "true",
+};
+const DESK_ROW = { service_id: "S-SD", effective: DESK, package: DESK, overridden: false };
+
+interface SavedBody {
+  note: string;
+  overrides: { kind: string; row: Record<string, string> }[];
+}
+
+function stub(s = state(), extra: Parameters<typeof stubApi>[0] = {}) {
   return stubApi({
+    "GET /data-versions/1/layers/spatial_units": () => UNITS,
     "GET /parameter-set": () => s,
     "GET /data-versions/1/catalog": () => CATALOG,
     "POST /parameter-set/describe": () => ({ median: 20, low: 16.9, high: 23.2 }),
@@ -107,6 +136,7 @@ function stub(s = state()) {
       override_set: 1,
       version: "demo-study-area-a 1.0.0+local.1",
     }),
+    ...extra,
   });
 }
 
@@ -244,5 +274,216 @@ describe("ParametersPage", () => {
     expect(reconcile).toHaveTextContent("Package now: lowest 15 min, most likely 22 min");
     expect(screen.queryByRole("button", { name: "Change" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Remove my change" })).toBeNull();
+  });
+
+  it("adds a more specific value: the parameter is fixed, the key columns are chosen", async () => {
+    const { calls } = stub();
+    render();
+    const t0 = await screen.findByRole("row", { name: /time limit of the trip/ });
+    await userEvent.click(within(t0).getByRole("button", { name: "Add a more specific value" }));
+    const form = screen.getByTestId("params-form");
+    expect(within(form).getByRole("heading")).toHaveFocus();
+    // Only the columns the API gives for T₀; the row it starts from already has a value.
+    expect(within(form).queryByLabelText("Municipality or spatial unit")).toBeNull();
+    expect(within(form).getByTestId("params-scope")).toHaveTextContent("already has a value");
+    expect(within(form).getByRole("button", { name: "Save as a new version" })).toBeDisabled();
+    // The mode is required, so it cannot be left open; the group and the service can.
+    expect(within(within(form).getByLabelText("Mode")).queryByText(/every/)).toBeNull();
+    await userEvent.selectOptions(
+      within(form).getByLabelText("Group"),
+      "everyone: every group and all residents",
+    );
+    await userEvent.selectOptions(within(form).getByLabelText("Service"), "Social services desk");
+    const scope = within(form).getByTestId("params-scope");
+    expect(scope).toHaveTextContent(
+      "The new value applies to: everyone: every group and all residents · Social services desk · walking.",
+    );
+    expect(scope).toHaveTextContent("the most specific one is used");
+    await userEvent.type(within(form).getByLabelText("Lowest"), "15");
+    await userEvent.type(within(form).getByLabelText("Most likely"), "25");
+    await userEvent.type(within(form).getByLabelText("Highest"), "35");
+    await userEvent.type(within(form).getByLabelText(/Where the value comes from/), "Local survey");
+    await userEvent.click(within(form).getByRole("button", { name: "Save as a new version" }));
+    expect(await screen.findByText("Saved: demo-study-area-a 1.0.0+local.1.")).toBeVisible();
+    const body = calls.find((c) => c.path === "/parameter-set/overrides")?.body as SavedBody;
+    expect(body.overrides).toHaveLength(1);
+    expect(body.overrides[0]?.row).toMatchObject({
+      parameter: "t0",
+      group_id: "",
+      service_id: "S-SD",
+      mode: "walk",
+      family: "pert",
+      low: "15",
+      most_likely: "25",
+      high: "35",
+    });
+  });
+
+  it("offers the municipalities and spatial units for a value of one area", async () => {
+    stub();
+    render();
+    const share = await screen.findByRole("row", { name: /car-access share/ });
+    await userEvent.click(within(share).getByRole("button", { name: "Add a more specific value" }));
+    const area = screen.getByLabelText("Municipality or spatial unit");
+    await within(area).findByRole("option", { name: "Unit A4" });
+    expect(within(area).getByRole("option", { name: "Municipality M-A" })).toHaveValue("M-A");
+    await userEvent.selectOptions(area, "Unit A4");
+    expect(screen.getByTestId("params-scope")).toHaveTextContent("Older people · Unit A4.");
+  });
+
+  it("shows an added value next to the package's values of the same kind", async () => {
+    const rows = state().values;
+    const desk = { ...T0, group_id: "", service_id: "S-SD" };
+    const added = {
+      ...rows[0],
+      key: { service_id: "S-SD", mode: "walk" },
+      effective: desk,
+      package: null,
+      overridden: true,
+    };
+    stub(state({ values: [...rows, added] }));
+    render();
+    const table = await screen.findByTestId("params-table");
+    const names = within(table)
+      .getAllByRole("row")
+      .slice(1)
+      .map((r) => r.children[1]?.textContent);
+    expect(names).toEqual([
+      "Older people, walking",
+      "Social services desk, walking",
+      "Older people",
+    ]);
+  });
+
+  it("changes a service's configuration in plain words, next to the package's", async () => {
+    const { calls } = stub(state({ services: [DESK_ROW] }));
+    render();
+    const table = await screen.findByTestId("params-services");
+    const desk = within(table).getByRole("row", { name: /Social services desk/ });
+    expect(desk).toHaveTextContent(
+      "the residents go to the facility; a visit lasts 30 min; limited by: staff hours, opening hours",
+    );
+    await userEvent.click(within(desk).getByRole("button", { name: "Change" }));
+    const form = screen.getByTestId("params-service-form");
+    expect(within(form).getByLabelText("the residents go to the facility")).toBeChecked();
+    const visit = within(form).getByLabelText(/How long is a visit/);
+    await userEvent.clear(visit);
+    await userEvent.type(visit, "45");
+    await userEvent.type(within(form).getByLabelText(/Where the change comes from/), "Desk diary");
+    await userEvent.click(within(form).getByRole("button", { name: "Save as a new version" }));
+    expect(await screen.findByText("Saved: demo-study-area-a 1.0.0+local.1.")).toBeVisible();
+    const body = calls.find((c) => c.path === "/parameter-set/overrides")?.body as SavedBody;
+    expect(body.note).toBe("Social services desk: Desk diary");
+    expect(body.overrides).toEqual([
+      { kind: "services", row: { ...DESK, visit_length_min: "45" }, from_operation_data: false },
+    ]);
+  });
+
+  it("asks for the staff's time limits with the staff's trip, and says what is missing", async () => {
+    const { calls } = stub(state({ services: [DESK_ROW] }), {
+      "POST /parameter-set/overrides": () =>
+        new Response(
+          JSON.stringify({
+            detail: {
+              message: "the override set has problems; nothing was saved",
+              problems: [
+                "override row 1: staff travel needs a t0_staff row for S-SD and mode walk " +
+                  "(the staff use the fastest mode)",
+              ],
+            },
+          }),
+          { status: 422, headers: { "Content-Type": "application/json" } },
+        ),
+    });
+    render();
+    const table = await screen.findByTestId("params-services");
+    await userEvent.click(within(table).getByRole("button", { name: "Change" }));
+    const form = screen.getByTestId("params-service-form");
+    await userEvent.click(within(form).getByLabelText("the staff go to the residents"));
+    const car = within(form).getByRole("group", { name: /staff's trip \(T₀\), car/ });
+    await userEvent.type(within(car).getByLabelText("Lowest"), "20");
+    await userEvent.type(within(car).getByLabelText("Most likely"), "30");
+    await userEvent.type(within(car).getByLabelText("Highest"), "40");
+    await userEvent.type(within(form).getByLabelText(/Where the change comes from/), "Rota");
+    await userEvent.click(within(form).getByRole("button", { name: "Save as a new version" }));
+    expect(await within(form).findByRole("alert")).toHaveTextContent(
+      "Configuration of Social services desk: when the staff go to the residents, Social " +
+        "services desk needs a time limit of the staff's trip (T₀) for: walking.",
+    );
+    const body = calls.find((c) => c.path === "/parameter-set/overrides")?.body as SavedBody;
+    expect(body.overrides.map((o) => [o.kind, o.row.parameter, o.row.mode])).toEqual([
+      ["services", undefined, undefined],
+      ["values", "t0_staff", "car"],
+    ]);
+  });
+
+  it("undoes a service's change with the staff's time limits that came with it", async () => {
+    const staff = { ...DESK, who_travels: "staff" };
+    const limit = { ...T0, parameter: "t0_staff", group_id: "", service_id: "S-SD" };
+    const { calls } = stub(
+      state({
+        services: [{ ...DESK_ROW, effective: staff, overridden: true }],
+        overrides: [
+          { kind: "values", row: T0, from_operation_data: false },
+          { kind: "values", row: limit, from_operation_data: false },
+          { kind: "services", row: staff, from_operation_data: false },
+        ],
+      }),
+    );
+    render();
+    const table = await screen.findByTestId("params-services");
+    expect(table).toHaveTextContent("local change");
+    await userEvent.click(within(table).getByRole("button", { name: "Undo my change" }));
+    expect(await screen.findByText("Saved: demo-study-area-a 1.0.0+local.1.")).toBeVisible();
+    const body = calls.find((c) => c.path === "/parameter-set/overrides")?.body as SavedBody;
+    expect(body.overrides.map((o) => o.row.parameter)).toEqual(["t0"]);
+  });
+
+  it("says why undoing a change is refused", async () => {
+    const rows = state().values;
+    const limit = { ...T0, parameter: "t0_staff", group_id: "", service_id: "S-SD" };
+    stub(
+      state({
+        values: [
+          ...rows,
+          {
+            ...rows[0],
+            parameter: "t0_staff",
+            key: { service_id: "S-SD", mode: "walk" },
+            effective: limit,
+            package: null,
+            overridden: true,
+          },
+        ],
+        overrides: [
+          { kind: "values", row: limit, from_operation_data: false },
+          {
+            kind: "services",
+            row: { ...DESK, who_travels: "staff" },
+            from_operation_data: false,
+          },
+        ],
+      }),
+      {
+        "POST /parameter-set/overrides": () =>
+          new Response(
+            JSON.stringify({
+              detail: {
+                message: "the override set has problems; nothing was saved",
+                problems: [
+                  "override row 1: staff travel needs a t0_staff row for S-SD and mode walk " +
+                    "(the staff use the fastest mode)",
+                ],
+              },
+            }),
+            { status: 422, headers: { "Content-Type": "application/json" } },
+          ),
+      },
+    );
+    render();
+    await userEvent.click(await screen.findByRole("button", { name: "Undo my change" }));
+    expect(await screen.findByTestId("params-problems")).toHaveTextContent(
+      "Nothing was saved:Configuration of Social services desk: when the staff go",
+    );
   });
 });

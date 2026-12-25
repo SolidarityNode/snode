@@ -59,6 +59,95 @@ def test_the_screen_shows_the_package_set_with_medians_and_intervals(
     assert "lognormal" in info["t0"]["families"]
 
 
+def test_the_api_lists_the_key_columns_of_each_parameter(as_admin, as_viewer, worker) -> None:  # type: ignore[no-untyped-def]
+    """The table "Parameters and their keys" of ADR 0021 (#304)."""
+    import_version(as_admin, "1.0.0")
+    info = {p["code"]: p for p in as_viewer.get("/parameter-set").json()["parameters"]}
+    keys = {code: (p["required"], p["optional"]) for code, p in info.items()}
+    assert keys["t0"] == (["mode"], ["group_id", "service_id"])
+    assert keys["t0_staff"] == (["service_id", "mode"], [])
+    assert keys["demand_rate"] == (["group_id", "service_id"], ["area_id"])
+    assert keys["availability"] == ([], ["facility_id", "service_id"])
+    assert keys["traffic_factor"] == ([], ["zone_type"])
+    assert keys["expert_widening"] == ([], [])
+
+
+T0_DESK = {**T0_OLD, "group_id": "", "service_id": "S-SD", "most_likely": 25, "high": 35}
+DESK = {
+    "service_id": "S-SD",
+    "who_travels": "residents",
+    "visit_length_min": 45,
+    "uses_places": False,
+    "uses_staff_hours": True,
+    "uses_opening_hours": True,
+}
+
+
+def test_a_more_specific_row_is_added_next_to_the_general_one(  # type: ignore[no-untyped-def]
+    as_admin, as_analyst, worker
+) -> None:
+    import_version(as_admin, "1.0.0")
+    worker.run_until_idle()
+    baseline = next(s for s in as_analyst.get("/scenarios").json() if s["is_baseline"])
+    before = as_analyst.post("/runs", json={"scenario_id": baseline["id"], "seed": 7}).json()
+    assert _save(as_analyst, _override(T0_DESK)).status_code == 201
+    state = as_analyst.get("/parameter-set").json()
+    added = _row(state, "t0", service_id="S-SD", mode="walk")
+    assert added["overridden"] is True
+    assert added["package"] is None
+    assert _row(state, "t0", mode="walk")["overridden"] is False  # the general row stays
+    run = as_analyst.post("/runs", json={"scenario_id": baseline["id"], "seed": 7}).json()
+    assert run["id"] != before["id"]
+    worker.run_until_idle()
+    done = as_analyst.get(f"/runs/{run['id']}").json()
+    assert done["status"] == "succeeded"
+    assert done["parameter_set_version"] == "demo-study-area-a 1.0.0+local.1"
+
+
+def test_a_service_configuration_is_changed_and_checked(as_admin, as_analyst, worker) -> None:  # type: ignore[no-untyped-def]
+    import_version(as_admin, "1.0.0")
+    desk = {"kind": "services", "row": DESK}
+    assert _save(as_analyst, desk).status_code == 201
+    state = as_analyst.get("/parameter-set").json()
+    row = next(s for s in state["services"] if s["service_id"] == "S-SD")
+    assert row["overridden"] is True
+    assert (row["effective"]["visit_length_min"], row["package"]["visit_length_min"]) == (
+        "45",
+        "30",
+    )
+
+    def problems(*overrides: dict[str, Any]) -> list[str]:
+        answer = as_analyst.post("/parameter-set/validate", json={"overrides": list(overrides)})
+        return answer.json()["problems"]
+
+    staff = {"kind": "services", "row": {**DESK, "who_travels": "staff"}}
+    limits = [
+        _override(T0_DESK, parameter="t0_staff", mode=mode, most_likely=20)
+        for mode in ("walk", "car")
+    ]
+    # Staff travel needs both time limits of the staff's trip, saved together with it.
+    assert problems(staff, limits[1])[0].startswith(
+        "override row 1: staff travel needs a t0_staff row for S-SD and mode walk "
+    )
+    assert problems(limits[0], desk) == [
+        "override row 2: t0_staff rows only for staff-travel services, but S-SD has one"
+    ]
+    assert problems(staff, *limits) == []
+    places = {"kind": "services", "row": {**DESK, "uses_places": True}}
+    assert problems(places) == ["override row 1: S-SD uses places, but no productivity row has it"]
+    productivity = _override(
+        {
+            "parameter": "productivity",
+            "service_id": "S-SD",
+            "component": "places",
+            "family": "fixed",
+            "value": 5,
+            "source": "Desk diary",
+        }
+    )
+    assert problems(places, productivity) == []
+
+
 def test_override_sets_are_immutable_versions(as_admin, as_analyst, worker) -> None:  # type: ignore[no-untyped-def]
     import_version(as_admin, "1.0.0")
     first = _save(as_analyst, _override(T0_OLD), note="survey")
