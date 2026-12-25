@@ -26,6 +26,7 @@
 | §4, §9, §15 | A group without its own value for a parameter it needs (for example its car-access share) is not computed and is reported; the all-residents value is never used in its place | a group's value is not the population's; a result built on it would look like knowledge | ADR 0021 (amendment 2026-12-10) |
 | §3.3, §4, §5 | Group travel time: speed through `T₀`; slope from a DEM for all pedestrians; steps impassable for the mobility-limited group | a constant speed factor equals a smaller `T₀`; passability varies by edge | OQ-36 |
 | §5 | Slope: Tobler's function as a factor per walking edge and direction; walking time is the mean of outward and return | a visit needs both directions; group speeds are kept | OQ-36 |
+| §5 | Staff who walk to the residents: the time is the mean of outward and return, as for residents | the slope applies to every pedestrian and the staff return too | OQ-36 |
 | §3.3, §5 | Walking times in the data are for flat ground; the slope is added once, per edge and direction | the slope is not counted twice, whatever the source of the times | OQ-36 |
 | §5 | Without a car, a trip may be walked in one direction and ridden in the other, each direction with its own time; the best option at each examined time | people walk downhill and ride back; a missing return by bus need not mean no access | OQ-36 |
 | §3.4, §4, §5 | Two classes per group, with and without car access, each using the fastest available mode; for outreach services the staff travels | models the constraint, not mode choice; consistent with 2SFCA | OQ-5 |
