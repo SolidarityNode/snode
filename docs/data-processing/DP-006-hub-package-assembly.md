@@ -4,7 +4,7 @@
 | --- | --- |
 | Status | done (v0.2) |
 | Author | SolidarityNode contributors |
-| Date | 2026-11-26 (parameter set: 2026-12-15; source of the time limit: 2026-12-25) |
+| Date | 2026-11-26 (parameter set: 2026-12-15; source of the time limit, municipalities of the network: 2026-12-25) |
 | Municipality / study area | any study area registered in a hub |
 | Used in | every package published by a hub |
 | QGIS version | not used; `layers.gpkg` opens in QGIS 3.x |
@@ -28,7 +28,7 @@ The hub CRS, declared in every table of `layers.gpkg` and in the manifest.
    time limit and (b) the units that reach those facilities within it, plus each kept
    facility's own unit; core units and facilities are always kept
    (`solidaritynode_core.accessibility.travel_time_buffer`). The buffer municipalities are those
-   of the kept features. The time limit is the first of these that exists (#307):
+   of the kept units and facilities, plus those step 2 adds for the network. The time limit is the first of these that exists (#307):
       1. the study area's own `buffer_time_limit_min`;
       2. the largest upper value of `T₀` in the latest version of the study area's parameter
          set: the largest value the walking and car rows of `t0` and `t0_staff` can draw, over
@@ -48,6 +48,13 @@ The hub CRS, declared in every table of `layers.gpkg` and in the manifest.
    facilities point to (for `travel_time` also every node within the limit of a core unit or a
    kept facility, so every route that counts is in the package); edges with both ends kept. `role` is `core` or `buffer` by
    municipality.
+
+   With every rule, the municipality of each kept node and edge is a municipality of the
+   package (#366): its boundary, its row in the coverage matrix and its place in
+   `buffer_municipalities`. So a road into a neighbour stays complete when none of the
+   neighbour's units or facilities is kept, and it brings none of them. Such a neighbour
+   without facility data gives the edge-effect warning to the core units it touches, like any
+   other buffer municipality.
 3. **Write** `layers.gpkg` (reproducible bytes), `tables/*.csv`, `manifest.json` with
    coverage of every municipality and layer (the coverage matrix), layer licences and
    attributions, sources with checksums, `provenance` (processing records), changelog (earlier
@@ -98,6 +105,13 @@ The hub CRS, declared in every table of `layers.gpkg` and in the manifest.
       `test_the_parameter_sets_limit_chooses_the_buffer`,
       `test_a_t0_without_upper_bound_keeps_the_hub_setting`,
       `test_a_larger_upper_t0_beats_the_setting_next_to_a_lognormal_one`)
+- [x] The municipality of every node and edge is in the package (#366): on the demo, M-A
+      without any facility and limit 45 keeps the units of M-A only, with M-B, M-C and M-D for
+      their roads; with facilities and limit 4, node `N-C1` (4 car minutes from A4) brings M-C
+      without its units; the same for the alternative rules (tests
+      `test_a_study_area_without_any_facility_is_published`,
+      `test_a_road_into_a_neighbour_brings_its_municipality_only`,
+      `test_the_other_rules_keep_the_municipality_of_a_node_too`)
 
 ## Assumptions and limitations
 - Version: minor for additions, closures or updates; patch when every change comes from

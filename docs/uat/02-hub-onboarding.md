@@ -10,7 +10,8 @@ checks corrections locally, sends them to the hub (also while the hub is stopped
 rejects one and approves the other after resolving a conflict, publishes, and the municipal
 installation downloads and imports the new version. Steps 55–59 check the **parameter set** of
 the study area (#121, ADR 0021): upload, refusal of a broken row, rows the package lacks, the
-`parameters/` layer and its import. **Synthetic data only**; no scientific
+`parameters/` layer and its import. Step 59e publishes a study area without facilities (#366)
+on a fresh hub. **Synthetic data only**; no scientific
 method is involved.
 
 Before you start, complete the one-time setup in [`README.md`](README.md#1-one-time-setup-on-a-fresh-machine-windows-with-wsl2-and-podman).
@@ -691,6 +692,15 @@ sed 's/^t0_staff,,S-HC,car,,,,,pert,20,30,40,/t0_staff,,S-HC,car,,,,,pert,20,30,
 ```
 
 ☐ *Expected:* "Buffer with these files: limit 50 min (parameter set version 4)."
+
+**59e.** A study area without facilities (#366). It needs an empty hub: run `make uat-hub` again
+(type `yes`). As `demo-admin`, click **Start onboarding of M-A**, wait for **succeeded**, and do
+the same for **M-B**. Import no facility. Create the study area of step 21 and click
+**Publish 1.0.0**. ☐
+
+*Expected:* the card says "core: M-A · buffer: M-B, M-C, M-D (travel time)": the roads of all
+three are within 45 car minutes of M-A. The job ends with **succeeded** and **Package versions**
+lists **1.0.0** "published".
 
 ## K. Finish
 
