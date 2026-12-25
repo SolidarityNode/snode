@@ -716,3 +716,60 @@ describe("RunPage scenario in the Paper 1 model (#78)", () => {
     );
   });
 });
+
+describe("RunPage form of the access weight (#81)", () => {
+  function show(form: "gaussian" | "cutoff") {
+    recorder.current = new MapRecorder();
+    const paper1 = (id: string, w_form: string) =>
+      run(id, [indicator("risk", "probability")], {
+        model_id: "paper1-service-gap",
+        diagnostic: false,
+        is_baseline: true,
+        config: { n_samples: 500, w_form },
+        w_form,
+      });
+    const { calls } = stubApi({
+      "GET /runs/r1": () => paper1("r1", form),
+      "GET /runs": () => [paper1("r1", form), paper1("r2", "cutoff")],
+      "GET /data-versions/1/layers/spatial_units": () => UNITS,
+      "GET /data-versions/1/catalog": () => CATALOG,
+      "GET /runs/r1/results": () => [result("U1", 0.42, 0.31, 0.55)],
+      "GET /runs/r1/tables/unit_changes": () => [],
+      "POST /runs": () => paper1("r2", "cutoff"),
+    });
+    renderWithSession(<RunPage />, { path: "/runs/r1", route: "/runs/:runId" });
+    return calls;
+  }
+
+  it("starts the same run with the plain cut-off from a Gaussian run", async () => {
+    const calls = show("gaussian");
+    const button = await screen.findByRole("button", { name: "Run with the plain cut-off" });
+    expect(screen.queryByTestId("weight-form")).not.toBeInTheDocument();
+    expect(screen.getByText("Form of the access weight")).toBeVisible();
+    expect(screen.getByText(/^gradual decrease up to the time limit/)).toBeVisible();
+    // Another run of the scenario says when it uses the plain cut-off.
+    expect(screen.getByTestId("sibling-runs")).toHaveTextContent("plain cut-off");
+    await userEvent.click(button);
+    await waitFor(() => {
+      expect(calls.find((c) => c.method === "POST")?.body).toEqual({
+        scenario_id: "s1",
+        scenario_version: 1,
+        data_version_id: 1,
+        seed: 1,
+        force: false,
+        config: { w_form: "cutoff", n_samples: 500 },
+      });
+    });
+  });
+
+  it("marks a run with the plain cut-off as a comparison", async () => {
+    show("cutoff");
+    expect(await screen.findByTestId("weight-form")).toHaveTextContent(
+      "This run uses the plain cut-off",
+    );
+    await screen.findByTestId("results-table");
+    expect(
+      screen.queryByRole("button", { name: "Run with the plain cut-off" }),
+    ).not.toBeInTheDocument();
+  });
+});

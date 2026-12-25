@@ -7,6 +7,7 @@ import { useSession } from "../app/session";
 import { ErrorMessage } from "../components/ErrorMessage";
 import { label } from "../components/labels";
 import { ALL_RESIDENTS } from "../components/selection";
+import { WeightFormNote } from "../components/WeightFormNote";
 import { useT } from "../i18n/context";
 import {
   CATEGORIES,
@@ -238,6 +239,7 @@ export function AccessibilityPage() {
       <p>
         <Link to={`/runs/${run.id}`}>{t("access.back_to_run")}</Link>
       </p>
+      <WeightFormNote form={run.w_form} />
       <p>{t("access.intro")}</p>
 
       <fieldset className="selectors">

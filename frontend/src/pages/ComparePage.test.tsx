@@ -101,6 +101,29 @@ describe("ComparePage", () => {
     },
   );
 
+  it.each([
+    ["gaussian", "the difference shows how much the results depend on the shape"],
+    ["cutoff", "Both runs use the plain cut-off"],
+  ])("names the plain cut-off of A and explains the pair (B: %s; #81)", async (form, text) => {
+    const ind = [indicator("x", "min")];
+    stubApi({
+      "GET /runs/a/compare": () => ({
+        run_a: run("a", ind, { w_form: "cutoff" }),
+        run_b: run("b", ind, { w_form: form }),
+        rows: [row("U1", 2, 2)],
+        label: "same data",
+        cross_data_version: false,
+      }),
+      "GET /data-versions/1/layers/spatial_units": () => UNITS,
+      "GET /data-versions/1/catalog": () => CATALOG,
+    });
+    show();
+    expect(await screen.findByTestId("compare-weight-form")).toHaveTextContent(text);
+    expect(
+      screen.getByRole("columnheader", { name: /^A, Scenario a \(plain cut-off\): / }),
+    ).toBeVisible();
+  });
+
   it("names the group and service in the table caption, not their codes", async () => {
     stub("min", false);
     show();
