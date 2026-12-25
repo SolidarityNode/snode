@@ -6,7 +6,7 @@ Create Date: 2026-12-25
 
 Only in a hub database (as migration 0011). ``hub_study_areas.buffer_time_limit_min`` may now be
 ``NULL`` for the ``travel_time`` rule: the limit then comes from the study area's parameter set
-(the upper value of the car ``T₀``) or from ``SOLIDARITYNODE_HUB_BUFFER_TIME_LIMIT_MIN``.
+(the largest upper value of its ``T₀``) or from ``SOLIDARITYNODE_HUB_BUFFER_TIME_LIMIT_MIN``.
 
 Until now the setting's value was copied into every study area created without a limit. A stored
 limit equal to the setting is therefore read as that copy and cleared; any other value stays the

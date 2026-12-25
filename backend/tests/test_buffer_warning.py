@@ -11,7 +11,7 @@ from sqlalchemy import text
 from solidaritynode_backend.services.parameter_set import (
     BufferLimitWarning,
     buffer_limit_warning,
-    car_t0_upper,
+    buffer_t0_upper,
 )
 from tests.conftest import import_version
 
@@ -75,12 +75,12 @@ def test_the_run_page_shows_the_warning(as_admin, as_analyst, worker, db) -> Non
 @pytest.mark.parametrize(
     ("rows", "expected"),
     [
-        # The largest over the car rows of every group; walking and staff rows do not count.
-        (
-            [_t0("car", 40), {**_t0("car", 35), "group_id": "G-OLD"}, _t0("walk", 60)],
-            (40, None),
-        ),
-        ([_t0("car", 40, family="triangular"), _t0("car", 50, "t0_staff")], (40, None)),
+        # The largest over every group and service, residents and staff, walking and car.
+        ([_t0("car", 45), {**_t0("car", 35), "group_id": "G-OLD"}, _t0("walk", 40)], (45, None)),
+        ([_t0("car", 45), _t0("walk", 60)], (60, None)),
+        ([_t0("car", 40, family="triangular"), _t0("car", 50, "t0_staff")], (50, None)),
+        ([_t0("car", 45), _t0("walk", 55, "t0_staff")], (55, None)),
+        ([_t0("car", 45), _t0("public_transport", 120)], (45, None)),
         ([{"parameter": "t0", "mode": "car", "family": "fixed", "value": 30}], (30, None)),
         (
             [
@@ -89,12 +89,17 @@ def test_the_run_page_shows_the_warning(as_admin, as_analyst, worker, db) -> Non
             ],
             (None, "no_upper_bound"),
         ),
-        ([_t0("walk", 40)], (None, "no_car_t0")),
-        ([{"parameter": "t0", "mode": "car", "family": "fixed", "value": 0}], (None, "no_car_t0")),
+        (
+            [_t0("car", 45), {**_t0("walk", 0, "t0_staff"), "family": "lognormal"}],
+            (None, "no_upper_bound"),
+        ),
+        ([_t0("walk", 40)], (40, None)),
+        ([_t0("public_transport", 120)], (None, "no_t0")),
+        ([{"parameter": "t0", "mode": "car", "family": "fixed", "value": 0}], (None, "no_t0")),
     ],
 )
 def test_the_limit_a_parameter_set_gives(
     rows: list[dict[str, Any]], expected: tuple[float | None, str | None]
 ) -> None:
-    """Spec 01 R2, OQ-28 decision 1: the upper value of the car T0 (#307)."""
-    assert car_t0_upper(rows) == expected
+    """Spec 01 R2, OQ-28 decision 1: the largest upper walking or car T0 (#307)."""
+    assert buffer_t0_upper(rows) == expected

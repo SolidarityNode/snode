@@ -616,15 +616,15 @@ not a number". Nothing is saved.
 **57.** Choose `data/synthetic/demo/parameters/values.csv` as **values.csv** instead and click
 **Check** again. ☐
 
-*Expected:* "The files pass the checks: 46 values, configuration of 2 services; 46 marked as
+*Expected:* "The files pass the checks: 48 values, configuration of 2 services; 48 marked as
 placeholders." and "Rows naming a facility or area that the package does not have: 1", with the
-line "Buffer with these files: limit 45 min (parameter set version 1)." (the upper car T₀ of
-the demo) and the box "Keep line 41: availability facility_id=F2 (facility F2 is not in the package)": `F2` is the
+line "Buffer with these files: limit 45 min (parameter set version 1)." (the largest upper
+T₀ of the demo, by car) and the box "Keep line 41: availability facility_id=F2 (facility F2 is not in the package)": `F2` is the
 id of the installation demo; the hub calls its facilities `HF-…`. Tick the box and click
 **Save as version 1**.
 
-*Expected:* the card says "Version 1, source SolidarityNode synthetic demo dataset: 46 values,
-configuration of 2 services; 46 marked as placeholders.", "The next package carries version 1
+*Expected:* the card says "Version 1, source SolidarityNode synthetic demo dataset: 48 values,
+configuration of 2 services; 48 marked as placeholders.", "The next package carries version 1
 of the parameter set." and "Rows left out of the package until their facility or area is in it:
 1" with `availability facility_id=F2`. **Update available** lists "study-area-a: 1.2.0 → 1.3.0"
 with the line "parameter set version 1". Uploading the same files again with the same ticked box
@@ -646,11 +646,11 @@ source `SolidarityNode synthetic demo dataset` with `"layer_type": "parameters"`
 archive** → choose `hub-exports/study-area-a-1.3.0.zip`. ☐
 
 *Expected:* "Preview of study-area-a 1.3.0", compared with active 1.2.0, schema 2.1, and
-"Parameter set: 45 values in 10 parameters, configuration of 2 services; 45 marked as
+"Parameter set: 47 values in 12 parameters, configuration of 2 services; 47 marked as
 placeholders." (the F2 row stayed out). Click **Confirm import**: "Imported as data version 4;
 it is now active."
 
-**59a.** The buffer's time limit from the car T₀ (#307). Make a copy whose car T₀ goes up to 40
+**59a.** The buffer's time limit from the T₀ (#307). Make a copy whose car T₀ goes up to 40
 minutes, in the terminal:
 
 ```bash
@@ -681,8 +681,16 @@ sed 's/^t0,,,car,,,,,pert,20,30,45,,,,,/t0,,,car,,,,,lognormal,,,,,,30,1.2,/' da
 ```
 
 ☐ *Expected:* the check and the card say "limit 45 min (hub setting)" and "Version 3 of the
-parameter set gives no time limit for the buffer: a car T₀ in it is lognormal, so it has no
-upper value. The hub setting applies."
+parameter set gives no time limit for the buffer: a walking or car T₀ in it is
+lognormal, so it has no upper value. The hub setting applies."
+
+**59d.** Make a copy whose staff T₀ by car goes up to 50 minutes, and click **Check** without saving:
+
+```bash
+sed 's/^t0_staff,,S-HC,car,,,,,pert,20,30,40,/t0_staff,,S-HC,car,,,,,pert,20,30,50,/' data/synthetic/demo/parameters/values.csv > /tmp/values-staff-50.csv
+```
+
+☐ *Expected:* "Buffer with these files: limit 50 min (parameter set version 4)."
 
 ## K. Finish
 

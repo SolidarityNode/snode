@@ -7,6 +7,7 @@ B2 -E06 4- A6; B1 -E23 4- D1; A4 -E21 4- C1. F4 is a facility of M-B, F1-F3 of M
 
 from __future__ import annotations
 
+import re
 from typing import Any
 
 import pytest
@@ -127,7 +128,16 @@ def _car_t0(row: str) -> str:
 
 
 HIGH_40 = _car_t0("t0,,,car,,,,,pert,20,30,40,,,,,")
-HIGH_3 = _car_t0("t0,,,car,,,,,pert,1,2,3,,,,,")
+HIGH_3 = re.sub(  # every walking and car T0, of residents and staff
+    r"^(t0(?:_staff)?,[^,]*,[^,]*,(?:walk|car),,,,,pert),\d+,\d+,\d+,",
+    r"\1,1,2,3,",
+    VALUES,
+    flags=re.M,
+)
+WALK_50 = VALUES.replace("t0,,,walk,,,,,pert,20,30,40,", "t0,,,walk,,,,,pert,20,30,50,")
+STAFF_50 = VALUES.replace(
+    "t0_staff,,S-HC,car,,,,,pert,20,30,40,", "t0_staff,,S-HC,car,,,,,pert,20,30,50,"
+)
 LOGNORMAL = _car_t0("t0,,,car,,,,,lognormal,,,,,,30,1.2,")
 
 
@@ -144,7 +154,7 @@ def _card(client: TestClient) -> dict[str, Any]:
     return next(a for a in areas if a["id"] == "study-area-a")
 
 
-def test_the_limit_is_the_upper_car_t0_of_the_parameter_set(
+def test_the_limit_is_the_largest_upper_t0_of_the_parameter_set(
     hub_db: Session, travel_settings: Any, hub_worker: Any, travel_admin: TestClient
 ) -> None:
     """UAT 1. Known answers: every demo unit lies within 40 (and so 45) car minutes of A's
@@ -191,10 +201,26 @@ def test_the_limit_is_the_upper_car_t0_of_the_parameter_set(
     assert _card(travel_admin)["update_available"] is False
 
 
+@pytest.mark.parametrize("values", [WALK_50, STAFF_50], ids=["walking", "staff by car"])
+def test_walking_and_staff_t0_set_the_limit_too(
+    hub_db: Session, travel_settings: Any, travel_admin: TestClient, values: str
+) -> None:
+    """OQ-28, amendment of 2026-12-25: up to 50 there, against 45 for residents by car."""
+    assert values != VALUES
+    _area(hub_db, travel_settings, None)
+    checked = travel_admin.post(f"{BASE}/check", json=_body(values)).json()
+    assert checked["buffer_limit"] == {
+        "limit_min": 50,
+        "source": "parameter_set",
+        "parameter_set_version": 1,
+        "fallback": None,
+    }
+
+
 def test_the_parameter_sets_limit_chooses_the_buffer(
     hub_db: Session, travel_settings: Any, travel_admin: TestClient
 ) -> None:
-    """With an upper car T0 of 3 the buffer is the one computed by hand for limit 3."""
+    """With every walking and car T0 up to 3 the buffer is the one computed by hand for limit 3."""
     _area(hub_db, travel_settings, None)
     assert _card(travel_admin)["buffer_municipalities"] == ["M-B", "M-C", "M-D"]
     # A row for area M-D: in the package at 45, out of it with this set's own limit.
@@ -210,7 +236,7 @@ def test_the_parameter_sets_limit_chooses_the_buffer(
     assert card["buffer_municipalities"] == ["M-B"]
 
 
-def test_a_car_t0_without_upper_bound_keeps_the_hub_setting(
+def test_a_t0_without_upper_bound_keeps_the_hub_setting(
     hub_db: Session, travel_settings: Any, hub_worker: Any, travel_admin: TestClient
 ) -> None:
     """UAT 2: a lognormal car T0 falls back to the setting, and the preview says why."""

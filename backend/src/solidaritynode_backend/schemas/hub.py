@@ -387,9 +387,9 @@ class BufferLimitOut(BaseModel):
     parameter_set_version: int | None = Field(
         description="Version of the parameter set the limit was read from, or that gave none"
     )
-    fallback: Literal["no_upper_bound", "no_car_t0"] | None = Field(
-        description="Why the parameter set gives no limit: a car t0 row has no upper bound "
-        "(lognormal), or there is no car t0 row with a value above 0"
+    fallback: Literal["no_upper_bound", "no_t0"] | None = Field(
+        description="Why the parameter set gives no limit: a walking or car T0 row has no "
+        "upper bound (lognormal), or none has a value above 0"
     )
 
 

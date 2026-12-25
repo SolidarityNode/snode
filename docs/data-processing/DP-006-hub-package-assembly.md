@@ -30,12 +30,13 @@ The hub CRS, declared in every table of `layers.gpkg` and in the manifest.
    (`solidaritynode_core.accessibility.travel_time_buffer`). The buffer municipalities are those
    of the kept features. The time limit is the first of these that exists (#307):
       1. the study area's own `buffer_time_limit_min`;
-      2. the upper value of the car `T₀` in the latest version of the study area's parameter
-         set: the largest value the car `t0` rows can draw, over every group and service
+      2. the largest upper value of `T₀` in the latest version of the study area's parameter
+         set: the largest value the walking and car rows of `t0` and `t0_staff` can draw, over
+         every group and service
          (`high` for `pert` and `triangular`, `value` for `fixed`);
-      3. the hub setting `SOLIDARITYNODE_HUB_BUFFER_TIME_LIMIT_MIN`. It also applies when a car
-         `t0` row is lognormal, since it has no upper value, or when no car `t0` row has a value
-         above 0; the study area then says why.
+      3. the hub setting `SOLIDARITYNODE_HUB_BUFFER_TIME_LIMIT_MIN`. It also applies when one
+         of these rows is lognormal, since it has no upper value, or when none of them has a
+         value above 0; the study area then says why.
 
    The limit goes into the manifest as `buffer.time_limit_min`, and its source into the
    processing record of the package. A limit that differs from the last package's makes the
@@ -89,11 +90,12 @@ The hub CRS, declared in every table of `layers.gpkg` and in the manifest.
       neighbours, with the route A3–F4–B1 (tests `test_default_limit_keeps_b1_b2_and_f4`,
       `test_short_limit_keeps_only_what_interacts`; core `test_demo_buffer_known_answers`)
 - [x] The limit from the parameter set, on the demo: a car `T₀` up to 45 gives 45 and one up to
-      40 gives 40, both with all twelve units; up to 3 keeps only M-B of the neighbours; a
-      lognormal one keeps the hub setting (tests
-      `test_the_limit_is_the_upper_car_t0_of_the_parameter_set`,
+      40 gives 40, both with all twelve units; a walking or staff `T₀` up to 50 gives 50; every
+      `T₀` up to 3 keeps only M-B of the neighbours; a lognormal one keeps the hub setting (tests
+      `test_the_limit_is_the_largest_upper_t0_of_the_parameter_set`,
+      `test_walking_and_staff_t0_set_the_limit_too`,
       `test_the_parameter_sets_limit_chooses_the_buffer`,
-      `test_a_car_t0_without_upper_bound_keeps_the_hub_setting`)
+      `test_a_t0_without_upper_bound_keeps_the_hub_setting`)
 
 ## Assumptions and limitations
 - Version: minor for additions, closures or updates; patch when every change comes from
@@ -101,8 +103,8 @@ The hub CRS, declared in every table of `layers.gpkg` and in the manifest.
 - The base step (DP-003) loads the area around a municipality with the hub setting's limit. For
   a study area whose limit is larger than the setting, raise the setting to that limit and run
   the base step of its municipalities again, so that no neighbour is missing.
-- The staff's `T₀` (`t0_staff`) and the walking `T₀` do not set the limit; an installation warns
-  when one of them exceeds it.
+- The public transport `T₀` does not set the limit: the buffer is selected with walking and car
+  times.
 - A package keeps every feature of the version before it, so a smaller limit removes nothing
   from a study area already published.
 - Packages are not signed (ADR 0013, ADR 0014).

@@ -457,25 +457,35 @@ def _upper(row: Mapping[str, Any]) -> float | None:
     return None
 
 
-def car_t0_upper(values: Sequence[Mapping[str, Any]]) -> tuple[float | None, str | None]:
-    """The buffer's time limit a parameter set gives: the upper value of the car ``T₀``.
+def _buffer_t0_uppers(values: Sequence[Mapping[str, Any]]) -> list[float | None]:
+    """Upper values of the ``T₀`` rows the buffer must cover: residents and staff, walk and car."""
+    return [
+        _upper(r)
+        for r in values
+        if r.get("parameter") in ("t0", "t0_staff") and r.get("mode") in BUFFER_T0_MODES
+    ]
+
+
+def buffer_t0_upper(values: Sequence[Mapping[str, Any]]) -> tuple[float | None, str | None]:
+    """The buffer's time limit a parameter set gives: the largest upper value of its ``T₀``.
 
     Args:
         values: Rows of ``parameters/values.csv``.
 
     Returns:
-        ``(minutes, None)``: the largest value the car ``t0`` rows can draw, over every group
-        and service; or ``(None, reason)`` with the reason ``no_upper_bound`` (a car ``t0`` row
-        is lognormal) or ``no_car_t0`` (no car ``t0`` row with a value above 0).
+        ``(minutes, None)``: the largest value the walking and car rows of ``t0`` (residents)
+        and ``t0_staff`` can draw, over every group and service; or ``(None, reason)`` with the
+        reason ``no_upper_bound`` (one of these rows is lognormal) or ``no_t0`` (none of them
+        has a value above 0).
 
-    Spec: Spec 01 R2; OQ-28 decision 1 (#307). ``t0_staff`` and walking rows do not set the
-    limit; :func:`buffer_limit_warning` warns when one of them exceeds it.
+    Spec: Spec 01 R2; OQ-28 decision 1 and its amendment of 2026-12-25 (#307). Public transport
+    does not count: the buffer is selected with walking and car times.
     """
-    uppers = [_upper(r) for r in values if r.get("parameter") == "t0" and r.get("mode") == "car"]
+    uppers = _buffer_t0_uppers(values)
     if any(u is None for u in uppers):
         return None, "no_upper_bound"
     largest = max((u for u in uppers if u is not None), default=0.0)
-    return (largest, None) if largest > 0 else (None, "no_car_t0")
+    return (largest, None) if largest > 0 else (None, "no_t0")
 
 
 def buffer_limit_warning(
@@ -495,12 +505,7 @@ def buffer_limit_warning(
     limit = (manifest.get("buffer") or {}).get("time_limit_min")
     if limit is None:
         return None
-    rows = [
-        r
-        for r in values
-        if r.get("parameter") in ("t0", "t0_staff") and r.get("mode") in BUFFER_T0_MODES
-    ]
-    uppers = [_upper(r) for r in rows]
+    uppers = _buffer_t0_uppers(values)
     if any(u is None for u in uppers):
         return BufferLimitWarning(float(limit), None)
     largest = max((u for u in uppers if u is not None), default=None)

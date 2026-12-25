@@ -134,7 +134,7 @@ class Settings(BaseSettings):
             within ``hub_buffer_distance_m``) remain as alternatives.
         hub_buffer_time_limit_min: Hub only: time limit of the ``travel_time`` rule in minutes,
             for the base step and for study areas that have no limit of their own and no
-            parameter set with an upper value of the car ``T₀`` (OQ-28; #307). A package records
+            parameter set with an upper value of ``T₀`` (OQ-28; #307). A package records
             its limit in the manifest as ``buffer.time_limit_min``.
         hub_buffer_distance_m: Hub only: distance for the ``distance`` buffer rule, in metres.
         hub_duplicate_distance_m: Hub only: a facility within this distance of another (or with

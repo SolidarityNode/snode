@@ -5,7 +5,7 @@ municipalities and a buffer rule. ``travel_time`` (the default; OQ-28 decision 1
 keeps the facilities the core units reach within the study area's time limit and the units that
 reach those facilities, by walking or by car, in either direction
 (:func:`solidaritynode_core.accessibility.travel_time_buffer`). The limit is the study area's
-own, or the upper value of the car ``T₀`` in its parameter set, or the hub setting
+own, or the largest upper value of the ``T₀`` in its parameter set, or the hub setting
 (:func:`solidaritynode_backend.services.hub.parameters.buffer_limit`); it goes into the manifest
 as ``buffer.time_limit_min``. ``whole_neighbouring_municipalities`` and ``distance`` remain as
 alternatives. Publishing a package for it is a background job that:

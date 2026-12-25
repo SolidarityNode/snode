@@ -19,7 +19,7 @@ is in it; the package preview lists the rows left out. The rest of the file is c
 the latest version; its preview shows what changed in the set since the previous package.
 
 **Buffer time limit.** The set also gives the time limit of the study area's ``travel_time``
-buffer, the upper value of the car ``T₀`` (OQ-28 decision 1; #307): :func:`buffer_limit`.
+buffer, the largest upper value of its walking and car ``T₀`` (OQ-28; #307): :func:`buffer_limit`.
 """
 
 from __future__ import annotations
@@ -44,7 +44,7 @@ from solidaritynode_backend.services.parameter_set import (
     SERVICE_COLUMNS,
     VALUE_COLUMNS,
     ParameterSetError,
-    car_t0_upper,
+    buffer_t0_upper,
     check_parameter_set,
     summary_dict,
 )
@@ -489,8 +489,9 @@ def buffer_limit(
 ) -> dict[str, Any] | None:
     """The time limit of a study area's ``travel_time`` buffer and where it comes from.
 
-    In this order: the study area's own ``buffer_time_limit_min``; the upper value of the car
-    ``T₀`` in the latest version of its parameter set; the hub setting
+    In this order: the study area's own ``buffer_time_limit_min``; the largest
+    upper value of the walking and car ``T₀``, of residents and staff, in the latest version of its
+    parameter set; the hub setting
     ``hub_buffer_time_limit_min`` (OQ-28 decision 1, Spec 01 R2; #307).
 
     Args:
@@ -502,7 +503,7 @@ def buffer_limit(
     Returns:
         ``limit_min`` (minutes), ``source`` (``study_area``, ``parameter_set`` or
         ``hub_setting``), ``parameter_set_version`` (the version read, if any) and ``fallback``
-        (why that version gives no limit: ``no_upper_bound`` or ``no_car_t0``); ``None`` for the
+        (why that version gives no limit: ``no_upper_bound`` or ``no_t0``); ``None`` for the
         other buffer rules.
     """
     if area["buffer_rule"] != "travel_time":
@@ -516,7 +517,7 @@ def buffer_limit(
         values = _stored_rows(latest)[0]
     if values is not None:
         out["parameter_set_version"] = (latest["version"] if latest else 0) + (upload is not None)
-        limit, out["fallback"] = car_t0_upper(values)
+        limit, out["fallback"] = buffer_t0_upper(values)
         if limit is not None:
             return {**out, "limit_min": limit, "source": "parameter_set"}
     return {**out, "limit_min": settings.hub_buffer_time_limit_min, "source": "hub_setting"}
