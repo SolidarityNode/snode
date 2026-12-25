@@ -100,6 +100,8 @@ export function ScenarioEditorPage() {
   const [message, setMessage] = useState<string | null>(null);
   const [seed, setSeed] = useState(1);
   const [delay, setDelay] = useState("");
+  // Saving or starting a run: the buttons wait, so a double click never saves or runs twice.
+  const [busy, setBusy] = useState(false);
 
   const editable = scenario ? scenario.can_edit : canEdit(user);
 
@@ -227,7 +229,8 @@ export function ScenarioEditorPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- closed/affected derive from draft
   }, [edges, facilities, draft, selected, editable, t]);
 
-  async function save() {
+  /** Save the draft (a new scenario or a new version); null when saving failed. */
+  async function save(): Promise<Schemas["ScenarioOut"] | null> {
     setError(null);
     try {
       const body = draft as unknown as Schemas["ScenarioIn"];
@@ -243,19 +246,21 @@ export function ScenarioEditorPage() {
       setDirty(false);
       setMessage(t("editor.saved", { version: saved.latest_version }));
       if (!scenario) void navigate(`/scenarios/${saved.id}`, { replace: true });
+      return saved;
     } catch (e) {
       setError(e);
+      return null;
     }
   }
 
-  async function run() {
-    if (!scenario) return;
+  /** Run the latest saved version; an identical finished run opens instead (ADR 0017). */
+  async function run(id: string) {
     setError(null);
     try {
       const created = await unwrap(
         api.POST("/runs", {
           body: {
-            scenario_id: scenario.id,
+            scenario_id: id,
             seed,
             force: false,
             config: delay === "" ? {} : { step_delay_s: Number(delay) },
@@ -265,6 +270,21 @@ export function ScenarioEditorPage() {
       void navigate(`/runs/${created.id}`);
     } catch (e) {
       setError(e);
+    }
+  }
+
+  /** Save, then run what was saved (#187); when saving fails, nothing runs. */
+  async function saveAndRun() {
+    const saved = await save();
+    if (saved) await run(saved.id);
+  }
+
+  async function act(action: () => Promise<unknown>) {
+    setBusy(true);
+    try {
+      await action();
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -590,8 +610,15 @@ export function ScenarioEditorPage() {
       {message && <p role="status">{message}</p>}
       {editable && (
         <p className="actions">
-          <button type="button" onClick={() => void save()} disabled={!valid || !dirty}>
+          <button type="button" onClick={() => void act(save)} disabled={!valid || !dirty || busy}>
             {scenario ? t("editor.save_version") : t("editor.save")}
+          </button>
+          <button
+            type="button"
+            onClick={() => void act(saveAndRun)}
+            disabled={!valid || !dirty || busy}
+          >
+            {t("editor.save_run")}
           </button>
           {scenario && (
             <>
@@ -628,7 +655,11 @@ export function ScenarioEditorPage() {
                   }}
                 />
               </label>
-              <button type="button" onClick={() => void run()} disabled={dirty || !valid}>
+              <button
+                type="button"
+                onClick={() => void act(() => run(scenario.id))}
+                disabled={dirty || !valid || busy}
+              >
                 {t("editor.run")}
               </button>
             </>

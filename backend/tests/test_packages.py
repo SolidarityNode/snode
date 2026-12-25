@@ -13,6 +13,7 @@ import zipfile
 from pathlib import Path
 
 import pytest
+from solidaritynode_core.model import WeeklyHours, parse_opening_hours
 from sqlalchemy import text
 
 from solidaritynode_backend.services.packages import (
@@ -156,8 +157,8 @@ def test_capacity_fields_per_oq42_are_read() -> None:
     facilities = read_package(PACKAGES / "demo-1.1.0").features["facilities"]
     f1 = facilities["F1"][0]["services"]["S-HC"]
     assert f1["staff_hours_week"] == 130
-    assert f1["opening_hours"] == "Mo-Fr 08:00-16:00"
-    assert f1["opening_hours_week"] == 40
+    assert f1["opening_hours"] == "Mo-Fr 08:00-20:00; Sa 09:00-13:00"
+    assert f1["opening_hours_week"] == 64
     assert f1["declared_max_week"] is None
     assert f1["throughput"] == 100
     assert f1["sources"] == {
@@ -169,6 +170,31 @@ def test_capacity_fields_per_oq42_are_read() -> None:
     assert f4["declared_max_week"] == 140
     assert f4["sources"]["declared_max_week"] == "regulatory"
     assert facilities["F4"][0]["services"]["S-HC"]["opening_hours_week"] == 48
+
+
+@pytest.mark.parametrize("version", ["1.0.0", "1.1.0"])
+def test_demo_services_are_open_only_while_their_facility_is(version: str) -> None:
+    """#278: in the demo packages the facility's hours cover those of each of its services."""
+    content = read_package(PACKAGES / f"demo-{version}")
+    checked = 0
+    for fid, (props, _) in content.features["facilities"].items():
+        facility = WeeklyHours.from_json(props["operating_hours_pattern"])
+        for sid, service in props["services"].items():
+            assert facility.covers(parse_opening_hours(service["opening_hours"])), (fid, sid)
+            checked += 1
+    assert checked == (4 if version == "1.0.0" else 6)
+    assert not any("opening hours" in w for w in content.warnings)
+
+
+def test_a_service_open_while_its_facility_is_closed_gives_a_warning(tmp_path: Path) -> None:
+    """#278: a warning, not an error; the package is still read."""
+    pkg = _copy(tmp_path)
+    _edit_capacity(pkg, "Mo-Fr 08:00-18:00", "Mo-Fr 08:00-18:30")  # F2 closes at 18:00
+    warnings = [w for w in read_package(pkg).warnings if "opening hours" in w]
+    assert warnings == [
+        "facilities/F2, service S-SD: its opening hours (Mo-Fr 08:00-18:30) are not within the "
+        "facility's (Mo-Fr 08:00-18:00)"
+    ]
 
 
 def _edit_capacity(pkg: Path, old: str, new: str) -> None:

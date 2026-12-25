@@ -655,7 +655,15 @@ class ResultRow(BaseModel):
     median: float | None
     low: float | None
     high: float | None
-    baseline: float | None
+    baseline: float | None = Field(
+        description="Value without the scenario (median); empty when there is none to compare with"
+    )
+    baseline_low: float | None = Field(
+        default=None, description="Lower interval bound of the value without the scenario"
+    )
+    baseline_high: float | None = Field(
+        default=None, description="Upper interval bound of the value without the scenario"
+    )
     difference: float | None = Field(
         default=None,
         description="With the scenario minus without it (median minus baseline), where both "
@@ -670,7 +678,11 @@ class ChangedUnitOut(BaseModel):
     unit_id: str
     unit_name: str
     before: float
+    before_low: float | None
+    before_high: float | None
     after: float
+    after_low: float | None
+    after_high: float | None
     difference: float
 
 
@@ -708,8 +720,9 @@ class UnitRoutesOut(BaseModel):
 class ResultSummaryOut(BaseModel):
     """What changes with the scenario for one indicator, group and service (core units only).
 
-    ``after`` is the median with the scenario and ``before`` the value without it; units are
-    listed from the largest change to the smallest. Screens turn this into a sentence.
+    ``after`` is the median with the scenario and ``before`` the value without it, each with its
+    interval; units are listed from the largest change to the smallest. Screens turn this into a
+    sentence.
     """
 
     indicator: str

@@ -47,6 +47,7 @@ from solidaritynode_backend.services.parameter_overrides import effective_set
 from solidaritynode_backend.services.parameter_set import buffer_limit_warning
 from solidaritynode_backend.services.retention import expires_at, request_recompute, samples_state
 from solidaritynode_backend.services.runs import (
+    BASELINE_MODEL_ID,
     DEFAULT_MODEL_ID,
     TOTALS_TABLE,
     RunInputError,
@@ -334,6 +335,33 @@ def _require_succeeded(db: Session, run: Run) -> None:
         raise HTTPException(status.HTTP_409_CONFLICT, msg("error.no_results"))
 
 
+def _baseline_run(db: Session, run: Run) -> Run | None:
+    """The run without the scenario that ``run`` is compared with; ``None`` when there is none.
+
+    The latest succeeded baseline run of the same model on the same data version (#72). The
+    comparison and the run page both use it, so they show the same values (#356).
+    """
+    return db.scalar(
+        select(Run)
+        .join(Job, Job.id == Run.job_id)
+        .where(
+            Run.is_baseline,
+            Run.data_version_id == run.data_version_id,
+            Run.model_id == run.model_id,
+            Job.status == JobStatus.SUCCEEDED,
+        )
+        .order_by(Run.created_at.desc())
+        .limit(1)
+    )
+
+
+def _difference(with_scenario: float | None, without: float | None) -> float | None:
+    """Difference of medians, the displayed central values (ADR 0017)."""
+    if with_scenario is None or without is None:
+        return None
+    return with_scenario - without
+
+
 def _results(
     db: Session,
     run: Run,
@@ -347,7 +375,8 @@ def _results(
             SELECT r.unit_id, coalesce(f.properties->>'name', r.unit_id) AS unit_name,
                    r.group_id, r.service_id, r.time_label, r.indicator, r.mean, r.median, r.low,
                    r.high,
-                   r.baseline, r.edge_effect_warning
+                   r.baseline, r.baseline AS baseline_low, r.baseline AS baseline_high,
+                   r.edge_effect_warning
             FROM run_results r
             LEFT JOIN data_features f ON f.data_version_id = :dv AND f.layer = 'spatial_units'
                  AND f.feature_id = r.unit_id
@@ -361,14 +390,47 @@ def _results(
         {"run": run.id, "dv": run.data_version_id, "g": group, "s": service, "i": indicator},
     ).mappings()
     return [
-        ResultRow(
-            **row,
-            difference=row["median"] - row["baseline"]
-            if row["median"] is not None and row["baseline"] is not None
-            else None,
-        )
-        for row in rows
+        ResultRow(**row, difference=_difference(row["median"], row["baseline"])) for row in rows
     ]
+
+
+def _results_with_baseline(
+    db: Session,
+    run: Run,
+    group: str | None = None,
+    service: str | None = None,
+    indicator: str | None = None,
+) -> list[ResultRow]:
+    """The rows of ``run`` with the values without the scenario, as its screens show them (#356).
+
+    ``diagnostic-v0`` computes both situations in one run and stores the value without the
+    scenario. The Paper 1 model computes one situation per run, so for a scenario run the values
+    come from the baseline run of :func:`compare_runs`; without one they stay empty.
+    """
+    rows = _results(db, run, group, service, indicator)
+    if run.is_baseline or run.model_id != BASELINE_MODEL_ID:
+        return rows
+    baseline = _baseline_run(db, run)
+    if baseline is None:
+        return rows
+    without = {
+        (r.unit_id, r.group_id, r.service_id, r.indicator): r
+        for r in _results(db, baseline, group, service, indicator)
+    }
+    filled = []
+    for r in rows:
+        b = without.get((r.unit_id, r.group_id, r.service_id, r.indicator))
+        if b is not None:
+            r = r.model_copy(
+                update={
+                    "baseline": b.median,
+                    "baseline_low": b.low,
+                    "baseline_high": b.high,
+                    "difference": _difference(r.median, b.median),
+                }
+            )
+        filled.append(r)
+    return filled
 
 
 @router.get("/{run_id}/results", response_model=list[ResultRow])
@@ -380,10 +442,14 @@ def run_results(
     service: Annotated[str | None, Query()] = None,
     indicator: Annotated[str | None, Query()] = None,
 ) -> list[ResultRow]:
-    """Summary values per ``unit × group × service × time`` (core units only)."""
+    """Summary values per ``unit × group × service × time`` (core units only).
+
+    A scenario run also gives the value without the scenario and the difference. For the Paper 1
+    model they are those of ``GET /runs/{id}/compare`` and are empty when no baseline run exists.
+    """
     run = get_visible_run(db, run_id, user)
     _require_succeeded(db, run)
-    return _results(db, run, group, service, indicator)
+    return _results_with_baseline(db, run, group, service, indicator)
 
 
 @router.get(
@@ -441,14 +507,18 @@ def run_summary(
     """
     run = get_visible_run(db, run_id, user)
     _require_succeeded(db, run)
-    rows = _results(db, run, group, service, indicator)
+    rows = _results_with_baseline(db, run, group, service, indicator)
     changed = sorted(
         (
             ChangedUnitOut(
                 unit_id=r.unit_id,
                 unit_name=r.unit_name,
                 before=r.baseline,
+                before_low=r.baseline_low,
+                before_high=r.baseline_high,
                 after=r.median,
+                after_low=r.low,
+                after_high=r.high,
                 difference=r.difference,
             )
             for r in rows
@@ -582,18 +652,7 @@ def compare_runs(
     a = get_visible_run(db, run_id, user)
     _require_succeeded(db, a)
     if other is None:
-        b = db.scalar(
-            select(Run)
-            .join(Job, Job.id == Run.job_id)
-            .where(
-                Run.is_baseline,
-                Run.data_version_id == a.data_version_id,
-                Run.model_id == a.model_id,
-                Job.status == JobStatus.SUCCEEDED,
-            )
-            .order_by(Run.created_at.desc())
-            .limit(1)
-        )
+        b = _baseline_run(db, a)
         if b is None:
             raise HTTPException(
                 status.HTTP_409_CONFLICT,
@@ -616,11 +675,6 @@ def compare_runs(
     rows = []
     for r in _results(db, a):
         o = rows_b.get((r.unit_id, r.group_id, r.service_id, r.indicator))
-        # Difference of medians (the displayed central values), A − B.
-        other_median = o.median if o else None
-        diff = (
-            r.median - other_median if r.median is not None and other_median is not None else None
-        )
         rows.append(
             CompareRow(
                 unit_id=r.unit_id,
@@ -635,7 +689,7 @@ def compare_runs(
                     low=o.low if o else None,
                     high=o.high if o else None,
                 ),
-                difference_of_medians=diff,
+                difference_of_medians=_difference(r.median, o.median if o else None),
                 edge_effect_warning=r.edge_effect_warning or bool(o and o.edge_effect_warning),
             )
         )
