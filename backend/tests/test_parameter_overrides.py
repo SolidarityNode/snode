@@ -11,6 +11,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from solidaritynode_backend.orm import ParameterOverrideRow, ParameterOverrideSet
+from solidaritynode_backend.services.parameter_overrides import normalise, override_rows
 from tests.conftest import import_version
 
 T0_OLD = {
@@ -253,6 +255,77 @@ def test_a_package_change_reports_changed_and_unresolved_overrides(  # type: ign
     # An unresolved override does not apply; the other one does.
     assert _row(state, "t0", group_id="G-OLD", mode="walk")["overridden"] is True
     assert not any(r["key"].get("facility_id") == "F4" for r in state["values"])
+
+
+def test_changes_the_data_no_longer_have_are_removed_one_at_a_time(  # type: ignore[no-untyped-def]
+    as_admin, as_analyst, worker
+) -> None:
+    """ADR 0021: an override whose key no longer resolves is kept, reported and does not apply,
+    so it never blocks another change; a new row naming an unknown id is still refused."""
+    import_version(as_admin, "1.0.0")
+    v1 = as_admin.get("/data-versions/active").json()["id"]
+    import_version(as_admin, "1.1.0")
+    v11 = as_admin.get("/data-versions/active").json()["id"]
+    f4 = {
+        "parameter": "availability",
+        "facility_id": "F4",
+        "family": "fixed",
+        "value": 0.9,
+        "source": "F4 records",
+    }
+    every, desk = _override(f4), _override(f4, service_id="S-SD")
+    old = _override(T0_OLD)
+    assert _save(as_analyst, every, desk, old).status_code == 201
+    assert as_admin.post(f"/data-versions/{v1}/activate").status_code == 200
+
+    def statuses() -> list[str]:
+        return [r["status"] for r in as_analyst.get("/parameter-set").json()["reconcile"]]
+
+    assert statuses() == ["unresolved", "unresolved", "changed"]
+    # As the page sends them: the rows of the newest set, without the one that is removed.
+    kept = as_analyst.get("/parameter-set").json()["overrides"]
+    for body in (kept, kept[:2], kept[1:2]):  # keep all; undo another row; remove one of the two
+        saved = as_analyst.post("/parameter-set/overrides", json={"overrides": body})
+        assert saved.status_code == 201, saved.text
+    assert statuses() == ["unresolved"]
+    # Changing such a row, or adding another one, names an id the data do not have.
+    for wrong in (_override(f4, service_id="S-SD", value=0.8), _override(f4, service_id="S-HC")):
+        refused = _save(as_analyst, wrong)
+        assert refused.status_code == 422
+        assert refused.json()["detail"]["problems"] == [
+            "override row 1: a key column names an id not in data 1.0.0"
+        ]
+    # Kept until the facility is back in the data, the change applies again.
+    assert as_admin.post(f"/data-versions/{v11}/activate").status_code == 200
+    state = as_analyst.get("/parameter-set").json()
+    assert _row(state, "availability", facility_id="F4", service_id="S-SD")["overridden"] is True
+    assert state["reconcile"] == []
+
+
+def test_a_kept_change_remembers_the_package_row_it_replaced(  # type: ignore[no-untyped-def]
+    as_admin, as_analyst, worker, db
+) -> None:
+    """A row that does not resolve keeps its recorded hash when the set is saved again."""
+    import_version(as_admin, "1.0.0")
+    gone = ParameterOverrideSet(package_id="demo-study-area-a", version=1, note="")
+    db.add(gone)
+    db.flush()
+    row = normalise("values", {**T0_OLD, "group_id": "G-GONE"})
+    db.add(
+        ParameterOverrideRow(
+            set_id=gone.id,
+            row_no=1,
+            kind="values",
+            properties=row,
+            replaces_sha256="a" * 64,
+            from_operation_data=False,
+        )
+    )
+    db.commit()
+    assert _save(as_analyst, {"kind": "values", "row": row}, _override(T0_OLD)).status_code == 201
+    rows = override_rows(db, "demo-study-area-a", 2)
+    assert rows[0].replaces_sha256 == "a" * 64
+    assert rows[1].replaces_sha256 not in (None, "a" * 64)
 
 
 def test_describe_says_a_row_in_numbers(as_admin, as_analyst, worker) -> None:  # type: ignore[no-untyped-def]

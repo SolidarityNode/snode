@@ -91,13 +91,14 @@ export function ParametersPage() {
     current.filter((o) => o.kind !== "values" || !sameKey(o.row as Cells, row));
   /**
    * The changes without that of a service. The local time limits of its staff's trip go with it
-   * when the residents travel, because they apply only where the staff travel (ADR 0021).
+   * unless the staff still travel without the change, because they apply only then (ADR 0021);
+   * `whoTravels` is undefined for a service the data no longer have.
    */
   const withoutService = (id: string, whoTravels: string | undefined) =>
     current.filter((o) => {
       if (o.row.service_id !== id) return true;
       if (o.kind === "services") return false;
-      return whoTravels !== "residents" || o.row.parameter !== "t0_staff";
+      return whoTravels === "staff" || o.row.parameter !== "t0_staff";
     });
   const close = () => {
     setOpen(null);

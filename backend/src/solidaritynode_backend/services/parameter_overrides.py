@@ -9,7 +9,8 @@ without overrides) and its hash covers what is drawn, not the source, level, not
 
 Each override row stores the SHA-256 of the package row it replaced when it was saved (``None``
 when it added a key). After a new package version the platform lists the overrides whose package
-row changed or disappeared, and those whose key no longer resolves (they do not apply).
+row changed or disappeared, and those whose key no longer resolves (they do not apply). The
+latter stay in later sets as they were saved, until a person removes them.
 """
 
 from __future__ import annotations
@@ -297,16 +298,27 @@ def normalise(kind: Kind, row: Mapping[str, Any]) -> dict[str, str]:
     return _with_unit(text_row) if kind == "values" else text_row
 
 
+def _kept_unresolved(
+    db: Session, dv: DataVersion, known: Mapping[str, set[str]]
+) -> dict[tuple[str, ...], OverrideRow]:
+    """The rows of the newest set whose key does not resolve in ``dv``, by key (ADR 0021)."""
+    rows = override_rows(db, dv.package_id, latest_set(db, dv.package_id))
+    return {key_of(o.kind, o.row): o for o in rows if not _resolves(o, known)}
+
+
 def validate_overrides(db: Session, dv: DataVersion, overrides: Sequence[OverrideRow]) -> list[str]:
     """Problems of an override set against ``dv``, each naming the row ("override row 2: …").
 
     The effective set they make is checked as a package's parameter set is (ADR 0021 schema).
     An override's source is free text naming the local source, so it need not be a manifest
-    source, but it is required. A key that names an unknown id is a problem too.
+    source, but it is required. A key that names an unknown id is a problem too, unless the
+    newest set already holds the same row: the data changed after it was saved, and it is kept
+    without applying, so that it never blocks another change.
 
     Spec: ADR 0021 "Schema", "Local overrides in an installation".
     """
     known = _known(db, dv)
+    kept = _kept_unresolved(db, dv, known)
     problems = []
     seen: dict[tuple[str, ...], int] = {}
     for n, o in enumerate(overrides, start=1):
@@ -314,7 +326,7 @@ def validate_overrides(db: Session, dv: DataVersion, overrides: Sequence[Overrid
         if key in seen:
             problems.append(f"override row {n}: the same key as override row {seen[key]}")
         seen.setdefault(key, n)
-        if not _resolves(o, known):
+        if not _resolves(o, known) and (key not in kept or kept[key].row != o.row):
             problems.append(f"override row {n}: a key column names an id not in data {dv.version}")
     if problems:
         return problems
@@ -356,6 +368,7 @@ def save_override_set(
     """Save ``overrides`` as the next immutable set of ``dv``'s package id (caller commits).
 
     Each row records the hash of the package row it replaces now (``None`` when it adds a key).
+    A kept row whose key does not resolve keeps the hash it had.
 
     Returns:
         The new set's version ``N``.
@@ -368,6 +381,8 @@ def save_override_set(
     values, services = package_rows(db, dv)
     current = {key_of("values", r): row_sha256("values", r) for r in values}
     current |= {key_of("services", r): row_sha256("services", r) for r in services}
+    kept = _kept_unresolved(db, dv, _known(db, dv))
+    replaced = current | {key: o.replaces_sha256 for key, o in kept.items()}
     version = latest_set(db, dv.package_id) + 1
     saved = ParameterOverrideSet(
         package_id=dv.package_id, version=version, note=note, created_by=created_by
@@ -381,7 +396,7 @@ def save_override_set(
                 row_no=n,
                 kind=o.kind,
                 properties=o.row,
-                replaces_sha256=current.get(key_of(o.kind, o.row)),
+                replaces_sha256=replaced.get(key_of(o.kind, o.row)),
                 from_operation_data=o.from_operation_data,
             )
         )

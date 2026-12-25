@@ -251,6 +251,37 @@ describe("ParametersPage", () => {
     expect(body.overrides[0]?.row).toMatchObject({ family: "beta", alpha: "150", beta: "250" });
   });
 
+  it("removes a change of a service the data no longer have, with its staff's limits", async () => {
+    const staff = { ...DESK, service_id: "S-GONE", who_travels: "staff" };
+    const limit = { ...T0, parameter: "t0_staff", group_id: "", service_id: "S-GONE" };
+    const gone = [
+      { kind: "services", row: staff },
+      { kind: "values", row: limit },
+      { kind: "values", row: { ...limit, mode: "car" } },
+    ];
+    const { calls } = stub(
+      state({
+        overrides: [
+          { kind: "values", row: T0, from_operation_data: false },
+          ...gone.map((o) => ({ ...o, from_operation_data: false })),
+        ],
+        reconcile: gone.map((o, i) => ({
+          ...o,
+          row_no: i + 2,
+          status: "unresolved",
+          package_row: null,
+        })),
+      }),
+    );
+    render();
+    const box = await screen.findByTestId("params-reconcile");
+    const [first] = within(box).getAllByRole("button", { name: "Remove my change" });
+    await userEvent.click(first as HTMLElement);
+    expect(await screen.findByText("Saved: demo-study-area-a 1.0.0+local.1.")).toBeVisible();
+    const body = calls.find((c) => c.path === "/parameter-set/overrides")?.body as SavedBody;
+    expect(body.overrides.map((o) => o.row.parameter)).toEqual(["t0"]);
+  });
+
   it("lets a viewer read but not change, and lists overrides to keep after an update", async () => {
     stub(
       state({
