@@ -680,9 +680,9 @@ unzip -p hub-exports/study-area-a-1.4.0.zip manifest.json | grep time_limit_min
 sed 's/^t0,,,car,,,,,pert,20,30,45,,,,,/t0,,,car,,,,,lognormal,,,,,,30,1.2,/' data/synthetic/demo/parameters/values.csv > /tmp/values-car-lognormal.csv
 ```
 
-☐ *Expected:* the check and the card say "limit 45 min (hub setting)" and "Version 3 of the
-parameter set gives no time limit for the buffer: a walking or car T₀ in it is
-lognormal, so it has no upper value. The hub setting applies."
+☐ *Expected:* the check and the card say "limit 45 min (hub setting)" and "A walking or car T₀ in
+version 3 of the parameter set is lognormal, so it has no upper value. The limit is the larger of
+the hub setting and the upper values of the other T₀." The other T₀ go up to 40.
 
 **59d.** Make a copy whose staff T₀ by car goes up to 50 minutes, and click **Check** without saving:
 

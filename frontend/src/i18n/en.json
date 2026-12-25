@@ -369,7 +369,7 @@
   "hub.areas.limit": "limit {limit} min ({source})",
   "hub.areas.limit_hub_setting": "hub setting",
   "hub.areas.limit_no_t0": "Version {version} of the parameter set gives no time limit for the buffer: it has no walking or car T₀ above 0. The hub setting applies.",
-  "hub.areas.limit_no_upper_bound": "Version {version} of the parameter set gives no time limit for the buffer: a walking or car T₀ in it is lognormal, so it has no upper value. The hub setting applies.",
+  "hub.areas.limit_no_upper_bound": "A walking or car T₀ in version {version} of the parameter set is lognormal, so it has no upper value. The limit is the larger of the hub setting and the upper values of the other T₀.",
   "hub.areas.limit_parameter_set": "parameter set version {version}",
   "hub.areas.limit_study_area": "set for this study area",
   "hub.areas.never": "not published yet",

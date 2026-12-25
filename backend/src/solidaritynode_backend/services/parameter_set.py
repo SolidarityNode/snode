@@ -474,17 +474,17 @@ def buffer_t0_upper(values: Sequence[Mapping[str, Any]]) -> tuple[float | None, 
 
     Returns:
         ``(minutes, None)``: the largest value the walking and car rows of ``t0`` (residents)
-        and ``t0_staff`` can draw, over every group and service; or ``(None, reason)`` with the
-        reason ``no_upper_bound`` (one of these rows is lognormal) or ``no_t0`` (none of them
-        has a value above 0).
+        and ``t0_staff`` can draw, over every group and service. When one of these rows is
+        lognormal the reason is ``no_upper_bound`` and the minutes are the largest of the other
+        rows (``None`` without any). ``(None, "no_t0")`` when none has a value above 0.
 
     Spec: Spec 01 R2; OQ-28 decision 1 and its amendment of 2026-12-25 (#307). Public transport
     does not count: the buffer is selected with walking and car times.
     """
     uppers = _buffer_t0_uppers(values)
-    if any(u is None for u in uppers):
-        return None, "no_upper_bound"
     largest = max((u for u in uppers if u is not None), default=0.0)
+    if any(u is None for u in uppers):
+        return (largest if largest > 0 else None), "no_upper_bound"
     return (largest, None) if largest > 0 else (None, "no_t0")
 
 

@@ -589,7 +589,7 @@ describe("parameter set of a study area (#121)", () => {
     const b = within(screen.getByTestId("parameter-set-study-area-b"));
     expect(b.getByTestId("buffer-limit-pending")).toHaveTextContent("limit 45 min (hub setting)");
     expect(b.getByTestId("buffer-limit-fallback")).toHaveTextContent(
-      "Version 3 of the parameter set gives no time limit for the buffer: a walking or car T₀ in it is lognormal",
+      "A walking or car T₀ in version 3 of the parameter set is lognormal, so it has no upper value. The limit is the larger of the hub setting",
     );
     expect(screen.getByTestId("draft-changelog-study-area-b")).toHaveTextContent(
       "buffer time limit 40 → 45 min",

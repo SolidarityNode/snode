@@ -256,6 +256,23 @@ def test_a_t0_without_upper_bound_keeps_the_hub_setting(
     assert "buffer time limit 40 -> 45 min" in card["pending"]["changelog"]
 
 
+def test_a_larger_upper_t0_beats_the_setting_next_to_a_lognormal_one(
+    hub_db: Session, travel_settings: Any, travel_admin: TestClient
+) -> None:
+    """OQ-28, amendment of 2026-12-25: setting 45, residents lognormal, staff up to 60 give 60."""
+    staff = "t0_staff,,S-HC,car,,,,,pert,20,30,"
+    values = LOGNORMAL.replace(f"{staff}40,", f"{staff}60,")
+    assert values != LOGNORMAL
+    _area(hub_db, travel_settings, None)
+    checked = travel_admin.post(f"{BASE}/check", json=_body(values)).json()
+    assert checked["buffer_limit"] == {
+        "limit_min": 60,
+        "source": "parameter_set",
+        "parameter_set_version": 1,
+        "fallback": "no_upper_bound",
+    }
+
+
 def test_the_study_areas_own_limit_comes_first(
     hub_db: Session, travel_settings: Any, travel_admin: TestClient
 ) -> None:

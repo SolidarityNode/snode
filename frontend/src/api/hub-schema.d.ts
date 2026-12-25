@@ -1742,7 +1742,7 @@ export interface components {
     BufferLimitOut: {
       /**
        * Fallback
-       * @description Why the parameter set gives no limit: a walking or car T0 row has no upper bound (lognormal), or none has a value above 0
+       * @description Why the hub setting counts too: a walking or car T0 row has no upper bound (lognormal), or none has a value above 0
        */
       fallback: ("no_upper_bound" | "no_t0") | null;
       /**

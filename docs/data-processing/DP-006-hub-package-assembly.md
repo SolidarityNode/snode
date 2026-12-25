@@ -34,9 +34,9 @@ The hub CRS, declared in every table of `layers.gpkg` and in the manifest.
          set: the largest value the walking and car rows of `t0` and `t0_staff` can draw, over
          every group and service
          (`high` for `pert` and `triangular`, `value` for `fixed`);
-      3. the hub setting `SOLIDARITYNODE_HUB_BUFFER_TIME_LIMIT_MIN`. It also applies when one
-         of these rows is lognormal, since it has no upper value, or when none of them has a
-         value above 0; the study area then says why.
+      3. the hub setting `SOLIDARITYNODE_HUB_BUFFER_TIME_LIMIT_MIN`. It also applies when
+         none of these rows has a value above 0. When one of them is lognormal, it has no upper
+         value: the limit is the larger of the setting and the upper values of the other rows; the study area then says why.
 
    The limit goes into the manifest as `buffer.time_limit_min`, and its source into the
    processing record of the package. A limit that differs from the last package's makes the
@@ -91,11 +91,13 @@ The hub CRS, declared in every table of `layers.gpkg` and in the manifest.
       `test_short_limit_keeps_only_what_interacts`; core `test_demo_buffer_known_answers`)
 - [x] The limit from the parameter set, on the demo: a car `T₀` up to 45 gives 45 and one up to
       40 gives 40, both with all twelve units; a walking or staff `T₀` up to 50 gives 50; every
-      `T₀` up to 3 keeps only M-B of the neighbours; a lognormal one keeps the hub setting (tests
+      `T₀` up to 3 keeps only M-B of the neighbours; with a lognormal one the larger of the hub setting
+      and the others counts (tests
       `test_the_limit_is_the_largest_upper_t0_of_the_parameter_set`,
       `test_walking_and_staff_t0_set_the_limit_too`,
       `test_the_parameter_sets_limit_chooses_the_buffer`,
-      `test_a_t0_without_upper_bound_keeps_the_hub_setting`)
+      `test_a_t0_without_upper_bound_keeps_the_hub_setting`,
+      `test_a_larger_upper_t0_beats_the_setting_next_to_a_lognormal_one`)
 
 ## Assumptions and limitations
 - Version: minor for additions, closures or updates; patch when every change comes from

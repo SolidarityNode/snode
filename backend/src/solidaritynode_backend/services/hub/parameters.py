@@ -492,7 +492,9 @@ def buffer_limit(
     In this order: the study area's own ``buffer_time_limit_min``; the largest
     upper value of the walking and car ``T₀``, of residents and staff, in the latest version of its
     parameter set; the hub setting
-    ``hub_buffer_time_limit_min`` (OQ-28 decision 1, Spec 01 R2; #307).
+    ``hub_buffer_time_limit_min`` (OQ-28 decision 1, Spec 01 R2; #307). When one of these ``T₀``
+    has no upper value (lognormal), the limit is the larger of the hub setting and the largest
+    upper value of the others.
 
     Args:
         db: Hub database session.
@@ -503,7 +505,7 @@ def buffer_limit(
     Returns:
         ``limit_min`` (minutes), ``source`` (``study_area``, ``parameter_set`` or
         ``hub_setting``), ``parameter_set_version`` (the version read, if any) and ``fallback``
-        (why that version gives no limit: ``no_upper_bound`` or ``no_t0``); ``None`` for the
+        (why the hub setting counts too: ``no_upper_bound`` or ``no_t0``); ``None`` for the
         other buffer rules.
     """
     if area["buffer_rule"] != "travel_time":
@@ -518,7 +520,8 @@ def buffer_limit(
     if values is not None:
         out["parameter_set_version"] = (latest["version"] if latest else 0) + (upload is not None)
         limit, out["fallback"] = buffer_t0_upper(values)
-        if limit is not None:
+        bounded = out["fallback"] is None
+        if limit is not None and (bounded or limit > settings.hub_buffer_time_limit_min):
             return {**out, "limit_min": limit, "source": "parameter_set"}
     return {**out, "limit_min": settings.hub_buffer_time_limit_min, "source": "hub_setting"}
 
