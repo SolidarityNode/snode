@@ -80,8 +80,8 @@ def _with_rows(area: StudyArea, rows: tuple[Mapping[str, str], ...]) -> StudyAre
     return dataclasses.replace(area, paper1=dataclasses.replace(area.paper1, parameter_rows=rows))
 
 
-def _run(area: StudyArea, n: int = 50, seed: int = 11) -> ModelResult:
-    return run_paper1_service_gap(area, None, {"n_samples": n}, seed, lambda _: None)
+def _run(area: StudyArea, n: int = 50, seed: int = 11, **config: object) -> ModelResult:
+    return run_paper1_service_gap(area, None, {"n_samples": n, **config}, seed, lambda _: None)
 
 
 @pytest.fixture(scope="module")
@@ -89,18 +89,25 @@ def area() -> StudyArea:
     return packages.load("1.0.0")
 
 
+def _central_area(area: StudyArea) -> StudyArea:
+    assert area.paper1 is not None
+    return _with_rows(area, tuple(_central(r) for r in area.paper1.parameter_rows))
+
+
 @pytest.fixture(scope="module")
 def central_result(area: StudyArea) -> ModelResult:
-    assert area.paper1 is not None
-    fixed = dataclasses.replace(
-        area.paper1, parameter_rows=tuple(_central(r) for r in area.paper1.parameter_rows)
-    )
-    return _run(dataclasses.replace(area, paper1=fixed), n=3)
+    return _run(_central_area(area), n=3)
+
+
+@pytest.fixture(scope="module")
+def cutoff_result(area: StudyArea) -> ModelResult:
+    """The same central values with the plain cut-off (R10; #81)."""
+    return _run(_central_area(area), n=3, w_form="cutoff")
 
 
 def test_model_is_registered_with_its_id_and_version() -> None:
     model = get_registry().get(PAPER1_MODEL_ID)
-    assert (model.id, model.version) == ("paper1-service-gap", "0.11.0")
+    assert (model.id, model.version) == ("paper1-service-gap", "0.12.0")
     assert model.reads_parameter_set
     assert not model.diagnostic
     assert [i.id for i in model.indicators] == [
@@ -116,6 +123,8 @@ def test_model_is_registered_with_its_id_and_version() -> None:
         "facility_coverage",
     ]
     assert not get_registry().get("diagnostic-v0").reads_parameter_set
+    # The Gaussian form is the baseline; the plain cut-off only when a run asks for it (R10).
+    assert model.default_config["w_form"] == "gaussian"
 
 
 def test_known_answer_table_is_current() -> None:
@@ -128,15 +137,13 @@ def test_known_answer_table_is_current() -> None:
     assert check.returncode == 0, check.stdout
 
 
-def test_demo_known_answers(central_result: ModelResult) -> None:
-    with TABLE.open(encoding="utf-8", newline="") as fh:
+def _check_known_answers(result: ModelResult, table: Path) -> None:
+    with table.open(encoding="utf-8", newline="") as fh:
         expected = {
             (r["unit_id"], r["group_id"], r["service_id"], r["indicator"]): float(r["value"])
             for r in csv.DictReader(fh)
         }
-    got = {
-        (str(c.unit), str(c.group), str(c.service), c.indicator): c for c in central_result.cells
-    }
+    got = {(str(c.unit), str(c.group), str(c.service), c.indicator): c for c in result.cells}
     assert set(got) == set(expected)
     for key, value in expected.items():
         cell = got[key]
@@ -144,6 +151,66 @@ def test_demo_known_answers(central_result: ModelResult) -> None:
         # Fixed rows: no uncertainty, so the interval is the value.
         assert cell.low == pytest.approx(value, abs=1e-6), key
         assert cell.high == pytest.approx(value, abs=1e-6), key
+
+
+def test_demo_known_answers(central_result: ModelResult) -> None:
+    _check_known_answers(central_result, TABLE)
+
+
+def test_demo_known_answers_with_the_plain_cutoff(cutoff_result: ModelResult) -> None:
+    """R10: the form reaches the allocation, the gap and the coverage per mode (#81)."""
+    assert cutoff_result.diagnostics["weight_form"] == "cutoff"
+    _check_known_answers(cutoff_result, TABLE.with_name("paper1_known_answers_cutoff.csv"))
+    with FACILITY_TABLE.with_name("paper1_known_facility_coverage_cutoff.csv").open(
+        encoding="utf-8", newline=""
+    ) as fh:
+        expected = {(r["facility_id"], r["service_id"]): r["value"] for r in csv.DictReader(fh)}
+    got = {
+        (r["facility_id"], r["service_id"]): r["median"]
+        for r in cutoff_result.tables["facility_coverage"]
+    }
+    assert set(got) == set(expected)
+    for key, value in expected.items():
+        assert got[key] == pytest.approx(float(value), abs=1e-6), key
+
+
+def test_the_forms_differ_at_the_time_limit(
+    central_result: ModelResult, cutoff_result: ModelResult
+) -> None:
+    """A1 is 30 min on foot from the desk, exactly the walking T₀ (OQ-3): w is 0 on the curve and
+    1 on the plain cut-off, so residents without a car are served only with the cut-off."""
+
+    def cell(result: ModelResult, indicator: str) -> float | None:
+        return next(
+            c.value
+            for c in result.cells
+            if (c.unit, c.group, c.service, c.indicator) == ("A1", "ALL", "S-SD", indicator)
+        )
+
+    assert cell(central_result, "accessibility_walk") == pytest.approx(0.0)
+    assert cell(central_result, "service_gap_no_car") == pytest.approx(6.525)
+    walk = cell(cutoff_result, "accessibility_walk")
+    assert walk is not None
+    assert walk > 0
+    assert cell(cutoff_result, "service_gap_no_car") == pytest.approx(6.525 * max(0, 1 - walk))
+    # Demand does not depend on the form.
+    assert cell(cutoff_result, "estimated_demand") == cell(central_result, "estimated_demand")
+
+
+def test_the_form_changes_neither_the_draws_nor_the_default(area: StudyArea) -> None:
+    """Two runs with one seed differ by the form alone (OQ-43); no option means Gaussian."""
+    default, gaussian, cutoff = (
+        _run(area),
+        _run(area, w_form="gaussian"),
+        _run(area, w_form="cutoff"),
+    )
+    assert default.cells == gaussian.cells
+    assert default.cells != cutoff.cells
+    for a, b in zip(default.input_draws, cutoff.input_draws, strict=True):
+        assert (a.parameter, a.key) == (b.parameter, b.key)
+        np.testing.assert_array_equal(a.values, b.values)
+    with pytest.raises(ValueError, match="w_form must be one of"):
+        _run(area, w_form="step")
 
 
 def test_known_answers_cover_a_gap_and_its_classes(central_result: ModelResult) -> None:

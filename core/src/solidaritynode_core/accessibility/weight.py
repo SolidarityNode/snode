@@ -3,16 +3,29 @@
 Decided in OQ-3 (Spec 01 R9, R10). Both functions work element-wise on NumPy arrays and
 broadcast travel times against ``T₀``, so one call covers every unit, facility, group and mode.
 Resolving ``T₀`` per mode, group and service is not done here (OQ-3 levels; Spec 01 R9).
+:data:`WEIGHT_FORMS` names the two forms, as a run records them (``w_form``).
 """
 
 from __future__ import annotations
 
 import math
+from collections.abc import Callable, Mapping
+from types import MappingProxyType
+from typing import Final
 
 import numpy as np
 import numpy.typing as npt
 
-__all__ = ["cutoff_weight", "gaussian_weight"]
+__all__ = [
+    "BASELINE_WEIGHT_FORM",
+    "WEIGHT_FORMS",
+    "WeightFunction",
+    "cutoff_weight",
+    "gaussian_weight",
+]
+
+WeightFunction = Callable[[npt.ArrayLike, npt.ArrayLike], npt.NDArray[np.float64]]
+"""``(travel times, T₀) -> weights``: a form of ``w(T)``."""
 
 _EXP_HALF = math.exp(-0.5)
 
@@ -82,3 +95,12 @@ def cutoff_weight(travel_time_min: npt.ArrayLike, t0_min: npt.ArrayLike) -> npt.
     """
     t, t0 = _validated(travel_time_min, t0_min)
     return np.where(t <= t0, 1.0, 0.0)
+
+
+BASELINE_WEIGHT_FORM: Final = "gaussian"
+"""The form of every baseline result (Spec 01 R9; OQ-3)."""
+WEIGHT_FORMS: Mapping[str, WeightFunction] = MappingProxyType(
+    {BASELINE_WEIGHT_FORM: gaussian_weight, "cutoff": cutoff_weight}
+)
+"""Weight forms by the name a run records: ``gaussian`` (R9) and ``cutoff``, the alternative for
+sensitivity analysis only (R10; OQ-3, OQ-43)."""

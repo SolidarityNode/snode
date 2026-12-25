@@ -29,6 +29,7 @@ import { useT } from "../i18n/context";
 import { closedRoads } from "../components/closedRoads";
 import { ColourMark } from "../components/ColourMark";
 import { ChangeCauses } from "../components/ChangeCauses";
+import { runName } from "../components/runName";
 import { contextLayers, routeLayers } from "../map/contextLayers";
 import { UnitRoutePanel } from "../components/UnitRoute";
 import { routeMode, usePlace, useUnitRoutes } from "../components/routes";
@@ -45,7 +46,7 @@ import {
   valueScale,
   widthScale,
 } from "../map/styles";
-import { platformText, serverText } from "../i18n/server";
+import { serverText } from "../i18n/server";
 
 type Row = Schemas["CompareRow"];
 
@@ -293,8 +294,8 @@ export function ComparePage() {
     return t("route.compare", {
       unit: rows.find((r) => r.unit_id === routeUnit)?.unit_name ?? routeUnit,
       service: serviceName,
-      nameA: platformText(t, data.run_a.scenario_name),
-      nameB: platformText(t, data.run_b.scenario_name),
+      nameA: runName(t, data.run_a),
+      nameB: runName(t, data.run_b),
       b: place(b.scenario),
       a: place(a.scenario, b.scenario),
       mode: label(t, "mode", mode),
@@ -312,16 +313,27 @@ export function ComparePage() {
       </p>
       <p>
         {t("compare.a", {
-          name: platformText(t, data.run_a.scenario_name),
+          name: runName(t, data.run_a),
           version: data.run_a.package_version,
         })}{" "}
         ·{" "}
         {t("compare.b", {
-          name: platformText(t, data.run_b.scenario_name),
+          name: runName(t, data.run_b),
           version: data.run_b.package_version,
         })}{" "}
         · <Link to={`/runs/${data.run_a.id}`}>{t("compare.back")}</Link>
       </p>
+      {(data.run_a.w_form === "cutoff" || data.run_b.w_form === "cutoff") && (
+        <p className="banner banner--warning" role="note" data-testid="compare-weight-form">
+          {data.run_a.w_form === data.run_b.w_form
+            ? t("compare.weight_form_both")
+            : data.other_differences.length === 0
+              ? t("compare.weight_form_differs")
+              : t("compare.weight_form_mixed", {
+                  what: data.other_differences.map((d) => label(t, "compare.other", d)).join(", "),
+                })}
+        </p>
+      )}
       <ResultSelectors
         catalog={catalog}
         indicators={data.run_a.indicators}
@@ -332,18 +344,18 @@ export function ComparePage() {
       <MapOptions value={options} onChange={setOptions} />
       <div className="compare-grid">
         <div>
-          <h3>{t("compare.map_a", { name: platformText(t, data.run_a.scenario_name) })}</h3>
+          <h3>{t("compare.map_a", { name: runName(t, data.run_a) })}</h3>
           <MapView
-            label={t("compare.map_a", { name: platformText(t, data.run_a.scenario_name) })}
+            label={t("compare.map_a", { name: runName(t, data.run_a) })}
             layers={layers.a}
             basemap={basemap}
             height={300}
           />
         </div>
         <div>
-          <h3>{t("compare.map_b", { name: platformText(t, data.run_b.scenario_name) })}</h3>
+          <h3>{t("compare.map_b", { name: runName(t, data.run_b) })}</h3>
           <MapView
-            label={t("compare.map_b", { name: platformText(t, data.run_b.scenario_name) })}
+            label={t("compare.map_b", { name: runName(t, data.run_b) })}
             layers={layers.b}
             basemap={basemap}
             height={300}
@@ -449,13 +461,13 @@ export function ComparePage() {
               <th scope="col">
                 {t("compare.col_a", {
                   interval: intervalA,
-                  name: platformText(t, data.run_a.scenario_name),
+                  name: runName(t, data.run_a),
                 })}
               </th>
               <th scope="col">
                 {t("compare.col_b", {
                   interval: intervalB,
-                  name: platformText(t, data.run_b.scenario_name),
+                  name: runName(t, data.run_b),
                 })}
               </th>
               <th scope="col">{t("compare.col_diff")}</th>

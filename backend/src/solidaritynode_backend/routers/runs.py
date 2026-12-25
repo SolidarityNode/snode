@@ -12,9 +12,10 @@ import uuid
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from solidaritynode_core.accessibility import BASELINE_WEIGHT_FORM
 from solidaritynode_core.model import TransportMode, get_registry
 from solidaritynode_core.validation import NearestRoute
-from sqlalchemy import select, text
+from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
 from solidaritynode_backend.auth import CurrentUser, Principal, require_role
@@ -35,6 +36,7 @@ from solidaritynode_backend.schemas.api import (
     NearestRouteOut,
     ResultRow,
     ResultSummaryOut,
+    RunDifference,
     RunIn,
     RunOut,
     TotalRow,
@@ -53,6 +55,7 @@ from solidaritynode_backend.services.runs import (
     RunInputError,
     create_run,
     needs_companion,
+    weight_form,
 )
 from solidaritynode_backend.services.samples import (
     SamplesIntegrityError,
@@ -142,6 +145,7 @@ def run_out(db: Session, run: Run, user: Principal, *, reused: bool = False) -> 
         edge_effect_units=warned,
         can_cancel=not status_.finished
         and (user.is_admin or (user.can_edit and run.created_by == user.id)),
+        w_form=weight_form(run),
         interval_quantiles=(run.config or {}).get("interval_quantiles"),
         samples_sha256=run.samples_sha256,
         samples_estimate_bytes=run.samples_estimate_bytes,
@@ -340,19 +344,50 @@ def _baseline_run(db: Session, run: Run) -> Run | None:
 
     The latest succeeded baseline run of the same model on the same data version (#72). The
     comparison and the run page both use it, so they show the same values (#356).
+
+    A run with the plain cut-off (Spec 01 R10) never stands for the current situation of other
+    runs. A scenario run is compared with a run of its own weight form, so the difference shows
+    the scenario; a cut-off run of the current situation with the Gaussian one, so the
+    difference shows the form (OQ-43 decision 5): the latest one with the same parameter set,
+    seed and draws, or else the latest one, and the comparison then names what else differs.
     """
-    return db.scalar(
+    form = BASELINE_WEIGHT_FORM if run.is_baseline else weight_form(run) or BASELINE_WEIGHT_FORM
+    recorded = func.coalesce(Run.config["w_form"].as_string(), BASELINE_WEIGHT_FORM)
+    newest_first = (
         select(Run)
         .join(Job, Job.id == Run.job_id)
         .where(
             Run.is_baseline,
             Run.data_version_id == run.data_version_id,
             Run.model_id == run.model_id,
+            recorded == form,
             Job.status == JobStatus.SUCCEEDED,
         )
         .order_by(Run.created_at.desc())
-        .limit(1)
     )
+    if run.is_baseline and weight_form(run) not in (None, form):
+        candidates = db.scalars(newest_first).all()
+        same = (c for c in candidates if not _other_differences(run, c))
+        return next(same, candidates[0] if candidates else None)
+    return db.scalar(newest_first.limit(1))
+
+
+def _other_differences(a: Run, b: Run) -> list[RunDifference]:
+    """What differs between two runs besides scenario, data version and weight form (R10).
+
+    The parameter set is compared by the SHA-256 of what is drawn, so a change of a source only
+    is no difference (ADR 0021).
+    """
+    config_a, config_b = a.config or {}, b.config or {}
+    differs: dict[RunDifference, bool] = {
+        "parameter_set": a.parameter_set_sha256 != b.parameter_set_sha256,
+        "seed": a.seed != b.seed,
+        "n_samples": config_a.get("n_samples") != config_b.get("n_samples"),
+        "model_version": a.model_version != b.model_version,
+        "interval_quantiles": config_a.get("interval_quantiles")
+        != config_b.get("interval_quantiles"),
+    }
+    return [name for name, different in differs.items() if different]
 
 
 def _difference(with_scenario: float | None, without: float | None) -> float | None:
@@ -646,6 +681,10 @@ def compare_runs(
     Only runs of the same model are compared: the baseline is the latest succeeded baseline run
     of the run's model (#72).
 
+    Runs with different forms of the access weight are compared only for the same scenario
+    version on the same data version (OQ-43). ``other_differences`` names what else differs, such
+    as the parameter set or the seed; the difference shows the form alone only when it is empty.
+
     Runs on different data versions are compared only if they belong to the same scenario; the
     result is then labelled as a cross-data-version comparison.
     """
@@ -653,6 +692,11 @@ def compare_runs(
     _require_succeeded(db, a)
     if other is None:
         b = _baseline_run(db, a)
+        if b is None and not a.is_baseline and weight_form(a) == "cutoff":
+            raise HTTPException(
+                status.HTTP_409_CONFLICT,
+                msg("error.no_baseline_cutoff", version=a.package_version),
+            )
         if b is None:
             raise HTTPException(
                 status.HTTP_409_CONFLICT,
@@ -671,6 +715,13 @@ def compare_runs(
             status.HTTP_409_CONFLICT,
             msg("error.compare_data_versions", a=a.package_version, b=b.package_version),
         )
+    if weight_form(a) != weight_form(b) and (
+        cross
+        or a.scenario_id != b.scenario_id
+        # Every version of the current situation is the same empty overlay (ADR 0016).
+        or (a.scenario_version != b.scenario_version and not a.is_baseline)
+    ):
+        raise HTTPException(status.HTTP_409_CONFLICT, msg("error.compare_weight_forms"))
     rows_b = {(r.unit_id, r.group_id, r.service_id, r.indicator): r for r in _results(db, b)}
     rows = []
     for r in _results(db, a):
@@ -703,6 +754,7 @@ def compare_runs(
         run_b=run_out(db, b, user),
         cross_data_version=cross,
         label=label,
+        other_differences=_other_differences(a, b),
         rows=rows,
     )
 

@@ -42,6 +42,7 @@ import { contextLayers, routeLayers } from "../map/contextLayers";
 import { UnitRoutePanel } from "../components/UnitRoute";
 import { UnitDetails } from "../components/UnitDetails";
 import { ChangeCauses } from "../components/ChangeCauses";
+import { WeightFormNote } from "../components/WeightFormNote";
 import { routeMode, usePlace, useUnitRoutes } from "../components/routes";
 import { MapView, type MapLayer } from "../map/MapView";
 import {
@@ -165,16 +166,34 @@ function RunView() {
     }
   }
 
-  async function rerun() {
+  async function start(body: Partial<Schemas["RunIn"]>) {
     if (!run) return;
     try {
       const created = await unwrap(
-        api.POST("/runs", { body: { scenario_id: run.scenario_id, seed: run.seed, force: false } }),
+        api.POST("/runs", {
+          body: { scenario_id: run.scenario_id, seed: run.seed, force: false, ...body },
+        }),
       );
       void navigate(`/runs/${created.id}`);
     } catch (e) {
       setError(e);
     }
+  }
+
+  /** The latest version of the scenario on the active data, with the same weight form (#81). */
+  function rerun() {
+    return start(run?.w_form === "cutoff" ? { config: { w_form: "cutoff" } } : {});
+  }
+
+  /** The same scenario version, data, seed and draws with the plain cut-off (R10, OQ-43; #81). */
+  async function runCutoff() {
+    if (!run) return;
+    const n = run.config.n_samples;
+    await start({
+      scenario_version: run.scenario_version,
+      data_version_id: run.data_version_id,
+      config: { w_form: "cutoff", ...(typeof n === "number" ? { n_samples: n } : {}) },
+    });
   }
 
   const visible = useMemo(
@@ -458,6 +477,7 @@ function RunView() {
       <p className="muted" data-testid="run-model">
         {t("run.model_line", { model: run.model_id, version: run.model_version })}
       </p>
+      <WeightFormNote form={run.w_form} />
       <ErrorMessage error={error} />
       {run.code_version_dirty && (
         <p className="banner banner--warning" role="note" data-testid="dirty-code">
@@ -536,6 +556,15 @@ function RunView() {
             <a className="button" href={exportUrl(run.id, "gpkg")} download>
               {t("run.export_gpkg")}
             </a>
+            {run.w_form === "gaussian" && canEdit(user) && (
+              <button
+                type="button"
+                onClick={() => void runCutoff()}
+                title={t("run.run_cutoff_title")}
+              >
+                {t("run.run_cutoff")}
+              </button>
+            )}
           </p>
           <SamplesPanel run={run} onChange={setRun} />
           <ResultSelectors
@@ -827,6 +856,7 @@ function RunView() {
                       status: label(t, "status", s.status),
                       created: formatDateTime(lang, s.created_at),
                     })}
+                    {s.w_form === "cutoff" && `, ${label(t, "weight_form", s.w_form)}`}
                   </Link>{" "}
                   {succeeded && s.status === "succeeded" && (
                     <Link to={`/runs/${run.id}/compare?with=${s.id}`}>{t("run.compare_with")}</Link>
@@ -847,6 +877,10 @@ function RunView() {
             ["data", `${run.package_id} ${run.package_version}`],
             ["code", run.code_version],
             ["model", `${run.model_id} ${run.model_version}`],
+            // The form of the access weight (Spec 01 R10, #81), for a model that has one.
+            ...(run.w_form
+              ? ([["weight_form", label(t, "weight_form", run.w_form)]] as const)
+              : []),
             // Paper 1 runs: the parameter set they drew from and the period (ADR 0021, R32).
             ...(run.parameter_set_version
               ? ([

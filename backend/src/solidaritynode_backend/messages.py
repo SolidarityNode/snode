@@ -429,6 +429,15 @@ BACKEND_MESSAGES: Final[Mapping[str, str]] = MappingProxyType(
         "error.compare_models": (
             "the runs use different models ({a} and {b}); compare runs of the same model"
         ),
+        "error.no_baseline_cutoff": (
+            "no finished run of the current situation with the plain cut-off on data {version} "
+            "yet; start one from the page of a run of the current situation"
+        ),
+        "error.compare_weight_forms": (
+            "the runs use different forms of the access weight (gradual decrease and "
+            "plain cut-off); "
+            "compare them only for the same scenario version on the same data version"
+        ),
         "error.compare_data_versions": (
             "the runs use different data versions ({a} and {b}); compare runs on the same "
             "data version, or two runs of the same scenario"
@@ -475,6 +484,10 @@ BACKEND_MESSAGES: Final[Mapping[str, str]] = MappingProxyType(
         "run.no_parameter_set": (
             "data version {version} has no parameter set (parameters/ layer); the Paper 1 model "
             "needs one"
+        ),
+        "run.no_weight_form": (
+            "model {model} has no access weight, so the plain cut-off does not apply; it needs "
+            "data with a parameter set"
         ),
         "run.queued_other_model": (
             "This run was queued for model {model} {queued}, but the platform now has "

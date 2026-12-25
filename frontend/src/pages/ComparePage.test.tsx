@@ -42,6 +42,7 @@ function stub(unit: string, crossDataVersion: boolean) {
       ),
       rows: [row("U1", 2, 2), row("U2", 1, 10)],
       label: crossDataVersion ? "data 1.0.0 vs 1.1.0" : "scenario vs baseline",
+      other_differences: [],
       cross_data_version: crossDataVersion,
     }),
     "GET /data-versions/1/layers/spatial_units": () => UNITS,
@@ -100,6 +101,37 @@ describe("ComparePage", () => {
       expect(tooltip).toBe("Unit U2, 1 min (most likely 0.5–1.5)");
     },
   );
+
+  it.each([
+    ["gaussian", [], "the difference shows how much the results depend on the shape"],
+    [
+      "gaussian",
+      ["parameter_set", "seed"],
+      "differ in: parameter set, random seed. So the difference does not come from the shape",
+    ],
+    ["cutoff", [], "Both runs use the plain cut-off"],
+  ])("explains a pair with the plain cut-off (B: %s, also %j; #81)", async (form, other, text) => {
+    const ind = [indicator("x", "min")];
+    stubApi({
+      "GET /runs/a/compare": () => ({
+        run_a: run("a", ind, { w_form: "cutoff" }),
+        run_b: run("b", ind, { w_form: form }),
+        rows: [row("U1", 2, 2)],
+        label: "same data",
+        other_differences: other,
+        cross_data_version: false,
+      }),
+      "GET /data-versions/1/layers/spatial_units": () => UNITS,
+      "GET /data-versions/1/catalog": () => CATALOG,
+    });
+    show();
+    const note = await screen.findByTestId("compare-weight-form");
+    expect(note).toHaveTextContent(text);
+    if (other.length > 0) expect(note).not.toHaveTextContent("depend on the shape");
+    expect(
+      screen.getByRole("columnheader", { name: /^A, Scenario a \(plain cut-off\): / }),
+    ).toBeVisible();
+  });
 
   it("names the group and service in the table caption, not their codes", async () => {
     stub("min", false);

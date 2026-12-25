@@ -34,6 +34,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from solidaritynode_core.accessibility import BASELINE_WEIGHT_FORM
 from solidaritynode_core.model import ModelResult, ModelSpec, UnitId, get_registry
 from solidaritynode_core.scenarios import check_references
 from solidaritynode_core.uncertainty import DEFAULT_INTERVAL, summarise_result, summarise_totals
@@ -73,6 +74,7 @@ __all__ = [
     "new_facility_problems",
     "parameter_rows",
     "reference_problems",
+    "weight_form",
 ]
 
 DEFAULT_MODEL_ID = "diagnostic-v0"
@@ -205,6 +207,16 @@ def needs_companion(body: ScenarioBody, model_id: str) -> bool:
     return model_id != DEFAULT_MODEL_ID and has_changes(body)
 
 
+def weight_form(run: Run) -> str | None:
+    """The access weight form a run used (Spec 01 R10; OQ-3), ``None`` without access weights.
+
+    Paper 1 runs recorded before the option existed used the Gaussian form.
+    """
+    if run.model_id != BASELINE_MODEL_ID:
+        return None
+    return str((run.config or {}).get("w_form", BASELINE_WEIGHT_FORM))
+
+
 @dataclass(frozen=True, slots=True)
 class CreatedRun:
     """Outcome of :func:`create_run`."""
@@ -253,13 +265,17 @@ def create_run(
     ``model_id=None`` chooses the model (:func:`choose_model`). A model that reads the parameter
     set records its version, its SHA-256 and the reference period (ADR 0021, Spec 01 R32).
     ``seed=None`` draws a seed and records it (``seed_source = "drawn"``); the number of draws is
-    recorded in the configuration (``n_samples``). A matching succeeded run is reused only if its
+    recorded in the configuration (``n_samples``), as is the form of the access weight
+    (``w_form``, Spec 01 R10); a model without access weights records no form: a companion run
+    (``model_id`` given) leaves it out, and a run whose chosen model has none is refused. A
+    matching succeeded run is reused only if its
     samples file is present and passes its SHA-256 check; otherwise the new run records why it
     was not reused (``reuse_refused``) and runs again.
 
     Raises:
         RunInputError: If the scenario references closed or missing features of the data
-            version (reported, never silently dropped).
+            version (reported, never silently dropped), or asks for a weight form the model does
+            not have.
     """
     seed_source = "given"
     if seed is None:
@@ -268,11 +284,16 @@ def create_run(
     if problems := reference_problems(db, body, data_version.id):
         raise RunInputError(problems)
     model = get_registry().get(model_id or choose_model(db, body, data_version.id))
+    given = dict(config or {})
+    if "w_form" not in model.default_config:  # no access weight: the option has no meaning
+        form = given.pop("w_form", BASELINE_WEIGHT_FORM)
+        if form != BASELINE_WEIGHT_FORM and model_id is None:
+            raise RunInputError([msg("run.no_weight_form", model=model.id)])
     full_config = {
         **model.default_config,
         "step_delay_s": settings.diagnostic_step_delay_s,
         "interval_quantiles": list(settings.interval_quantiles()),
-        **(config or {}),
+        **given,
     }
     fields = {
         "scenario_id": str(scenario.id),

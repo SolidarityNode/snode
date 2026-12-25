@@ -17,7 +17,9 @@ import numpy as np
 import pyarrow.parquet as pq
 from solidaritynode_core.uncertainty import ParameterSetSampler
 from solidaritynode_core.uncertainty.sampling import KEY_COLUMNS
+from sqlalchemy import text
 
+from solidaritynode_backend.services import runs as runs_service
 from solidaritynode_backend.services.packages import read_package
 from solidaritynode_backend.services.parameter_set import parameter_set_sha256
 from solidaritynode_backend.services.retention import expire_samples
@@ -37,7 +39,7 @@ def test_import_runs_the_baseline_with_paper1(as_admin, as_analyst, worker) -> N
     assert set(baselines) == {"paper1-service-gap", "diagnostic-v0"}
     main = as_analyst.get(f"/runs/{outcome['baseline_run_id']}").json()
     assert main["id"] == baselines["paper1-service-gap"]["id"]
-    assert (main["status"], main["model_version"]) == ("succeeded", "0.11.0")
+    assert (main["status"], main["model_version"]) == ("succeeded", "0.12.0")
     assert main["diagnostic"] is False
     assert main["all_residents"] is True
     assert main["parameter_set_version"] == "demo-study-area-a 1.0.0+local.0"
@@ -416,3 +418,159 @@ def test_without_a_baseline_run_the_values_without_the_scenario_stay_empty(
     summary = as_analyst.get(f"/runs/{run['id']}/summary", params=GAP).json()
     assert (summary["units"], summary["without_baseline"]) == (6, 6)
     assert (summary["changed"], summary["unchanged"]) == ([], 0)
+
+
+def test_the_plain_cutoff_is_recorded_hashed_and_reaches_the_model(
+    as_admin, as_analyst, worker
+) -> None:  # type: ignore[no-untyped-def]
+    """#81: the option enters the input hash, the model uses it, and the results differ."""
+    outcome = import_version(as_admin, "1.0.0")
+    worker.run_until_idle()
+    gaussian = as_analyst.get(f"/runs/{outcome['baseline_run_id']}").json()
+    assert gaussian["w_form"] == gaussian["config"]["w_form"] == "gaussian"
+    assert gaussian["diagnostics"]["weight_form"] == "gaussian"
+    body = {"scenario_id": gaussian["scenario_id"], "seed": gaussian["seed"]}
+
+    started = as_analyst.post("/runs", json={**body, "config": {"w_form": "cutoff"}})
+    assert started.status_code == 201  # not the Gaussian run: another input hash
+    cutoff = started.json()
+    assert cutoff["input_hash"] != gaussian["input_hash"]
+    assert cutoff["w_form"] == cutoff["config"]["w_form"] == "cutoff"
+    assert worker.run_until_idle() == 1
+    done = as_analyst.get(f"/runs/{cutoff['id']}").json()
+    assert done["status"] == "succeeded", done["error"]
+    assert done["diagnostics"]["weight_form"] == "cutoff"
+
+    # Same draws: the comparison with the Gaussian run shows the form alone (OQ-43).
+    compared = as_analyst.get(f"/runs/{cutoff['id']}/compare").json()
+    assert compared["run_b"]["id"] == gaussian["id"]
+    assert compared["other_differences"] == []
+    rows = [r for r in compared["rows"] if r["group_id"] == "ALL" and r["service_id"] == "S-SD"]
+    demand = [r for r in rows if r["indicator"] == "estimated_demand"]
+    assert demand
+    assert all(r["difference_of_medians"] == 0 for r in demand)
+    car = {r["unit_id"]: r for r in rows if r["indicator"] == "accessibility_car"}
+    assert car["A4"]["difference_of_medians"] > 0  # far by car: the curve gives it a low weight
+
+    # The export names the form; asking again for either form reuses its own run.
+    archive = zipfile.ZipFile(io.BytesIO(as_analyst.get(f"/runs/{cutoff['id']}/export").content))
+    assert json.loads(archive.read("metadata.json"))["w_form"] == "cutoff"
+    again = as_analyst.post("/runs", json={**body, "config": {"w_form": "cutoff"}})
+    assert (again.status_code, again.json()["id"]) == (200, cutoff["id"])
+    assert as_analyst.post("/runs", json=body).json()["id"] == gaussian["id"]
+    assert as_analyst.post("/runs", json={**body, "config": {"w_form": "x"}}).status_code == 422
+
+
+def test_the_comparison_of_two_forms_names_what_else_differs(as_admin, as_analyst, worker) -> None:  # type: ignore[no-untyped-def]
+    """#81: a difference is put down to the form only when nothing else differs (R10, OQ-43)."""
+    outcome = import_version(as_admin, "1.0.0")
+    worker.run_until_idle()
+    first = as_analyst.get(f"/runs/{outcome['baseline_run_id']}").json()
+    body = {"scenario_id": first["scenario_id"], "seed": first["seed"]}
+    cutoff_body = {**body, "config": {"w_form": "cutoff"}}
+
+    def start(request: dict[str, object]) -> str:
+        run = as_analyst.post("/runs", json=request)
+        assert run.status_code == 201, run.text
+        worker.run_until_idle()
+        return str(run.json()["id"])
+
+    def compare(run_id: str, other: str | None = None) -> tuple[str, list[str]]:
+        params = {"with": other} if other else {}
+        out = as_analyst.get(f"/runs/{run_id}/compare", params=params).json()
+        return out["run_b"]["id"], out["other_differences"]
+
+    # A newer Gaussian run with another seed and number of draws does not replace the matching one.
+    cutoff = start(cutoff_body)
+    newer = start({**body, "seed": 7, "config": {"n_samples": 500}})
+    assert compare(cutoff) == (first["id"], [])
+    assert compare(cutoff, newer) == (newer, ["seed", "n_samples"])
+
+    # After a local override the new cut-off run draws from another set than every Gaussian run.
+    rows = as_analyst.get("/parameter-set").json()["values"]
+    t0 = next(r for r in rows if r["key"] == {"group_id": "G-OLD", "mode": "walk"})["effective"]
+    override = {"kind": "values", "row": {**t0, "high": "25", "source": "test"}}
+    saved = as_analyst.post("/parameter-set/overrides", json={"overrides": [override], "note": ""})
+    assert saved.status_code == 201, saved.text
+    changed = start(cutoff_body)
+    assert compare(changed, first["id"]) == (first["id"], ["parameter_set"])
+    assert compare(changed) == (newer, ["parameter_set", "seed", "n_samples"])
+    # A Gaussian run with the set now in use makes the pair complete; the first pair stays.
+    current = start(body)
+    assert compare(changed) == (current, [])
+    assert compare(cutoff) == (first["id"], [])
+
+
+def test_a_cutoff_run_never_stands_for_the_current_situation(as_admin, as_analyst, worker) -> None:  # type: ignore[no-untyped-def]
+    """#81: scenario runs are compared with the current situation of their own weight form."""
+    outcome = import_version(as_admin, "1.0.0")
+    worker.run_until_idle()
+    baseline = as_analyst.get(f"/runs/{outcome['baseline_run_id']}").json()
+    sid = as_analyst.post("/scenarios", json=CLOSE_E02).json()["id"]
+    cutoff_config = {"seed": 1, "config": {"w_form": "cutoff"}}
+    plain = as_analyst.post("/runs", json={"scenario_id": sid, "seed": 1}).json()
+    worker.run_until_idle()
+    cut = as_analyst.post("/runs", json={"scenario_id": sid, **cutoff_config}).json()
+    # The companion has no access weight, so both share it.
+    assert cut["travel_times_run_id"] == plain["travel_times_run_id"]
+    companion = as_analyst.get(f"/runs/{cut['travel_times_run_id']}").json()
+    assert companion["w_form"] is None
+    assert "w_form" not in companion["config"]
+    worker.run_until_idle()
+
+    # No cut-off run of the current situation yet: no value without the scenario.
+    refused = as_analyst.get(f"/runs/{cut['id']}/compare")
+    assert refused.status_code == 409
+    assert "plain cut-off" in refused.json()["detail"]
+    rows = as_analyst.get(f"/runs/{cut['id']}/results", params=GAP).json()
+    assert all(r["baseline"] is None for r in rows)
+
+    current = as_analyst.post(
+        "/runs", json={"scenario_id": baseline["scenario_id"], **cutoff_config}
+    ).json()
+    worker.run_until_idle()
+    for run, expected in ((cut, current), (plain, baseline), (current, baseline)):
+        b = as_analyst.get(f"/runs/{run['id']}/compare").json()["run_b"]
+        assert b["id"] == expected["id"]
+    rows = as_analyst.get(f"/runs/{plain['id']}/results", params=GAP).json()
+    values = as_analyst.get(f"/runs/{baseline['id']}/results", params=GAP).json()
+    assert [r["baseline"] for r in rows] == [r["median"] for r in values]
+
+    # Two forms are compared only for the same scenario, never together with another change.
+    same = as_analyst.get(f"/runs/{cut['id']}/compare", params={"with": plain["id"]})
+    assert same.status_code == 200
+    mixed = as_analyst.get(f"/runs/{cut['id']}/compare", params={"with": baseline["id"]})
+    assert mixed.status_code == 409
+    assert "forms of the access weight" in mixed.json()["detail"]
+
+
+def test_a_run_recorded_before_the_option_counts_as_gaussian(
+    as_admin, as_analyst, worker, db
+) -> None:  # type: ignore[no-untyped-def]
+    outcome = import_version(as_admin, "1.0.0")
+    worker.run_until_idle()
+    db.execute(
+        text("UPDATE runs SET config = (config::jsonb - 'w_form') WHERE id = :r"),
+        {"r": outcome["baseline_run_id"]},
+    )
+    db.commit()
+    run = as_analyst.get(f"/runs/{outcome['baseline_run_id']}").json()
+    assert "w_form" not in run["config"]
+    assert run["w_form"] == "gaussian"
+    b = as_analyst.get(f"/runs/{run['id']}/compare").json()["run_b"]
+    assert b["id"] == run["id"]
+
+
+def test_the_plain_cutoff_needs_a_model_with_access_weights(
+    as_admin, as_analyst, monkeypatch
+) -> None:  # type: ignore[no-untyped-def]
+    """Data without a parameter set run the diagnostic model, which has no access weight."""
+    import_version(as_admin, "1.0.0")
+    monkeypatch.setattr(runs_service, "choose_model", lambda *_: "diagnostic-v0")
+    sid = as_analyst.post("/scenarios", json=CLOSE_E02).json()["id"]
+    refused = as_analyst.post("/runs", json={"scenario_id": sid, "config": {"w_form": "cutoff"}})
+    assert refused.status_code == 422
+    assert "no access weight" in refused.json()["detail"]["problems"][0]
+    plain = as_analyst.post("/runs", json={"scenario_id": sid, "config": {"w_form": "gaussian"}})
+    assert plain.status_code == 201
+    assert "w_form" not in plain.json()["config"]
