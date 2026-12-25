@@ -12,9 +12,10 @@ import uuid
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from solidaritynode_core.accessibility import BASELINE_WEIGHT_FORM
 from solidaritynode_core.model import TransportMode, get_registry
 from solidaritynode_core.validation import NearestRoute
-from sqlalchemy import select, text
+from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
 from solidaritynode_backend.auth import CurrentUser, Principal, require_role
@@ -53,6 +54,7 @@ from solidaritynode_backend.services.runs import (
     RunInputError,
     create_run,
     needs_companion,
+    weight_form,
 )
 from solidaritynode_backend.services.samples import (
     SamplesIntegrityError,
@@ -142,6 +144,7 @@ def run_out(db: Session, run: Run, user: Principal, *, reused: bool = False) -> 
         edge_effect_units=warned,
         can_cancel=not status_.finished
         and (user.is_admin or (user.can_edit and run.created_by == user.id)),
+        w_form=weight_form(run),
         interval_quantiles=(run.config or {}).get("interval_quantiles"),
         samples_sha256=run.samples_sha256,
         samples_estimate_bytes=run.samples_estimate_bytes,
@@ -340,7 +343,14 @@ def _baseline_run(db: Session, run: Run) -> Run | None:
 
     The latest succeeded baseline run of the same model on the same data version (#72). The
     comparison and the run page both use it, so they show the same values (#356).
+
+    A run with the plain cut-off (Spec 01 R10) never stands for the current situation of other
+    runs. A scenario run is compared with a run of its own weight form, so the difference shows
+    the scenario; a cut-off run of the current situation with the Gaussian one, so the
+    difference shows the form (OQ-43 decision 5).
     """
+    form = BASELINE_WEIGHT_FORM if run.is_baseline else weight_form(run) or BASELINE_WEIGHT_FORM
+    recorded = func.coalesce(Run.config["w_form"].as_string(), BASELINE_WEIGHT_FORM)
     return db.scalar(
         select(Run)
         .join(Job, Job.id == Run.job_id)
@@ -348,6 +358,7 @@ def _baseline_run(db: Session, run: Run) -> Run | None:
             Run.is_baseline,
             Run.data_version_id == run.data_version_id,
             Run.model_id == run.model_id,
+            recorded == form,
             Job.status == JobStatus.SUCCEEDED,
         )
         .order_by(Run.created_at.desc())
@@ -646,6 +657,9 @@ def compare_runs(
     Only runs of the same model are compared: the baseline is the latest succeeded baseline run
     of the run's model (#72).
 
+    Runs with different forms of the access weight are compared only for the same scenario
+    version on the same data version, so the difference shows the form alone (OQ-43).
+
     Runs on different data versions are compared only if they belong to the same scenario; the
     result is then labelled as a cross-data-version comparison.
     """
@@ -653,6 +667,11 @@ def compare_runs(
     _require_succeeded(db, a)
     if other is None:
         b = _baseline_run(db, a)
+        if b is None and not a.is_baseline and weight_form(a) == "cutoff":
+            raise HTTPException(
+                status.HTTP_409_CONFLICT,
+                msg("error.no_baseline_cutoff", version=a.package_version),
+            )
         if b is None:
             raise HTTPException(
                 status.HTTP_409_CONFLICT,
@@ -671,6 +690,13 @@ def compare_runs(
             status.HTTP_409_CONFLICT,
             msg("error.compare_data_versions", a=a.package_version, b=b.package_version),
         )
+    if weight_form(a) != weight_form(b) and (
+        cross
+        or a.scenario_id != b.scenario_id
+        # Every version of the current situation is the same empty overlay (ADR 0016).
+        or (a.scenario_version != b.scenario_version and not a.is_baseline)
+    ):
+        raise HTTPException(status.HTTP_409_CONFLICT, msg("error.compare_weight_forms"))
     rows_b = {(r.unit_id, r.group_id, r.service_id, r.indicator): r for r in _results(db, b)}
     rows = []
     for r in _results(db, a):

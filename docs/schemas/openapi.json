@@ -2595,6 +2595,22 @@
               }
             ],
             "title": "Step Delay S"
+          },
+          "w_form": {
+            "anyOf": [
+              {
+                "enum": [
+                  "gaussian",
+                  "cutoff"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Form of the access weight of the Paper 1 model (Spec 01 R9, R10; OQ-3): gaussian (default) or cutoff, the plain cut-off, for sensitivity analysis only",
+            "title": "W Form"
           }
         },
         "title": "RunConfigIn",
@@ -3058,6 +3074,22 @@
             ],
             "title": "Unit Type",
             "type": "string"
+          },
+          "w_form": {
+            "anyOf": [
+              {
+                "enum": [
+                  "gaussian",
+                  "cutoff"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Form of the access weight (Spec 01 R10): gaussian, the form of every baseline result, or cutoff, a run for sensitivity analysis only; null for a model without access weights",
+            "title": "W Form"
           }
         },
         "required": [
@@ -6918,7 +6950,7 @@
     },
     "/runs/{run_id}/compare": {
       "get": {
-        "description": "Compare a run with the baseline run of its data version, or with another run.\n\nOnly runs of the same model are compared: the baseline is the latest succeeded baseline run\nof the run's model (#72).\n\nRuns on different data versions are compared only if they belong to the same scenario; the\nresult is then labelled as a cross-data-version comparison.",
+        "description": "Compare a run with the baseline run of its data version, or with another run.\n\nOnly runs of the same model are compared: the baseline is the latest succeeded baseline run\nof the run's model (#72).\n\nRuns with different forms of the access weight are compared only for the same scenario\nversion on the same data version, so the difference shows the form alone (OQ-43).\n\nRuns on different data versions are compared only if they belong to the same scenario; the\nresult is then labelled as a cross-data-version comparison.",
         "operationId": "compare_runs_runs__run_id__compare_get",
         "parameters": [
           {

@@ -440,12 +440,20 @@ class ValidationOut(BaseModel):
 
 # --- runs ---
 
+WeightForm = Literal["gaussian", "cutoff"]
+"""Form of the access weight a Paper 1 run used (Spec 01 R9, R10; OQ-3)."""
+
 
 class RunConfigIn(_In):
     """Run configuration (recorded on the run and part of its input hash)."""
 
     n_samples: int | None = Field(default=None, ge=1, le=10_000)
     step_delay_s: float | None = Field(default=None, ge=0, le=60)
+    w_form: WeightForm | None = Field(
+        default=None,
+        description="Form of the access weight of the Paper 1 model (Spec 01 R9, R10; OQ-3): "
+        "gaussian (default) or cutoff, the plain cut-off, for sensitivity analysis only",
+    )
 
 
 class RunIn(_In):
@@ -525,6 +533,12 @@ class RunOut(BaseModel):
     diagnostics: dict[str, Any] | None
     edge_effect_units: list[str]
     can_cancel: bool
+    w_form: WeightForm | None = Field(
+        default=None,
+        description="Form of the access weight (Spec 01 R10): gaussian, the form of every "
+        "baseline result, or cutoff, a run for sensitivity analysis only; null for a model "
+        "without access weights",
+    )
     interval_quantiles: list[float] | None = Field(
         default=None,
         description="Quantile levels of every result's low and high bounds (for example "

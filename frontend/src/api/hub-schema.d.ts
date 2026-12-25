@@ -1200,6 +1200,9 @@ export interface paths {
      *     Only runs of the same model are compared: the baseline is the latest succeeded baseline run
      *     of the run's model (#72).
      *
+     *     Runs with different forms of the access weight are compared only for the same scenario
+     *     version on the same data version, so the difference shows the form alone (OQ-43).
+     *
      *     Runs on different data versions are compared only if they belong to the same scenario; the
      *     result is then labelled as a cross-data-version comparison.
      */
@@ -3289,6 +3292,11 @@ export interface components {
       n_samples?: number | null;
       /** Step Delay S */
       step_delay_s?: number | null;
+      /**
+       * W Form
+       * @description Form of the access weight of the Paper 1 model (Spec 01 R9, R10; OQ-3): gaussian (default) or cutoff, the plain cut-off, for sensitivity analysis only
+       */
+      w_form?: ("gaussian" | "cutoff") | null;
     };
     /**
      * RunIn
@@ -3505,6 +3513,11 @@ export interface components {
        * @enum {string}
        */
       unit_type: "postal_code" | "local_community" | "spatial_unit";
+      /**
+       * W Form
+       * @description Form of the access weight (Spec 01 R10): gaussian, the form of every baseline result, or cutoff, a run for sensitivity analysis only; null for a model without access weights
+       */
+      w_form?: ("gaussian" | "cutoff") | null;
     };
     /**
      * RunSummary
