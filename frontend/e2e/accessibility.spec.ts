@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { checkScreens, expectNoSidewaysScroll } from "./axe";
+import { checkScreens, expectBesideText, expectNoSidewaysScroll, pressText } from "./axe";
 import { MAIL, signIn } from "./signin";
 
 // Interface review (#238): every screen of the municipal installation is checked with axe
@@ -90,6 +90,26 @@ test("the run, comparison and map pages fit a phone in both languages", async ({
           `${lang} ${path}: a list ends on the screen`,
         ).toBeLessThanOrEqual(412);
       }
+      // Map layers: each checkbox beside its text, on a phone and on a computer (#357).
+      if (path.endsWith("/accessibility")) continue; // no Map layers on the accessibility maps
+      const layers = page.getByRole("group", { name: /^(Map layers|Επίπεδα χάρτη)$/ });
+      for (const width of [1280, 412]) {
+        await page.setViewportSize({ width, height: 839 });
+        const labels = await layers.locator("label").all();
+        expect(labels, `${lang} ${path}: the three map layers`).toHaveLength(3);
+        for (const label of labels) {
+          await expectBesideText(label, `${lang} ${path} at ${String(width)} px`);
+          const box = label.getByRole("checkbox");
+          const before = await box.isChecked();
+          await pressText(label);
+          await expect(box, `${lang} ${path}: pressing the text`).toBeChecked({
+            checked: !before,
+          });
+          await pressText(label);
+          await expect(box).toBeChecked({ checked: before });
+        }
+      }
+      await expectNoSidewaysScroll(page, `${lang} ${path} after the map layers`);
     }
   }
   await context.close();

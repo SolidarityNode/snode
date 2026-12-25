@@ -830,7 +830,7 @@ function SlowerRoadsForm({
       <fieldset className="feature-list">
         <legend>{t("editor.slower_roads")}</legend>
         {edges.map((id) => (
-          <label key={id} className="checkbox">
+          <label key={id}>
             <input
               type="checkbox"
               checked={picked.includes(id)}

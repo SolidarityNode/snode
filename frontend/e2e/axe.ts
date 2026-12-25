@@ -1,5 +1,7 @@
+/// <reference lib="dom" />
+/// <reference lib="dom.iterable" />
 import AxeBuilder from "@axe-core/playwright";
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 
 /** The page is not wider than the window; wide tables scroll inside their own area (#352). */
 export async function expectNoSidewaysScroll(page: Page, name: string): Promise<void> {
@@ -7,6 +9,50 @@ export async function expectNoSidewaysScroll(page: Page, name: string): Promise<
     "document.documentElement.scrollWidth - document.documentElement.clientWidth",
   );
   expect(overflow, `${name}: horizontal scrolling`).toBeLessThanOrEqual(0);
+}
+
+interface Box {
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+}
+
+/** Where the checkbox of a label and its text (all of it, and its first line) are on the screen. */
+async function labelBoxes(label: Locator): Promise<{ control: Box; text: Box; line: Box }> {
+  return label.evaluate((node) => {
+    const plain = ({ left, right, top, bottom }: Box): Box => ({ left, right, top, bottom });
+    const control = node.querySelector("input");
+    const text = [...node.childNodes].findLast((n) => n.textContent?.trim());
+    if (!control || !text) throw new Error("a label without a control or a text");
+    const range = document.createRange();
+    range.selectNodeContents(text);
+    const line = range.getClientRects()[0];
+    return {
+      control: plain(control.getBoundingClientRect()),
+      text: plain(range.getBoundingClientRect()),
+      line: plain(line),
+    };
+  });
+}
+
+/** The checkbox is left of all its text and level with the first line of it (#357). */
+export async function expectBesideText(label: Locator, name: string): Promise<void> {
+  const { control, text, line } = await labelBoxes(label);
+  const which = `${name}: "${(await label.textContent()) ?? ""}"`;
+  expect(control.right, `${which}: the checkbox is left of the text`).toBeLessThanOrEqual(
+    text.left,
+  );
+  const middle = (control.top + control.bottom) / 2;
+  expect(middle, `${which}: level with the first line`).toBeGreaterThan(line.top);
+  expect(middle, `${which}: level with the first line`).toBeLessThan(line.bottom);
+}
+
+/** Press the first line of the text of a label, not its checkbox. */
+export async function pressText(label: Locator): Promise<void> {
+  await label.scrollIntoViewIfNeeded();
+  const { line } = await labelBoxes(label);
+  await label.page().mouse.click((line.left + line.right) / 2, (line.top + line.bottom) / 2);
 }
 
 /**

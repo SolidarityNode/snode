@@ -300,7 +300,7 @@ export function HubParameterSet({
                   <legend>{t("hub.params.unmatched", { count: check.unmatched.length })}</legend>
                   <p className="muted">{t("hub.params.unmatched_help")}</p>
                   {check.unmatched.map((u) => (
-                    <label key={u.line} className="checkbox">
+                    <label key={u.line}>
                       <input
                         type="checkbox"
                         checked={keep.includes(u.line)}
