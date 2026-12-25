@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { act, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -243,5 +243,71 @@ describe("ComparePage", () => {
     // Choosing "none" clears the selection.
     await userEvent.selectOptions(screen.getByLabelText("Spatial unit"), "");
     expect(screen.queryByTestId("route-sentence")).toBeNull();
+  });
+});
+
+describe("ComparePage selected spatial unit (#267)", () => {
+  it("shares one unit between the maps and the table, with both values in words", async () => {
+    recorder.current = new MapRecorder();
+    const gap = [indicator("service_gap", "service units per week")];
+    const paper1 = { model_id: "paper1-service-gap", diagnostic: false, all_residents: true };
+    const cell = (unit: string, a: number, b: number) => ({
+      ...row(unit, a, b),
+      group_id: "ALL",
+      indicator: "service_gap",
+    });
+    stubApi({
+      "GET /runs/a/compare": () => ({
+        run_a: run("a", gap, paper1),
+        run_b: run("b", gap, { ...paper1, is_baseline: true }),
+        rows: [
+          cell("U1", 6, 3),
+          cell("U2", 2, 2.1),
+          { ...cell("U1", 1, 1), indicator: "accessibility_staff" },
+        ],
+        label: "scenario vs baseline",
+        other_differences: [],
+        cross_data_version: false,
+      }),
+      "GET /data-versions/1/layers/spatial_units": () => UNITS,
+      "GET /data-versions/1/catalog": () => ({
+        ...CATALOG,
+        services: [{ service_id: "S1", name: "Home care", service_unit: "hour" }],
+      }),
+    });
+    show();
+    const table = await screen.findByTestId("compare-table");
+    expect(table).toHaveTextContent("for the group All residents");
+    const line = (unit: string) => within(table).getByRole("row", { name: new RegExp(unit) });
+    // Two sentences when A and B read differently, one when they read the same.
+    expect(line("U1")).toHaveTextContent(
+      "A: In a typical week, about 6 hours for “Home care” that the residents of Unit U1 would ask for are not covered by the facilities whose staff can reach them.",
+    );
+    expect(line("U1")).toHaveTextContent("B: In a typical week, about 3 hours");
+    expect(line("U2")).toHaveTextContent("A and B: In a typical week, about 2 hours");
+
+    const maps = ["A: Scenario a", "B: Scenario b"];
+    const outlined = (map: string) =>
+      recorder.current
+        ?.layers(map)
+        .find((l) => l.id === "route-unit")
+        ?.data.features.map((f) => f.id);
+    line("U2").focus();
+    await userEvent.keyboard("{Enter}");
+    for (const map of maps) expect(outlined(map)).toEqual(["U2"]);
+    // A click on either map selects the row.
+    act(() => {
+      recorder.current?.layers("B: Scenario b")[0]?.onSelect?.({
+        type: "Feature",
+        id: "U1",
+        properties: {},
+        geometry: { type: "Point", coordinates: [0, 0] },
+      });
+    });
+    expect(line("U1")).toHaveAttribute("aria-selected", "true");
+    for (const map of maps) expect(outlined(map)).toEqual(["U1"]);
+    const box = screen.getByTestId("selected-unit");
+    expect(box).toHaveTextContent("A (Scenario a): 6 hours per week (most likely 5.5–6.5)");
+    expect(box).toHaveTextContent("B (Scenario b): 3 hours per week (most likely 2–4)");
   });
 });

@@ -11,7 +11,7 @@ import { Legend } from "../components/Legend";
 import { MapOptions, type MapOptionsValue } from "../components/MapOptions";
 import { ResultSelectors } from "../components/ResultSelectors";
 import { ScaleLegend } from "../components/ScaleLegend";
-import { defaultSelection, type Selection } from "../components/selection";
+import { ALL_RESIDENTS, defaultSelection, type Selection } from "../components/selection";
 import {
   legendUnit,
   displayUnit,
@@ -22,6 +22,7 @@ import {
   label,
   measure,
   num,
+  phraseText,
   readText,
   scaleEnds,
 } from "../components/labels";
@@ -31,6 +32,10 @@ import { ColourMark } from "../components/ColourMark";
 import { ChangeCauses } from "../components/ChangeCauses";
 import { runName } from "../components/runName";
 import { contextLayers, routeLayers } from "../map/contextLayers";
+import { meaningOf, whoTravels, type MeaningContext } from "../components/meaning";
+import { ResultWords, type WordsItem } from "../components/ResultWords";
+import { SelectedUnit } from "../components/SelectedUnit";
+import { useSelectedUnit } from "../components/useSelectedUnit";
 import { UnitRoutePanel } from "../components/UnitRoute";
 import { routeMode, usePlace, useUnitRoutes } from "../components/routes";
 import { MapView, type MapLayer } from "../map/MapView";
@@ -65,8 +70,8 @@ export function ComparePage() {
   const [units, setUnits] = useState<FeatureCollection | null>(null);
   const [catalog, setCatalog] = useState<Schemas["CatalogOut"] | null>(null);
   const [selection, setSelection] = useState<Selection | null>(null);
-  // The unit whose nearest facility and route are shown on maps A and B (#254); "" for none.
-  const [routeUnit, setRouteUnit] = useState("");
+  // The spatial unit selected on a map or in the table (#267), whose routes are shown (#254).
+  const { unit: selectedUnit, setUnit, selectOnMap, tableRef, rowProps } = useSelectedUnit();
   const [error, setError] = useState<unknown>(null);
   const [options, setOptions] = useState<MapOptionsValue>({
     uncertainty: false,
@@ -188,23 +193,22 @@ export function ComparePage() {
           return r ? `${r.unit_name}, ${tip(r)}` : `${String(f.id)}: ${t("results.not_reported")}`;
         },
         onSelect: (f: Feature) => {
-          if (byUnit.has(String(f.id))) setRouteUnit(String(f.id));
+          if (byUnit.has(String(f.id))) selectOnMap(String(f.id));
         },
       },
       ...quality,
       ...context(closed),
       ...route,
     ];
+    // The selected unit's outline, and its route when a travel time is shown (else no routes).
     const routeOf = (routes: typeof routesA): MapLayer[] =>
-      mode
-        ? routeLayers(
-            units,
-            edges,
-            facilityLayer,
-            routeUnit,
-            routes?.get(routeUnit)?.scenario ?? null,
-          )
-        : [];
+      routeLayers(
+        units,
+        edges,
+        facilityLayer,
+        selectedUnit,
+        routes?.get(selectedUnit)?.scenario ?? null,
+      );
     const side = (pick: (r: Row) => Row["a"]) => ({
       fill: (r: Row) =>
         options.uncertainty
@@ -227,7 +231,7 @@ export function ComparePage() {
           `${t("compare.col_diff")}: ${differenceText(t, lang, r.difference_of_medians, unit, indicator?.better)}`,
         new Set([...closedA, ...closedB]),
         // The difference map outlines the unit only: its route differs between A and B.
-        routeLayers(units, null, null, routeUnit, null),
+        routeLayers(units, null, null, selectedUnit, null),
       ),
     };
   }, [
@@ -247,10 +251,10 @@ export function ComparePage() {
     lang,
     t,
     indicator?.better,
-    mode,
     routesA,
     routesB,
-    routeUnit,
+    selectedUnit,
+    selectOnMap,
   ]);
 
   if (!data || !catalog || !selection) {
@@ -288,11 +292,11 @@ export function ComparePage() {
   const basemap = config?.basemap ?? "blank";
   // The selected unit's nearest facility in B and in A, in words (#254).
   const routeSentence = (): string | null => {
-    const a = routesA?.get(routeUnit);
-    const b = routesB?.get(routeUnit);
+    const a = routesA?.get(selectedUnit);
+    const b = routesB?.get(selectedUnit);
     if (!a || !b || !mode) return null;
     return t("route.compare", {
-      unit: rows.find((r) => r.unit_id === routeUnit)?.unit_name ?? routeUnit,
+      unit: rows.find((r) => r.unit_id === selectedUnit)?.unit_name ?? selectedUnit,
       service: serviceName,
       nameA: runName(t, data.run_a),
       nameB: runName(t, data.run_b),
@@ -300,6 +304,42 @@ export function ComparePage() {
       a: place(a.scenario, b.scenario),
       mode: label(t, "mode", mode),
     });
+  };
+
+  const groupName =
+    selection.group === ALL_RESIDENTS
+      ? t("results.all_residents")
+      : (catalog.groups.find((g) => g.group_id === selection.group)?.name ?? selection.group);
+  const selectedRow = rows.find((r) => r.unit_id === selectedUnit);
+  const context: MeaningContext = {
+    indicator: selection.indicator,
+    group: selection.group,
+    groupName,
+    serviceName,
+    serviceUnit: catalog.services.find((s) => s.service_id === selection.service)?.service_unit,
+    travels: whoTravels(data.rows, selection.service),
+  };
+  // The values of A and B in words (#267), once when both read the same; the diagnostic
+  // indicators keep their phrase for the change (#162).
+  const wordsOf = (r: Row): WordsItem[] => {
+    const a = meaningOf(t, lang, context, r.unit_name, r.a.median);
+    const b = meaningOf(t, lang, context, r.unit_name, r.b.median);
+    if (a && a.text === b?.text) return [{ label: t("compare.sides_both"), meaning: a }];
+    return [
+      { label: t("compare.side_a"), meaning: a },
+      { label: t("compare.side_b"), meaning: b },
+    ];
+  };
+  const changeOf = (r: Row): WordsItem => {
+    const text = phraseText(
+      t,
+      lang,
+      selection.indicator,
+      r.difference_of_medians,
+      unit,
+      serviceName,
+    );
+    return { label: t("compare.side_diff"), meaning: text ? { text, unitNote: null } : null };
   };
 
   return (
@@ -372,11 +412,46 @@ export function ComparePage() {
           {directional && <p className="muted">{t("compare.map_diff_note")}</p>}
         </div>
       </div>
+      <SelectedUnit
+        unitName={selectedRow?.unit_name ?? null}
+        lens={`${indicatorName} · ${groupName} · ${serviceName}`}
+        values={
+          selectedRow
+            ? [
+                {
+                  label: `${t("compare.side_a")} (${runName(t, data.run_a)})`,
+                  value: selectedRow.a.median,
+                  low: selectedRow.a.low,
+                  high: selectedRow.a.high,
+                  interval: intervalA,
+                },
+                {
+                  label: `${t("compare.side_b")} (${runName(t, data.run_b)})`,
+                  value: selectedRow.b.median,
+                  low: selectedRow.b.low,
+                  high: selectedRow.b.high,
+                  interval: intervalB,
+                },
+              ]
+            : []
+        }
+        unit={unit}
+      >
+        {selectedRow && (
+          <ResultWords
+            items={
+              wordsOf(selectedRow).some((w) => w.meaning)
+                ? wordsOf(selectedRow)
+                : [changeOf(selectedRow)]
+            }
+          />
+        )}
+      </SelectedUnit>
       {mode && (
         <UnitRoutePanel
           units={rows.map((r) => ({ id: r.unit_id, name: r.unit_name }))}
-          value={routeUnit}
-          onChange={setRouteUnit}
+          value={selectedUnit}
+          onChange={setUnit}
           serviceName={serviceName}
           mode={mode}
           sentence={routeSentence()}
@@ -402,7 +477,8 @@ export function ComparePage() {
             quality={options.quality}
             context={options.context}
             closedRoads={options.context && closedA.size + closedB.size > 0}
-            route={mode !== null && routeUnit !== ""}
+            route={mode !== null && selectedUnit !== ""}
+            selected={selectedUnit !== ""}
             read={
               options.uncertainty
                 ? undefined
@@ -442,16 +518,14 @@ export function ComparePage() {
           serviceName={serviceName}
         />
       )}
+      <p className="muted">{t("selected.table_hint")}</p>
       <div className="table-scroll" tabIndex={0}>
-        <table data-testid="compare-table">
+        <table data-testid="compare-table" ref={tableRef}>
           <caption>
             {t("results.table_caption", {
               indicator: label(t, "indicator", selection.indicator),
-              group:
-                catalog.groups.find((g) => g.group_id === selection.group)?.name ?? selection.group,
-              service:
-                catalog.services.find((s) => s.service_id === selection.service)?.name ??
-                selection.service,
+              group: groupName,
+              service: serviceName,
               unit_plural: label(t, "unit_type", `${data.run_a.unit_type}_plural`),
             })}
           </caption>
@@ -476,7 +550,7 @@ export function ComparePage() {
           </thead>
           <tbody>
             {rows.map((r) => (
-              <tr key={r.unit_id}>
+              <tr key={r.unit_id} {...rowProps(r.unit_id)}>
                 <th scope="row">{r.unit_name}</th>
                 <td>
                   {(r.difference_of_medians ?? 0) !== 0 ? (
@@ -518,6 +592,7 @@ export function ComparePage() {
                 {/* In words, as on the run page: "+36 min (worse)" (#252). */}
                 <td>{differenceText(t, lang, r.difference_of_medians, unit, indicator?.better)}</td>
                 <td>
+                  <ResultWords items={wordsOf(r)} />
                   {closedA.size > 0 &&
                     selection.indicator.startsWith("travel_time") &&
                     (r.difference_of_medians ?? 0) > 1e-9 && (

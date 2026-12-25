@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -771,5 +771,123 @@ describe("RunPage form of the access weight (#81)", () => {
     expect(
       screen.queryByRole("button", { name: "Run with the plain cut-off" }),
     ).not.toBeInTheDocument();
+  });
+});
+
+describe("RunPage selected spatial unit (#267)", () => {
+  const IDS = ["estimated_demand", "supply", "service_gap", "service_gap_no_car"];
+  const paper1 = run(
+    "r1",
+    IDS.map((id) => indicator(id, "service units per week")),
+    { model_id: "paper1-service-gap", diagnostic: false, is_baseline: true },
+  );
+  const cell = (unit: string, id: string, value: number) => ({
+    ...result(unit, value, value - 0.1, value + 3),
+    indicator: id,
+  });
+  const scrolled = vi.fn();
+
+  beforeEach(async () => {
+    recorder.current = new MapRecorder();
+    scrolled.mockClear();
+    vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(function (this: Element) {
+      scrolled(this.getAttribute("data-unit"));
+    });
+    stubApi({
+      "GET /runs/r1": () => paper1,
+      "GET /runs": () => [paper1],
+      "GET /data-versions/1/layers/spatial_units": () => UNITS,
+      "GET /data-versions/1/catalog": () => ({
+        ...CATALOG,
+        services: [{ service_id: "S1", name: "Desk", service_unit: "appointment" }],
+      }),
+      "GET /runs/r1/results": () => [
+        cell("U1", "service_gap", 4.44),
+        cell("U2", "service_gap", 0.3),
+        cell("U1", "estimated_demand", 20.4),
+        cell("U1", "supply", 1.2),
+        cell("U1", "service_gap_no_car", 0),
+        cell("U1", "accessibility_walk", 0.5),
+      ],
+      "GET /runs/r1/tables/unit_changes": () => [],
+    });
+    renderWithSession(<RunPage />, { path: "/runs/r1", route: "/runs/:runId" });
+    await screen.findByTestId("results-table");
+  });
+
+  const row = (unit: string) =>
+    within(screen.getByTestId("results-table")).getByRole("row", { name: new RegExp(unit) });
+  const outlined = () =>
+    recorder.current
+      ?.layers(MAP)
+      .find((l) => l.id === "route-unit")
+      ?.data.features.map((f) => f.id);
+
+  it("selects the table row of a unit clicked on the map and scrolls to it", async () => {
+    expect(screen.getByTestId("selected-unit")).toHaveTextContent("Click a spatial unit");
+    act(() => {
+      recorder.current?.layers(MAP)[0]?.onSelect?.({
+        type: "Feature",
+        id: "U1",
+        properties: {},
+        geometry: { type: "Point", coordinates: [0, 0] },
+      });
+    });
+    await waitFor(() => {
+      expect(row("U1")).toHaveAttribute("aria-selected", "true");
+    });
+    expect(row("U2")).toHaveAttribute("aria-selected", "false");
+    expect(scrolled.mock.calls).toEqual([["U1"]]);
+    const box = screen.getByTestId("selected-unit");
+    expect(box).toHaveTextContent("4.44 appointments per week (most likely 4.34–7.44)");
+    expect(box).toHaveTextContent("about 4 appointments for “Desk”");
+    expect(screen.getByTestId("value-legend")).toHaveTextContent("Selected spatial unit");
+  });
+
+  it("outlines on the map the unit of a clicked row, without scrolling", async () => {
+    expect(outlined()).toBeUndefined();
+    await userEvent.click(row("U2"));
+    expect(outlined()).toEqual(["U2"]);
+    expect(screen.getByTestId("selected-unit")).toHaveTextContent("Unit U2");
+    expect(scrolled).not.toHaveBeenCalled();
+  });
+
+  it("works with the keyboard alone: arrows or Tab between rows, Enter or Space to select", async () => {
+    row("U1").focus();
+    await userEvent.keyboard("{ArrowDown}");
+    expect(row("U2")).toHaveFocus();
+    expect(outlined()).toBeUndefined();
+    await userEvent.keyboard("{Enter}");
+    expect(outlined()).toEqual(["U2"]);
+    await userEvent.keyboard("{ArrowUp}");
+    await userEvent.keyboard(" ");
+    expect(outlined()).toEqual(["U1"]);
+    await userEvent.tab();
+    expect(row("U2")).toHaveFocus();
+  });
+
+  it("says each value in words in the notes, with rounded numbers", async () => {
+    const who = "the residents of Unit U1 in the group “Group 1”";
+    const note = "These are appointments for the whole spatial unit, not per person.";
+    expect(row("U1")).toHaveTextContent(
+      `In a typical week, about 4 appointments for “Desk” that ${who} would ask for are not covered by the facilities they can reach.`,
+    );
+    expect(row("U1")).toHaveTextContent(`${note} One appointment is one visit to the facility.`);
+    expect(row("U2")).toHaveTextContent("less than 1 appointment for “Desk”");
+    const choose = (id: string) =>
+      userEvent.selectOptions(screen.getByRole("combobox", { name: "Indicator" }), id);
+    await choose("estimated_demand");
+    expect(row("U1")).toHaveTextContent(
+      `${who} would ask for about 20 appointments for “Desk” (an estimate).`,
+    );
+    await choose("supply");
+    expect(row("U1")).toHaveTextContent(
+      `about 1 appointment for “Desk” for ${who} can be covered by the facilities they can reach.`,
+    );
+    await choose("service_gap_no_car");
+    expect(row("U1")).toHaveTextContent(
+      `most likely no demand of ${who} without a car for “Desk” is left unmet.`,
+    );
+    expect(row("U1")).not.toHaveTextContent(note);
   });
 });

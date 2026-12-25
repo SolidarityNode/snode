@@ -18,6 +18,7 @@
   --banner-warning-bg: #fdf0e1;
   --banner-warning-line: #e69f00;
   --link: #0b5cad;
+  --row-selected: #e3eef8;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -38,6 +39,7 @@
     --banner-warning-bg: #35291a;
     --banner-warning-line: #e69f00;
     --link: #8cc4f5;
+    --row-selected: #24364a;
   }
 }
 
@@ -513,6 +515,19 @@ textarea {
 
 .note {
   margin: 0 0 0.25rem;
+}
+
+/* A table row that selects its spatial unit on the map (#267). */
+.selectable-row {
+  cursor: pointer;
+}
+
+.selectable-row[aria-selected="true"] {
+  background: var(--row-selected);
+}
+
+.selectable-row[aria-selected="true"] > :first-child {
+  box-shadow: inset 4px 0 0 var(--focus);
 }
 
 /* Legends under the maps, in two columns where there is room (#252). */
