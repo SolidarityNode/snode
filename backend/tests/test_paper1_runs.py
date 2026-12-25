@@ -331,3 +331,88 @@ def test_a5_has_two_origins_and_their_gaps(as_admin, as_analyst, worker) -> None
     )
     # The hamlet (20 %) reaches no desk on foot within the drawn T0 in most draws.
     assert 0.1 < walk["beyond_share"] <= 0.2
+
+
+GAP = {"group": "ALL", "service": "S-HC", "indicator": "service_gap"}
+
+
+def test_the_run_page_and_the_comparison_agree_on_the_values_without_the_scenario(
+    as_admin, as_analyst, worker
+) -> None:  # type: ignore[no-untyped-def]
+    """#356: same value without the scenario and same difference, for every row of the run."""
+    outcome = import_version(as_admin, "1.0.0")
+    worker.run_until_idle()
+    sid = as_analyst.post("/scenarios", json=CLOSE_E02).json()["id"]
+    run = as_analyst.post("/runs", json={"scenario_id": sid, "seed": 1}).json()
+    worker.run_until_idle()
+
+    def check() -> str:
+        compared = as_analyst.get(f"/runs/{run['id']}/compare").json()
+        key = ("unit_id", "group_id", "service_id", "indicator")
+        other = {tuple(r[k] for k in key): r for r in compared["rows"]}
+        rows = as_analyst.get(f"/runs/{run['id']}/results").json()
+        assert len(rows) == len(other) > 0
+        for r in rows:
+            c = other[tuple(r[k] for k in key)]
+            assert (r["baseline"], r["baseline_low"], r["baseline_high"]) == (
+                c["b"]["median"],
+                c["b"]["low"],
+                c["b"]["high"],
+            )
+            assert r["difference"] == c["difference_of_medians"]
+
+        gap = as_analyst.get(f"/runs/{run['id']}/results", params=GAP).json()
+        assert {r["unit_id"] for r in gap} == {"A1", "A2", "A3", "A4", "A5", "A6"}
+        assert all(r["difference"] == r["median"] - r["baseline"] for r in gap)
+        assert all(r["baseline_low"] <= r["baseline"] <= r["baseline_high"] for r in gap)
+
+        # The sentence counts the units whose difference is not zero, with both ranges.
+        summary = as_analyst.get(f"/runs/{run['id']}/summary", params=GAP).json()
+        changed = {r["unit_id"]: r for r in gap if abs(r["difference"]) > 1e-9}
+        assert "A3" in changed
+        assert {c["unit_id"] for c in summary["changed"]} == set(changed)
+        assert summary["unchanged"] == 6 - len(changed)
+        assert summary["without_baseline"] == 0
+        for c in summary["changed"]:
+            r = changed[c["unit_id"]]
+            assert (c["before"], c["before_low"], c["before_high"]) == (
+                r["baseline"],
+                r["baseline_low"],
+                r["baseline_high"],
+            )
+            assert (c["after"], c["after_low"], c["after_high"]) == (
+                r["median"],
+                r["low"],
+                r["high"],
+            )
+        return str(compared["run_b"]["id"])
+
+    assert check() == outcome["baseline_run_id"]
+
+    # After a newer run of the current situation, both follow that one.
+    baseline = as_analyst.get(f"/runs/{outcome['baseline_run_id']}").json()
+    again = as_admin.post("/runs", json={"scenario_id": baseline["scenario_id"], "seed": 2}).json()
+    worker.run_until_idle()
+    assert check() == again["id"] != baseline["id"]
+
+    # A run of the current situation has no scenario to compare with.
+    rows = as_analyst.get(f"/runs/{again['id']}/results", params=GAP).json()
+    assert all(r["baseline"] is None and r["difference"] is None for r in rows)
+
+
+def test_without_a_baseline_run_the_values_without_the_scenario_stay_empty(
+    as_admin, as_analyst, worker
+) -> None:  # type: ignore[no-untyped-def]
+    outcome = import_version(as_admin, "1.0.0")
+    assert as_admin.post(f"/runs/{outcome['baseline_run_id']}/cancel").status_code == 200
+    sid = as_analyst.post("/scenarios", json=CLOSE_E02).json()["id"]
+    run = as_analyst.post("/runs", json={"scenario_id": sid, "seed": 1}).json()
+    worker.run_until_idle()
+    assert as_analyst.get(f"/runs/{run['id']}/compare").status_code == 409
+    rows = as_analyst.get(f"/runs/{run['id']}/results", params=GAP).json()
+    assert len(rows) == 6
+    assert all(r["median"] is not None for r in rows)
+    assert all(r["baseline"] is None and r["difference"] is None for r in rows)
+    summary = as_analyst.get(f"/runs/{run['id']}/summary", params=GAP).json()
+    assert (summary["units"], summary["without_baseline"]) == (6, 6)
+    assert (summary["changed"], summary["unchanged"]) == ([], 0)

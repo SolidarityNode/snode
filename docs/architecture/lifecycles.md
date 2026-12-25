@@ -16,7 +16,7 @@ sequenceDiagram
     participant C as core (model registry)
     participant R as results volume
 
-    U->>FE: Run this version (seed optional)
+    U->>FE: Run this version, or Save and run<br/>(saves a new version first; seed optional)
     FE->>API: POST /runs {scenario, version, seed, config}
     API->>API: draw a seed if none, input hash of scenario version,<br/>data version, code, model, seed, configuration
     alt a succeeded run has the same hash and its samples file passes SHA-256

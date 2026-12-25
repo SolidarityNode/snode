@@ -4,7 +4,7 @@
 | --- | --- |
 | Status | done |
 | Author | SolidarityNode contributors |
-| Date | 2026-11-24 (schema 2.0: 2026-11-25; public transport: 2026-12-13; 1.1.0 parameter: 2026-12-14; zones: 2026-12-15; OQ-45 rows and origins: 2026-12-16) |
+| Date | 2026-11-24 (schema 2.0: 2026-11-25; public transport: 2026-12-13; 1.1.0 parameter: 2026-12-14; zones: 2026-12-15; OQ-45 rows and origins: 2026-12-16; opening hours: 2026-12-25) |
 | Municipality / study area | fictional study area A: municipality M-A (core) plus M-B (buffer) |
 | Used in | data package `demo-study-area-a` 1.0.0 and 1.1.0 (`data/synthetic/packages/`); tests and UAT only, no paper |
 | QGIS version | not used (built by script); `layers.gpkg` opens in QGIS 3.x |
@@ -38,10 +38,13 @@ obsolete `crs` member, which RFC 7946 does not allow; schema 2.0 replaced it.)
    `verified_by_municipality`, network `open_data`.
 3. **Opening hours** (find a service, #239): each facility gets `operating_hours` in the
    documented format of OQ-39 and the same hours as a weekly pattern in
-   `operating_hours_pattern` (F1 `Mo-Fr 08:00-16:00; Sa 09:00-13:00`, F2 `Mo-Fr 08:00-16:00`,
-   F3 `Mo-Fr 12:00-20:00`, F4 `Mo-Sa 08:00-20:00`; invented placeholders, with F1 closing before
-   F3 so that in the evening the suggested facility from A3 is F3). The backend test
-   `test_demo_hours_text_and_pattern_agree` checks that the pattern equals the text.
+   `operating_hours_pattern`. They are the union of the hours of its services in DP-001
+   (`facility_hours`, #278), so no service is open while its facility is closed: F1
+   `Mo-Fr 08:00-20:00; Sa 09:00-13:00`, F2 `Mo-Fr 08:00-18:00`, F3 `Mo-Fr 14:00-21:00`, F4
+   `Mo-Fr 08:00-18:00; Sa 08:00-16:00`. F1 closes before F3, so in the evening the suggested
+   facility from A3 is F3. The backend tests `test_demo_hours_text_and_pattern_agree` and
+   `test_demo_services_are_open_only_while_their_facility_is` check that the pattern equals the
+   text and covers the hours of every service.
 4. **Assign facilities and nodes to spatial units** by point-in-square on the synthetic grid
    (F1 → A2, F2 → A6, F3 → A1, F4 → B1); network edges take the municipality of their start node.
 5. **Edges**: one feature per stable `edge_id` with `travel_time_walk_min` and

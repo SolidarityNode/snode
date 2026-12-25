@@ -1246,6 +1246,9 @@ export interface paths {
     /**
      * Run Results
      * @description Summary values per ``unit × group × service × time`` (core units only).
+     *
+     *     A scenario run also gives the value without the scenario and the difference. For the Paper 1
+     *     model they are those of ``GET /runs/{id}/compare`` and are empty when no baseline run exists.
      */
     get: operations["run_results_runs__run_id__results_get"];
     put?: never;
@@ -1826,8 +1829,16 @@ export interface components {
     ChangedUnitOut: {
       /** After */
       after: number;
+      /** After High */
+      after_high: number | null;
+      /** After Low */
+      after_low: number | null;
       /** Before */
       before: number;
+      /** Before High */
+      before_high: number | null;
+      /** Before Low */
+      before_low: number | null;
       /** Difference */
       difference: number;
       /** Unit Id */
@@ -3173,8 +3184,21 @@ export interface components {
      *     quantiles given by the run's ``interval_quantiles``; ``mean`` is stored and exported.
      */
     ResultRow: {
-      /** Baseline */
+      /**
+       * Baseline
+       * @description Value without the scenario (median); empty when there is none to compare with
+       */
       baseline: number | null;
+      /**
+       * Baseline High
+       * @description Upper interval bound of the value without the scenario
+       */
+      baseline_high?: number | null;
+      /**
+       * Baseline Low
+       * @description Lower interval bound of the value without the scenario
+       */
+      baseline_low?: number | null;
       /**
        * Difference
        * @description With the scenario minus without it (median minus baseline), where both exist; same unit as the indicator
@@ -3207,8 +3231,9 @@ export interface components {
      * ResultSummaryOut
      * @description What changes with the scenario for one indicator, group and service (core units only).
      *
-     *     ``after`` is the median with the scenario and ``before`` the value without it; units are
-     *     listed from the largest change to the smallest. Screens turn this into a sentence.
+     *     ``after`` is the median with the scenario and ``before`` the value without it, each with its
+     *     interval; units are listed from the largest change to the smallest. Screens turn this into a
+     *     sentence.
      */
     ResultSummaryOut: {
       /** Changed */

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import json
+import csv
 import logging
 import sys
 from pathlib import Path
@@ -10,7 +10,8 @@ from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
-from solidaritynode_core.model import parse_opening_hours
+from solidaritynode_core.model import WeeklyHours, parse_opening_hours
+from solidaritynode_core.model.opening_hours import WEEKDAYS
 from sqlalchemy import text
 
 from tests.conftest import CLOSE_E02, import_version, travel_times_run
@@ -65,8 +66,10 @@ def test_times_equal_the_baseline_run_and_the_hand_check(  # type: ignore[no-unt
     [
         ("mo", "07:59", False, None),  # both closed: nobody suggested
         ("mo", "08:00", True, "F1"),  # F1 opens
-        ("mo", "15:59", True, "F1"),
-        ("mo", "16:00", False, "F3"),  # F1 closes: the nearest open one is F3
+        ("mo", "16:00", True, "F1"),
+        ("mo", "19:59", True, "F1"),
+        ("mo", "20:00", False, "F3"),  # F1 closes: the nearest open one is F3
+        ("mo", "21:00", False, None),  # F3 closes too
         ("sa", "12:59", True, "F1"),
         ("sa", "13:00", False, None),  # Saturday afternoon: F3 is closed too
         ("su", "10:00", False, None),
@@ -90,7 +93,7 @@ def test_without_a_time_every_facility_is_listed_and_the_nearest_suggested(  # t
     assert all(f["open"] is None for f in found.values())
     assert found["F1"]["suggested"]
     assert not found["F3"]["suggested"]
-    assert found["F1"]["opening_hours"] == "Mo-Fr 08:00-16:00; Sa 09:00-13:00"
+    assert found["F1"]["opening_hours"] == "Mo-Fr 08:00-20:00; Sa 09:00-13:00"
     assert response.json()["facilities"][0]["facility_id"] == "F1"  # nearest first
 
 
@@ -135,8 +138,30 @@ def test_demo_hours_text_and_pattern_agree() -> None:
     sys.path.insert(0, str(ROOT / "scripts"))
     import build_demo_packages as build
 
-    for hours in build._OPENING.values():
-        assert json.loads(build._pattern(hours)) == json.loads(parse_opening_hours(hours).to_json())
+    for fid in ("F1", "F2", "F3", "F4"):
+        text, pattern = build._opening_hours(fid)
+        assert parse_opening_hours(text).to_json() == pattern
+        assert parse_opening_hours(text).to_text() == text  # the canonical form
+
+
+def test_demo_dataset_facility_hours_are_the_union_of_their_services_hours() -> None:
+    """#278: each service of the dataset lies within its facility's hours, and no more is open."""
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import build_demo_packages as build
+
+    services: dict[str, list[WeeklyHours]] = {}
+    with (ROOT / "data/synthetic/demo/facility_services.csv").open(encoding="utf-8") as fh:
+        for row in csv.DictReader(fh):
+            hours = parse_opening_hours(row["opening_hours"])
+            services.setdefault(row["facility_id"], []).append(hours)
+    assert set(services) == {"F1", "F2", "F3", "F4"}
+    for fid, offered in services.items():
+        facility = parse_opening_hours(build._opening_hours(fid)[0])
+        assert all(facility.covers(hours) for hours in offered)
+        for day in WEEKDAYS:
+            for start, end in facility.days[day]:
+                assert any(hours.is_open_at(day, start) for hours in offered)
+                assert any(end == e for hours in offered for _, e in hours.days[day])
 
 
 def test_a_package_facility_without_hours_gets_a_warning_not_an_error() -> None:

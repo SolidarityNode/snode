@@ -55,6 +55,18 @@ test("sign in, close edge E02, run and see a changed travel time in the companio
   await expect(page.getByTestId("value-legend")).not.toContainText("hatched");
   await page.getByRole("checkbox", { name: /^Data quality/ }).check();
   await expect(page.getByTestId("value-legend")).toContainText("hatched");
+
+  // Save and run (#187): one click saves version 2 and opens its run. In this test because each
+  // sign-in of demo-analyst counts towards the hourly limit of sign-in e-mails.
+  await page.getByRole("link", { name: "Scenarios" }).click();
+  await page.getByRole("link", { name: scenario, exact: true }).click();
+  const saveAndRun = page.getByRole("button", { name: "Save and run" });
+  await expect(page.getByTestId("validation-ok")).toBeVisible();
+  await expect(saveAndRun).toBeDisabled();
+  await page.getByRole("textbox", { name: "Description" }).fill("second version");
+  await saveAndRun.click();
+  await expect(page.getByText(`${scenario} (v2)`)).toBeVisible();
+  await expect(page.getByTestId("run-status")).toHaveText("succeeded", { timeout: 90_000 });
 });
 
 test("the Paper 1 run of the current situation: all residents first, a unit split by car access", async ({

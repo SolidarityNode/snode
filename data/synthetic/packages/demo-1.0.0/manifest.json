@@ -74,7 +74,7 @@
   {
    "bytes": 65536,
    "path": "layers.gpkg",
-   "sha256": "67d70976da103fcc498e0b3a467d492e42b5f5667b547f54beed0f8a1d38aa11"
+   "sha256": "29336505169f4c1ad2aa4e3ffd39aaa5513210852ac3def9df6340ef129b515e"
   },
   {
    "bytes": 153,
@@ -87,9 +87,9 @@
    "sha256": "5b75fd98d41a4c70c1b2eb3cba68891394545f6a25e91793f9e51b3f684dcc44"
   },
   {
-   "bytes": 466,
+   "bytes": 482,
    "path": "tables/facility_services.csv",
-   "sha256": "d186c83a454c2ebcd8a72f37d79f48eb3434737eb97071ab6b72003881415eae"
+   "sha256": "665cd23af405dbb8606607f9f87d2b0de33b1093cb29453b1a2257950ea91ae8"
   },
   {
    "bytes": 256,

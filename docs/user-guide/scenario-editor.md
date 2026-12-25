@@ -16,8 +16,9 @@
     - **Slower roads (accessibility change, scenario D)**: tick the roads, choose **Travel by** (car or walking) and **Longer by (%)**, then **Make … roads slower**. Every trip on those roads takes that much longer, for example the roads of a town centre 20 % longer by car during works. The list of changes shows the roads as one line; **Remove** takes them all away.
     - **Add a new facility**: an id, a name, the network node where it stands and a service. Give the inputs the service uses (places, staff hours, hours open) and the **source level** of each: facility data, declared by the municipality, regulatory data or expert estimate. **Add facility** stays grey until every input you give has its source level.
 5. A scenario with a disruption must state its **Rationing case (OQ-24)** (for example *uniform*).
-6. Watch **Validation**: it says "The scenario is valid for the active data." or lists what is wrong; **Save** stays grey until the scenario is valid.
+6. Watch **Validation**: it says "The scenario is valid for the active data." or lists what is wrong; **Save** and **Save and run** stay grey until the scenario is valid.
 7. **Save**: "Saved as version 1." Each later **Save as new version** keeps the earlier versions, so every run can say exactly which version it used.
+8. To see the results at once, press **Save and run** instead: it saves in the same way, starts a [run](run.md) of the new version on the active data and opens the run page. If saving fails, nothing runs and the message says why. To run a version you have already saved, press **Run this version**.
 
 **Changes relative to the baseline** lists everything the scenario changes, in words.
 
@@ -40,4 +41,4 @@ When a scenario combines interventions and disruptions, the platform applies the
 
 ## Data version
 
-A scenario is created against one data version ("Version 1, created against data 1.0.0, owner demo-analyst"). A run always uses the **active** data; when they differ, the page says so next to **Run this version**. See [Data packages and updates](data-updates.md).
+A scenario is created against one data version ("Version 1, created against data 1.0.0, owner demo-analyst"). A run always uses the **active** data; when they differ, the page says so next to the buttons. See [Data packages and updates](data-updates.md).

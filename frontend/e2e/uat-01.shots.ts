@@ -93,12 +93,12 @@ test("UAT 01 screenshots", async ({ browser }) => {
     await expect(page.getByRole("heading", { name: t("study.title") })).toBeVisible();
   }
 
-  // Find a service: Home care from A3 on Monday at 17:00 (the nearest facility has closed).
+  // Find a service: Home care from A3 on Monday at 20:30 (the nearest facility has closed).
   await page.goto("/find-service");
   await select(page, t("results.service")).selectOption("S-HC");
   await select(page, t("find.start")).selectOption("A3");
   await select(page, t("find.day")).selectOption("mo");
-  await control(page, t("find.time"), "input").fill("17:00");
+  await control(page, t("find.time"), "input").fill("20:30");
   await expect(page.getByTestId("find-list")).toBeVisible();
   await shot(page, "20-find-service");
 
