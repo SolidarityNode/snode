@@ -18,7 +18,7 @@ Analysts and administrators click **Change** on a row. The form asks **how you k
 
 - **I know the exact value**: one number.
 - **Lowest, most likely and highest value**: three numbers.
-- **Counted: how many of how many**: for shares only, for example 150 of 400 residents.
+- **Counted: how many of how many**: for shares only, for example 150 of 400 residents. Type whole numbers without separators: 1200, not 1,200.
 - **Measured: typical value and how much it varies**: for measured quantities only, such as times.
 
 Shares are typed as percentages. As you type, a sentence says what the numbers mean, for example "Most likely about 20 min; 9 times in 10 between 16.9 min and 23.2 min". Give the **source** of the value; tick **Computed from our own operation data** when it comes from your installation's records.

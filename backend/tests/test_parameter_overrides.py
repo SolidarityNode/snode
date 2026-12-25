@@ -11,6 +11,8 @@ from __future__ import annotations
 
 from typing import Any
 
+import pytest
+
 from solidaritynode_backend.orm import ParameterOverrideRow, ParameterOverrideSet
 from solidaritynode_backend.services.parameter_overrides import normalise, override_rows
 from tests.conftest import import_version
@@ -326,6 +328,44 @@ def test_a_kept_change_remembers_the_package_row_it_replaced(  # type: ignore[no
     rows = override_rows(db, "demo-study-area-a", 2)
     assert rows[0].replaces_sha256 == "a" * 64
     assert rows[1].replaces_sha256 not in (None, "a" * 64)
+
+
+@pytest.mark.parametrize("bad", ["NaN", "inf", "1e999", "1,200", "1_200", "many"])
+def test_a_value_that_is_not_a_finite_number_is_refused(  # type: ignore[no-untyped-def]
+    as_admin, as_analyst, worker, bad: str
+) -> None:
+    import_version(as_admin, "1.0.0")
+    counted = {
+        "parameter": "demand_rate",
+        "group_id": "G-OLD",
+        "service_id": "S-SD",
+        "area_id": "M-A",
+        "family": "beta",
+        "alpha": bad,
+        "beta": "28800",
+        "source": "Municipal register",
+    }
+    measured = {**T0_OLD, "family": "lognormal", "low": "", "most_likely": "", "high": ""}
+    problem = (
+        f"override row 1: '{bad}' is not a number (write digits only, with a point for decimals)"
+    )
+    for override in (
+        _override(counted),
+        _override(measured, median="20", gsd=bad),
+        _override(T0_OLD, high=bad),
+        _override(T0_OLD, family="fixed", low="", most_likely="", high="", value=bad),
+    ):
+        refused = _save(as_analyst, override)
+        assert refused.status_code == 422, refused.text
+        assert refused.json()["detail"]["problems"] == [problem]
+        described = as_analyst.post("/parameter-set/describe", json={"row": override["row"]})
+        assert described.status_code == 422
+    assert (
+        _save(as_analyst, {"kind": "services", "row": {**DESK, "visit_length_min": bad}})
+        .json()["detail"]["problems"][0]
+        .startswith("override row 1: visit_length_min must be a number")
+    )
+    assert as_analyst.get("/parameter-set").json()["override_set"] == 0
 
 
 def test_describe_says_a_row_in_numbers(as_admin, as_analyst, worker) -> None:  # type: ignore[no-untyped-def]

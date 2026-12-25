@@ -251,6 +251,32 @@ describe("ParametersPage", () => {
     expect(body.overrides[0]?.row).toMatchObject({ family: "beta", alpha: "150", beta: "250" });
   });
 
+  it("takes only whole numbers for counts, without separators", async () => {
+    const { calls } = stub();
+    render();
+    const share = await screen.findByRole("row", { name: /car-access share/ });
+    await userEvent.click(within(share).getByRole("button", { name: "Change" }));
+    const form = screen.getByTestId("params-form");
+    await userEvent.click(within(form).getByLabelText("Counted: how many of how many"));
+    const count = within(form).getByLabelText("How many");
+    const total = within(form).getByLabelText("Of how many");
+    await userEvent.type(total, "30000");
+    await userEvent.type(within(form).getByLabelText(/Where the value comes from/), "Register");
+    for (const typed of ["1,200", "1.200", "1 200", "1.5", "-5"]) {
+      await userEvent.clear(count);
+      await userEvent.type(count, typed);
+      expect(count).toBeInvalid();
+      await userEvent.click(within(form).getByRole("button", { name: "Save as a new version" }));
+    }
+    expect(calls.some((c) => c.path === "/parameter-set/overrides")).toBe(false);
+    await userEvent.clear(count);
+    await userEvent.type(count, "1200");
+    await userEvent.click(within(form).getByRole("button", { name: "Save as a new version" }));
+    expect(await screen.findByText("Saved: demo-study-area-a 1.0.0+local.1.")).toBeVisible();
+    const body = calls.find((c) => c.path === "/parameter-set/overrides")?.body as SavedBody;
+    expect(body.overrides[0]?.row).toMatchObject({ alpha: "1200", beta: "28800" });
+  });
+
   it("removes a change of a service the data no longer have, with its staff's limits", async () => {
     const staff = { ...DESK, service_id: "S-GONE", who_travels: "staff" };
     const limit = { ...T0, parameter: "t0_staff", group_id: "", service_id: "S-GONE" };

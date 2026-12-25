@@ -207,6 +207,7 @@
   "params.no_component": "{where}: {service} needs at least one capacity component",
   "params.no_productivity": "{where}: {service} uses {component}, but no productivity row has it",
   "params.no_staff_t0": "{where}: staff travel needs a t0_staff row for {service} and mode {modes} (the staff use the fastest mode)",
+  "params.not_a_number": "{where}: '{value}' is not a number (write digits only, with a point for decimals)",
   "params.unused_staff_t0": "{where}: t0_staff rows only for staff-travel services, but {service} has one",
   "params.visit_length": "{where}: visit_length_min must be a number of minutes > 0 and at most 1440",
   "recorded.population_absolute": "spatial unit {unit} group {group} population {amount} persons (recorded only)",

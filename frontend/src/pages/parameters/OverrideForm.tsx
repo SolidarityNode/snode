@@ -7,6 +7,8 @@ import { WAYS, amount, formRow, type Cells, type Info, type Way } from "./words"
 
 /** What the number fields take: a plain number, with a point or a comma. */
 export const NUMBER_PATTERN = "\\s*-?\\d+([.,]\\d+)?\\s*";
+/** What the counts take: digits only, so that 1,200 is never read as 1.2. */
+const COUNT_PATTERN = "\\s*\\d+\\s*";
 
 /**
  * Change one value in plain words (maintainer, 2026-12-10): the person says how they know it,
@@ -79,20 +81,20 @@ export function OverrideForm({
     };
   }, [typedKey, t, lang, info]);
 
-  const input = (name: string, text: string) => (
+  const input = (name: string, text: string, count = false) => (
     <label key={name}>
       {text}{" "}
       <input
-        inputMode="decimal"
+        inputMode={count ? "numeric" : "decimal"}
         required
-        pattern={NUMBER_PATTERN}
-        title={t("params.number_hint")}
+        pattern={count ? COUNT_PATTERN : NUMBER_PATTERN}
+        title={t(count ? "params.count_hint" : "params.number_hint")}
         value={fields[name] ?? ""}
         onChange={(e) => {
           setFields((f) => ({ ...f, [name]: e.target.value }));
         }}
       />
-      {share && name !== "count" && name !== "total" && name !== "gsd" ? " %" : ""}
+      {share && !count && name !== "gsd" ? " %" : ""}
     </label>
   );
 
@@ -135,8 +137,8 @@ export function OverrideForm({
       )}
       {way === "counted" && (
         <>
-          {input("count", t("params.field_count"))}
-          {input("total", t("params.field_total"))}
+          {input("count", t("params.field_count"), true)}
+          {input("total", t("params.field_total"), true)}
         </>
       )}
       {way === "measured" && (

@@ -19,6 +19,8 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
+import re
 from collections import Counter
 from collections.abc import Mapping, Sequence, Set
 from dataclasses import dataclass
@@ -75,6 +77,7 @@ STAFF_MODES = ("walk", "car")
 COMPONENTS = ("places", "staff_hours", "opening_hours")
 ZONE_TYPES = ("urban", "peri_urban", "rural")
 """Zone types for traffic and parking (OQ-53, OQ-54; the ``zones`` layer of a package, #208)."""
+_PLAIN_NUMBER = re.compile(r"-?\d+(\.\d+)?([eE][-+]?\d+)?")
 _THREE_POINT = frozenset({"pert", "triangular", "fixed"})
 
 
@@ -190,8 +193,30 @@ class ParameterSetSummary:
     placeholders: int
 
 
+def _plain_number(text: str) -> float | None:
+    """The finite number a text says in digits (as the package check), ``None`` for any other."""
+    number = float(text) if _PLAIN_NUMBER.fullmatch(text.strip()) else math.inf
+    return number if math.isfinite(number) else None
+
+
 def _number(row: Mapping[str, str], column: str) -> float:
     return float(row[column])
+
+
+def check_numbers(where: str, row: Mapping[str, str]) -> None:
+    """Check that every number a row gives can be read: ``NaN``, ``1,200`` or ``1e999`` cannot.
+
+    Args:
+        where: How the message names the row.
+        row: A row of ``values.csv`` as text; empty columns are skipped.
+
+    Raises:
+        ParameterSetError: On the first value that is not a finite number.
+    """
+    for column in NUMBER_COLUMNS:
+        value = (row.get(column) or "").strip()
+        if value and _plain_number(value) is None:
+            raise ParameterSetError(msg("params.not_a_number", where=where, value=value))
 
 
 def _check_family(where: str, row: Mapping[str, str], spec: _Parameter) -> None:
@@ -213,6 +238,7 @@ def _check_family(where: str, row: Mapping[str, str], spec: _Parameter) -> None:
             f"{where}: family {family} uses only {', '.join(needed)}; leave {', '.join(extra)} "
             "empty"
         )
+    check_numbers(where, row)
     if family in ("pert", "triangular"):
         low, mode, high = (_number(row, c) for c in needed)
         if not (low <= mode <= high and low < high):
@@ -228,11 +254,8 @@ def _check_family(where: str, row: Mapping[str, str], spec: _Parameter) -> None:
 
 def _check_visit_length(where: str, text: str) -> None:
     """Check the visit length of a service: minutes, greater than 0 and at most a day (R12)."""
-    try:
-        minutes = float(text)
-    except ValueError:
-        raise ParameterSetError(msg("params.visit_length", where=where)) from None
-    if not 0 < minutes <= 24 * 60:
+    minutes = _plain_number(text)
+    if minutes is None or not 0 < minutes <= 24 * 60:
         raise ParameterSetError(msg("params.visit_length", where=where))
 
 
@@ -251,8 +274,7 @@ def check_parameter_set(
     """Check the parameter set layer of a package against the ADR 0021 schema.
 
     Args:
-        values: Rows of ``parameters/values.csv`` (column name to text; numbers already checked
-            to be plain numbers where filled).
+        values: Rows of ``parameters/values.csv`` (column name to text).
         services: Rows of ``parameters/services.csv``.
         groups: Group ids of the package (``ALL`` must not be one of them).
         package_services: Service ids of the package.

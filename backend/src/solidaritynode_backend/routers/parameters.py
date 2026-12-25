@@ -52,6 +52,7 @@ from solidaritynode_backend.services.parameter_set import (
     KEY_COLUMNS,
     PARAMETERS,
     ParameterSetError,
+    check_numbers,
 )
 
 router = APIRouter(prefix="/parameter-set", tags=["parameters"])
@@ -238,6 +239,7 @@ def describe(body: DescribeIn, _: CurrentUser, db: Db) -> DescribeOut:
     except HTTPException:  # no active data version: the row as written
         widening = 1.0
     try:
+        check_numbers("row", row)
         median, low, high = describe_row(row, widening=widening)
     except (ValueError, KeyError) as exc:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(exc)) from exc

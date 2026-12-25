@@ -481,6 +481,9 @@ BACKEND_MESSAGES: Final[Mapping[str, str]] = MappingProxyType(
             "as recorded. Start the run again."
         ),
         "params.invalid": "the override set has problems; nothing was saved",
+        "params.not_a_number": (
+            "{where}: '{value}' is not a number (write digits only, with a point for decimals)"
+        ),
         # Service configuration (ADR 0021): ``where`` names the row that breaks the rule
         "params.visit_length": (
             "{where}: visit_length_min must be a number of minutes > 0 and at most 1440"
