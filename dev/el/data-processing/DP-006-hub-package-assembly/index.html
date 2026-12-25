@@ -3153,7 +3153,7 @@
 </tr>
 <tr>
 <td>Date</td>
-<td>2026-11-26 (parameter set: 2026-12-15)</td>
+<td>2026-11-26 (parameter set: 2026-12-15; source of the time limit: 2026-12-25)</td>
 </tr>
 <tr>
 <td>Municipality / study area</td>
@@ -3189,17 +3189,29 @@ previous version, the latest version of the study area's parameter set (<code>hu
    time limit and (b) the units that reach those facilities within it, plus each kept
    facility's own unit; core units and facilities are always kept
    (<code>solidaritynode_core.accessibility.travel_time_buffer</code>). The buffer municipalities are those
-   of the kept features. The limit (<code>buffer_time_limit_min</code> of the study area, default
-   <code>SOLIDARITYNODE_HUB_BUFFER_TIME_LIMIT_MIN</code>, the upper value of the car <code>T₀</code>) goes into the
-   manifest as <code>buffer.time_limit_min</code>. Alternatives: whole neighbouring municipalities, or
-   units within a distance.</li>
-<li><strong>Features valid at the publish date</strong> of those municipalities (the kept units and
+   of the kept features. The time limit is the first of these that exists (#307):<ol>
+<li>the study area's own <code>buffer_time_limit_min</code>;</li>
+<li>the largest upper value of <code>T₀</code> in the latest version of the study area's parameter
+     set: the largest value the walking and car rows of <code>t0</code> and <code>t0_staff</code> can draw, over
+     every group and service
+     (<code>high</code> for <code>pert</code> and <code>triangular</code>, <code>value</code> for <code>fixed</code>);</li>
+<li>the hub setting <code>SOLIDARITYNODE_HUB_BUFFER_TIME_LIMIT_MIN</code>. It also applies when
+     none of these rows has a value above 0. When one of them is lognormal, it has no upper
+     value: the limit is the larger of the setting and the upper values of the other rows; the study area then says why.</li>
+</ol>
+</li>
+</ol>
+<p>The limit goes into the manifest as <code>buffer.time_limit_min</code>, and its source into the
+   processing record of the package. A limit that differs from the last package's makes the
+   study area <strong>Update available</strong> (a minor version). Alternatives: whole neighbouring municipalities, or
+   units within a distance.
+2. <strong>Features valid at the publish date</strong> of those municipalities (the kept units and
    facilities for <code>travel_time</code>; units within the distance for <code>distance</code>), plus every feature an earlier version had, so the installation's
    import never sees a feature vanish. Nodes inside the units plus the nodes units and
    facilities point to (for <code>travel_time</code> also every node within the limit of a core unit or a
    kept facility, so every route that counts is in the package); edges with both ends kept. <code>role</code> is <code>core</code> or <code>buffer</code> by
-   municipality.</li>
-<li><strong>Write</strong> <code>layers.gpkg</code> (reproducible bytes), <code>tables/*.csv</code>, <code>manifest.json</code> with
+   municipality.
+3. <strong>Write</strong> <code>layers.gpkg</code> (reproducible bytes), <code>tables/*.csv</code>, <code>manifest.json</code> with
    coverage of every municipality and layer (the coverage matrix), layer licences and
    attributions, sources with checksums, <code>provenance</code> (processing records), changelog (earlier
    entries plus a generated entry), file checksums.
@@ -3212,13 +3224,12 @@ previous version, the latest version of the study area's parameter set (<code>hu
    this package (kept on upload by the administrator) are left out and listed in the preview and
    in the publish record. The set's source (name, version, licence, attribution) is added to the
    manifest's <code>sources</code> with <code>layer_type</code> <code>parameters</code>, unless a hub source of the same name is
-   already cited. A new parameter set version makes the next package a minor version.</li>
-<li><strong>Validate</strong> with the installation's reader (<code>services/packages.read_package</code>); a package
-   that would not import is not published.</li>
-<li><strong>Store</strong> the directory and a <code>.zip</code> under <code>packages/&lt;study area&gt;/</code>; the row becomes
+   already cited. A new parameter set version makes the next package a minor version.
+4. <strong>Validate</strong> with the installation's reader (<code>services/packages.read_package</code>); a package
+   that would not import is not published.
+5. <strong>Store</strong> the directory and a <code>.zip</code> under <code>packages/&lt;study area&gt;/</code>; the row becomes
    immutable (database trigger). A fingerprint of every feature is kept for the propagation
-   check and the next version.</li>
-</ol>
+   check and the next version.</p>
 <h2 id="output">Output<a class="headerlink" href="#output" title="Permanent link">&para;</a></h2>
 <p><code>&lt;hub storage&gt;/packages/&lt;study area&gt;/&lt;version&gt;/</code> and <code>&lt;study area&gt;-&lt;version&gt;.zip</code>.</p>
 <h2 id="checks">Checks<a class="headerlink" href="#checks" title="Permanent link">&para;</a></h2>
@@ -3240,11 +3251,27 @@ previous version, the latest version of the study area's parameter set (<code>hu
       also reach A's facilities within 45 car minutes); limit 3 keeps only B1 and F4 of the
       neighbours, with the route A3–F4–B1 (tests <code>test_default_limit_keeps_b1_b2_and_f4</code>,
       <code>test_short_limit_keeps_only_what_interacts</code>; core <code>test_demo_buffer_known_answers</code>)</li>
+<li>[x] The limit from the parameter set, on the demo: a car <code>T₀</code> up to 45 gives 45 and one up to
+      40 gives 40, both with all twelve units; a walking or staff <code>T₀</code> up to 50 gives 50; every
+      <code>T₀</code> up to 3 keeps only M-B of the neighbours; with a lognormal one the larger of the hub setting
+      and the others counts (tests
+      <code>test_the_limit_is_the_largest_upper_t0_of_the_parameter_set</code>,
+      <code>test_walking_and_staff_t0_set_the_limit_too</code>,
+      <code>test_the_parameter_sets_limit_chooses_the_buffer</code>,
+      <code>test_a_t0_without_upper_bound_keeps_the_hub_setting</code>,
+      <code>test_a_larger_upper_t0_beats_the_setting_next_to_a_lognormal_one</code>)</li>
 </ul>
 <h2 id="assumptions-and-limitations">Assumptions and limitations<a class="headerlink" href="#assumptions-and-limitations" title="Permanent link">&para;</a></h2>
 <ul>
 <li>Version: minor for additions, closures or updates; patch when every change comes from
   changesets marked as corrections; major only for a schema change.</li>
+<li>The base step (DP-003) loads the area around a municipality with the hub setting's limit. For
+  a study area whose limit is larger than the setting, raise the setting to that limit and run
+  the base step of its municipalities again, so that no neighbour is missing.</li>
+<li>The public transport <code>T₀</code> does not set the limit: the buffer is selected with walking and car
+  times.</li>
+<li>A package keeps every feature of the version before it, so a smaller limit removes nothing
+  from a study area already published.</li>
 <li>Packages are not signed (ADR 0013, ADR 0014).</li>
 </ul>
 

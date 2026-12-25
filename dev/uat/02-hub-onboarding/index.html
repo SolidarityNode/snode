@@ -3410,7 +3410,7 @@ abbreviations (<code>Δε</code>/<code>Δευ</code> … <code>Κυ</code>/<code
 name <code>Study area A (fictional)</code>, core municipality <strong>M-A</strong>, buffer rule "hub default", click
 <strong>Create study area</strong>. ☐</p>
 <p><em>Expected:</em> the card <strong>Study area A (fictional) (study-area-a)</strong>: "core: M-A · buffer: M-B,
-M-C, M-D (travel time, limit 45 min)": within 45 car minutes every demo unit reaches a facility
+M-C, M-D (travel time) · limit 45 min (hub setting)": within 45 car minutes every demo unit reaches a facility
 of A, "not published yet", "Next version: 1.0.0 (first
 version)". <strong>Update available</strong> says "No study area has changes since its last package."</p>
 <p><strong>22.</strong> Click <strong>Publish 1.0.0</strong>. ☐</p>
@@ -3692,13 +3692,14 @@ attribution <code>SolidarityNode contributors (synthetic placeholders)</code>. C
 not a number". Nothing is saved.</p>
 <p><strong>57.</strong> Choose <code>data/synthetic/demo/parameters/values.csv</code> as <strong>values.csv</strong> instead and click
 <strong>Check</strong> again. ☐</p>
-<p><em>Expected:</em> "The files pass the checks: 46 values, configuration of 2 services; 46 marked as
+<p><em>Expected:</em> "The files pass the checks: 48 values, configuration of 2 services; 48 marked as
 placeholders." and "Rows naming a facility or area that the package does not have: 1", with the
-box "Keep line 41: availability facility_id=F2 (facility F2 is not in the package)": <code>F2</code> is the
+line "Buffer with these files: limit 45 min (parameter set version 1)." (the largest upper
+T₀ of the demo, by car) and the box "Keep line 41: availability facility_id=F2 (facility F2 is not in the package)": <code>F2</code> is the
 id of the installation demo; the hub calls its facilities <code>HF-…</code>. Tick the box and click
 <strong>Save as version 1</strong>.</p>
-<p><em>Expected:</em> the card says "Version 1, source SolidarityNode synthetic demo dataset: 46 values,
-configuration of 2 services; 46 marked as placeholders.", "The next package carries version 1
+<p><em>Expected:</em> the card says "Version 1, source SolidarityNode synthetic demo dataset: 48 values,
+configuration of 2 services; 48 marked as placeholders.", "The next package carries version 1
 of the parameter set." and "Rows left out of the package until their facility or area is in it:
 1" with <code>availability facility_id=F2</code>. <strong>Update available</strong> lists "study-area-a: 1.2.0 → 1.3.0"
 with the line "parameter set version 1". Uploading the same files again with the same ticked box
@@ -3714,9 +3715,34 @@ source <code>SolidarityNode synthetic demo dataset</code> with <code>"layer_type
 <p><strong>59.</strong> In the municipal installation as <code>demo-admin</code>: <strong>Admin</strong> → <strong>Or upload a package
 archive</strong> → choose <code>hub-exports/study-area-a-1.3.0.zip</code>. ☐</p>
 <p><em>Expected:</em> "Preview of study-area-a 1.3.0", compared with active 1.2.0, schema 2.1, and
-"Parameter set: 45 values in 10 parameters, configuration of 2 services; 45 marked as
+"Parameter set: 47 values in 12 parameters, configuration of 2 services; 47 marked as
 placeholders." (the F2 row stayed out). Click <strong>Confirm import</strong>: "Imported as data version 4;
 it is now active."</p>
+<p><strong>59a.</strong> The buffer's time limit from the T₀ (#307). Make a copy whose car T₀ goes up to 40
+minutes, in the terminal:</p>
+<div class="highlight"><pre><span></span><code>sed<span class="w"> </span><span class="s1">'s/^t0,,,car,,,,,pert,20,30,45,/t0,,,car,,,,,pert,20,30,40,/'</span><span class="w"> </span>data/synthetic/demo/parameters/values.csv<span class="w"> </span>&gt;<span class="w"> </span>/tmp/values-car-40.csv
+</code></pre></div>
+<p>In the hub, upload it as <strong>values.csv</strong> with the same <strong>services.csv</strong> and source, <strong>Check</strong>,
+tick the box of <code>F2</code> again, <strong>Save as version 2</strong>. ☐</p>
+<p><em>Expected:</em> the check says "Buffer with these files: limit 40 min (parameter set version 2)."
+After saving, the card says "limit 40 min (parameter set version 2)" and "Buffer of the next
+package: limit 40 min (parameter set version 2). The last package has 45 min." <strong>Update
+available</strong> lists "study-area-a: 1.3.0 → 1.4.0" with the line "buffer time limit 45 → 40 min".</p>
+<p><strong>59b.</strong> Click <strong>Publish 1.4.0</strong>, wait for <strong>succeeded</strong>, and look into it:</p>
+<div class="highlight"><pre><span></span><code>make<span class="w"> </span>hub-export-package<span class="w"> </span><span class="nv">STUDY_AREA</span><span class="o">=</span>study-area-a<span class="w"> </span><span class="nv">VERSION</span><span class="o">=</span><span class="m">1</span>.4.0<span class="w"> </span><span class="nv">OUT</span><span class="o">=</span>hub-exports
+unzip<span class="w"> </span>-p<span class="w"> </span>hub-exports/study-area-a-1.4.0.zip<span class="w"> </span>manifest.json<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>time_limit_min
+</code></pre></div>
+<p>☐ <em>Expected:</em> <code>"time_limit_min": 40.0</code>.</p>
+<p><strong>59c.</strong> Make a copy with a lognormal car T₀, upload it the same way and save it as version 3:</p>
+<div class="highlight"><pre><span></span><code>sed<span class="w"> </span><span class="s1">'s/^t0,,,car,,,,,pert,20,30,45,,,,,/t0,,,car,,,,,lognormal,,,,,,30,1.2,/'</span><span class="w"> </span>data/synthetic/demo/parameters/values.csv<span class="w"> </span>&gt;<span class="w"> </span>/tmp/values-car-lognormal.csv
+</code></pre></div>
+<p>☐ <em>Expected:</em> the check and the card say "limit 45 min (hub setting)" and "A walking or car T₀ in
+version 3 of the parameter set is lognormal, so it has no upper value. The limit is the larger of
+the hub setting and the upper values of the other T₀." The other T₀ go up to 40.</p>
+<p><strong>59d.</strong> Make a copy whose staff T₀ by car goes up to 50 minutes, and click <strong>Check</strong> without saving:</p>
+<div class="highlight"><pre><span></span><code>sed<span class="w"> </span><span class="s1">'s/^t0_staff,,S-HC,car,,,,,pert,20,30,40,/t0_staff,,S-HC,car,,,,,pert,20,30,50,/'</span><span class="w"> </span>data/synthetic/demo/parameters/values.csv<span class="w"> </span>&gt;<span class="w"> </span>/tmp/values-staff-50.csv
+</code></pre></div>
+<p>☐ <em>Expected:</em> "Buffer with these files: limit 50 min (parameter set version 4)."</p>
 <h2 id="k-finish">K. Finish<a class="headerlink" href="#k-finish" title="Permanent link">&para;</a></h2>
 <p><strong>60.</strong> Stop the UAT stacks (their volumes are kept until the next <code>make uat-hub</code>):</p>
 <div class="highlight"><pre><span></span><code>make<span class="w"> </span>hub-down
