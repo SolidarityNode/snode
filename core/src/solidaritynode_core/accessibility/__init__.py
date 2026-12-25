@@ -64,7 +64,12 @@ from solidaritynode_core.accessibility.network import (
     travel_times,
 )
 from solidaritynode_core.accessibility.traffic import car_travel_times
-from solidaritynode_core.accessibility.weight import cutoff_weight, gaussian_weight
+from solidaritynode_core.accessibility.weight import (
+    BASELINE_WEIGHT_FORM,
+    WEIGHT_FORMS,
+    cutoff_weight,
+    gaussian_weight,
+)
 from solidaritynode_core.model import (
     Facility,
     IndexedValues,
@@ -75,11 +80,13 @@ from solidaritynode_core.model import (
 )
 
 __all__ = [
+    "BASELINE_WEIGHT_FORM",
     "BUFFER_MODES",
     "COVERAGE_CATEGORIES",
     "COVERAGE_THRESHOLDS",
     "GAP_RATIO_THRESHOLDS",
     "NO_PUBLIC_TRANSPORT",
+    "WEIGHT_FORMS",
     "AccessWeight",
     "AccessibilityModel",
     "CarAccessClass",

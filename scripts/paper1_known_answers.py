@@ -33,7 +33,10 @@ supply and gap are the sums over its origins, its demand coverage their share-we
 Writes ``core/tests/fixtures/paper1_known_answers.csv`` and
 ``core/tests/fixtures/paper1_known_facility_coverage.csv`` (with the origins), and the same with
 one point per unit (``*_one_point.csv``: walking times from the hand-check table, as before
-origins), which a package without origins must reproduce; ``--check`` exits 1 if any differs.
+origins), which a package without origins must reproduce. ``*_cutoff.csv`` has the same cells as
+the first two with the plain cut-off instead of step 1's curve: ``w(T) = 1`` for ``T ≤ T₀``, else
+0 (R10, OQ-3; the comparison form of the run option ``w_form``). ``--check`` exits 1 if any
+differs.
 """
 
 from __future__ import annotations
@@ -44,6 +47,7 @@ import io
 import math
 import sqlite3
 import sys
+from collections.abc import Callable
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -52,6 +56,8 @@ OUT = ROOT / "core" / "tests" / "fixtures" / "paper1_known_answers.csv"
 OUT_FACILITY = ROOT / "core" / "tests" / "fixtures" / "paper1_known_facility_coverage.csv"
 OUT_ONE = ROOT / "core" / "tests" / "fixtures" / "paper1_known_answers_one_point.csv"
 OUT_FACILITY_ONE = ROOT / "core" / "tests" / "fixtures" / "paper1_known_facility_coverage_one_point.csv"
+OUT_CUTOFF = ROOT / "core" / "tests" / "fixtures" / "paper1_known_answers_cutoff.csv"
+OUT_FACILITY_CUTOFF = ROOT / "core" / "tests" / "fixtures" / "paper1_known_facility_coverage_cutoff.csv"
 ALL = "ALL"
 CLASSES = ("car", "no_car")
 DAYS = {"Mo": 0, "Tu": 1, "We": 2, "Th": 3, "Fr": 4, "Sa": 5, "Su": 6}
@@ -185,11 +191,15 @@ def walk_times(
     return out
 
 
-def weight(t: float, t0: float) -> float:
+def gaussian(t: float, t0: float) -> float:
     if t > t0:
         return 0.0
     edge = math.exp(-0.5)
     return (math.exp(-0.5 * (t / t0) ** 2) - edge) / (1 - edge)
+
+
+def plain_cutoff(t: float, t0: float) -> float:
+    return 1.0 if t <= t0 else 0.0
 
 
 def weekly_hours(text: str) -> float:
@@ -204,7 +214,9 @@ def weekly_hours(text: str) -> float:
     return total
 
 
-def compute(use_origins: bool = True) -> tuple[list[dict[str, str]], list[dict[str, str]]]:
+def compute(
+    use_origins: bool = True, weight: Callable[[float, float], float] = gaussian
+) -> tuple[list[dict[str, str]], list[dict[str, str]]]:
     db = sqlite3.connect(f"file:{PKG / 'layers.gpkg'}?mode=ro", uri=True)
     unit_rows = db.execute("SELECT unit_id, municipality_id, role FROM spatial_units ORDER BY unit_id").fetchall()
     created = __import__("json").loads((PKG / "manifest.json").read_text("utf-8"))["created"]
@@ -346,11 +358,14 @@ def render(table: list[dict[str, str]]) -> str:
 def main() -> int:
     cells, facilities = compute()
     one_cells, one_facilities = compute(use_origins=False)
+    cut_cells, cut_facilities = compute(weight=plain_cutoff)
     outputs = {
         OUT: render(cells),
         OUT_FACILITY: render(facilities),
         OUT_ONE: render(one_cells),
         OUT_FACILITY_ONE: render(one_facilities),
+        OUT_CUTOFF: render(cut_cells),
+        OUT_FACILITY_CUTOFF: render(cut_facilities),
     }
     if "--check" in sys.argv[1:]:
         stale = [p for p, text in outputs.items() if not p.exists() or p.read_text("utf-8") != text]

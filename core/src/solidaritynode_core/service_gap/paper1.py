@@ -6,7 +6,8 @@ One run draws the parameter set jointly (R23, R24; ADR 0021) and, on all draws a
    unit → facility for services residents travel to, facility → unit for staff-travel services;
    car times with traffic per edge by zone type, before the shortest path, and parking minutes
    by the zone type of the destination, both drawn (R11; OQ-53, OQ-54);
-2. ``T₀`` by level and the class weights ``w`` (R9, R11, R12);
+2. ``T₀`` by level and the class weights ``w`` (R9, R11, R12), Gaussian unless the run asks for
+   the plain cut-off, the alternative for sensitivity analysis (``w_form``; R10, OQ-3);
 3. estimated demand ``Pop × r × k`` for all residents and each group (R5–R7);
 4. functional capacity by the bottleneck rule × availability (R15–R18);
 5. the 2SFCA allocation with all-residents competition over all package units (R1, R19, R20);
@@ -41,11 +42,13 @@ import numpy.typing as npt
 import xarray as xr
 
 from solidaritynode_core.accessibility import (
+    BASELINE_WEIGHT_FORM,
     BUFFER_MODES,
     COVERAGE_CATEGORIES,
     COVERAGE_THRESHOLDS,
     GAP_RATIO_THRESHOLDS,
     NO_PUBLIC_TRANSPORT,
+    WEIGHT_FORMS,
     CarAccessClass,
     CoverageCategory,
     ServiceTravel,
@@ -62,6 +65,7 @@ from solidaritynode_core.accessibility import (
     travel_time_buffer,
     travel_times,
 )
+from solidaritynode_core.accessibility.weight import WeightFunction
 from solidaritynode_core.capacity import (
     CapacityComponent,
     FacilityServiceInputs,
@@ -126,7 +130,7 @@ __all__ = [
 
 PAPER1_MODEL_ID = "paper1-service-gap"
 """Model id recorded on every run (Spec 01 §8.2)."""
-PAPER1_MODEL_VERSION = "0.11.0"
+PAPER1_MODEL_VERSION = "0.12.0"
 """Model version: bump whenever outputs can change (Spec 01 §8.2)."""
 
 _MAX_SAMPLES = 10_000
@@ -338,8 +342,9 @@ def _weights(
     draws: ParameterDraws,
     travel: Mapping[str, ServiceTravel],
     lenses: Sequence[str],
+    weight: WeightFunction,
 ) -> IndexedValues:
-    """Class weights per unit, facility, lens, class and service (R9, R11, R12)."""
+    """Class weights per unit, facility, lens, class and service (R9–R12)."""
     parts = []
     # Residents travel to the facility; staff travel from it (Spec 01 §4.3, R12).
     ways: tuple[tuple[WhoTravels, TravelDirection], ...] = (
@@ -364,6 +369,7 @@ def _weights(
                 services={s: travel[s] for s in services},
                 t0=t0,
                 t0_staff=t0_staff,
+                weight=weight,
             ).to_dataarray()
         )
     joined = xr.concat(parts, dim=Dim.SERVICE.value) if len(parts) > 1 else parts[0]
@@ -1094,6 +1100,7 @@ def _coverage(
     travel: Mapping[str, ServiceTravel],
     lenses: Sequence[str],
     core: Sequence[str],
+    weight: WeightFunction,
 ) -> list[tuple[str, xr.DataArray]]:
     """Demand coverage of the core units per indicator (R14; OQ-46).
 
@@ -1106,7 +1113,11 @@ def _coverage(
     staff = [s for s, t in travel.items() if t.who_travels is WhoTravels.STAFF]
     if residents:
         per_mode = mode_weights(
-            times, groups=lenses, services=residents, t0=_t0(draws, lenses, residents)
+            times,
+            groups=lenses,
+            services=residents,
+            t0=_t0(draws, lenses, residents),
+            weight=weight,
         )
         covered = demand_coverage(
             _sel(ratio, **{Dim.SERVICE.value: residents}), per_mode
@@ -1397,7 +1408,11 @@ def run_paper1_service_gap(
             changes (a change of staff changes the staff hours in proportion), network changes
             and closed edges take effect, on the same draws as the baseline for the same seed;
             disruption severities (Paper 3) and population changes (#80) are recorded only.
-        config: ``n_samples`` (int, 1–10000, default 1000): joint draws (R23).
+        config: ``n_samples`` (int, 1–10000, default 1000): joint draws (R23); ``w_form``
+            (``gaussian``, the default, or ``cutoff``): the form of the access weight in both
+            steps of the allocation and in the demand coverage (R9, R10; OQ-3). ``cutoff`` is
+            for sensitivity analysis only. The draws do not depend on it, so two runs with the
+            same seed differ by the form alone (OQ-43).
         seed: The run's seed; the only source of randomness (ADR 0008).
         progress: Called with the completed fraction; may raise to cancel.
 
@@ -1427,13 +1442,13 @@ def run_paper1_service_gap(
         throughput warnings (R18) and the public transport note.
 
     Raises:
-        ValueError: Without Paper 1 inputs, with ``n_samples`` out of range, or with a new
-            facility input without a source level.
+        ValueError: Without Paper 1 inputs, with ``n_samples`` out of range, an unknown
+            ``w_form``, or with a new facility input without a source level.
         ScenarioReferenceError: When the scenario names features that are not in the area.
         MissingParameterError: When all residents lack a parameter row they need (OQ-6).
 
-    Spec: Spec 01 R1, R4–R9, R11–R12, R14–R23, §8.2; ADR 0021; OQ-2, OQ-3, OQ-5, OQ-6, OQ-28,
-    OQ-42, OQ-46, OQ-49, OQ-60.
+    Spec: Spec 01 R1, R4–R12, R14–R23, §8.2; ADR 0021; OQ-2, OQ-3, OQ-5, OQ-6, OQ-28,
+    OQ-42, OQ-43, OQ-46, OQ-49, OQ-60.
     """
     inputs = area.paper1
     if inputs is None:
@@ -1476,6 +1491,10 @@ def run_paper1_service_gap(
     n = int(config.get("n_samples", 1000))
     if not 1 <= n <= _MAX_SAMPLES:
         raise ValueError(f"n_samples must be in [1, {_MAX_SAMPLES}]")
+    w_form = config.get("w_form", BASELINE_WEIGHT_FORM)
+    if w_form not in WEIGHT_FORMS:
+        raise ValueError(f"w_form must be one of {sorted(WEIGHT_FORMS)}, not {w_form!r}")
+    weight = WEIGHT_FORMS[w_form]
     progress(0.0)
 
     draws = ParameterSetSampler.from_csv(inputs.parameter_rows).sample(n, seed)
@@ -1511,7 +1530,7 @@ def run_paper1_service_gap(
     times, plain, car_defaults = _car_times(
         area, inputs, draws, point_nodes, point_zone, facilities, network
     )
-    weights = _weights(times, draws, travel, lenses)
+    weights = _weights(times, draws, travel, lenses, weight)
     progress(0.4)
 
     # Demand inputs per unit, lens and service; car-access share per unit and lens. A group cell
@@ -1590,7 +1609,14 @@ def run_paper1_service_gap(
     coverage = [
         (name, _mean_by_unit(values, point_unit, point_share, core))
         for name, values in _coverage(
-            allocation.ratio, weights, times["to_facility"], draws, travel, lenses, core_points
+            allocation.ratio,
+            weights,
+            times["to_facility"],
+            draws,
+            travel,
+            lenses,
+            core_points,
+            weight,
         )
     ]
     causes: list[dict[str, Any]] = []
@@ -1610,7 +1636,7 @@ def run_paper1_service_gap(
         shared = share_supply_change(
             by_class,
             base_capacity,
-            _weights(base_times, draws, travel, lenses),
+            _weights(base_times, draws, travel, lenses, weight),
             functional,
             weights,
         )
@@ -1739,7 +1765,7 @@ def run_paper1_service_gap(
         diagnostics={
             "parameter_set_version": inputs.parameter_set_version,
             "reference_period": "P1W",
-            "weight_form": "gaussian",
+            "weight_form": w_form,
             "n_samples": n,
             "public_transport": NO_PUBLIC_TRANSPORT,
             # Parameters and zone types without a value: factor 1, parking 0 minutes (OQ-53).
@@ -1775,7 +1801,7 @@ PAPER1_SERVICE_GAP = ModelSpec(
     version=PAPER1_MODEL_VERSION,
     description="Paper 1 service gap: 2SFCA with all-residents competition, Monte Carlo",
     diagnostic=False,
-    default_config={"n_samples": 1000},
+    default_config={"n_samples": 1000, "w_form": BASELINE_WEIGHT_FORM},
     run=run_paper1_service_gap,
     indicators=INDICATORS + FACILITY_INDICATORS,
     reads_parameter_set=True,

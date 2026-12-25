@@ -27,12 +27,11 @@ import xarray as xr
 
 from solidaritynode_core.accessibility.classes import (
     T0Key,
-    WeightFunction,
     _draws,
     resolve_t0,
     times_by_mode,
 )
-from solidaritynode_core.accessibility.weight import gaussian_weight
+from solidaritynode_core.accessibility.weight import WeightFunction, gaussian_weight
 from solidaritynode_core.model import IndexedValues
 from solidaritynode_core.model.notation import Dim
 

@@ -20,14 +20,14 @@ OQ-36) are not used yet: every group has the same times and differs through ``Tโ
 
 from __future__ import annotations
 
-from collections.abc import Callable, Hashable, Mapping, Sequence
+from collections.abc import Hashable, Mapping, Sequence
 from dataclasses import dataclass
 from enum import StrEnum
 
 import numpy as np
 import numpy.typing as npt
 
-from solidaritynode_core.accessibility.weight import gaussian_weight
+from solidaritynode_core.accessibility.weight import WeightFunction, gaussian_weight
 from solidaritynode_core.model import IndexedValues, TransportMode
 from solidaritynode_core.model.notation import Dim
 
@@ -48,8 +48,6 @@ __all__ = [
 NO_PUBLIC_TRANSPORT = "no public transport data"
 """Value of the ``public_transport`` attribute of weights computed without public transport
 times: the ``no_car`` class walks (Spec 01 R11; shown to users, Spec 01 ยง8.4)."""
-
-WeightFunction = Callable[[npt.ArrayLike, npt.ArrayLike], npt.NDArray[np.float64]]
 
 
 class CarAccessClass(StrEnum):
