@@ -57,6 +57,10 @@ Every pull request that changes behaviour adds a line under **Unreleased** (AGEN
 - «ΤΚ» means the postal code (ταχυδρομικός κώδικας), not the Local Community, in specs, screens, glossary and pages (#201). Packages may say `spatial_unit_type: postal_code`; the demo and hub packages do; packages with `local_community` still import and their units are named «τοπική κοινότητα», never ΤΚ. A postal code with residents in two municipalities is split into one unit per municipality (OQ-58, decided; the hub step is #274).
 - Demo data: new placeholder capacities, opening hours and social services desk demand rates, so that the service gap is Low, Medium or High in different draws for every group and service (#219, DP-001). Demo packages 1.0.0 and 1.1.0 are rebuilt; an installation that already imported them keeps the old values until it is reset (`make reset`).
 
+### Fixed
+
+- The results table of a scenario run of the Paper 1 model fills **Without the scenario** and **Difference** (#356), with the values of the baseline run that **Compare with baseline** uses and their ranges, and the sentence above it counts the spatial units that change. Without a baseline run the table shows "—" and the sentence says that there is no value to compare with, not that nothing changes. The API adds the ranges: `baseline_low` and `baseline_high` in `GET /runs/{id}/results`, `before_low`, `before_high`, `after_low` and `after_high` in `GET /runs/{id}/summary`. Calculated values do not change; no need to run scenarios again.
+
 ## [0.2.1] - 2026-12-13
 
 Documentation fix only: no change to the platform, no migration, nothing to do when upgrading from 0.2.0.

@@ -948,19 +948,27 @@ function summaryText(
 ): string {
   const unitPlural = label(t, "unit_type", `${unitType}_plural`);
   const indicatorName = label(t, "indicator", sum.indicator);
-  const value = (v: number) => intervalText(t, lang, v, v, v, unit);
+  // Without a value to compare with, nothing can be said about change (#356).
+  if (sum.without_baseline === sum.units) {
+    return t("results.summary_no_baseline", { indicator: indicatorName });
+  }
+  const without =
+    sum.without_baseline > 0
+      ? [t("results.summary_without_baseline", { count: sum.without_baseline })]
+      : [];
   if (sum.changed.length === 0) {
-    return t("results.summary_none", {
+    const none = t("results.summary_none", {
       indicator: indicatorName,
-      units: sum.units,
+      units: sum.unchanged,
       unit_plural: unitPlural,
     });
+    return [none, ...without].join(" ");
   }
   const shown = sum.changed.slice(0, 3).map((c) =>
     t("results.summary_item", {
       name: c.unit_name,
-      before: value(c.before),
-      after: value(c.after),
+      before: intervalText(t, lang, c.before, c.before_low, c.before_high, unit),
+      after: intervalText(t, lang, c.after, c.after_low, c.after_high, unit),
       phrase:
         phraseText(t, lang, sum.indicator, c.difference, unit, service) ??
         differenceText(t, lang, c.difference, unit, better),
@@ -979,10 +987,7 @@ function summaryText(
     }),
   ];
   if (sum.unchanged > 0) parts.push(t("results.summary_unchanged", { unchanged: sum.unchanged }));
-  if (sum.without_baseline > 0) {
-    parts.push(t("results.summary_without_baseline", { count: sum.without_baseline }));
-  }
-  return parts.join(" ");
+  return [...parts, ...without].join(" ");
 }
 
 /** One row of the results table (#162): name and code, with and without the scenario, the
@@ -1048,9 +1053,17 @@ function ResultTableRow({
       {withScenario && (
         <>
           <td>
-            {r.baseline === null
-              ? "—"
-              : intervalText(t, lang, r.baseline, r.baseline, r.baseline, unit)}
+            {r.baseline === null ? (
+              "—"
+            ) : (
+              <IntervalValue
+                value={r.baseline}
+                low={r.baseline_low}
+                high={r.baseline_high}
+                unit={unit}
+                interval={interval}
+              />
+            )}
           </td>
           <td>
             {changed ? <strong data-testid="changed">{diff}</strong> : diff}

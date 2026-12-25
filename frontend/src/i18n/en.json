@@ -1010,6 +1010,7 @@
   "results.summary_changed": "With the scenario, “{indicator}” changes in {changed} of the {units} {unit_plural}: {list}.",
   "results.summary_item": "{name}: {phrase} (from {before} to {after})",
   "results.summary_more": "and {count} more",
+  "results.summary_no_baseline": "“{indicator}” has no value without the scenario to compare with.",
   "results.summary_none": "With the scenario, “{indicator}” does not change in any of the {units} {unit_plural}.",
   "results.summary_unchanged": "Nothing changes in the other {unchanged}.",
   "results.summary_without_baseline": "{count} have no value without the scenario.",
