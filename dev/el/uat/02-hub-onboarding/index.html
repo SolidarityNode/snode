@@ -3228,8 +3228,8 @@ checks corrections locally, sends them to the hub (also while the hub is stopped
 rejects one and approves the other after resolving a conflict, publishes, and the municipal
 installation downloads and imports the new version. Steps 55–59 check the <strong>parameter set</strong> of
 the study area (#121, ADR 0021): upload, refusal of a broken row, rows the package lacks, the
-<code>parameters/</code> layer and its import. Step 59e publishes a study area without facilities (#366)
-on a fresh hub. <strong>Synthetic data only</strong>; no scientific
+<code>parameters/</code> layer and its import. Step 59d checks the warning for a limit above that of the base step
+(#368). Step 59e publishes a study area without facilities (#366) on a fresh hub. <strong>Synthetic data only</strong>; no scientific
 method is involved.</p>
 <p>Before you start, complete the one-time setup in <a href="../#1-one-time-setup-on-a-fresh-machine-windows-with-wsl2-and-podman"><code>README.md</code></a>.
 Tick each step when the result matches. If a step does not match, stop and report it (step
@@ -3740,10 +3740,15 @@ unzip<span class="w"> </span>-p<span class="w"> </span>hub-exports/study-area-a-
 <p>☐ <em>Expected:</em> the check and the card say "limit 45 min (hub setting)" and "A walking or car T₀ in
 version 3 of the parameter set is lognormal, so it has no upper value. The limit is the larger of
 the hub setting and the upper values of the other T₀." The other T₀ go up to 40.</p>
-<p><strong>59d.</strong> Make a copy whose staff T₀ by car goes up to 50 minutes, and click <strong>Check</strong> without saving:</p>
-<div class="highlight"><pre><span></span><code>sed<span class="w"> </span><span class="s1">'s/^t0_staff,,S-HC,car,,,,,pert,20,30,40,/t0_staff,,S-HC,car,,,,,pert,20,30,50,/'</span><span class="w"> </span>data/synthetic/demo/parameters/values.csv<span class="w"> </span>&gt;<span class="w"> </span>/tmp/values-staff-50.csv
+<p><strong>59d.</strong> Make a copy whose staff T₀ by car goes up to 60 minutes, and click <strong>Check</strong> without saving:</p>
+<div class="highlight"><pre><span></span><code>sed<span class="w"> </span><span class="s1">'s/^t0_staff,,S-HC,car,,,,,pert,20,30,40,/t0_staff,,S-HC,car,,,,,pert,20,30,60,/'</span><span class="w"> </span>data/synthetic/demo/parameters/values.csv<span class="w"> </span>&gt;<span class="w"> </span>/tmp/values-staff-60.csv
 </code></pre></div>
-<p>☐ <em>Expected:</em> "Buffer with these files: limit 50 min (parameter set version 4)."</p>
+<p>☐ <em>Expected:</em> "Buffer with these files: limit 60 min (parameter set version 4)." and, in a yellow
+box, "The limit of 60 min is larger than the limit of the base step (M-A: 45 min). Neighbours
+between the two limits may be missing from the hub. Set SOLIDARITYNODE_HUB_BUFFER_TIME_LIMIT_MIN
+to 60 or more, restart the hub and run the base step again: M-A." (#368)</p>
+<p>Choose the demo's <code>data/synthetic/demo/parameters/values.csv</code> instead and click <strong>Check</strong>. ☐</p>
+<p><em>Expected:</em> "limit 45 min (parameter set version 4)" and no yellow box.</p>
 <p><strong>59e.</strong> A study area without facilities (#366). It needs an empty hub: run <code>make uat-hub</code> again
 (type <code>yes</code>). As <code>demo-admin</code>, click <strong>Start onboarding of M-A</strong>, wait for <strong>succeeded</strong>, and do
 the same for <strong>M-B</strong>. Import no facility. Create the study area of step 21 and click

@@ -3280,7 +3280,10 @@ previous version, the latest version of the study area's parameter set (<code>hu
   changesets marked as corrections; major only for a schema change.</li>
 <li>The base step (DP-003) loads the area around a municipality with the hub setting's limit. For
   a study area whose limit is larger than the setting, raise the setting to that limit and run
-  the base step of its municipalities again, so that no neighbour is missing.</li>
+  the base step of its municipalities again, so that no neighbour is missing. The study area
+  and the check of a parameter set warn when the limit is larger than that of the latest base
+  step of a core municipality (its processing record), or when that step ran with another buffer
+  rule and so without a time limit (#368).</li>
 <li>The public transport <code>T₀</code> does not set the limit: the buffer is selected with walking and car
   times.</li>
 <li>A package keeps every feature of the version before it, so a smaller limit removes nothing
