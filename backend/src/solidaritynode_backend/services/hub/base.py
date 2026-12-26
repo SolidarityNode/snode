@@ -12,11 +12,14 @@ transaction**:
   ``HE-…``) that is found again by the SHA-256 of its source geometry, so a rerun or a
   neighbour's onboarding reuses it. A feature already present (from an earlier onboarding) is
   reused, never duplicated; one whose source data changed is updated; one that disappeared from
-  the source is **closed** (``valid_to``), never deleted.
+  the part of the source this step read is **closed** (``valid_to``), never deleted.
 * **selection**: for the ``travel_time`` rule (default; OQ-28 decision 1) the **candidate
   area**: the municipalities and units within the distance a car covers within the time limit
-  at :data:`CANDIDATE_SPEED_KMH`; the buffer itself (what is reachable within the limit on the
-  network) is selected when a package is published (DP-006). Alternatives: whole neighbouring
+  at :data:`CANDIDATE_SPEED_KMH`. That is one leg of the buffer, municipality to facility; the
+  second, facility to competing unit, is in the area of the facility's own municipality, which
+  has its base step before any facility enters the hub (DP-003 step 2). The buffer itself (what
+  is reachable within the limit on the network) is selected when a package is published
+  (DP-006). Alternatives: whole neighbouring
   municipalities, or units within a distance of the core municipality. Spatial units are
   whatever the registered source holds (communities, census blocks, grid cells); nothing
   assumes a kind of unit (the choice for large
@@ -358,11 +361,16 @@ type BBox = tuple[float, float, float, float]
 
 
 def _bbox(db: Session, geom_sql: str, srid: int, params: Mapping[str, Any]) -> BBox:
-    """Bounding box ``(min_x, min_y, max_x, max_y)`` of a hub-CRS geometry in ``srid``."""
+    """Bounding box ``(min_x, min_y, max_x, max_y)`` of a hub-CRS geometry in ``srid``.
+
+    The sides of the box get extra points before they are reprojected: a side that is straight in
+    one CRS is curved in the other, so its corners alone would leave a strip out.
+    """
     row = db.execute(
         text(
-            f"SELECT ST_XMin(b), ST_YMin(b), ST_XMax(b), ST_YMax(b) FROM "
-            f"(SELECT ST_Transform(ST_Envelope({geom_sql}), {srid}) AS b) s"
+            "SELECT ST_XMin(b), ST_YMin(b), ST_XMax(b), ST_YMax(b) FROM "
+            "(SELECT ST_Transform(ST_Segmentize(e, greatest(ST_Perimeter(e) / 400, 1)), "
+            f"{srid}) AS b FROM (SELECT ST_Envelope({geom_sql}) AS e) o) s"
         ),
         dict(params),
     ).one()
@@ -836,7 +844,13 @@ def _base(
         )
     ctx.progress(0.9)
 
-    # 7. Close what disappeared from the source within the selected municipalities.
+    # 7. Close what disappeared from the source within the selected municipalities. The network
+    # was read around the kept units only, so a node or edge beyond them is not judged: the base
+    # step of another municipality loaded it, and a buffer may need it (DP-003 step 7; #385).
+    read = {
+        layer: f"AND geom && (SELECT ST_SetSRID(ST_Extent(geom)::geometry, {hub}) FROM hb_unit) "
+        for layer in ("network_nodes", "network_edges")
+    }
     seen: dict[str, set[str]] = {
         "municipalities": set(selected)
         | {str(r[0]) for r in db.execute(text("SELECT code FROM hb_mun"))},
@@ -848,7 +862,7 @@ def _base(
         for fid, mun, props in db.execute(
             text(
                 "SELECT feature_id, municipality_id, properties FROM hub_features WHERE layer = :l "
-                "AND municipality_id = ANY(:sel) AND valid_to IS NULL"
+                f"{read.get(layer, '')}AND municipality_id = ANY(:sel) AND valid_to IS NULL"
             ),
             {"l": layer, "sel": selected},
         ):
