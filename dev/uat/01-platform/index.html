@@ -3536,6 +3536,30 @@ administrator or viewer, so both stay logged in.</p>
 <td>Parking in the town now takes 25 minutes (OQ-53), so a car trip from A1 to the desk F1 (about 6.5 min of driving with traffic) passes the car T₀. <strong>Service gap, residents with a car</strong> of Unit A1 rises (about 3 → 8 appointments a week), and so do A3, A4 and A6. A2, next to the community centre, falls: the desk's appointments go to whoever still reaches it. No note about missing traffic or parking values appears.</td>
 <td>☐</td>
 </tr>
+<tr>
+<td>14k</td>
+<td>In <strong>Parameters</strong>, on the row "time limit of the trip (T₀) · walking" click <strong>Add a more specific value</strong>; as <strong>Service</strong> choose <strong>Social services desk</strong>; type 15, 25, 35 and a source; save. Then run <strong>Baseline (no changes)</strong></td>
+<td>Before you choose the service, the form says that a value for exactly this exists and <strong>Save as a new version</strong> is disabled. Then it says "The new value applies to: everyone: every group and all residents · Social services desk (synthetic) · walking." and that the most specific value is used. After saving, the new row stands after the other walking time limits, with "— (added locally)". The run's <strong>Reproducibility</strong> says <code>+local.4</code>.</td>
+<td>☐</td>
+</tr>
+<tr>
+<td>14l</td>
+<td>In <strong>Parameters</strong>, under <strong>How each service works</strong>, click <strong>Change</strong> on Social services desk; type <code>45</code> for the length of a visit and a source; save</td>
+<td>The row says "a visit lasts 45 min" with <strong>local change</strong>, next to the package's "a visit lasts 30 min". <strong>History of changes</strong> names the service and the source.</td>
+<td>☐</td>
+</tr>
+<tr>
+<td>14m</td>
+<td><strong>Change</strong> the same service again; choose <strong>the staff go to the residents</strong>, type a source and leave the time limits of the staff's trip empty; save. Then click <strong>Cancel</strong></td>
+<td>Nothing is saved: "Configuration of Social services desk (synthetic): when the staff go to the residents, Social services desk (synthetic) needs a time limit of the staff's trip (T₀) for: walking, car."</td>
+<td>☐</td>
+</tr>
+<tr>
+<td>14n</td>
+<td>Click <strong>Undo my change</strong> on Social services desk under <strong>How each service works</strong>, then on the row you added in step 14k</td>
+<td>The visit is 30 minutes again and the added row is gone. The version is <code>+local.7</code>: every save, also an undo, is a new version.</td>
+<td>☐</td>
+</tr>
 </tbody>
 </table>
 <h2 id="e-scenario-editor">E. Scenario editor<a class="headerlink" href="#e-scenario-editor" title="Permanent link">&para;</a></h2>
@@ -4002,7 +4026,7 @@ administrator or viewer, so both stay logged in.</p>
 <tr>
 <td>48a</td>
 <td>Open <strong>Parameters</strong></td>
-<td>"Version in use: demo-study-area-a 1.1.0+local.2": your changes are kept. A box <strong>After the data update</strong> says "time limit of the trip (T₀) (Older people, walking): the package value changed after you changed it. Package now: lowest 15 min, most likely 22 min, highest 30 min." Click <strong>Keep my changes as they are</strong>: the box disappears and the version becomes <code>+local.3</code>.</td>
+<td>"Version in use: demo-study-area-a 1.1.0+local.7": your changes are kept. A box <strong>After the data update</strong> says "time limit of the trip (T₀) (Older people, walking): the package value changed after you changed it. Package now: lowest 15 min, most likely 22 min, highest 30 min." Click <strong>Keep my changes as they are</strong>: the box disappears and the version becomes <code>+local.8</code>.</td>
 <td>☐</td>
 </tr>
 <tr>

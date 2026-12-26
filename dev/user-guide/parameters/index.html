@@ -1065,6 +1065,28 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#add-a-more-specific-value" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Add a more specific value
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#change-how-a-service-works" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Change how a service works
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#after-a-data-update" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3003,6 +3025,28 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#add-a-more-specific-value" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Add a more specific value
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#change-how-a-service-works" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Change how a service works
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#after-a-data-update" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3055,12 +3099,24 @@
 <ul>
 <li><strong>I know the exact value</strong>: one number.</li>
 <li><strong>Lowest, most likely and highest value</strong>: three numbers.</li>
-<li><strong>Counted: how many of how many</strong>: for shares only, for example 150 of 400 residents.</li>
+<li><strong>Counted: how many of how many</strong>: for shares only, for example 150 of 400 residents. Type whole numbers without separators: 1200, not 1,200.</li>
 <li><strong>Measured: typical value and how much it varies</strong>: for measured quantities only, such as times.</li>
 </ul>
 <p>Shares are typed as percentages. As you type, a sentence says what the numbers mean, for example "Most likely about 20 min; 9 times in 10 between 16.9 min and 23.2 min". Give the <strong>source</strong> of the value; tick <strong>Computed from our own operation data</strong> when it comes from your installation's records.</p>
 <p><strong>Save as a new version</strong> keeps every earlier version: the list <strong>History of changes</strong> shows them. <strong>Undo my change</strong> goes back to the package's value, as a new version too. Nothing in the data package ever changes.</p>
 <p>A run uses the newest version. A change that only corrects the source text does not change what is drawn, so running the same scenario again reuses the earlier result.</p>
+<h2 id="add-a-more-specific-value">Add a more specific value<a class="headerlink" href="#add-a-more-specific-value" title="Permanent link">&para;</a></h2>
+<p><strong>Add a more specific value</strong>, on any row whose parameter can apply to a part of the area, opens the same form with a choice of what the value is <strong>only for</strong>: a group, a service, a mode, a municipality or spatial unit, a facility or a zone type, whichever that parameter takes. For example, a walking time limit only for the social services desk.</p>
+<p>The form says in words what the new value applies to. Where several values fit, the most specific one is used: first a value for one facility, then for a spatial unit or a municipality, then for a service, then for a group. So a time limit for one service also applies to older people at that service, even when they have a general time limit of their own.</p>
+<p>The new value appears after the package's values of the same kind, marked <strong>added locally</strong>. <strong>Undo my change</strong> removes it.</p>
+<h2 id="change-how-a-service-works">Change how a service works<a class="headerlink" href="#change-how-a-service-works" title="Permanent link">&para;</a></h2>
+<p><strong>How each service works</strong> lists the configuration of each service next to the package's. Analysts and administrators click <strong>Change</strong> and answer three questions:</p>
+<ul>
+<li><strong>Who goes to whom?</strong> The residents go to the facility, or the staff go to the residents. When the staff travel, the service needs a time limit of the staff's trip on foot and by car; the form asks for them if they are missing.</li>
+<li><strong>How long is a visit, in minutes?</strong> Only trips by public transport depend on it, and the model does not compute them.</li>
+<li><strong>What limits how many can be served?</strong> Places, staff hours, opening hours. Each needs a <strong>productivity</strong> value for the service: if it is missing, add it first from a productivity row.</li>
+</ul>
+<p>When a rule is broken, nothing is saved and a message names the row and says what is missing. A service whose time limits of the staff's trip come from the data package cannot be changed to one where the residents travel. The source you give appears in <strong>History of changes</strong>. <strong>Undo my change</strong> goes back to the package's configuration.</p>
 <h2 id="after-a-data-update">After a data update<a class="headerlink" href="#after-a-data-update" title="Permanent link">&para;</a></h2>
 <p>Your changes stay when a new data package version is activated. If the package's value of a row you changed is now different, or gone, or the row names something the new data no longer have, a box <strong>After the data update</strong> lists it with the package's value now. <strong>Remove my change</strong> drops it; <strong>Keep my changes as they are</strong> keeps them all. A change that names something the data no longer have does not apply until you remove it.</p>
 
