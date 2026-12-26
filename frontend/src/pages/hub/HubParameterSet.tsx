@@ -6,6 +6,7 @@ import { ErrorMessage } from "../../components/ErrorMessage";
 import { FileInput } from "../../components/FileInput";
 import { formatDateTime } from "../../components/dates";
 import { useT } from "../../i18n/context";
+import { BaseStepWarning } from "./BaseStepWarning";
 import { limitFallback, limitText } from "./bufferLimit";
 
 type ParameterSet = HubSchemas["ParameterSetOut"];
@@ -295,6 +296,7 @@ export function HubParameterSet({
                   {limitFallback(t, check.buffer_limit)}
                 </p>
               )}
+              <BaseStepWarning limit={check.buffer_limit} below={check.base_steps_below} />
               {check.unmatched.length > 0 && (
                 <fieldset data-testid="parameter-unmatched">
                   <legend>{t("hub.params.unmatched", { count: check.unmatched.length })}</legend>

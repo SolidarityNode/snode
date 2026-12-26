@@ -1740,6 +1740,19 @@ export interface components {
       version: string | null;
     };
     /**
+     * BaseStepLimitOut
+     * @description A core municipality whose base step ran with a smaller limit than the buffer's (#368).
+     */
+    BaseStepLimitOut: {
+      /**
+       * Limit Min
+       * @description Time limit of its latest base step in minutes; null when that ran with another buffer rule, without a time limit
+       */
+      limit_min: number | null;
+      /** Municipality Id */
+      municipality_id: string;
+    };
+    /**
      * BufferLimitOut
      * @description Time limit of a study area's travel_time buffer and where it comes from (OQ-28; #307).
      */
@@ -2846,6 +2859,11 @@ export interface components {
      * @description The check of an upload, before it is saved.
      */
     ParameterCheckOut: {
+      /**
+       * Base Steps Below
+       * @description Core municipalities whose base step ran with a smaller limit than buffer_limit: neighbours between the two may be missing from the hub
+       */
+      base_steps_below?: components["schemas"]["BaseStepLimitOut"][];
       /** @description Buffer time limit with this set (travel_time rule) */
       buffer_limit?: components["schemas"]["BufferLimitOut"] | null;
       changes: components["schemas"]["ParameterChangesOut"] | null;
@@ -4008,6 +4026,11 @@ export interface components {
      * @description A study area with its packages and whether an update is available.
      */
     StudyAreaOut: {
+      /**
+       * Base Steps Below
+       * @description Core municipalities whose base step ran with a smaller limit than buffer_limit: neighbours between the two may be missing from the hub
+       */
+      base_steps_below?: components["schemas"]["BaseStepLimitOut"][];
       /** Buffer Distance M */
       buffer_distance_m: number | null;
       /** @description The time limit in use and its source (travel_time rule) */

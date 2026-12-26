@@ -79,6 +79,7 @@ from solidaritynode_backend.services.hub.facilities import hours_pattern
 from solidaritynode_backend.services.hub.parameters import (
     SOURCE_LAYER_TYPE,
     PackageParameters,
+    base_steps_below,
     buffer_limit,
     package_changes,
     package_parameters,
@@ -655,6 +656,7 @@ def list_study_areas(db: Session, settings: Settings) -> list[dict[str, Any]]:
             {
                 **area,
                 "buffer_limit": changes["buffer_limit"],
+                "base_steps_below": base_steps_below(db, area, changes["buffer_limit"]),
                 "buffer_municipalities": changes["buffer"],
                 "packages": packages,
                 "last_version": changes["last"]["version"] if changes["last"] else None,
