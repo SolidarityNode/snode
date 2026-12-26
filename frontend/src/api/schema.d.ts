@@ -2934,12 +2934,26 @@ export interface components {
      * @description Capacity inputs of one service.
      */
     ServiceInputs: {
+      /** Declared Max Week */
+      declared_max_week?: number | null;
+      /** Declared Source */
+      declared_source?: ("facility_data" | "declared" | "regulatory" | "expert") | null;
+      /** Hours Source */
+      hours_source?: ("facility_data" | "declared" | "regulatory" | "expert") | null;
+      /** Opening Hours */
+      opening_hours?: string | null;
       /** Places */
       places?: number | null;
+      /** Places Source */
+      places_source?: ("facility_data" | "declared" | "regulatory" | "expert") | null;
       /** Service Id */
       service_id: string;
       /** Staff */
       staff?: number | null;
+      /** Staff Hours Week */
+      staff_hours_week?: number | null;
+      /** Staff Source */
+      staff_source?: ("facility_data" | "declared" | "regulatory" | "expert") | null;
       /** Throughput */
       throughput?: number | null;
       /** Throughput Unit */

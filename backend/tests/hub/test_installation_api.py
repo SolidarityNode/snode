@@ -182,7 +182,7 @@ def test_validation_errors_reject_at_once(hub_with_areas: dict[str, Any], hub_ap
         "/hub/installation/submissions", json=_payload(_rows("facilities-M-A-errors.csv"))
     ).json()
     assert result["state"] == "rejected_by_validation"
-    assert result["errors"] == 4
+    assert result["errors"] == 5
 
 
 def test_conflicts_are_detected_resolved_per_item_and_visible_to_the_submitter(

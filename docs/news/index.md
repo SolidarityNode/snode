@@ -3,6 +3,7 @@
 What changed in SolidarityNode and what you can do now, in a few lines. Details are in the [changelog](../../CHANGELOG.md) and the user guide. This page is also in Greek: choose **Ελληνικά** in the language menu.
 
 <!-- BEGIN GENERATED: news-index (scripts/docs_indexes.py; do not edit by hand) -->
+- **26 Dec 2026** · [Staff hours and sources in the facility file](2026-12-26-facility-capacity.md): The facility file for the hub now also takes staff hours, a declared maximum and the source of each capacity value.
 - **25 Dec 2026** · [Save and run a scenario in one step](2026-12-25-save-and-run.md): In the scenario editor, one button now saves a scenario and runs it.
 - **25 Dec 2026** · [Results in plain words, on the map and in the table](2026-12-25-results-in-plain-words.md): Results now say in plain words what each number means, and the map and the table select the same spatial unit.
 - **25 Dec 2026** · [Values for one service or one area](2026-12-25-more-specific-values.md): A municipality can now give a value for one service, group or area only, and set how each service works.

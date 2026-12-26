@@ -222,6 +222,22 @@ HUB_MESSAGES: Final[Mapping[str, str]] = MappingProxyType(
             "row {row}: no opening hours; Find a service cannot tell when this facility is "
             "open. Write them for example as {example}"
         ),
+        "hub.import.service_hours_unreadable": (
+            "row {row}, opening_hours: {value} could not be read at {part}. Write the service's "
+            "hours for example as {example}, or leave the cell empty when they are the facility's"
+        ),
+        "hub.import.bad_source_level": (
+            "row {row}, {column}: {value} is not a source level (facility_data, declared, "
+            "regulatory or expert)"
+        ),
+        "hub.import.source_without_value": (
+            "row {row}: {column} is given, but {value} is empty; fill in the value or clear the "
+            "source level"
+        ),
+        "hub.import.source_missing": (
+            "row {row}: values without their source level; fill in {columns}, otherwise the "
+            "capacity of this service cannot be computed"
+        ),
         "hub.import.required": "row {row}: {column} is required",
         "hub.import.other_municipality": (
             "row {row}: municipality {value} is not the municipality of this import "

@@ -193,7 +193,8 @@ each input: `places_source`, `staff_source` (persons and hours), `hours_source` 
 `declared_source`, each one of `declared`, `facility_data`, `regulatory`, `expert`. A level
 needs its value; opening hours must parse; hours and maxima are not negative. `throughput` keeps
 its name and means services actually delivered in a typical week: a check, never capacity
-(R18). A table without these columns imports as before.
+(R18). A table without these columns imports as before. Hub packages carry them since #76, from
+the import template (DP-004).
 
 **Why:** opens in QGIS, keeps the projected CRS properly declared, simple to check by hand,
 needs no new library to read or write.

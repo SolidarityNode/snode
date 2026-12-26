@@ -5,6 +5,8 @@ import { unwrap } from "../../api/client";
 import { hubApi, type Changeset, type HubSchemas } from "../../api/hub";
 import { useSession } from "../../app/session";
 import { ErrorMessage } from "../../components/ErrorMessage";
+import { ServiceFields } from "../../components/ServiceFields";
+import { serviceInputs } from "../../components/serviceInputs";
 import { label } from "../../components/labels";
 import { useT } from "../../i18n/context";
 import { ChangesetView } from "./ChangesetView";
@@ -23,7 +25,6 @@ const FIELDS = [
   "notes",
 ] as const;
 const QUALITIES = ["open_data", "estimated", "verified_by_municipality"] as const;
-const SERVICE_FIELDS = ["service_id", "places", "staff", "throughput", "throughput_unit"] as const;
 
 /**
  * A facility's history (every approved change with author, date, source) and the manual edit
@@ -81,18 +82,7 @@ export function HubFacilityPage() {
     e.preventDefault();
     setError(null);
     try {
-      const services =
-        isNew || service.service_id
-          ? [
-              {
-                service_id: service.service_id ?? "",
-                places: service.places ? Number(service.places) : null,
-                staff: service.staff ? Number(service.staff) : null,
-                throughput: service.throughput ? Number(service.throughput) : null,
-                throughput_unit: service.throughput_unit ?? null,
-              },
-            ]
-          : [];
+      const services = isNew || service.service_id ? [serviceInputs(service)] : [];
       setResult(
         await unwrap(
           hubApi.POST("/hub/facilities/edits", {
@@ -206,18 +196,7 @@ export function HubFacilityPage() {
             ))}
           <fieldset>
             <legend>{isNew ? t("hub.facility.service") : t("hub.facility.service_change")}</legend>
-            {SERVICE_FIELDS.map((k) => (
-              <label key={k}>
-                {label(t, "hub.field", k)}{" "}
-                <input
-                  value={service[k] ?? ""}
-                  required={isNew && k === "service_id"}
-                  onChange={(e) => {
-                    setService({ ...service, [k]: e.target.value });
-                  }}
-                />
-              </label>
-            ))}
+            <ServiceFields values={service} required={isNew} onChange={setService} />
           </fieldset>
           {!isNew && (
             <label>

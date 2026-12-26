@@ -8,6 +8,8 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
+from solidaritynode_backend.schemas.scenario import SourceLevelIn
+
 __all__ = [
     "ApproveIn",
     "ChangesetOut",
@@ -267,6 +269,13 @@ class ServiceInputs(BaseModel):
     staff: float | None = None
     throughput: float | None = None
     throughput_unit: str | None = None
+    staff_hours_week: float | None = None
+    opening_hours: str | None = None
+    declared_max_week: float | None = None
+    places_source: SourceLevelIn | None = None
+    staff_source: SourceLevelIn | None = None
+    hours_source: SourceLevelIn | None = None
+    declared_source: SourceLevelIn | None = None
 
 
 class FacilityEditIn(BaseModel):

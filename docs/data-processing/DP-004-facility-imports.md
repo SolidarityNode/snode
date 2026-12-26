@@ -4,7 +4,7 @@
 | --- | --- |
 | Status | done (v0.2) |
 | Author | SolidarityNode contributors |
-| Date | 2026-11-26 |
+| Date | 2026-11-26 (capacity fields: 2026-12-26) |
 | Municipality / study area | any municipality whose base step is done (DP-003) |
 | Used in | the `facilities` layer and `tables/facility_services.csv` of hub packages |
 | QGIS version | not used; files may be prepared in QGIS or a spreadsheet program |
@@ -32,7 +32,7 @@ only.
    unknown columns (and list them); clear public phone numbers that are Greek mobile numbers and
    e-mails of the form `first.last@` (and list them).
 2. **Validate** every row (required fields, known service, numbers with a dot, no negative
-   values, throughput unit equal to the service unit, quality and status values) and every
+   values, throughput unit equal to the service unit, source levels, quality and status values) and every
    facility (consistent rows, coordinates inside the municipality, a spatial unit containing
    the point; nearest network node).
 3. **Match**: `facility_id`, then `external_id` among the municipality's facilities; otherwise
@@ -77,6 +77,31 @@ text is kept as it is.
       round trip through a package, a conflict on hours, Greek hours stored, exported and
       published canonically (`core/tests/test_opening_hours.py`,
       `backend/tests/hub/test_opening_hours.py`)
+
+## Capacity fields (OQ-42, #76)
+Per facility and service the template carries what the bottleneck rule needs (Spec 01 R15–R18),
+with the names of the package table (ADR 0013): `staff_hours_week`, `opening_hours` (only when
+they differ from the facility's), `declared_max_week` and the source level of each input
+(`places_source`, `staff_source` for persons and hours, `hours_source`, `declared_source`), one of
+`facility_data`, `declared`, `regulatory`, `expert`. `throughput` is the units actually delivered
+in a typical week (OQ-25): a check, never capacity. The hub stores the values as given and computes
+nothing from them.
+
+- **Errors:** a level outside the four (`hub.import.bad_source_level`) or without its value
+  (`hub.import.source_without_value`); service hours that do not parse
+  (`hub.import.service_hours_unreadable`), since a package refuses them; negative or unreadable
+  numbers.
+- **Warning:** a value without its level (`hub.import.source_missing`, one per row, naming the
+  columns). It does not block, so files in the earlier template and facilities approved before this
+  change stay valid; the capacity rule cannot use such a value until its level is given.
+- **Hours:** service hours equal to the facility's are stored as empty. A level for facility hours
+  that are missing or unreadable is not stored; those hours have their own warning (above).
+- **Manual edit:** the form changes one service; its empty fields and the facility's other services
+  keep their values.
+
+- [x] Accepted and refused values, a file in the earlier template, a form edit, and hub file →
+      package → installation with the capacity of one service computed by hand
+      (`backend/tests/hub/test_capacity_fields.py`)
 
 ## Assumptions and limitations
 - The personal-data detection is a list of header patterns and two value patterns; it cannot

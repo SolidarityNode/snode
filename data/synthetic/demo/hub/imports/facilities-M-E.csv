@@ -1,2 +1,2 @@
-facility_id,external_id,name,municipality,x,y,lon,lat,address,facility_type,service_id,places,staff,throughput,throughput_unit,operating_hours,status,quality,public_phone,public_email,source,notes
-,REG-F6,Service desk 6 (fictional),M-E,293800.0,3882950.0,,,,service_desk,S-SD,4,1,40,appointment,Mon-Fri 08:00-16:00,open,verified_by_municipality,2100000000,info@example.org,Synthetic municipal register (fictional),
+facility_id,external_id,name,municipality,x,y,lon,lat,address,facility_type,service_id,places,staff,throughput,throughput_unit,staff_hours_week,opening_hours,declared_max_week,places_source,staff_source,hours_source,declared_source,operating_hours,status,quality,public_phone,public_email,source,notes
+,REG-F6,Service desk 6 (fictional),M-E,293800.0,3882950.0,,,,service_desk,S-SD,4,1,40,appointment,35,,,expert,expert,expert,,Mon-Fri 08:00-16:00,open,verified_by_municipality,2100000000,info@example.org,Synthetic municipal register (fictional),

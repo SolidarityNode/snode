@@ -51,14 +51,14 @@ concept's term the same everywhere; do not translate one concept two ways.
 | walking / car (modes) | πεζή / αυτοκίνητο | in use | everywhere |
 | staff / places | προσωπικό / θέσεις | decided (UAT 02) | capacity inputs, hub facility import, XLSX instructions |
 | throughput (services delivered per week; a check, not capacity, OQ-42) | αριθμός εξυπηρετήσεων (την εβδομάδα) | decided (2026-12-03, #62; replaces «δυναμικότητα εξυπηρέτησης») | capacity inputs, hub facility import, XLSX instructions |
-| staff hours per week / opening hours / declared maximum per week (OQ-42) | ώρες προσωπικού την εβδομάδα / ωράριο / δηλωμένο μέγιστο την εβδομάδα | in use | study area |
+| staff hours per week / opening hours / declared maximum per week (OQ-42) | ώρες προσωπικού την εβδομάδα / ωράριο / δηλωμένο μέγιστο την εβδομάδα | in use | study area, hub facility import (#76) |
 | the trip to the facilities (cause of a scenario's change, OQ-60); for staff-travel services: the staff's trip to the spatial unit | η διαδρομή προς τις δομές· η διαδρομή του προσωπικού προς τη χωρική μονάδα | in use (OQ-60, #313) | run page, comparison |
 | hours per person at the facilities (cause of a scenario's change, OQ-60); details: capacity, competition | οι ώρες ανά άνθρωπο στις δομές· δυναμικότητα, ανταγωνισμός | in use (OQ-60, #313) | run page, comparison |
 | the new facility (cause of a scenario's change, OQ-60 amendment) | η νέα δομή | in use (OQ-60, #317) | run page, comparison |
 | widening of expert ranges (OQ-45, `expert_widening`) | άνοιγμα των ευρών ειδικών | proposed (OQ-45) | Parameters page |
 | hours open per week (a capacity input of a scenario, #78) | ώρες λειτουργίας την εβδομάδα | proposed (#78) | scenario editor |
 | companion run of a scenario (its travel times, diagnostic model) | συνοδευτική εκτέλεση· link: «Χρόνοι διαδρομής (χωρίς κίνηση και στάθμευση)» | proposed (#78) | run page |
-| source level (source ladder, OQ-42), most reliable first: facility data / declared / regulatory / expert | επίπεδο πηγής, από το πιο αξιόπιστο: στοιχεία της δομής / δηλωμένο από τον δήμο / κανονιστικά στοιχεία / εκτίμηση ειδικών | in use | study area |
+| source level (source ladder, OQ-42), most reliable first: facility data / declared / regulatory / expert | επίπεδο πηγής, από το πιο αξιόπιστο: στοιχεία της δομής / δηλωμένο από τον δήμο / κανονιστικά στοιχεία / εκτίμηση ειδικών | in use | study area, hub facility import (#76) |
 | median | διάμεσος | in use | results, comparison |
 | interval | διάστημα | in use | results, comparison |
 | uncertainty | αβεβαιότητα | in use | results, comparison, map layers |

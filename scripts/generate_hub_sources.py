@@ -191,6 +191,7 @@ FACILITY_COLUMNS = [
     "staff",
     "throughput",
     "throughput_unit",
+    *demo.FACILITY_CAPACITY_COLUMNS,
     "operating_hours",
     "status",
     "quality",
@@ -201,6 +202,10 @@ FACILITY_COLUMNS = [
 ]
 SERVICE_UNIT = {sid: unit for sid, _, unit, _ in demo.SERVICES}
 HOURS = "Mon-Fri 08:00-16:00"
+# Hours of one service that differ from the facility's (HOURS); empty elsewhere.
+SERVICE_HOURS = {("F4", "S-SD"): "Mo-Fr 08:00-14:00"}
+# OQ-42 fields of a facility that DP-001 does not have: an expert's estimate (placeholder).
+ESTIMATED_CAPACITY = (35, "", None, "expert", "expert", "expert", "")
 
 
 def _xy(x_km: float, y_km: float) -> tuple[float, float]:
@@ -534,6 +539,9 @@ def _facility_rows(
             places, staff, throughput = (capacity or {}).get(
                 (ext, sid), (places, staff, throughput)
             )
+            fid = _demo_id(name)
+            hours, _, declared, *levels = demo.FACILITY_CAPACITY.get((fid, sid), ESTIMATED_CAPACITY)
+            fields = (hours, SERVICE_HOURS.get((fid, sid), ""), declared, *levels)
             rows.append(
                 {
                     "facility_id": "",
@@ -551,6 +559,7 @@ def _facility_rows(
                     "staff": staff,
                     "throughput": throughput,
                     "throughput_unit": SERVICE_UNIT[sid],
+                    **dict(zip(demo.FACILITY_CAPACITY_COLUMNS, fields, strict=True)),
                     "operating_hours": HOURS,
                     "status": "open",
                     "quality": quality,
@@ -595,6 +604,7 @@ def write_imports(out: Path) -> None:
     errors[0]["name"] = ""  # required field missing
     errors[1]["service_id"] = "S-XX"  # unknown service type
     errors[2]["throughput_unit"] = "visit"  # wrong unit for S-SD (appointment)
+    errors[2]["staff_source"] = "survey"  # not a level of the source ladder (OQ-42)
     errors[3]["x"], errors[3]["y"] = f"{_xy(7, 1)[0]:.1f}", f"{_xy(7, 1)[1]:.1f}"  # in M-B
     _write_dicts(out / "facilities-M-A-errors.csv", errors)
 
