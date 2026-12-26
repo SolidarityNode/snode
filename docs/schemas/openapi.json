@@ -1870,6 +1870,22 @@
             "title": "Families",
             "type": "array"
           },
+          "optional": {
+            "description": "Key columns a row may fill to apply to fewer cells (ADR 0021)",
+            "items": {
+              "type": "string"
+            },
+            "title": "Optional",
+            "type": "array"
+          },
+          "required": {
+            "description": "Key columns a row of this parameter must fill",
+            "items": {
+              "type": "string"
+            },
+            "title": "Required",
+            "type": "array"
+          },
           "share": {
             "description": "A share in [0, 1]: shown as a percentage",
             "title": "Share",
@@ -1883,6 +1899,8 @@
         },
         "required": [
           "code",
+          "required",
+          "optional",
           "families",
           "share",
           "unit"

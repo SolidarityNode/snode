@@ -4,107 +4,28 @@ import { ApiError, api, getCatalog, unwrap, type Schemas } from "../api/client";
 import { ErrorMessage } from "../components/ErrorMessage";
 import { label, num } from "../components/labels";
 import { formatDateTime } from "../components/dates";
-import { useT, type Translate } from "../i18n/context";
+import { useT } from "../i18n/context";
+import { AddRowForm } from "./parameters/AddRowForm";
+import { OverrideForm } from "./parameters/OverrideForm";
+import { ServiceForm } from "./parameters/ServiceForm";
+import {
+  amount,
+  keyText,
+  problemText,
+  readingOrder,
+  reconcileText,
+  rowText,
+  sameKey,
+  serviceText,
+  type Cells,
+  type Override,
+  type ServiceRow,
+  type State,
+  type ValueRow,
+} from "./parameters/words";
 
-type State = Schemas["ParameterSetOut"];
-type ValueRow = Schemas["ValueRowOut"];
-type Info = Schemas["ParameterInfoOut"];
-type Override = Schemas["OverrideIn"];
-type Cells = Record<string, string>;
-
-const KEY_COLUMNS = [
-  "group_id",
-  "service_id",
-  "mode",
-  "component",
-  "area_id",
-  "facility_id",
-  "zone_type",
-];
-
-/** How a person knows a value, and the distribution family it becomes (ADR 0021; #120). */
-const WAYS = { exact: "fixed", three: "pert", counted: "beta", measured: "lognormal" } as const;
-type Way = keyof typeof WAYS;
-
-function sameKey(a: Cells, b: Cells): boolean {
-  return a.parameter === b.parameter && KEY_COLUMNS.every((c) => (a[c] ?? "") === (b[c] ?? ""));
-}
-
-/** A number of a parameter in words: a percentage for shares, else the number and its unit. */
-function amount(t: Translate, lang: string, value: number | null | undefined, info?: Info): string {
-  if (value === null || value === undefined) return "—";
-  // Three significant figures: enough to read a parameter, without the noise of the draws.
-  const shown = (x: number) => num(Number(x.toPrecision(3)), lang);
-  if (info?.share) return `${shown(value * 100)} %`;
-  const unit = info?.unit ? label(t, "params.unit", info.unit) : "";
-  return unit ? `${shown(value)} ${unit}` : shown(value);
-}
-
-/** How a row is written, in the words of the form (not the family's name). */
-function rowText(t: Translate, lang: string, row: Cells, info?: Info): string {
-  const n = (c: string) => amount(t, lang, row[c] === "" ? null : Number(row[c]), info);
-  switch (row.family) {
-    case "fixed":
-      return t("params.text_exact", { value: n("value") });
-    case "pert":
-    case "triangular":
-      return t("params.text_three", {
-        low: n("low"),
-        most_likely: n("most_likely"),
-        high: n("high"),
-      });
-    case "beta":
-      return t("params.text_counted", {
-        count: row.alpha ?? "",
-        total: Number(row.alpha) + Number(row.beta),
-      });
-    case "lognormal":
-      return t("params.text_measured", { median: n("median"), factor: row.gsd ?? "" });
-    default:
-      return row.family ?? "";
-  }
-}
-
-/** What happened to an override after a package change, in words (ADR 0021). */
-function reconcileText(
-  t: Translate,
-  status: Schemas["ReconciledOut"]["status"],
-  vars: { row: string; key: string },
-): string {
-  if (status === "changed") return t("params.reconcile_changed", vars);
-  if (status === "removed") return t("params.reconcile_removed", vars);
-  return t("params.reconcile_unresolved", vars);
-}
-
-/** The row of the form, in the columns of values.csv, from what the person typed. */
-function formRow(base: Cells, way: Way, fields: Cells, share: boolean, source: string): Cells {
-  const value = (c: string) => {
-    const x = Number((fields[c] ?? "").replace(",", "."));
-    return share ? String(x / 100) : String(x);
-  };
-  const row: Cells = {
-    parameter: base.parameter ?? "",
-    ...Object.fromEntries(KEY_COLUMNS.map((c) => [c, base[c] ?? ""])),
-    family: WAYS[way],
-    source,
-  };
-  if (way === "exact") row.value = value("value");
-  if (way === "three") {
-    row.low = value("low");
-    row.most_likely = value("most_likely");
-    row.high = value("high");
-  }
-  if (way === "counted") {
-    const count = Number(fields.count);
-    row.alpha = String(count);
-    row.beta = String(Number(fields.total) - count);
-  }
-  if (way === "measured") {
-    row.median = value("median");
-    row.gsd = (fields.gsd ?? "").replace(",", ".");
-  }
-  return row;
-}
+/** The form that is open: change a row, add a more specific one, or configure a service. */
+type Open = { form: "change" | "add"; row: ValueRow } | { form: "service"; service: ServiceRow };
 
 /**
  * The parameter set of the active data version and its local overrides (ADR 0021; #120).
@@ -116,7 +37,8 @@ export function ParametersPage() {
   const [state, setState] = useState<State | null>(null);
   const [catalog, setCatalog] = useState<Schemas["CatalogOut"] | null>(null);
   const [error, setError] = useState<unknown>(null);
-  const [editing, setEditing] = useState<ValueRow | null>(null);
+  const [open, setOpen] = useState<Open | null>(null);
+  const [problems, setProblems] = useState<string[]>([]);
   const [saved, setSaved] = useState<string | null>(null);
 
   const load = useCallback(() => {
@@ -136,41 +58,51 @@ export function ParametersPage() {
   if (!state || !catalog) return <p role="status">{t("common.loading")}</p>;
 
   const info = new Map(state.parameters.map((p) => [p.code, p]));
-  const keyText = (key: Record<string, string>) =>
-    KEY_COLUMNS.filter((c) => key[c])
-      .map((c) => {
-        const v = key[c] ?? "";
-        if (c === "group_id")
-          return v === "ALL"
-            ? t("results.all_residents")
-            : (catalog.groups.find((g) => g.group_id === v)?.name ?? v);
-        if (c === "service_id") return catalog.services.find((s) => s.service_id === v)?.name ?? v;
-        if (c === "mode") return label(t, "mode", v);
-        if (c === "component") return label(t, "params.component", v);
-        if (c === "zone_type") return label(t, "zone_type", v);
-        return v;
-      })
-      .join(", ") || t("params.everyone");
+  const places = (key: Cells) => keyText(t, catalog, key);
+  const serviceName = (id: string) => catalog.services.find((s) => s.service_id === id)?.name ?? id;
   const current: Override[] = state.overrides.map((o) => ({
     kind: o.kind,
     row: o.row,
     from_operation_data: o.from_operation_data,
   }));
 
-  async function save(overrides: Override[], note = ""): Promise<string[]> {
+  const save = async (overrides: Override[], note = ""): Promise<string[]> => {
     try {
       const out = await unwrap(api.POST("/parameter-set/overrides", { body: { overrides, note } }));
       setSaved(out.version);
-      setEditing(null);
+      setProblems([]);
+      setOpen(null);
       load();
       return [];
     } catch (e: unknown) {
-      if (e instanceof ApiError && e.problems.length > 0) return e.problems;
+      if (e instanceof ApiError && e.problems.length > 0)
+        return e.problems.map((p) => problemText(t, catalog, overrides, p));
       return [e instanceof Error ? e.message : String(e)];
     }
-  }
+  };
+  /** Save from a button of the page itself: a refusal is shown at its top. */
+  const saveHere = (overrides: Override[]) => {
+    void save(overrides).then((found) => {
+      setProblems(found);
+      if (found.length > 0) setSaved(null);
+    });
+  };
   const without = (row: Cells) =>
     current.filter((o) => o.kind !== "values" || !sameKey(o.row as Cells, row));
+  /**
+   * The changes without that of a service. The local time limits of its staff's trip go with it
+   * unless the staff still travel without the change, because they apply only then (ADR 0021);
+   * `whoTravels` is undefined for a service the data no longer have.
+   */
+  const withoutService = (id: string, whoTravels: string | undefined) =>
+    current.filter((o) => {
+      if (o.row.service_id !== id) return true;
+      if (o.kind === "services") return false;
+      return whoTravels === "staff" || o.row.parameter !== "t0_staff";
+    });
+  const close = () => {
+    setOpen(null);
+  };
 
   return (
     <section>
@@ -183,26 +115,54 @@ export function ParametersPage() {
         </p>
       )}
 
+      {problems.length > 0 && (
+        <div className="banner banner--warning" role="alert" data-testid="params-problems">
+          <p>{t("params.not_saved")}</p>
+          <ul>
+            {problems.map((p) => (
+              <li key={p} className="first-upper">
+                {p}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       {state.reconcile.length > 0 && (
         <div className="banner banner--warning" data-testid="params-reconcile">
           <h2>{t("params.reconcile_title")}</h2>
           <ul>
             {state.reconcile.map((r) => (
               <li key={r.row_no} className="first-upper">
-                {reconcileText(t, r.status, {
-                  row: label(t, "parameter", r.row.parameter ?? ""),
-                  key: keyText(r.row),
-                })}
+                {reconcileText(
+                  t,
+                  r.status,
+                  r.kind === "services"
+                    ? { row: t("params.configuration"), key: serviceName(r.row.service_id ?? "") }
+                    : { row: label(t, "parameter", r.row.parameter ?? ""), key: places(r.row) },
+                )}
                 {r.package_row && (
                   <>
                     {" "}
                     {t("params.package_now", {
-                      value: rowText(t, lang, r.package_row, info.get(r.row.parameter ?? "")),
+                      value:
+                        r.kind === "services"
+                          ? serviceText(t, lang, r.package_row)
+                          : rowText(t, lang, r.package_row, info.get(r.row.parameter ?? "")),
                     })}
                   </>
                 )}{" "}
                 {state.can_edit && (
-                  <button type="button" onClick={() => void save(without(r.row))}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      saveHere(
+                        r.kind === "services"
+                          ? withoutService(r.row.service_id ?? "", r.package_row?.who_travels)
+                          : without(r.row),
+                      );
+                    }}
+                  >
                     {t("params.remove")}
                   </button>
                 )}
@@ -210,23 +170,64 @@ export function ParametersPage() {
             ))}
           </ul>
           {state.can_edit && (
-            <button type="button" onClick={() => void save(current)}>
+            <button
+              type="button"
+              onClick={() => {
+                saveHere(current);
+              }}
+            >
               {t("params.keep_all")}
             </button>
           )}
         </div>
       )}
 
-      {editing && (
+      {open?.form === "change" && (
         <OverrideForm
-          row={editing}
-          info={info.get(editing.parameter)}
-          title={`${label(t, "parameter", editing.parameter)}: ${keyText(editing.key)}`}
-          onCancel={() => {
-            setEditing(null);
-          }}
+          key={JSON.stringify(open.row.effective)}
+          cells={open.row.effective}
+          info={info.get(open.row.parameter)}
+          title={t("params.form_title", {
+            what: `${label(t, "parameter", open.row.parameter)}: ${places(open.row.key)}`,
+          })}
+          onCancel={close}
           onSave={(row, fromOperation) =>
             save([...without(row), { kind: "values", row, from_operation_data: fromOperation }])
+          }
+        />
+      )}
+      {open?.form === "add" && (
+        <AddRowForm
+          key={JSON.stringify(open.row.effective)}
+          from={open.row}
+          state={state}
+          catalog={catalog}
+          onCancel={close}
+          onSave={(row, fromOperation) =>
+            save([...current, { kind: "values", row, from_operation_data: fromOperation }])
+          }
+        />
+      )}
+      {open?.form === "service" && (
+        <ServiceForm
+          key={open.service.service_id}
+          service={open.service}
+          name={serviceName(open.service.service_id)}
+          state={state}
+          onCancel={close}
+          onSave={(row, staffLimits, note) =>
+            save(
+              [
+                ...withoutService(open.service.service_id, row.who_travels),
+                { kind: "services", row, from_operation_data: false },
+                ...staffLimits.map((r) => ({
+                  kind: "values" as const,
+                  row: r,
+                  from_operation_data: false,
+                })),
+              ],
+              note,
+            )
           }
         />
       )}
@@ -244,12 +245,12 @@ export function ParametersPage() {
             </tr>
           </thead>
           <tbody>
-            {state.values.map((r) => {
+            {readingOrder(state.values, info).map((r) => {
               const i = info.get(r.parameter);
               return (
                 <tr key={`${r.parameter}|${JSON.stringify(r.key)}`} data-overridden={r.overridden}>
                   <td className="first-upper">{label(t, "parameter", r.parameter)}</td>
-                  <td>{keyText(r.key)}</td>
+                  <td>{places(r.key)}</td>
                   <td>
                     {t("params.interval", {
                       median: amount(t, lang, r.median, i),
@@ -281,13 +282,28 @@ export function ParametersPage() {
                       <button
                         type="button"
                         onClick={() => {
-                          setEditing(r);
+                          setOpen({ form: "change", row: r });
                         }}
                       >
                         {t("params.change")}
                       </button>{" "}
+                      {i && i.required.length + i.optional.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setOpen({ form: "add", row: r });
+                          }}
+                        >
+                          {t("params.add")}
+                        </button>
+                      )}{" "}
                       {r.overridden && (
-                        <button type="button" onClick={() => void save(without(r.effective))}>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            saveHere(without(r.effective));
+                          }}
+                        >
                           {t("params.undo")}
                         </button>
                       )}
@@ -296,6 +312,61 @@ export function ParametersPage() {
                 </tr>
               );
             })}
+          </tbody>
+        </table>
+      </div>
+
+      <h2>{t("params.services")}</h2>
+      <p>{t("params.services_intro")}</p>
+      <div className="table-scroll" tabIndex={0}>
+        <table data-testid="params-services">
+          <caption>{t("params.services_caption")}</caption>
+          <thead>
+            <tr>
+              <th scope="col">{t("results.service")}</th>
+              <th scope="col">{t("params.value")}</th>
+              <th scope="col">{t("params.in_package")}</th>
+              {state.can_edit && <th scope="col">{t("params.actions")}</th>}
+            </tr>
+          </thead>
+          <tbody>
+            {state.services.map((s) => (
+              <tr key={s.service_id} data-overridden={s.overridden}>
+                <td>{serviceName(s.service_id)}</td>
+                <td>
+                  <span className="first-upper">{serviceText(t, lang, s.effective)}</span>
+                  {s.overridden && (
+                    <>
+                      {" "}
+                      <span className="badge">{t("params.local")}</span>
+                    </>
+                  )}
+                </td>
+                <td>{s.package ? serviceText(t, lang, s.package) : t("params.added_locally")}</td>
+                {state.can_edit && (
+                  <td>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setOpen({ form: "service", service: s });
+                      }}
+                    >
+                      {t("params.change")}
+                    </button>{" "}
+                    {s.overridden && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          saveHere(withoutService(s.service_id, s.package?.who_travels));
+                        }}
+                      >
+                        {t("params.undo")}
+                      </button>
+                    )}
+                  </td>
+                )}
+              </tr>
+            ))}
           </tbody>
         </table>
       </div>
@@ -319,163 +390,5 @@ export function ParametersPage() {
         </ul>
       )}
     </section>
-  );
-}
-
-/**
- * Change one value in plain words (maintainer, 2026-12-10): the person says how they know it,
- * never a distribution's name; the form derives the family and says the numbers in words, from
- * the median and interval the backend computes for the row as typed.
- */
-function OverrideForm({
-  row,
-  info,
-  title,
-  onCancel,
-  onSave,
-}: {
-  row: ValueRow;
-  info: Info | undefined;
-  title: string;
-  onCancel: () => void;
-  onSave: (row: Cells, fromOperation: boolean) => Promise<string[]>;
-}) {
-  const { t, lang } = useT();
-  const share = info?.share ?? false;
-  const ways = (Object.keys(WAYS) as Way[]).filter((w) =>
-    w === "three"
-      ? info?.families.includes("pert")
-      : (info?.families.includes(WAYS[w]) ?? w === "exact"),
-  );
-  const [way, setWay] = useState<Way>("three");
-  const [fields, setFields] = useState<Cells>({});
-  const [source, setSource] = useState("");
-  const [fromOperation, setFromOperation] = useState(false);
-  const [words, setWords] = useState<string | null>(null);
-  const [problems, setProblems] = useState<string[]>([]);
-  const typed = formRow(row.effective, way, fields, share, source);
-
-  const typedKey = JSON.stringify(typed);
-  useEffect(() => {
-    const cells = JSON.parse(typedKey) as Cells;
-    const timer = window.setTimeout(() => {
-      unwrap(api.POST("/parameter-set/describe", { body: { row: cells } }))
-        .then((d) => {
-          setWords(
-            d.low === d.high
-              ? t("params.says_exact", { value: amount(t, lang, d.median, info) })
-              : t("params.says", {
-                  median: amount(t, lang, d.median, info),
-                  low: amount(t, lang, d.low, info),
-                  high: amount(t, lang, d.high, info),
-                }),
-          );
-        })
-        .catch(() => {
-          setWords(null);
-        });
-    }, 300);
-    return () => {
-      window.clearTimeout(timer);
-    };
-  }, [typedKey, t, lang, info]);
-
-  const input = (name: string, text: string) => (
-    <label key={name}>
-      {text}{" "}
-      <input
-        inputMode="decimal"
-        value={fields[name] ?? ""}
-        onChange={(e) => {
-          setFields((f) => ({ ...f, [name]: e.target.value }));
-        }}
-      />
-      {share && name !== "count" && name !== "total" && name !== "gsd" ? " %" : ""}
-    </label>
-  );
-
-  return (
-    <form
-      className="panel"
-      data-testid="params-form"
-      onSubmit={(e) => {
-        e.preventDefault();
-        void onSave(typed, fromOperation).then(setProblems);
-      }}
-    >
-      <h2>{t("params.form_title", { what: title })}</h2>
-      <fieldset>
-        <legend>{t("params.how_known")}</legend>
-        {ways.map((w) => (
-          <label key={w}>
-            <input
-              type="radio"
-              name="way"
-              checked={way === w}
-              onChange={() => {
-                setWay(w);
-              }}
-            />{" "}
-            {label(t, "params.way", w)}
-          </label>
-        ))}
-      </fieldset>
-      {way === "exact" && input("value", t("params.field_value"))}
-      {way === "three" && (
-        <>
-          {input("low", t("params.field_low"))}
-          {input("most_likely", t("params.field_most_likely"))}
-          {input("high", t("params.field_high"))}
-        </>
-      )}
-      {way === "counted" && (
-        <>
-          {input("count", t("params.field_count"))}
-          {input("total", t("params.field_total"))}
-        </>
-      )}
-      {way === "measured" && (
-        <>
-          {input("median", t("params.field_median"))}
-          {input("gsd", t("params.field_factor"))}
-        </>
-      )}
-      <p data-testid="params-words" aria-live="polite">
-        {words ?? t("params.says_wait")}
-      </p>
-      <label>
-        {t("params.field_source")}{" "}
-        <input
-          value={source}
-          required
-          onChange={(e) => {
-            setSource(e.target.value);
-          }}
-        />
-      </label>
-      <label>
-        <input
-          type="checkbox"
-          checked={fromOperation}
-          onChange={(e) => {
-            setFromOperation(e.target.checked);
-          }}
-        />{" "}
-        {t("params.from_operation")}
-      </label>
-      {problems.length > 0 && (
-        <ul className="banner banner--error" role="alert">
-          {problems.map((p) => (
-            <li key={p}>{p}</li>
-          ))}
-        </ul>
-      )}
-      <p>
-        <button type="submit">{t("params.save")}</button>{" "}
-        <button type="button" onClick={onCancel}>
-          {t("params.cancel")}
-        </button>
-      </p>
-    </form>
   );
 }
