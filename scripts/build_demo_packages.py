@@ -157,15 +157,13 @@ LAYER_SPECS: dict[str, tuple[str, tuple[tuple[str, str], ...]]] = {
             *_META_COLUMNS,
         ),
     ),
-    # Public transport stops (schema 2.1, #64; OQ-52): the GTFS stop in the package CRS and its
-    # link to the walking network (node and walking minutes between stop and node).
+    # Public transport stops (schema 2.1, #64; OQ-52): the GTFS stop in the package CRS. The model
+    # places it on the walking network from its position (OQ-59, #94).
     "transit_stops": (
         "POINT",
         (
             ("stop_id", "TEXT"),
             ("name", "TEXT"),
-            ("node_id", "TEXT"),
-            ("walk_min", "REAL"),
             *_META_COLUMNS,
         ),
     ),
@@ -418,9 +416,9 @@ def build_layers(v: Version) -> dict[str, Any]:
 
     stop_xy = demo.stop_xy()
     stops = []
-    for sid, name, node, minutes, _ in demo.TRANSIT_STOPS:
+    for sid, name, node, *_ in demo.TRANSIT_STOPS:
         mun, role = _municipality_of_unit(table[node][3])
-        props = {"stop_id": sid, "name": name, "node_id": node, "walk_min": minutes}
+        props = {"stop_id": sid, "name": name}
         props |= _meta(mun, role, "open_data")
         stops.append(_feature(sid, props, {"type": "Point", "coordinates": list(stop_xy[sid])}))
     gtfs = demo.gtfs_rows()

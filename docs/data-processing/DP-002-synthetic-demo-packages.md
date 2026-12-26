@@ -4,7 +4,7 @@
 | --- | --- |
 | Status | done |
 | Author | SolidarityNode contributors |
-| Date | 2026-11-24 (schema 2.0: 2026-11-25; public transport: 2026-12-13; 1.1.0 parameter: 2026-12-14; zones: 2026-12-15; OQ-45 rows and origins: 2026-12-16; opening hours: 2026-12-25) |
+| Date | 2026-11-24 (schema 2.0: 2026-11-25; public transport: 2026-12-13; 1.1.0 parameter: 2026-12-14; zones: 2026-12-15; OQ-45 rows and origins: 2026-12-16; opening hours: 2026-12-25; stops by position: 2026-12-26) |
 | Municipality / study area | fictional study area A: municipality M-A (core) plus M-B (buffer) |
 | Used in | data package `demo-study-area-a` 1.0.0 and 1.1.0 (`data/synthetic/packages/`); tests and UAT only, no paper |
 | QGIS version | not used (built by script); `layers.gpkg` opens in QGIS 3.x |
@@ -67,8 +67,8 @@ obsolete `crs` member, which RFC 7946 does not allow; schema 2.0 replaced it.)
    (`""` for the baseline, `E02` for `C-DEMO-REF`); keep `direction` (`to_facility`,
    `from_facility`; ADR 0024). The times are not recomputed.
 9. **Public transport** (#64; OQ-52): the stops of DP-001 become the layer `transit_stops`
-   (point in EPSG:2100, `stop_id`, `name`, `node_id`, `walk_min`, metadata as above, quality
-   `open_data`); `routes.txt`, `trips.txt`, `stop_times.txt` and `calendar.txt` of the DP-001
+   (point in EPSG:2100, `stop_id`, `name`, metadata as above, quality `open_data`), with no link
+   to a node: the model computes the walk from the position (OQ-59, #292, #94); `routes.txt`, `trips.txt`, `stop_times.txt` and `calendar.txt` of the DP-001
    GTFS subset are copied to `transit/` with their GTFS names and columns; the hand-checked
    round trips are copied to `checks/hand_check_transit.csv`. Both versions carry them (all
    stops lie in M-A).
@@ -110,7 +110,7 @@ python3 scripts/build_demo_packages.py
 | `tables/total_population.csv` | all residents per unit (OQ-6) | 8 / 8 | `unit_id` |
 | `parameters/values.csv`, `parameters/services.csv` | parameter set, copied from DP-001 (placeholders) | 46, 2 / 46, 2 | `parameter` + key columns, `service_id` |
 | `tables/facility_services.csv` | capacity inputs, with the OQ-42 fields of DP-001 | 4 / 6 | `facility_id`, `service_id` |
-| `layers.gpkg` table `transit_stops` | public transport stops, linked to a walking node with the walking minutes between them (schema 2.1, #64) | 8 / 8 | `stop_id`, `node_id` |
+| `layers.gpkg` table `transit_stops` | public transport stops, by position (schema 2.1, #64, #292) | 8 / 8 | `stop_id` |
 | `layers.gpkg` table `zones` | zones for traffic and parking, one type each (schema 2.1, #208); `spatial_units` and `facilities` carry `zone_type` too | 3 / 3 | `zone_id`, `zone_type` |
 | `transit/routes.txt`, `trips.txt`, `stop_times.txt`, `calendar.txt` | public transport timetable, GTFS subset (schema 2.1, #64) | 2, 66, 206, 3 / same | `route_id`, `trip_id`, `stop_id`, `service_id` |
 | `checks/hand_check_transit.csv` | hand-checked round trips by public transport (DP-001) | 222 / 222 | `unit_id`, `facility_id`, `day`, `examined_time` |

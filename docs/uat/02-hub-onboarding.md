@@ -229,7 +229,7 @@ version)". **Update available** says "No study area has changes since its last p
 "published" with today's date, a SHA-256 and **Download 1.0.0 (.zip)**. **Build report** under
 it says "Public transport: 10 stops, 3 lines and 70 trips in the package." (ST-D1 is in: D1
 is within the buffer's 45 minutes), lists ST-IND (700 m) as farther than 400 m from the walking
-network, and 1 trip that runs only on given dates (#195, DP-007). **Onboarding**: M-A is now "published".
+network (no road or path near it; the distance to a junction does not count, OQ-59, #292), and 1 trip that runs only on given dates (#195, DP-007). **Onboarding**: M-A is now "published".
 
 **23.** Click **Publish** again? There is no publish button any more: **Publish 1.x.x** appears
 only while the study area has changes not yet published. Check it in the terminal:

@@ -89,7 +89,12 @@ from solidaritynode_backend.services.hub.parameters import (
     package_parameters,
 )
 from solidaritynode_backend.services.hub.sources import latest_sources, source_input, source_path
-from solidaritynode_backend.services.hub.transit import TransitResult, convert_feed, previous_stops
+from solidaritynode_backend.services.hub.transit import (
+    TransitResult,
+    convert_feed,
+    previous_stops,
+    walking_edges,
+)
 from solidaritynode_backend.services.packages import (
     PackageError,
     archive_directory,
@@ -166,11 +171,10 @@ LAYER_COLUMNS: dict[str, tuple[tuple[str, str], ...]] = {
         ("slope_pct", "REAL"),
     ),
     # Public transport stops from the latest GTFS feed (#195, DP-007); only when there is one.
+    # Only the position: the model places the stop on the walking network (OQ-59, #94).
     "transit_stops": (
         ("stop_id", "TEXT"),
         ("name", "TEXT"),
-        ("node_id", "TEXT"),
-        ("walk_min", "REAL"),
     ),
 }
 _SOURCE_OF_LAYER = {
@@ -984,13 +988,6 @@ def _publish(
     srid = settings.hub_srid
     transit: TransitResult | None = None
     if "transit" in latest:
-        walking = {
-            str(e["properties"].get(end))
-            for e in features["network_edges"]
-            if e["properties"].get("travel_time_walk_min") is not None
-            or e["properties"].get("travel_time_walk_tf_min") is not None
-            for end in ("from_node_id", "to_node_id")
-        }
         earlier = (
             previous_stops(
                 settings.hub_storage_dir / "packages" / area["id"] / str(last["version"])
@@ -1004,7 +1001,7 @@ def _publish(
             srid=srid,
             quality=str(latest["transit"]["quality"]),
             units=[str(u["feature_id"]) for u in features["spatial_units"]],
-            walk_nodes=sorted(walking),
+            walk_edges=walking_edges(features["network_edges"], publish_date),
             max_link_m=settings.hub_transit_max_link_m,
             publish_date=publish_date,
             earlier=earlier,

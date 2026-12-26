@@ -52,7 +52,7 @@ const STOPS = {
   features: ["ST-A4", "ST-F2"].map((id, i) => ({
     type: "Feature",
     id,
-    properties: { stop_id: id, name: `Stop ${id}`, node_id: "N", walk_min: 1 },
+    properties: { stop_id: id, name: `Stop ${id}` },
     geometry: { type: "Point", coordinates: [20 + i / 100, 35] },
   })),
 };

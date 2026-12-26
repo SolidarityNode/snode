@@ -1,4 +1,4 @@
-"""Public transport: a GTFS feed into a study area's package (DP-007; #195, OQ-52, R11).
+"""Public transport: a GTFS feed into a study area's package (DP-007; #195, OQ-52, OQ-59, R11).
 
 A ``transit`` source is a GTFS feed (a ``.zip``). Registering it checks its structure only
 (:func:`inspect_feed`): the files the package needs, their columns, and a weekly calendar. A
@@ -10,11 +10,11 @@ Publishing a package converts the latest feed (:func:`convert_feed`), **keeping 
 
 1. every stop a trip calls at is projected to the hub CRS; a stop outside the spatial units of
    the package (core and buffer) is left out;
-2. a stop is linked to the nearest walking network node of the package; the walking minutes
-   between them are the straight distance at 5 km/h (12 min per km, about the flat-ground speed
-   of [Tobler 1993](../../../../../docs/specs/references.md#tobler1993)); a stop farther than
-   ``hub_transit_max_link_m`` is reported and left out (likely on a road missing from the
-   network data);
+2. a stop is kept when it can be placed on a walking edge of the package: one within
+   ``hub_transit_max_link_m`` of its position, whatever the distance to the edge's nodes
+   (OQ-59, #292). A stop with no such edge is reported and left out (likely on a road missing
+   from the network data). The package carries the stop's position only: the model computes
+   the walk between the stop and the network from it (#94);
 3. a trip keeps its calls at the kept stops, with their times and ``stop_sequence``; a trip
    with fewer than two is left out, and so is a trip whose service runs only on the dates of
    ``calendar_dates.txt`` (not in a typical week);
@@ -48,11 +48,11 @@ from solidaritynode_backend.services.packages import GTFS_DAYS
 
 __all__ = [
     "GTFS_FILES",
-    "WALK_MIN_PER_KM",
     "TransitResult",
     "convert_feed",
     "inspect_feed",
     "previous_stops",
+    "walking_edges",
 ]
 
 GTFS_FILES: dict[str, tuple[str, ...]] = {
@@ -64,8 +64,6 @@ GTFS_FILES: dict[str, tuple[str, ...]] = {
 }
 """Files every feed needs and their required columns (GTFS Schedule reference)."""
 CALENDAR_DATES = ("service_id", "date", "exception_type")
-WALK_MIN_PER_KM = 12.0
-"""Walking minutes per km between a stop and its node (5 km/h)."""
 # Package tables: GTFS file → columns written (a column the feed lacks is written empty).
 _OUT_COLUMNS = {
     "routes.txt": ("route_id", "route_short_name", "route_long_name", "route_type"),
@@ -165,7 +163,7 @@ def previous_stops(directory: Path | None) -> list[dict[str, Any]]:
             {
                 "feature_id": str(props["stop_id"]),
                 "municipality_id": props["municipality_id"],
-                "properties": {k: props.get(k) for k in ("stop_id", "name", "node_id", "walk_min")},
+                "properties": {k: props.get(k) for k in ("stop_id", "name")},
                 "quality": props["quality"],
                 "processing_note": props["processing_note"],
                 "valid_from": date.fromisoformat(str(props["valid_from"])),
@@ -178,6 +176,22 @@ def previous_stops(directory: Path | None) -> list[dict[str, Any]]:
     return out
 
 
+def walking_edges(edges: Sequence[Mapping[str, Any]], publish_date: date) -> list[str]:
+    """Ids of the edges a stop can be placed on: open on ``publish_date`` and walkable one way.
+
+    A package keeps the closed edges of its earlier versions; no stop is placed on them.
+    """
+    return sorted(
+        str(e["feature_id"])
+        for e in edges
+        if (e["valid_to"] is None or e["valid_to"] > publish_date)
+        and (
+            e["properties"].get("travel_time_walk_min") is not None
+            or e["properties"].get("travel_time_walk_tf_min") is not None
+        )
+    )
+
+
 def convert_feed(
     db: Session,
     path: Path,
@@ -185,7 +199,7 @@ def convert_feed(
     srid: int,
     quality: str,
     units: Sequence[str],
-    walk_nodes: Sequence[str],
+    walk_edges: Sequence[str],
     max_link_m: float,
     publish_date: date,
     earlier: Sequence[Mapping[str, Any]] = (),
@@ -193,13 +207,13 @@ def convert_feed(
     """Convert the GTFS feed at ``path`` for a package (see the module docstring).
 
     Args:
-        db: Session (PostGIS projects the stops and finds units and nodes).
+        db: Session (PostGIS projects the stops and finds units and edges).
         path: The feed (``.zip``).
         srid: Hub CRS.
         quality: Quality of the source, given to every stop.
         units: Spatial units of the package.
-        walk_nodes: Network nodes of the package on at least one walkable edge.
-        max_link_m: Farthest a stop may be from its node, in metres.
+        walk_edges: Open network edges of the package that can be walked (one way at least).
+        max_link_m: Farthest a stop may be from its nearest walking edge, in metres.
         publish_date: Date of the package (``valid_from`` of new stops, ``valid_to`` of stops
             no longer kept).
         earlier: Stops of the previous version (:func:`previous_stops`).
@@ -222,13 +236,13 @@ def convert_feed(
                 "p AS (SELECT stop_id, ST_Transform(ST_SetSRID(ST_MakePoint(lon, lat), 4326), "
                 ":srid) AS g FROM s) "
                 "SELECT p.stop_id, ST_AsBinary(p.g) AS wkb, ST_X(p.g) AS x, ST_Y(p.g) AS y, "
-                "u.municipality_id, n.feature_id AS node, ST_Distance(p.g, n.geom) AS dist "
+                "u.municipality_id, ST_Distance(p.g, e.geom) AS dist "
                 "FROM p LEFT JOIN LATERAL (SELECT municipality_id FROM hub_features u "
                 "WHERE u.layer = 'spatial_units' AND u.feature_id = ANY(:units) "
                 "AND ST_Intersects(u.geom, p.g) ORDER BY u.feature_id LIMIT 1) u ON true "
-                "LEFT JOIN LATERAL (SELECT feature_id, geom FROM hub_features n "
-                "WHERE n.layer = 'network_nodes' AND n.feature_id = ANY(:nodes) "
-                "ORDER BY n.geom <-> p.g, n.feature_id LIMIT 1) n ON true"
+                "LEFT JOIN LATERAL (SELECT geom FROM hub_features e "
+                "WHERE e.layer = 'network_edges' AND e.feature_id = ANY(:edges) "
+                "ORDER BY e.geom <-> p.g, e.feature_id LIMIT 1) e ON true"
             ),
             {
                 "ids": [s["stop_id"] for s in stops],
@@ -236,16 +250,16 @@ def convert_feed(
                 "lat": [float(s["stop_lat"]) for s in stops],
                 "srid": srid,
                 "units": list(units),
-                "nodes": list(walk_nodes),
+                "edges": list(walk_edges),
             },
         ).mappings()
         placed = {str(r["stop_id"]): dict(r) for r in rows}
     names_of = {s["stop_id"]: s.get("stop_name") or s["stop_id"] for s in stops}
     outside = sorted(sid for sid, r in placed.items() if r["municipality_id"] is None)
     far = sorted(
-        (sid, round(float(r["dist"])))
+        (sid, None if r["dist"] is None else round(float(r["dist"])))
         for sid, r in placed.items()
-        if r["municipality_id"] is not None and (r["node"] is None or float(r["dist"]) > max_link_m)
+        if r["municipality_id"] is not None and (r["dist"] is None or r["dist"] > max_link_m)
     )
     left_out = set(outside) | {sid for sid, _ in far}
     kept = {sid: r for sid, r in placed.items() if sid not in left_out}
@@ -258,12 +272,7 @@ def convert_feed(
             {
                 "feature_id": sid,
                 "municipality_id": r["municipality_id"],
-                "properties": {
-                    "stop_id": sid,
-                    "name": names_of[sid],
-                    "node_id": r["node"],
-                    "walk_min": round(float(r["dist"]) / 1000 * WALK_MIN_PER_KM, 1),
-                },
+                "properties": {"stop_id": sid, "name": names_of[sid]},
                 "quality": quality,
                 "processing_note": TRANSIT_NOTE,
                 "valid_from": old["valid_from"] if old else publish_date,
@@ -348,7 +357,7 @@ def convert_feed(
                 "warning",
                 count=len(far),
                 limit=round(max_link_m),
-                stops=", ".join(f"{sid} ({d} m)" for sid, d in far),
+                stops=", ".join(sid if d is None else f"{sid} ({d} m)" for sid, d in far),
             )
         )
     if dates_only:
