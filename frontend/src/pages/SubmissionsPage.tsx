@@ -5,6 +5,8 @@ import { API_BASE, ApiError, api, getLayer, unwrap, type Schemas } from "../api/
 import { useSession } from "../app/session";
 import { ChangesetPreview, type PreviewItem } from "../components/ChangesetPreview";
 import { ErrorMessage } from "../components/ErrorMessage";
+import { ServiceFields } from "../components/ServiceFields";
+import { serviceInputs } from "../components/serviceInputs";
 import { ServerMessage } from "../components/ServerMessage";
 import { label } from "../components/labels";
 import { useT } from "../i18n/context";
@@ -505,7 +507,6 @@ const EDIT_FIELDS = [
   "public_email",
   "notes",
 ] as const;
-const SERVICE_FIELDS = ["service_id", "places", "staff", "throughput", "throughput_unit"] as const;
 
 /** Propose a change to one facility of the active data with a form (a draft submission). */
 export function SubmissionEditPage() {
@@ -557,17 +558,7 @@ export function SubmissionEditPage() {
             close,
             comment,
             values: filled,
-            services: service.service_id
-              ? [
-                  {
-                    service_id: service.service_id,
-                    places: service.places ? Number(service.places) : null,
-                    staff: service.staff ? Number(service.staff) : null,
-                    throughput: service.throughput ? Number(service.throughput) : null,
-                    throughput_unit: service.throughput_unit ?? null,
-                  },
-                ]
-              : [],
+            services: service.service_id ? [serviceInputs(service)] : [],
           },
         }),
       );
@@ -617,17 +608,7 @@ export function SubmissionEditPage() {
         ))}
         <fieldset>
           <legend>{t("hub.facility.service_change")}</legend>
-          {SERVICE_FIELDS.map((k) => (
-            <label key={k}>
-              {label(t, "hub.field", k)}{" "}
-              <input
-                value={service[k] ?? ""}
-                onChange={(e) => {
-                  setService({ ...service, [k]: e.target.value });
-                }}
-              />
-            </label>
-          ))}
+          <ServiceFields values={service} onChange={setService} />
         </fieldset>
         <label>
           <input

@@ -54,8 +54,10 @@ The municipality page shows the **validation report** (errors, warnings, informa
 
 Choose an onboarded municipality. Download the **import template** (XLSX with instructions in Greek and English, CSV or GeoPackage) or the **current facilities**, to extend or correct them ([Facility import](../data-processing/facility-import.md)). **Facilities are organisations, not people**: never enter names, personal phones or personal e-mails.
 
+For each service the template takes the **places**, **staff**, **staff hours per week**, opening hours when they differ from the facility's, an optional **declared maximum per week** and the **services delivered per week**. Next to each capacity value goes its **source level**: facility data, declared by the municipality, regulatory data or expert estimate. Services delivered per week are what the facility actually gave in a typical week: a check, not its capacity.
+
 1. Choose the file, give its source, tick **corrections** if it only fixes errors and **complete list** if missing facilities must close. Click **Check the file**.
-2. Read the **validation report**. Errors block approval; personal-data columns are dropped and listed.
+2. Read the **validation report**. Errors block approval and name the row and the wrong value; a value without its source level is a warning; personal-data columns are dropped and listed.
 
    ![Validation report with errors](../uat/screenshots/02-hub-onboarding/05-validation-report-errors.png)
 
@@ -65,7 +67,7 @@ Choose an onboarded municipality. Download the **import template** (XLSX with in
 
 4. An administrator **approves** or **rejects** it. Nothing is deleted: a closed facility keeps an end date.
 
-Each facility has a page with its **history** and a form to **edit** or **close** it; **Add a facility by hand** creates a new one. Both make a changeset like an import.
+Each facility has a page with its **history** and a form to **edit** or **close** it; **Add a facility by hand** creates a new one. What you leave empty in the form keeps its value. Both make a changeset like an import.
 
 ![Facility history](../uat/screenshots/02-hub-onboarding/08-facility-history.png)
 

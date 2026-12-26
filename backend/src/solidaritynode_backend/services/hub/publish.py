@@ -75,7 +75,11 @@ from solidaritynode_backend.services.hub.common import (
     set_status,
 )
 from solidaritynode_backend.services.hub.coverage import municipality_coverage
-from solidaritynode_backend.services.hub.facilities import hours_pattern
+from solidaritynode_backend.services.hub.facilities import (
+    SOURCES,
+    hours_pattern,
+    published_service_hours,
+)
 from solidaritynode_backend.services.hub.parameters import (
     SOURCE_LAYER_TYPE,
     PackageParameters,
@@ -1064,7 +1068,17 @@ def _publish(
             ],
         )
         files["tables/facility_services.csv"] = _csv(
-            ("facility_id", "service_id", "places", "staff", "throughput"),
+            (
+                "facility_id",
+                "service_id",
+                "places",
+                "staff",
+                "throughput",
+                "staff_hours_week",
+                "opening_hours",
+                "declared_max_week",
+                *SOURCES,
+            ),
             [
                 (
                     f["feature_id"],
@@ -1072,6 +1086,10 @@ def _publish(
                     _number(s.get("places")),
                     _number(s.get("staff")),
                     _number(s.get("throughput")),
+                    _number(s.get("staff_hours_week")),
+                    published_service_hours(s, f["properties"].get("operating_hours")) or "",
+                    _number(s.get("declared_max_week")),
+                    *(s.get(c) or "" for c in SOURCES),
                 )
                 for f in features["facilities"]
                 for sid, s in sorted((f["properties"].get("services") or {}).items())

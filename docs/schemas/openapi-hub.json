@@ -5222,6 +5222,62 @@
       "ServiceInputs": {
         "description": "Capacity inputs of one service of a facility.",
         "properties": {
+          "declared_max_week": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Declared Max Week"
+          },
+          "declared_source": {
+            "anyOf": [
+              {
+                "enum": [
+                  "facility_data",
+                  "declared",
+                  "regulatory",
+                  "expert"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Declared Source"
+          },
+          "hours_source": {
+            "anyOf": [
+              {
+                "enum": [
+                  "facility_data",
+                  "declared",
+                  "regulatory",
+                  "expert"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hours Source"
+          },
+          "opening_hours": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opening Hours"
+          },
           "places": {
             "anyOf": [
               {
@@ -5232,6 +5288,23 @@
               }
             ],
             "title": "Places"
+          },
+          "places_source": {
+            "anyOf": [
+              {
+                "enum": [
+                  "facility_data",
+                  "declared",
+                  "regulatory",
+                  "expert"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Places Source"
           },
           "service_id": {
             "title": "Service Id",
@@ -5247,6 +5320,34 @@
               }
             ],
             "title": "Staff"
+          },
+          "staff_hours_week": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Staff Hours Week"
+          },
+          "staff_source": {
+            "anyOf": [
+              {
+                "enum": [
+                  "facility_data",
+                  "declared",
+                  "regulatory",
+                  "expert"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Staff Source"
           },
           "throughput": {
             "anyOf": [

@@ -78,6 +78,13 @@ def test_valid_file_adds_facilities_with_stable_ids(hub_db: Session, hub_setting
         "staff": 2.0,
         "throughput": 120.0,
         "throughput_unit": "appointment",
+        "staff_hours_week": 70.0,
+        "opening_hours": None,
+        "declared_max_week": None,
+        "places_source": "facility_data",
+        "staff_source": "facility_data",
+        "hours_source": "facility_data",
+        "declared_source": None,
     }
     status = hub_db.execute(
         text("SELECT status FROM hub_onboarding WHERE municipality_id = 'M-A'")
@@ -110,7 +117,8 @@ def test_file_with_errors_lists_them_and_cannot_be_approved(
     assert ("hub.import.unknown_service", 3) in errors  # S-XX
     assert ("hub.import.wrong_unit", 4) in errors  # visit for an appointment service
     assert ("hub.import.outside_municipality", 5) in errors  # point in M-B
-    assert cs["report"]["errors"] == 4
+    assert ("hub.import.bad_source_level", 4) in errors  # staff_source "survey" (OQ-42)
+    assert cs["report"]["errors"] == 5
     with pytest.raises(HubError, match="has errors"):
         _approve(hub_db, hub_settings, cs["id"])
 

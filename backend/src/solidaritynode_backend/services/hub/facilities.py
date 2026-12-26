@@ -39,6 +39,7 @@ from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any, Protocol
 
+from solidaritynode_core.model.entities import SOURCE_LEVELS
 from solidaritynode_core.model.opening_hours import EXAMPLE as OPENING_HOURS_EXAMPLE
 from solidaritynode_core.model.opening_hours import (
     OpeningHoursError,
@@ -100,6 +101,18 @@ class Column:
     el: str
     facility_level: bool = True
 
+
+_LEVELS_EN = (
+    "One of, from the most to the least reliable: facility_data (the facility's own data), "
+    "declared (stated by the municipality), regulatory (licence, approved posts, programme "
+    "specifications), expert (an estimate). Give it for every value you fill in."
+)
+_LEVELS_EL = (
+    "Ένα από τα εξής, από το πιο αξιόπιστο: facility_data (στοιχεία της δομής), declared "
+    "(δηλωμένο από τον δήμο), regulatory (κανονιστικά στοιχεία: άδεια, εγκεκριμένες θέσεις, "
+    "προδιαγραφές προγράμματος), expert (εκτίμηση ειδικών). Συμπληρώστε το για κάθε τιμή που "
+    "δίνετε."
+)
 
 TEMPLATE: tuple[Column, ...] = (
     Column(
@@ -210,6 +223,71 @@ TEMPLATE: tuple[Column, ...] = (
         facility_level=False,
     ),
     Column(
+        "staff_hours_week",
+        False,
+        "Staff hours per week for this service: the hours of all its staff together in a typical "
+        "week (a number). For example 2 people of 35 hours each: 70.",
+        "Ώρες προσωπικού την εβδομάδα για την υπηρεσία: οι ώρες όλου του προσωπικού της μαζί σε "
+        "μια τυπική εβδομάδα (αριθμός). Για παράδειγμα 2 άτομα από 35 ώρες: 70.",
+        facility_level=False,
+    ),
+    Column(
+        "opening_hours",
+        False,
+        "Opening hours of this service, only when they differ from the facility's "
+        "(operating_hours); same format. Empty: the facility's hours.",
+        "Ωράριο της υπηρεσίας, μόνο όταν διαφέρει από το ωράριο της δομής (operating_hours)· "
+        "ίδια μορφή. Κενό: ισχύει το ωράριο της δομής.",
+        facility_level=False,
+    ),
+    Column(
+        "declared_max_week",
+        False,
+        "Declared maximum per week (optional): the most units of this service the facility says "
+        "it can deliver in a week, in the service's unit (a number). Not what it actually "
+        "delivered: that is throughput.",
+        "Δηλωμένο μέγιστο την εβδομάδα (προαιρετικό): πόσες μονάδες της υπηρεσίας δηλώνεται ότι "
+        "μπορεί να δώσει το πολύ η δομή σε μία εβδομάδα, στη μονάδα της υπηρεσίας (αριθμός). Δεν "
+        "είναι όσες έδωσε πραγματικά: αυτές γράφονται στο throughput.",
+        facility_level=False,
+    ),
+    Column(
+        "places_source",
+        False,
+        "Source level of places. " + _LEVELS_EN,
+        "Επίπεδο πηγής για τις θέσεις (places). " + _LEVELS_EL,
+        facility_level=False,
+    ),
+    Column(
+        "staff_source",
+        False,
+        "Source level of staff and staff_hours_week: facility_data, declared, regulatory or "
+        "expert, as in places_source.",
+        "Επίπεδο πηγής για το προσωπικό και τις ώρες του (staff, staff_hours_week): "
+        "facility_data, declared, regulatory ή expert, όπως στο places_source.",
+        facility_level=False,
+    ),
+    Column(
+        "hours_source",
+        False,
+        "Source level of the opening hours that apply to this service (opening_hours, or "
+        "operating_hours when it is empty): facility_data, declared, regulatory or expert, as in "
+        "places_source.",
+        "Επίπεδο πηγής για το ωράριο που ισχύει για την υπηρεσία (opening_hours ή, όταν είναι "
+        "κενό, operating_hours): facility_data, declared, regulatory ή expert, όπως στο "
+        "places_source.",
+        facility_level=False,
+    ),
+    Column(
+        "declared_source",
+        False,
+        "Source level of declared_max_week: facility_data, declared, regulatory or expert, as in "
+        "places_source.",
+        "Επίπεδο πηγής για το δηλωμένο μέγιστο (declared_max_week): facility_data, declared, "
+        "regulatory ή expert, όπως στο places_source.",
+        facility_level=False,
+    ),
+    Column(
         "operating_hours",
         False,
         "Opening hours: days, then times; several rules separated by a semicolon (;).\n"
@@ -294,7 +372,16 @@ FACILITY_FIELDS = (
     "source",
     "notes",
 )
-NUMBERS = ("places", "staff", "throughput")
+NUMBERS = ("places", "staff", "throughput", "staff_hours_week", "declared_max_week")
+# The source-ladder column of each capacity input (OQ-42, Spec 01 R16), as in packages.
+SOURCES: dict[str, tuple[str, ...]] = {
+    "places_source": ("places",),
+    "staff_source": ("staff", "staff_hours_week"),
+    "hours_source": ("opening_hours",),
+    "declared_source": ("declared_max_week",),
+}
+SERVICE_FIELDS = (*NUMBERS, "throughput_unit", "opening_hours", *SOURCES)
+"""Template columns of one service of a facility, besides ``service_id``."""
 
 
 def hours_pattern(text_: str | None) -> str | None:
@@ -309,6 +396,29 @@ def hours_pattern(text_: str | None) -> str | None:
         return parse_opening_hours(text_).to_json()
     except OpeningHoursError:
         return None
+
+
+def own_service_hours(service: str | None, facility: str | None) -> str | None:
+    """Return a service's own opening hours in the canonical form.
+
+    ``None`` when they are empty or equal to the facility's: in the template an empty cell means
+    the facility's hours, so both are the same state.
+    """
+    hours = canonical_opening_hours(service)
+    return None if hours == canonical_opening_hours(facility) else hours
+
+
+def published_service_hours(service: Mapping[str, Any], facility: str | None) -> str | None:
+    """Return the opening hours a package gives for a service (OQ-42, Spec 01 §4.1).
+
+    Its own hours; without them the facility's, when they follow the template's format and
+    ``hours_source`` states where the hours come from; otherwise ``None``.
+    """
+    if service.get("opening_hours"):
+        return str(service["opening_hours"])
+    if service.get("hours_source") and hours_pattern(facility):
+        return canonical_opening_hours(facility)
+    return None
 
 
 INSTRUCTIONS_EN = (
@@ -366,6 +476,10 @@ def _example_row(settings: Settings) -> list[Cell]:
         "service_id": "S-SD",
         "places": 10,
         "staff": 2,
+        "staff_hours_week": 70,
+        "places_source": "facility_data",
+        "staff_source": "facility_data",
+        "hours_source": "facility_data",
         "throughput": 120,
         "throughput_unit": "appointment",
         "operating_hours": OPENING_HOURS_EXAMPLE,
@@ -873,6 +987,12 @@ class DataVersionFeatureSource:
             services = {}
             for sid, inputs in (props.get("services") or {}).items():
                 services[sid] = {c: inputs.get(c) for c in NUMBERS}
+                services[sid]["opening_hours"] = own_service_hours(
+                    inputs.get("opening_hours"), props.get("operating_hours")
+                )
+                levels = inputs.get("sources") or {}
+                # A package keys a level by the first input it covers (staff: persons and hours).
+                services[sid].update({c: levels.get(of[0]) for c, of in SOURCES.items()})
                 services[sid]["throughput_unit"] = (
                     units.get(sid) if inputs.get("throughput") is not None else None
                 )
@@ -940,7 +1060,7 @@ def _group(rows: list[tuple[int, dict[str, str]]], report: list[Check]) -> list[
                 )
             facility.services[service] = {
                 "row": n,
-                **{c: row.get(c, "") for c in (*NUMBERS, "throughput_unit")},
+                **{c: row.get(c, "") for c in SERVICE_FIELDS},
             }
     return list(facilities.values())
 
@@ -1003,6 +1123,23 @@ def _validate_rows(
                         example=OPENING_HOURS_EXAMPLE,
                     )
                 )
+        own_hours = row.get("opening_hours", "").strip()
+        if own_hours:
+            # An error, unlike the facility's hours: a package refuses a service's hours that
+            # cannot be read, and there is no text kept for display.
+            try:
+                parse_opening_hours(own_hours)
+            except OpeningHoursError as exc:
+                report.append(
+                    check(
+                        "hub.import.service_hours_unreadable",
+                        "error",
+                        row=n,
+                        value=own_hours,
+                        part=exc.part,
+                        example=OPENING_HOURS_EXAMPLE,
+                    )
+                )
         phone = re.sub(r"[\s\-()./]", "", row.get("public_phone", ""))
         if phone and _MOBILE.match(phone):
             row["public_phone"] = ""
@@ -1014,6 +1151,57 @@ def _validate_rows(
             report.append(
                 check("hub.import.personal_value", "warning", row=n, column="public_email")
             )
+
+
+def _check_sources(facilities: Iterable[_Facility], report: list[Check]) -> None:
+    """Check the source level of every capacity input (OQ-42, Spec 01 R16).
+
+    A level that is not on the source ladder, or that has no value, is an error, as in a
+    package. A value without its level is a warning: files made before these columns stay
+    importable, but the capacity rule needs the level.
+    """
+    for facility in facilities:
+        hours = facility.fields.get("operating_hours", "")
+        for service in facility.services.values():
+            row = service["row"]
+            missing = []
+            for column, inputs in SOURCES.items():
+                level = service[column]
+                unused_hours = False
+                given = any(service[i] for i in inputs)
+                if column == "hours_source" and not given:
+                    # The facility's hours apply. Missing or unreadable ones have their own
+                    # warning and do not block (OQ-39), so neither does their level.
+                    given = hours_pattern(hours) is not None
+                    unused_hours = not given
+                if level and level not in SOURCE_LEVELS:
+                    report.append(
+                        check(
+                            "hub.import.bad_source_level",
+                            "error",
+                            row=row,
+                            column=column,
+                            value=level,
+                        )
+                    )
+                elif level and not given and not unused_hours:
+                    report.append(
+                        check(
+                            "hub.import.source_without_value",
+                            "error",
+                            row=row,
+                            column=column,
+                            value=" / ".join(inputs),
+                        )
+                    )
+                elif given and not level:
+                    missing.append(column)
+            if missing and facility.fields.get("status") != "closed":
+                report.append(
+                    check(
+                        "hub.import.source_missing", "warning", row=row, columns=", ".join(missing)
+                    )
+                )
 
 
 def _coordinates(
@@ -1076,12 +1264,20 @@ def _existing(db: Session, municipality: str) -> dict[str, dict[str, Any]]:
 def _state(facility: _Facility, current: Mapping[str, Any] | None) -> dict[str, Any]:
     """Return the facility's state after this import (the changeset's ``after``)."""
     f = facility.fields
-    services = {}
+    services: dict[str, dict[str, Any]] = {}
     for sid, s in sorted(facility.services.items()):
         services[sid] = {
             c: (float(s[c]) if _NUMBER.match(s.get(c, "") or "") else None) for c in NUMBERS
         }
         services[sid]["throughput_unit"] = s.get("throughput_unit") or None
+        services[sid]["opening_hours"] = own_service_hours(
+            s.get("opening_hours"), f.get("operating_hours")
+        )
+        applies = published_service_hours(s, f.get("operating_hours")) is not None
+        for column in SOURCES:
+            # No level for hours that cannot be read: they are not used.
+            usable = applies if column == "hours_source" else True
+            services[sid][column] = (s.get(column) or None) if usable else None
     state: dict[str, Any] = {
         "name": f.get("name", ""),
         "facility_type": f.get("facility_type", ""),
@@ -1136,9 +1332,7 @@ def diff_fields(before: Mapping[str, Any], after: Mapping[str, Any]) -> list[str
             out.append(f"services.{sid} (added)")
         else:
             out.extend(
-                f"services.{sid}.{c}"
-                for c in (*NUMBERS, "throughput_unit")
-                if old[sid].get(c) != new[sid].get(c)
+                f"services.{sid}.{c}" for c in SERVICE_FIELDS if old[sid].get(c) != new[sid].get(c)
             )
     return out
 
@@ -1331,6 +1525,7 @@ def build_changeset(
     services = source.services()
     _validate_rows(parsed.rows, services, request.municipality_id, report)
     facilities = _group(parsed.rows, report)
+    _check_sources(facilities, report)
     for facility in facilities:
         _coordinates(db, source, facility, report)
         _locate(source, facility, request.municipality_id, report)
@@ -1451,7 +1646,8 @@ def manual_rows(
     """Turn an edit form into template rows (one per service), in both roles.
 
     Every field the form leaves out keeps the facility's current value (``current``, a state
-    from a :class:`FeatureSource`), including its location and services.
+    from a :class:`FeatureSource`), including its location, its other services and the inputs left
+    out of the service it changes (a file, in contrast, replaces the facility's whole state).
     """
     base = {c: "" for c in COLUMNS}
     current_services: dict[str, dict[str, Any]] = {}
@@ -1466,9 +1662,11 @@ def manual_rows(
     base["municipality"] = municipality_id
     if close:
         base["status"] = "closed"
-    chosen = list(services) or [
-        {"service_id": sid, **inputs} for sid, inputs in sorted(current_services.items())
-    ]
+    merged = {sid: {"service_id": sid, **inputs} for sid, inputs in current_services.items()}
+    for service in services:
+        sid = str(service.get("service_id", ""))
+        merged[sid] = {**merged.get(sid, {}), **service}
+    chosen = [merged[sid] for sid in sorted(merged)]
     rows: list[tuple[int, dict[str, str]]] = []
     for n, service in enumerate(chosen or [{}], start=1):
         row = dict(base)
@@ -1914,7 +2112,7 @@ def facilities_export(db: Session, municipality_id: str, kind: str) -> tuple[byt
                 "service_id": sid,
                 **{k: p.get(k) for k in FACILITY_FIELDS if k != "quality"},
                 "operating_hours": canonical_opening_hours(p.get("operating_hours")),
-                **{k: _plain(s.get(k)) for k in (*NUMBERS, "throughput_unit")},
+                **{k: _plain(s.get(k)) for k in SERVICE_FIELDS},
             }
             rows.append([values.get(c) for c in COLUMNS])
     name = f"facilities-{municipality_id}"

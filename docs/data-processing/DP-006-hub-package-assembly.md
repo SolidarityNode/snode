@@ -58,7 +58,9 @@ The hub CRS, declared in every table of `layers.gpkg` and in the manifest.
 3. **Write** `layers.gpkg` (reproducible bytes), `tables/*.csv`, `manifest.json` with
    coverage of every municipality and layer (the coverage matrix), layer licences and
    attributions, sources with checksums, `provenance` (processing records), changelog (earlier
-   entries plus a generated entry), file checksums.
+   entries plus a generated entry), file checksums. `tables/facility_services.csv` has the OQ-42
+   columns of the import template (DP-004, #76), as given. A service without hours of its own gets
+   the facility's as `opening_hours` when its `hours_source` is given.
 3a. **Public transport** (#195): when a `transit` source is registered, its latest GTFS feed is
    converted for the study area (DP-007): the layer `transit_stops`, the tables of `transit/`,
    the coverage `transit` and a build report.

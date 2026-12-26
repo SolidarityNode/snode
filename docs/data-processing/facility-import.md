@@ -33,8 +33,15 @@ the same facility columns.
 | `service_id` | yes | One service the facility offers (from the services list). One row per facility and service: repeat the facility columns on each row. |
 | `places` | no | Places for this service (a number, dot as decimal separator). |
 | `staff` | no | Staff for this service, in persons (a number). |
-| `throughput` | no | Throughput for this service, in the service's unit per reference period (a number). |
-| `throughput_unit` | no | Unit of the throughput; must be the service's unit (for example appointment, hour). Required when throughput is given. |
+| `throughput` | no | Services delivered per week: how many units of this service the facility actually delivered in a typical week, in the service's unit (a number). A check, not capacity. |
+| `throughput_unit` | no | Unit of `throughput`; must be the service's unit (for example appointment, hour). Required when throughput is given. |
+| `staff_hours_week` | no | Staff hours per week for this service: the hours of all its staff together in a typical week (a number). |
+| `opening_hours` | no | Opening hours of this service, only when they differ from the facility's (`operating_hours`); same format. |
+| `declared_max_week` | no | Declared maximum: the most units of this service the facility says it can deliver in a week, in the service's unit (a number). |
+| `places_source` | no | Source level of `places` ([Capacity](#capacity-and-its-sources)). |
+| `staff_source` | no | Source level of `staff` and `staff_hours_week`. |
+| `hours_source` | no | Source level of the opening hours that apply to this service. |
+| `declared_source` | no | Source level of `declared_max_week`. |
 | `operating_hours` | no | Opening hours in the format below, for example `Mo-Fr 08:00-16:00; Sa 09:00-13:00`. |
 | `status` | no | open (default) or closed. closed closes an existing facility. |
 | `quality` | yes | Data quality: open_data, estimated or verified_by_municipality. |
@@ -49,7 +56,43 @@ instead). Limits: 5 MB and 5,000 rows per file (`SOLIDARITYNODE_HUB_MAX_FACILITY
 `SOLIDARITYNODE_HUB_MAX_FACILITY_ROWS`). No geocoding service is called: rows without
 coordinates are errors, whatever their address.
 
+### Capacity and its sources
+
+The platform computes how much a facility can offer in a week from its places, staff hours and
+opening hours: the smallest of them sets the limit (the bottleneck rule,
+[Spec 01](../specs/01-accessibility-capacity.md), R15–R18; OQ-42). Fill in what you know.
+
+- **`staff_hours_week`** is the total of all the staff of the service: 2 people of 35 hours each
+  are 70. Do not subtract leave or sickness: the platform counts them separately, as availability.
+- **`throughput` is what was delivered**, not what could be. It is never used as capacity: when it
+  is higher than the capacity the rule gives, the platform warns that a value needs checking.
+- **`declared_max_week` is what could be delivered**, as stated for the facility. It replaces the
+  rule only when its source is at least as reliable as those of the rule.
+- **Every value has its source level**, from the most to the least reliable:
+
+| Level | The value comes from |
+| --- | --- |
+| `facility_data` | the facility's own data |
+| `declared` | a statement of the municipality |
+| `regulatory` | the operating licence, approved posts or programme specifications |
+| `expert` | an expert's estimate |
+
+For example, a desk with 2 members of staff, 70 staff hours a week, 120 appointments delivered in a
+typical week and no declared maximum:
+
+```text
+service_id,places,staff,throughput,throughput_unit,staff_hours_week,places_source,staff_source,hours_source
+S-SD,10,2,120,appointment,70,regulatory,facility_data,facility_data
+```
+
+Count staff only as numbers: never write names (see above).
+
 ### Opening hours
+
+`operating_hours` holds the hours of the **facility**. When one service keeps other hours, write
+them in its row under `opening_hours`, in the same format; hours equal to the facility's are the
+same as an empty cell. `hours_source` covers whichever of the two applies to the service. A
+package carries the facility's hours as those of the service only when `hours_source` is given.
 
 The hours are read into a **weekly pattern** (for each weekday, the intervals when the facility
 is open), which the package publishes as `operating_hours_pattern` next to the original text
@@ -89,13 +132,16 @@ quoted (`"Mo,We 08:00-12:00"`), as spreadsheet programs do when saving.
 | Finding | Severity |
 | --- | --- |
 | Required field empty, unknown service, number not readable (or with a comma), negative value | error |
+| Source level that is not one of the four, or that has no value next to it | error |
+| `opening_hours` of a service not in the format | error |
 | Throughput unit not the unit of the service (for example `visit` for an appointment service) | error |
 | Point outside the municipality, or in no spatial unit of it | error |
 | `facility_id` that does not exist or belongs to another municipality | error |
 | Rows of one facility that disagree | error |
 | Column or value that looks like personal data (dropped) | warning |
 | Column not in the template (ignored) | warning |
-| Opening hours not in the format (kept as text, no weekly pattern) | warning |
+| Value without its source level (accepted; the capacity of the service cannot be computed without it) | warning |
+| `operating_hours` not in the format (kept as text, no weekly pattern) | warning |
 | Likely duplicate: same name in the municipality, or closer than 25 m (`SOLIDARITYNODE_HUB_DUPLICATE_DISTANCE_M`) | warning |
 | Row matched to an existing facility by `external_id` | information |
 
@@ -117,7 +163,9 @@ one facility, set its `status` to `closed` or use the edit form.
 
 Download the current facilities of the municipality (**Facilities** screen, "Current
 facilities in the template"), edit the file and import it again: rows keep their `facility_id`,
-so only the changed fields appear in the preview. Tick "corrections" when the changes only fix
+so only the changed fields appear in the preview. A file replaces the whole state of the
+facilities it lists: a cell left empty, or a column left out, empties the value (the preview shows
+it). The edit form keeps what you leave empty. Tick "corrections" when the changes only fix
 errors; the next package then gets a patch version (for example 1.1.1) instead of a minor one.
 
 A municipal installation can also send the edited file **from its own Submissions screen**: it

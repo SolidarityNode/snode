@@ -269,7 +269,7 @@ Each requirement cites its source. "First slice" marks what the first vertical s
 | Steps (`highway=steps`) and their completeness | yes: E14, a stairway next to the road E10 (#63; `steps`, schema 2.1) | OpenStreetMap | DP-001 (demo); new note for the real data |
 | Facilities, services offered, status | yes (F1–F4) | municipal registers, EETAA programme lists, municipal websites | DP-001, DP-004 (hub imports), DP-005 (synthetic hub sources) |
 | Places, staff (persons) | yes | operating licences; Diavgeia hiring decisions and approved posts (counts only, never names); Government Gazette; ESPA calls | DP-001; DP-004; one new note per scraped source (OQ-42) |
-| Staff hours per week, declared maximum capacity, source per component | demo yes (placeholders, #62); hub template to extend (OQ-42) | as above | DP-001, DP-004, DP-005, `facility-import.md` |
+| Staff hours per week, declared maximum capacity, source per component | demo yes (placeholders, #62); hub template and packages have them (#76) | as above | DP-001, DP-004, DP-005, `facility-import.md` |
 | Opening hours (weekly pattern) | yes (`opening_hours` per facility and service, #62; hub template has it) | municipal websites; OpenStreetMap `opening_hours` (ODbL) | DP-004; DP-001 to extend |
 | Actual throughput, as a check (units per week) | yes (`throughput`, labelled "services delivered per week", #62; F2 / S-SD delivers more than the rule allows) | municipal activity reports (rarely) | DP-001, `facility-import.md` (OQ-25, OQ-42) |
 | Services: unit, max waiting time | yes (S-HC hour, S-SD appointment) | — | DP-001 |

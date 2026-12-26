@@ -3,6 +3,7 @@
 What changed in SolidarityNode and what you can do now, in a few lines. Details are in the [changelog](../../CHANGELOG.md) and the user guide. This page is also in Greek: choose **Ελληνικά** in the language menu.
 
 <!-- BEGIN GENERATED: news-index (scripts/docs_indexes.py; do not edit by hand) -->
+- **26 Dec 2026** · [Staff hours and sources in the facility file](2026-12-26-facility-capacity.md): The facility file for the hub now also takes staff hours, a declared maximum and the source of each capacity value.
 - **25 Dec 2026** · [Save and run a scenario in one step](2026-12-25-save-and-run.md): In the scenario editor, one button now saves a scenario and runs it.
 - **24 Dec 2026** · [What a new facility adds](2026-12-24-new-facility-cause.md): A scenario's run now names a new facility as a cause of its own and says how much supply it adds to each spatial unit.
 - **16 Dec 2026** · [Are the neighbouring municipalities enough?](2026-12-16-buffer-check.md): A run of the current situation now checks whether the neighbouring municipalities in the data package are enough.

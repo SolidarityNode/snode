@@ -49,9 +49,13 @@ EPSG:2100, as DP-001 (fictional grid in open sea).
    quality `open_data`, `synthetic: true`).
 5. `imports/`: `facilities-M-A.csv` (F1–F3 of DP-001, verified), `facilities-M-B.csv` (F4),
    `facilities-M-A-errors.csv` (row 2 without name, row 3 unknown service `S-XX`, row 4 unit
-   `visit` for an appointment service, row 5 point inside M-B), `facilities-M-A-personal.csv`
+   `visit` for an appointment service and unknown source level `survey`, row 5 point inside M-B), `facilities-M-A-personal.csv`
    (columns `contact_person`, `mobile`, and a mobile number in `public_phone` of row 2),
    `facilities-M-A-update.csv` (HF-000002 throughput 100 → 90, new day centre 5).
+   The capacity fields (staff hours per week, declared maximum, source levels; OQ-42, #76) are
+   those of DP-001. Every facility is open Mon-Fri 08:00-16:00; only F4 / S-SD has hours of its
+   own (Mo-Fr 08:00-14:00). Day centre 5, which DP-001 does not have, has 35 staff hours and the
+   level `expert` for every value. All are placeholders.
 
 ## Output
 `data/synthetic/demo/hub/sources/` (3 GeoPackages, 3 CSV, a GTFS zip, `sources.json`) and

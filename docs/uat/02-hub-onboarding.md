@@ -149,10 +149,11 @@ choose `facilities-M-A-errors.csv`, type `Synthetic municipal register` in **Sou
 data**, click **Check the file**. ☐
 
 *Expected:* **Changeset 1 (M-A · Municipality A (fictional))**, "pending · file import ·
-facilities-M-A-errors.csv · by demo-analyst", "added: 3 · updated: 0 · closed: 0 · errors: 4",
-and under **Errors (4)**:
+facilities-M-A-errors.csv · by demo-analyst", "added: 3 · updated: 0 · closed: 0 · errors: 5",
+and under **Errors (5)**:
 "Row 2: name is required.", "Row 3: unknown service S-XX.", "Row 4: throughput unit visit does
-not match the unit of S-SD (appointment).", "Row 5: the point is outside municipality M-A."
+not match the unit of S-SD (appointment).", "Row 4, staff_source: survey is not a source level
+(facility_data, declared, regulatory or expert).", "Row 5: the point is outside municipality M-A."
 There is no **Approve** button for the analyst: "Waiting for an administrator to approve or
 reject it."
 
@@ -204,7 +205,8 @@ XLSX and open it. ☐
 services), each with its `facility_id`; whole numbers read `20`, not `20.0`, and the opening
 hours are in the standard form `Mo-Fr 08:00-16:00` (the files said `Mon-Fri`). Download the
 **XLSX template** too: it has a sheet `instructions` with the columns explained in English and
-Greek, including the rule on personal data and, for `operating_hours`, the Greek day
+Greek, including the rule on personal data, the capacity columns (`staff_hours_week` to
+`declared_source`, #76) and, for `operating_hours`, the Greek day
 abbreviations (`Δε`/`Δευ` … `Κυ`/`Κυρ`) and `κλειστά`.
 
 ## E. Publish the package of study area A
@@ -303,6 +305,12 @@ version 1 (now active)." and a baseline run id.
 *Expected:* **Study area**: "Data package study-area-a, version 1.0.0 (…). Synthetic data." and
 the orange "Edge-effect warning for units **A3, A4, A5, A6** …": B and C have no facility data
 in 1.0.0.
+
+**31a.** On the map of **Study area**, click the facility **HF-000002**. ☐
+
+*Expected:* for S-SD, the capacity inputs of the imported file (#76): 8 places (regulatory data),
+2 staff and 45 staff hours per week (facility data), opening hours Mo-Fr 08:00-16:00 (facility
+data) and 90 services delivered per week.
 
 **32.** In the municipal installation: **Admin** → **Or upload a package archive** → choose
 `hub-exports/study-area-a-1.1.0.zip`. ☐
@@ -566,7 +574,8 @@ Open **Pseudonymous ids sent to the hub** (folded): the id of step 42 stands for
 **52.** Click **Download**. ☐
 
 *Expected:* after a few seconds the usual "Preview of study-area-a 1.2.0": update compared with
-active 1.1.0, facilities changed **HF-000002 (operating_hours, operating_hours_pattern)**, the
+active 1.1.0, facilities changed **HF-000002 (Opening hours, operating_hours_pattern, Services and capacity
+inputs)** (its service follows the facility's hours, #76), the
 1.2.0 changelog, no problem in red. Click **Confirm import**:
 "Imported as data version 3; it is now active." The footer shows "data study-area-a 1.2.0".
 
