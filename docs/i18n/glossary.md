@@ -108,6 +108,9 @@ concept's term the same everywhere; do not translate one concept two ways.
 | service units / reference period | μονάδες υπηρεσίας / περίοδος αναφοράς | proposed | Greek docs (home) |
 | two-step floating catchment area (2SFCA) | μέθοδος κινητής περιοχής εξυπηρέτησης δύο βημάτων (2SFCA) | proposed | Greek docs (home) |
 | (Dynamic) Bayesian Network | (δυναμικό) μπεϋζιανό δίκτυο | proposed | Greek docs (home) |
+| capacity in reach (cause of the service gap, OQ-50) | δυναμικότητα σε απόσταση πρόσβασης | decided (Paper 1) | user guide (run), Paper 1 Greek text |
+| standing difficulty (OQ-50) | μόνιμη δυσκολία | proposed (#391) | user guide (run), Paper 1 Greek text |
+| what a high service gap depends on (OQ-50) | από τι εξαρτάται το αν το κενό εξυπηρέτησης είναι υψηλό | proposed (#391) | user guide (run), Paper 1 Greek text |
 | sensitivity analysis | ανάλυση ευαισθησίας | proposed | Greek docs (home, roadmap) |
 | expert elicitation | συλλογή της γνώμης ειδικών | proposed | Greek docs (home) |
 | operational support | επιχειρησιακή υποστήριξη | proposed | Greek docs (home) |

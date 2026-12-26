@@ -18,7 +18,9 @@ One run draws the parameter set jointly (R23, R24; ADR 0021) and, on all draws a
 8. for a scenario, why the supply of each unit changes: steps 1, 2 and 4 again for the current
    situation on the same draws, and the change shared between the trip to the facilities and
    hours per person at the facilities by the symmetric rule, with the supply of a facility the
-   scenario adds as a cause of its own (Spec 01 §8.4; OQ-60 and its amendment).
+   scenario adds as a cause of its own (Spec 01 §8.4; OQ-60 and its amendment);
+9. why the gap is high, counted in the draws: the explanation per unit and area, and the two
+   statements about each unit (R26; OQ-50 and its amendments).
 
 Results are reported for core units only (R1), for all residents (``ALL``) as its own lens and
 for each group; groups are never summed (R8). Every value is in service units of its service per
@@ -102,13 +104,13 @@ from solidaritynode_core.model.notation import Dim
 from solidaritynode_core.model.opening_hours import WEEKDAYS
 from solidaritynode_core.model.study_area import NodeId
 from solidaritynode_core.scenarios import apply_overlay, open_edges, slower_roads
-from solidaritynode_core.service_gap.bbn import (
+from solidaritynode_core.service_gap.explanation import (
     CAUSES,
-    GAP_NODE,
-    PARENTS,
-    NetworkDraws,
-    explain_units,
-    learn_network,
+    GAP_STATE,
+    STATEMENT_LIMITS,
+    CauseDraws,
+    explain,
+    state_causes,
 )
 from solidaritynode_core.service_gap.gap import service_gap
 from solidaritynode_core.uncertainty import (
@@ -130,7 +132,7 @@ __all__ = [
 
 PAPER1_MODEL_ID = "paper1-service-gap"
 """Model id recorded on every run (Spec 01 §8.2)."""
-PAPER1_MODEL_VERSION = "0.12.0"
+PAPER1_MODEL_VERSION = "0.13.0"
 """Model version: bump whenever outputs can change (Spec 01 §8.2)."""
 
 _MAX_SAMPLES = 10_000
@@ -651,12 +653,18 @@ def _change_causes(
     return rows
 
 
-BBN_SAMPLES = ("bbn_access_no_car", "bbn_access_car", "bbn_capacity_in_reach", "bbn_gap_state")
-"""Per-draw values of the BBN nodes stored next to the samples (R26); demand is
-``estimated_demand``. ``bbn_gap_state`` is 0 Low, 1 Medium, 2 High, ``nan`` without a state."""
+CAUSE_SAMPLES = {
+    "access_no_car": "cause_access_no_car",
+    "access_car": "cause_access_car",
+    "capacity_in_reach": "cause_capacity_in_reach",
+}
+"""Names of the causes' per-draw values stored next to the samples (R26); demand is
+``estimated_demand``."""
+GAP_STATE_SAMPLES = "gap_state"
+"""Per-draw gap state next to the samples (R26): 0 Low, 1 Medium, 2 High, ``nan`` without one."""
 
 
-def _bbn(
+def _explanations(
     area: StudyArea,
     demand: xr.DataArray,
     gap_ratio: xr.DataArray,
@@ -668,16 +676,16 @@ def _bbn(
     point_unit: Mapping[str, str],
     point_share: Mapping[str, float],
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[CellSamples], dict[str, Any]]:
-    """The Paper 1 BBN of every lens and service: CPTs, explanations, node draws (§4.4, R26).
+    """Why the gap is high, for every lens and service: counts in the draws (§4.4, R26; OQ-50).
 
     Access and capacity in reach are computed per demand point and averaged over each unit's
     origins with their population shares (OQ-51 amended 2026-12-16), one case per unit and draw.
 
-    Node values per core unit and draw (OQ-50): demand; access without and with a car, the sums
-    of the class weights over the facilities offering the service (staff weight for staff-travel
-    services, R12); capacity in reach, ``Σ_f C_f · (a · w^car + (1 − a) · w^no_car)``. A skipped
-    cell has no state. Returns the CPT rows, the explanation rows, the node draws and the
-    diagnostics (terciles, draws used, networks not learned).
+    Values of the causes per core unit and draw (OQ-50): demand; access without and with a car,
+    the sums of the class weights over the facilities offering the service (staff weight for
+    staff-travel services, R12); capacity in reach, ``Σ_f C_f · (a · w^car + (1 − a) · w^no_car)``.
+    A skipped cell has no state. Returns the explanation rows, the statement rows, the per-draw
+    values of the causes and the diagnostics (limits, terciles, draws used, lenses not explained).
     """
     unit, fac, group, klass, service, sample = (
         Dim.UNIT.value,
@@ -708,18 +716,18 @@ def _bbn(
     def per_unit(values: xr.DataArray) -> xr.DataArray:
         return _mean_by_unit(values, point_unit, point_share, core)
 
-    nodes = {
+    values_of = {
         "demand": demand.sel({unit: list(core)}),
         "access_no_car": per_unit(w.sel({klass: "no_car"}).sum(fac)),
         "access_car": per_unit(w.sel({klass: "car"}).sum(fac)),
         "capacity_in_reach": per_unit((functional.to_dataarray() * mixed).sum(fac)),
     }
     ratio = gap_ratio.sel({unit: list(core)})
-    cpt_rows: list[dict[str, Any]] = []
     explanation_rows: list[dict[str, Any]] = []
-    node_samples: list[CellSamples] = []
-    cuts: list[dict[str, Any]] = []
-    not_learned: list[dict[str, str]] = []
+    statement_rows: list[dict[str, Any]] = []
+    cause_samples: list[CellSamples] = []
+    explained: list[dict[str, Any]] = []
+    not_explained: list[dict[str, str]] = []
     for g in ratio.coords[group].values.tolist():
         for s in ratio.coords[service].values.tolist():
             at = {group: g, service: s}
@@ -731,59 +739,42 @@ def _bbn(
             for i, u in enumerate(core):
                 if (u, g, s) in skipped:
                     r[i, :] = np.nan
-            draws = NetworkDraws(tuple(core), {c: table(nodes[c]) for c in CAUSES}, r)
-            states, network_cuts = draws.states()
+            draws = CauseDraws(tuple(core), {c: table(values_of[c]) for c in CAUSES}, r)
+            states, cuts = draws.states()
             for i, u in enumerate(core):
                 if (u, g, s) in skipped:
                     continue
-                gap_state = states[GAP_NODE][i].astype(np.float64)
+                gap_state = states[GAP_STATE][i].astype(np.float64)
                 gap_state[gap_state < 0] = np.nan
                 for name, values in (
-                    ("bbn_access_no_car", draws.values["access_no_car"][i]),
-                    ("bbn_access_car", draws.values["access_car"][i]),
-                    ("bbn_capacity_in_reach", draws.values["capacity_in_reach"][i]),
-                    ("bbn_gap_state", gap_state),
+                    *((name, draws.values[c][i]) for c, name in CAUSE_SAMPLES.items()),
+                    (GAP_STATE_SAMPLES, gap_state),
                 ):
-                    node_samples.append(
+                    cause_samples.append(
                         CellSamples(UnitId(u), GroupId(g), ServiceId(s), STATIC_TIME, name, values)
                     )
-            try:
-                network = learn_network(states)
-            except ValueError:
-                not_learned.append({"group_id": g, "service_id": s})
+            lens = {"group_id": g, "service_id": s}
+            n_draws = int((states[GAP_STATE] >= 0).sum())
+            if n_draws == 0:
+                not_explained.append(lens)
                 continue
-            cuts.append(
+            explained.append(
                 {
-                    "group_id": g,
-                    "service_id": s,
-                    "draws": network.n_draws,
-                    "terciles": {c: [round(q, 6) for q in network_cuts[c]] for c in CAUSES},
+                    **lens,
+                    "draws": n_draws,
+                    "terciles": {c: [round(q, 6) for q in cuts[c]] for c in CAUSES},
                 }
             )
-            for node, rows in network.cpts.items():
-                for row in rows:
-                    cpt_rows.append(
-                        {
-                            "group_id": g,
-                            "service_id": s,
-                            "node": node,
-                            "parents": "; ".join(
-                                f"{p}={row['parent_states'][p]}" for p in PARENTS[node]
-                            ),
-                            "state": row["child_state"],
-                            "probability": row["probability"],
-                            "count": row["count"],
-                        }
-                    )
-            for row in explain_units(draws, network, states):
-                explanation_rows.append({"group_id": g, "service_id": s, **row})
+            explanation_rows.extend({**lens, **row} for row in explain(draws.units, states))
+            statement_rows.extend({**lens, **row} for row in state_causes(draws, states))
     diagnostics = {
-        "structure": "OQ-50, provisional (2026-12-10)",
+        "basis": "counts in the draws; relations between the causes provisional (OQ-50)",
         "gap_thresholds": list(GAP_RATIO_THRESHOLDS),
-        "networks": cuts,
-        "not_learned": not_learned,
+        "statement_limits": dataclasses.asdict(STATEMENT_LIMITS),
+        "explained": explained,
+        "not_explained": not_explained,
     }
-    return cpt_rows, explanation_rows, node_samples, diagnostics
+    return explanation_rows, statement_rows, cause_samples, diagnostics
 
 
 EDGE_EFFECT_SHARE = 0.75
@@ -1665,7 +1656,7 @@ def run_paper1_service_gap(
     ):
         _cells(name, values, skipped_cells, cells, samples)
 
-    bbn_cpts, bbn_explanations, bbn_samples, bbn_diagnostics = _bbn(
+    gap_explanations, gap_statements, cause_samples, explanation_diagnostics = _explanations(
         area,
         gap.demand_by_class.to_dataarray().sum(Dim.CAR_ACCESS_CLASS.value),
         gap.gap_ratio.to_dataarray(),
@@ -1685,7 +1676,7 @@ def run_paper1_service_gap(
         point_unit,
         point_share,
     )
-    samples.extend(bbn_samples)
+    samples.extend(cause_samples)
 
     above = [
         {
@@ -1745,8 +1736,8 @@ def run_paper1_service_gap(
             "facility_coverage": tuple(_facility_coverage(allocation.ratio, offered, unreached)),
             "nearest_facility": tuple(_nearest(times, plain, travel, offered, core, points, draws)),
             "coverage_categories": tuple(_coverage_categories(coverage, skipped_cells)),
-            "bbn_cpts": tuple(bbn_cpts),
-            "bbn_explanations": tuple(bbn_explanations),
+            "gap_explanations": tuple(gap_explanations),
+            "gap_statements": tuple(gap_statements),
             **(
                 {
                     "origin_gaps": tuple(
@@ -1789,7 +1780,7 @@ def run_paper1_service_gap(
                 "gap_ratio_thresholds": list(GAP_RATIO_THRESHOLDS),
                 "basis": "OQ-7 provisional gap thresholds, mirrored (OQ-46)",
             },
-            "bbn": bbn_diagnostics,
+            "explanation": explanation_diagnostics,
             **({"edge_effect_test": edge_summary} if edge_summary else {}),
             **scenario_diagnostics,
         },
