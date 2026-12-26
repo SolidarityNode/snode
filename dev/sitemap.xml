@@ -659,6 +659,13 @@
         <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/devel/news/2026-12-25-more-specific-values/"/>
     </url>
     <url>
+        <loc>https://solidaritynode.github.io/snode/dev/news/2026-12-25-results-in-plain-words/</loc>
+        <lastmod>2026-12-26</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/dev/news/2026-12-25-results-in-plain-words/"/>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/devel/news/2026-12-25-results-in-plain-words/"/>
+    </url>
+    <url>
         <loc>https://solidaritynode.github.io/snode/dev/news/2026-12-25-save-and-run/</loc>
         <lastmod>2026-12-26</lastmod>
         <changefreq>daily</changefreq>
@@ -1532,6 +1539,13 @@
         <changefreq>daily</changefreq>
         <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/dev/el/news/2026-12-25-more-specific-values/"/>
         <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/devnews/2026-12-25-more-specific-values/"/>
+    </url>
+    <url>
+        <loc>https://solidaritynode.github.io/snode/dev/el/news/2026-12-25-results-in-plain-words/</loc>
+        <lastmod>2026-12-26</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="el" href="https://solidaritynode.github.io/snode/dev/el/news/2026-12-25-results-in-plain-words/"/>
+        <xhtml:link rel="alternate" hreflang="en" href="https://solidaritynode.github.io/snode/devnews/2026-12-25-results-in-plain-words/"/>
     </url>
     <url>
         <loc>https://solidaritynode.github.io/snode/dev/el/news/2026-12-25-save-and-run/</loc>

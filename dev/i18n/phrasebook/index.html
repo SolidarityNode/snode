@@ -1384,6 +1384,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#values-in-words" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Values in words
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#reading-a-map-adr-0026" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3036,6 +3047,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#values-in-words" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Values in words
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#reading-a-map-adr-0026" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3087,7 +3109,7 @@
 
 <h1 id="phrasebook-how-the-platform-talks-about-results">Phrasebook: how the platform talks about results<a class="headerlink" href="#phrasebook-how-the-platform-talks-about-results" title="Permanent link">&para;</a></h1>
 <p>The <a href="../glossary/">glossary</a> fixes <strong>terms</strong> (one Greek word per concept). This page fixes <strong>how the platform says what a result means</strong>, so every screen, export and News post uses the same words. It applies to the run page, the compare page and anything new that shows results.</p>
-<p>The texts themselves live in the UI catalogues (<code>frontend/src/i18n/en.json</code>, <code>el.json</code>). The backend test <code>backend/tests/test_phrases.py</code> fails when an indicator of any registered model lacks its label or one of its three phrases, in either language.</p>
+<p>The texts themselves live in the UI catalogues (<code>frontend/src/i18n/en.json</code>, <code>el.json</code>). The backend test <code>backend/tests/test_phrases.py</code> fails when an indicator of any registered model lacks its label or one of its three phrases, or an indicator of a research model its value in words, in either language.</p>
 <h2 id="rules">Rules<a class="headerlink" href="#rules" title="Permanent link">&para;</a></h2>
 <ol>
 <li><strong>Every number has words.</strong> A value is shown with its unit in words («λεπτά», not "min"), and every change has a sentence saying what it means for the people concerned.</li>
@@ -3256,6 +3278,62 @@
 </tbody>
 </table>
 <p><strong>Example for a future Paper 1 indicator</strong> (probability of a high service gap, not implemented yet): increase «η πιθανότητα αδυναμίας εξυπηρέτησης αυξάνεται κατά {amount}», decrease «… μειώνεται κατά {amount}», same «η πιθανότητα αδυναμίας εξυπηρέτησης δεν αλλάζει». The ticket that adds the indicator adds its phrases; the test above enforces it.</p>
+<h2 id="values-in-words">Values in words<a class="headerlink" href="#values-in-words" title="Permanent link">&para;</a></h2>
+<p>Next to the number, a sentence says <strong>whose</strong> result it is and <strong>what</strong> is counted (#267): in the <strong>Notes</strong> of every row of the results and comparison tables, and in the box <strong>Selected spatial unit</strong> under the maps. Keys: <code>meaning.&lt;indicator id&gt;</code>, with <code>.zero</code>, <code>.one</code> and <code>.other</code> for the amounts per week. The value with its range always stands next to the sentence.</p>
+<ul>
+<li><strong>Numbers are rounded</strong> to whole hours, appointments or visits; between 0 and 0.5 it says «λιγότερο από 1 ραντεβού». When the most likely value is 0, the sentence says «το πιθανότερο είναι ότι…», because the range may go higher. Shares keep two decimals.</li>
+<li><strong>{who}, {whom}</strong>: «οι κάτοικοι της χωρικής μονάδας A5», with «στην ομάδα «Ηλικιωμένοι»» when a group is chosen; the car class follows it («χωρίς αυτοκίνητο»).</li>
+<li><strong>{reach}</strong>: «τις δομές που μπορούν να φτάσουν» when people travel, «τις δομές με προσωπικό που μπορεί να πάει σε αυτούς» when the staff do.</li>
+<li>After an amount per week, one more line says what is counted: «Είναι ραντεβού για όλη τη χωρική μονάδα, όχι για κάθε άνθρωπο. Ένα ραντεβού είναι μία επίσκεψη στη δομή.» (hours and visits: the same, in their own words; keys <code>meaning.unit.*</code>).</li>
+<li>A comparison says it for A and for B, or once («Α και Β») when both read the same.</li>
+<li>The diagnostic indicators have no such sentence: they keep their phrases for the change.</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Indicator</th>
+<th>English</th>
+<th>Ελληνικά</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>estimated_demand</code></td>
+<td>In a typical week, {who} would ask for {amount} for “{service}” (an estimate).</td>
+<td>Σε μια συνηθισμένη εβδομάδα, {who} θα ζητούσαν {amount} για «{service}» (εκτίμηση).</td>
+</tr>
+<tr>
+<td><code>supply</code></td>
+<td>In a typical week, {amount} for “{service}” for {whom} can be covered by {reach}.</td>
+<td>Σε μια συνηθισμένη εβδομάδα, {amount} για «{service}» μπορούν να καλυφθούν για {whom} από {reach}.</td>
+</tr>
+<tr>
+<td><code>service_gap</code></td>
+<td>In a typical week, {amount} for “{service}” that {who} would ask for are not covered by {reach}.</td>
+<td>Σε μια συνηθισμένη εβδομάδα, {amount} για «{service}» που θα ζητούσαν {who} δεν καλύπτονται από {reach}.</td>
+</tr>
+<tr>
+<td><code>service_gap_car</code>, <code>service_gap_no_car</code></td>
+<td>… that {who} with (without) a car would ask for …</td>
+<td>… που θα ζητούσαν {who} με (χωρίς) αυτοκίνητο …</td>
+</tr>
+<tr>
+<td><code>service_gap_ratio</code></td>
+<td>In a typical week, about {amount} of the demand of {who} for “{service}” is not covered by {reach} (0 is none of it, 1 is all of it).</td>
+<td>Σε μια συνηθισμένη εβδομάδα, περίπου το {amount} της ζήτησης για «{service}» που έχουν {who} δεν καλύπτεται από {reach} (0 είναι καθόλου, 1 είναι όλη).</td>
+</tr>
+<tr>
+<td><code>accessibility_walk</code>, <code>accessibility_car</code></td>
+<td>If everyone walked (went by car), the facilities could cover about {amount} of the demand of {who} for “{service}” (1 is all of it; above 1 there is spare capacity).</td>
+<td>Αν όλοι πήγαιναν με τα πόδια (με αυτοκίνητο), οι δομές θα μπορούσαν να καλύψουν περίπου το {amount} της ζήτησης για «{service}» που έχουν {who} (1 είναι όλη· πάνω από 1 περισσεύουν θέσεις).</td>
+</tr>
+<tr>
+<td><code>accessibility_staff</code></td>
+<td>With the staff travelling the fastest way, the facilities could cover …</td>
+<td>Όταν το προσωπικό μετακινείται με τον γρηγορότερο τρόπο, οι δομές θα μπορούσαν να καλύψουν …</td>
+</tr>
+</tbody>
+</table>
 <h2 id="reading-a-map-adr-0026">Reading a map (ADR 0026)<a class="headerlink" href="#reading-a-map-adr-0026" title="Permanent link">&para;</a></h2>
 <p>Above every value map the legend says <strong>what the colour shows and which way is better</strong>, and names the two ends of the scale in words. Keys per indicator: <code>read.&lt;indicator id&gt;</code> (the sentence; placeholder <code>{service}</code>), <code>scale.&lt;indicator id&gt;.low</code> and <code>scale.&lt;indicator id&gt;.high</code> (the ends: «μικρότερος χρόνος», «μεγαλύτερος χρόνος»). The code adds «(καλύτερα)» or «(χειρότερα)» to an end when the indicator has a direction. «Πιο προσβάσιμη» and «λιγότερο προσβάσιμη» are used only for an indicator that measures accessibility; a travel time says «μικρότερος / μεγαλύτερος χρόνος».</p>
 <table>
@@ -3323,8 +3401,8 @@
 <h2 id="adding-an-indicator">Adding an indicator<a class="headerlink" href="#adding-an-indicator" title="Permanent link">&para;</a></h2>
 <ol>
 <li>Give it a direction (<code>better</code>: <code>lower</code>, <code>higher</code> or none) in its <code>IndicatorSpec</code>.</li>
-<li>Add its label, three phrases, its reading sentence and the two ends of its scale to <code>en.json</code> and <code>el.json</code>, following the rules above and the glossary's terms.</li>
-<li>Add a row to the table above.</li>
+<li>Add its label, three phrases, its value in words (<code>meaning.&lt;id&gt;</code>, not for a diagnostic indicator), its reading sentence and the two ends of its scale to <code>en.json</code> and <code>el.json</code>, following the rules above and the glossary's terms.</li>
+<li>Add a row to the tables above.</li>
 </ol>
 
 
