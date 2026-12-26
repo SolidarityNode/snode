@@ -4,6 +4,7 @@ What changed in SolidarityNode and what you can do now, in a few lines. Details 
 
 <!-- BEGIN GENERATED: news-index (scripts/docs_indexes.py; do not edit by hand) -->
 - **25 Dec 2026** · [Save and run a scenario in one step](2026-12-25-save-and-run.md): In the scenario editor, one button now saves a scenario and runs it.
+- **25 Dec 2026** · [Values for one service or one area](2026-12-25-more-specific-values.md): A municipality can now give a value for one service, group or area only, and set how each service works.
 - **24 Dec 2026** · [What a new facility adds](2026-12-24-new-facility-cause.md): A scenario's run now names a new facility as a cause of its own and says how much supply it adds to each spatial unit.
 - **16 Dec 2026** · [Are the neighbouring municipalities enough?](2026-12-16-buffer-check.md): A run of the current situation now checks whether the neighbouring municipalities in the data package are enough.
 - **15 Dec 2026** · [Why a scenario changes the supply](2026-12-15-why-supply-changes.md): A scenario's run now says, for each spatial unit, why its supply changes: the trip to the facilities, or hours per person at the facilities.

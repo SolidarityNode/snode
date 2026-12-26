@@ -64,6 +64,9 @@ const FREE_TEXT = new Set([
   // network changes (#79): "9 / 6" when the two directions differ
   "before_min",
   "after_min",
+  // parameter set (#304): the row that breaks a rule, "override row 2"; a list of modes
+  "where",
+  "modes",
 ]);
 
 /** Compile `catalogue` into regular expressions, the most specific (most literal text) first. */
@@ -104,7 +107,11 @@ const LABELLED: Record<string, string> = {
   mode: "mode",
   capacity_input: "attr",
   quantity: "quantity",
+  component: "params.component",
 };
+
+/** Parameters whose values are lists of ids with a translated label ("walk, car"). */
+const LABELLED_LISTS: Record<string, string> = { modes: "mode" };
 
 /**
  * Parameters that are quantities (capacity before and after, amounts, severity, minutes,
@@ -173,6 +180,11 @@ export function serverText(
         : serverText(t, value, display);
     } else if (name in LABELLED) {
       vars[name] = label(t, LABELLED[name] ?? name, value);
+    } else if (name in LABELLED_LISTS) {
+      vars[name] = value
+        .split(", ")
+        .map((id) => label(t, LABELLED_LISTS[name] ?? name, id))
+        .join(", ");
     } else if (QUANTITIES.has(name)) {
       vars[name] = quantity(t, value);
     } else {
