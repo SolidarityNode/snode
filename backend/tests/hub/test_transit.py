@@ -341,6 +341,41 @@ def test_a_stop_without_a_walking_edge_near_it_is_reported_and_left_out(
     assert {"stop_id": "ST-MID", "distance_m": None} in nothing.report["stops_far"]
 
 
+def test_publication_places_no_stop_on_a_road_for_cars_only(
+    hub_db: Session, hub_settings: Any, hub_worker: Any, published: dict[str, Any]
+) -> None:
+    """ST-MID is 83 m from E01, now for cars only; the nearest walking edges are 1 km away."""
+    from solidaritynode_backend.services.hub.sources import register_source
+    from solidaritynode_backend.services.packages import read_package
+
+    hub_db.execute(
+        text(
+            "UPDATE hub_features SET properties = properties "
+            '|| \'{"travel_time_walk_min": null, "travel_time_walk_tf_min": null}\' '
+            "WHERE layer = 'network_edges' AND feature_id = 'E01'"
+        )
+    )
+    feed = _feed_with_a_stop_between_a1_and_a2()
+    register_source(
+        hub_db, hub_settings, io.BytesIO(feed), "gtfs.zip", _meta(version="2026-12"), None
+    )
+    hub_db.commit()
+    second = _publish(hub_db, hub_settings, hub_worker, "study-area-a")
+    content = read_package(_package_dir(hub_settings, second))
+    e01 = content.features["network_edges"]["E01"][0]
+    assert e01["travel_time_car_min"] is not None  # still in the package, for cars
+    assert "ST-MID" not in content.features["transit_stops"]
+    report = hub_db.execute(
+        text(
+            "SELECT outputs -> 'transit' FROM hub_processing_records "
+            "WHERE kind = 'package_publish' ORDER BY id DESC LIMIT 1"
+        )
+    ).scalar_one()
+    far = {s["stop_id"]: s["distance_m"] for s in report["stops_far"]}
+    assert sorted(far) == ["ST-IND", "ST-MID"]
+    assert far["ST-MID"] >= 1000
+
+
 def test_a_stop_is_placed_only_on_an_open_edge_that_can_be_walked() -> None:
     from solidaritynode_backend.services.hub.transit import walking_edges
 
