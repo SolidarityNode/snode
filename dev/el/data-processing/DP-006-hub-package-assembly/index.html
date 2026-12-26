@@ -3220,7 +3220,9 @@ previous version, the latest version of the study area's parameter set (<code>hu
 3. <strong>Write</strong> <code>layers.gpkg</code> (reproducible bytes), <code>tables/*.csv</code>, <code>manifest.json</code> with
    coverage of every municipality and layer (the coverage matrix), layer licences and
    attributions, sources with checksums, <code>provenance</code> (processing records), changelog (earlier
-   entries plus a generated entry), file checksums.
+   entries plus a generated entry), file checksums. <code>tables/facility_services.csv</code> has the OQ-42
+   columns of the import template (DP-004, #76), as given. A service without hours of its own gets
+   the facility's as <code>opening_hours</code> when its <code>hours_source</code> is given.
 3a. <strong>Public transport</strong> (#195): when a <code>transit</code> source is registered, its latest GTFS feed is
    converted for the study area (DP-007): the layer <code>transit_stops</code>, the tables of <code>transit/</code>,
    the coverage <code>transit</code> and a build report.

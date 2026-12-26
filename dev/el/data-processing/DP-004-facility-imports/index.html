@@ -2109,6 +2109,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#capacity-fields-oq-42-76" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Capacity fields (OQ-42, #76)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#assumptions-and-limitations" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3140,6 +3151,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#capacity-fields-oq-42-76" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Capacity fields (OQ-42, #76)
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#assumptions-and-limitations" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3219,7 +3241,7 @@
 </tr>
 <tr>
 <td>Date</td>
-<td>2026-11-26</td>
+<td>2026-11-26 (capacity fields: 2026-12-26)</td>
 </tr>
 <tr>
 <td>Municipality / study area</td>
@@ -3259,7 +3281,7 @@ only.</p>
    unknown columns (and list them); clear public phone numbers that are Greek mobile numbers and
    e-mails of the form <code>first.last@</code> (and list them).</li>
 <li><strong>Validate</strong> every row (required fields, known service, numbers with a dot, no negative
-   values, throughput unit equal to the service unit, quality and status values) and every
+   values, throughput unit equal to the service unit, source levels, quality and status values) and every
    facility (consistent rows, coordinates inside the municipality, a spatial unit containing
    the point; nearest network node).</li>
 <li><strong>Match</strong>: <code>facility_id</code>, then <code>external_id</code> among the municipality's facilities; otherwise
@@ -3303,6 +3325,34 @@ text is kept as it is.</p>
       round trip through a package, a conflict on hours, Greek hours stored, exported and
       published canonically (<code>core/tests/test_opening_hours.py</code>,
       <code>backend/tests/hub/test_opening_hours.py</code>)</li>
+</ul>
+<h2 id="capacity-fields-oq-42-76">Capacity fields (OQ-42, #76)<a class="headerlink" href="#capacity-fields-oq-42-76" title="Permanent link">&para;</a></h2>
+<p>Per facility and service the template carries what the bottleneck rule needs (Spec 01 R15–R18),
+with the names of the package table (ADR 0013): <code>staff_hours_week</code>, <code>opening_hours</code> (only when
+they differ from the facility's), <code>declared_max_week</code> and the source level of each input
+(<code>places_source</code>, <code>staff_source</code> for persons and hours, <code>hours_source</code>, <code>declared_source</code>), one of
+<code>facility_data</code>, <code>declared</code>, <code>regulatory</code>, <code>expert</code>. <code>throughput</code> is the units actually delivered
+in a typical week (OQ-25): a check, never capacity. The hub stores the values as given and computes
+nothing from them.</p>
+<ul>
+<li><strong>Errors:</strong> a level outside the four (<code>hub.import.bad_source_level</code>) or without its value
+  (<code>hub.import.source_without_value</code>); service hours that do not parse
+  (<code>hub.import.service_hours_unreadable</code>), since a package refuses them; negative or unreadable
+  numbers.</li>
+<li><strong>Warning:</strong> a value without its level (<code>hub.import.source_missing</code>, one per row, naming the
+  columns). It does not block, so files in the earlier template and facilities approved before this
+  change stay valid; the capacity rule cannot use such a value until its level is given.</li>
+<li><strong>Hours:</strong> service hours equal to the facility's are stored as empty. A level for facility hours
+  that are missing or unreadable is not stored; those hours have their own warning (above).</li>
+<li>
+<p><strong>Manual edit:</strong> the form changes one service; its empty fields and the facility's other services
+  keep their values.</p>
+</li>
+<li>
+<p>[x] Accepted and refused values, a file in the earlier template, a form edit, and hub file →
+      package → installation with the capacity of one service computed by hand
+      (<code>backend/tests/hub/test_capacity_fields.py</code>)</p>
+</li>
 </ul>
 <h2 id="assumptions-and-limitations">Assumptions and limitations<a class="headerlink" href="#assumptions-and-limitations" title="Permanent link">&para;</a></h2>
 <ul>

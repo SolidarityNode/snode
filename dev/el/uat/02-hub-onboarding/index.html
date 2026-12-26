@@ -3231,6 +3231,7 @@ the study area (#121, ADR 0021): upload, refusal of a broken row, rows the packa
 <code>parameters/</code> layer and its import. Step 59d checks the warning for a limit above that of the base step
 (#368). Step 59e publishes a study area without facilities (#366) on a fresh hub. <strong>Synthetic data only</strong>; no scientific
 method is involved.</p>
+<p>Steps 59f–59h check postal codes that span two municipalities (OQ-58, #274).</p>
 <p>Before you start, complete the one-time setup in <a href="../#1-one-time-setup-on-a-fresh-machine-windows-with-wsl2-and-podman"><code>README.md</code></a>.
 Tick each step when the result matches. If a step does not match, stop and report it (step
 number, what you saw, build commit from the footer) as a comment on the PR.</p>
@@ -3267,13 +3268,13 @@ that stack's Mailpit and use its link or code.</p>
 hub's Mailpit, <a href="http://127.0.0.1:8125">http://127.0.0.1:8125</a>). ☐</p>
 <p><em>Expected:</em> the page <strong>Onboarding of municipalities</strong> opens. A <strong>hub</strong> badge is next to the name
 SN Kintsugi. The menu shows <strong>Onboarding, Sources, Facilities, Coverage, Study areas and
-packages, Installations, Admin, Health</strong>. The table lists <strong>M-A, M-B, M-C, M-D</strong>, each "not started", each with
+packages, Installations, Admin, Health</strong>. The table lists <strong>M-A</strong> to <strong>M-F</strong>, each "not started", each with
 a button <strong>Start onboarding of …</strong>. The footer ends with a <strong>User guide</strong> link.</p>
 <p><strong>4.</strong> Point at <strong>User guide</strong> in the footer. ☐</p>
 <p><em>Expected:</em> the link goes to <code>https://solidaritynode.github.io/snode/dev/</code> (a development
 build; a production build links to the platform's <code>major.minor</code>, for example <code>.../0.2/</code>).</p>
 <p><strong>5.</strong> Click <strong>Sources</strong>. ☐</p>
-<p><em>Expected:</em> seven sources, all version <code>2026-11</code>, coverage <code>national</code>, licence
+<p><em>Expected:</em> eight sources, version <code>2026-12</code> (the timetable, services and groups <code>2026-11</code>), coverage <code>national</code>, licence
 <code>AGPL-3.0-or-later</code>, processing note <code>DP-005</code>, quality "open data", each marked "(synthetic)":</p>
 <table>
 <thead>
@@ -3300,35 +3301,40 @@ build; a production build links to the platform's <code>major.minor</code>, for 
 <td><code>5c88a39f134f</code></td>
 </tr>
 <tr>
+<td>Synthetic national settlements</td>
+<td>settlements</td>
+<td><code>de792a8dbfb7</code></td>
+</tr>
+<tr>
 <td>Synthetic national population</td>
 <td>population</td>
-<td><code>77914562914e</code></td>
+<td><code>539f192d350a</code></td>
 </tr>
 <tr>
 <td>Synthetic national road network</td>
 <td>network</td>
-<td><code>cae1845ca27d</code></td>
+<td><code>81d49247e264</code></td>
 </tr>
 <tr>
 <td>Synthetic national spatial units</td>
 <td>spatial units</td>
-<td><code>e62e64971fbc</code></td>
+<td><code>ba26b6e2228a</code></td>
 </tr>
 <tr>
 <td>Synthetic national boundaries</td>
 <td>boundaries</td>
-<td><code>a2528327597f</code></td>
+<td><code>ef3d9ec13daa</code></td>
 </tr>
 </tbody>
 </table>
 <p><strong>6.</strong> In <strong>Register a source</strong>, choose the file
 <code>data/synthetic/demo/hub/sources/boundaries.gpkg</code>, name <code>Synthetic national boundaries</code>, layer
-type <strong>boundaries</strong>, version <code>2026-11</code>, coverage <code>national</code>, licence <code>AGPL-3.0-or-later</code>,
+type <strong>boundaries</strong>, version <code>2026-12</code>, coverage <code>national</code>, licence <code>AGPL-3.0-or-later</code>,
 attribution <code>test</code>, processing note <code>DP-005</code>, and click <strong>Register</strong>. ☐</p>
-<p><em>Expected:</em> "Source Synthetic national boundaries 2026-11 was already registered with the same
-content: nothing changed." The list still has seven sources.</p>
+<p><em>Expected:</em> "Source Synthetic national boundaries 2026-12 was already registered with the same
+content: nothing changed." The list still has eight sources.</p>
 <p><strong>7.</strong> Click <strong>Coverage</strong>. ☐</p>
-<p><em>Expected:</em> the <strong>Coverage matrix</strong> lists M-A … M-D with all seven layers (boundaries, spatial
+<p><em>Expected:</em> the <strong>Coverage matrix</strong> lists M-A … M-F with all seven layers (boundaries, spatial
 units, population, network, facilities, public transport, susceptibility indicators) <strong>missing</strong>
 (in red): nothing is processed yet.</p>
 <h2 id="c-onboard-municipality-a">C. Onboard municipality A<a class="headerlink" href="#c-onboard-municipality-a" title="Permanent link">&para;</a></h2>
@@ -3339,7 +3345,7 @@ units, population, network, facilities, public transport, susceptibility indicat
 going from <strong>queued</strong> through <strong>running</strong> to <strong>succeeded</strong> (a few seconds), then (reload if
 needed) "Onboarding status: <strong>base data ready</strong> · 0 open and 0 closed facilities".</p>
 <p><strong>10.</strong> Look at <strong>Validation report of the base step</strong>. ☐</p>
-<p><em>Expected:</em> "Record 1: succeeded (DP-003, …)", "M-A: 49 feature(s) added, 0 changed, 0
+<p><em>Expected:</em> "Record 1: succeeded (DP-003, …)", "M-A: 53 feature(s) added, 0 changed, 0
 closed.", <strong>no errors or warnings</strong>, and nine lines under <strong>Information (9)</strong>: "Population of
 M-A: 4180 (all groups summed)", the same for M-B (765), M-C (500) and M-D (735): the buffer rule
 is travel time with a 45-minute limit, so the base step loads every municipality a car could
@@ -3347,14 +3353,14 @@ reach within it (DP-003); "car: 1 one-way edge(s)." (E11, ADR 0024); "12 spatial
 were linked to the network node nearest to a point inside them (DP-003)"; per mode,
 "walking: the network of the area has 1 strongly connected part(s)" and the same for car; and
 "1 edge(s) are flights of steps".
-<strong>Inputs</strong> lists the six sources
+<strong>Inputs</strong> lists the seven sources
 with versions and SHA-256.</p>
 <p><strong>11.</strong> Look at <strong>Status history</strong>. ☐</p>
 <p><em>Expected:</em> one row: from "not started" to "base data ready", by <code>demo-admin</code>, note "base step,
 processing record 1".</p>
 <p><strong>12.</strong> Click <strong>Coverage</strong>, set <strong>Show</strong> to "onboarded municipalities". ☐</p>
 <p><em>Expected:</em> only <strong>M-A</strong> ("base data ready"): boundaries, spatial units, population and network
-"open data", "version 2026-11", updated today; facilities, public transport and susceptibility
+"open data", "version 2026-12", updated today; facilities, public transport and susceptibility
 indicators <strong>missing</strong>. With <strong>Show</strong> "all municipalities", <strong>M-B</strong>, <strong>M-C</strong> and <strong>M-D</strong> also
 have base layers (candidates for A's buffer) but stay "not started".</p>
 <h2 id="d-facilities-of-a-errors-personal-data-extension">D. Facilities of A: errors, personal data, extension<a class="headerlink" href="#d-facilities-of-a-errors-personal-data-extension" title="Permanent link">&para;</a></h2>
@@ -3363,10 +3369,11 @@ have base layers (candidates for A's buffer) but stay "not started".</p>
 choose <code>facilities-M-A-errors.csv</code>, type <code>Synthetic municipal register</code> in <strong>Source of the
 data</strong>, click <strong>Check the file</strong>. ☐</p>
 <p><em>Expected:</em> <strong>Changeset 1 (M-A · Municipality A (fictional))</strong>, "pending · file import ·
-facilities-M-A-errors.csv · by demo-analyst", "added: 3 · updated: 0 · closed: 0 · errors: 4",
-and under <strong>Errors (4)</strong>:
+facilities-M-A-errors.csv · by demo-analyst", "added: 3 · updated: 0 · closed: 0 · errors: 5",
+and under <strong>Errors (5)</strong>:
 "Row 2: name is required.", "Row 3: unknown service S-XX.", "Row 4: throughput unit visit does
-not match the unit of S-SD (appointment).", "Row 5: the point is outside municipality M-A."
+not match the unit of S-SD (appointment).", "Row 4, staff_source: survey is not a source level
+(facility_data, declared, regulatory or expert).", "Row 5: the point is outside municipality M-A."
 There is no <strong>Approve</strong> button for the analyst: "Waiting for an administrator to approve or
 reject it."</p>
 <p><strong>14.</strong> As <code>demo-admin</code>: <strong>Facilities</strong> → <strong>M-A</strong> → in <strong>Changesets</strong> open <strong>Changeset 1
@@ -3404,7 +3411,8 @@ XLSX and open it. ☐</p>
 services), each with its <code>facility_id</code>; whole numbers read <code>20</code>, not <code>20.0</code>, and the opening
 hours are in the standard form <code>Mo-Fr 08:00-16:00</code> (the files said <code>Mon-Fri</code>). Download the
 <strong>XLSX template</strong> too: it has a sheet <code>instructions</code> with the columns explained in English and
-Greek, including the rule on personal data and, for <code>operating_hours</code>, the Greek day
+Greek, including the rule on personal data, the capacity columns (<code>staff_hours_week</code> to
+<code>declared_source</code>, #76) and, for <code>operating_hours</code>, the Greek day
 abbreviations (<code>Δε</code>/<code>Δευ</code> … <code>Κυ</code>/<code>Κυρ</code>) and <code>κλειστά</code>.</p>
 <h2 id="e-publish-the-package-of-study-area-a">E. Publish the package of study area A<a class="headerlink" href="#e-publish-the-package-of-study-area-a" title="Permanent link">&para;</a></h2>
 <p><strong>21.</strong> As <code>demo-admin</code>: <strong>Study areas and packages</strong> → <strong>New study area</strong>: id <code>study-area-a</code>,
@@ -3448,7 +3456,7 @@ dates as <code>29/11/2026, 16:49:39</code> (the UI language), not in the browser
 <p><strong>28.</strong> Click <strong>Coverage</strong> (all municipalities). ☐</p>
 <p><em>Expected:</em> M-A "published", facilities <strong>estimated</strong> (the day centre is estimated: the worst
 quality counts), "changeset 3"; M-B "facilities in progress", facilities <strong>verified by
-the municipality</strong>, "changeset 4"; M-C and M-D "not started", facilities <strong>missing</strong>. Switch <strong>Language</strong> to Ελληνικά: the matrix reads «Πίνακας
+the municipality</strong>, "changeset 4"; M-C to M-F "not started", facilities <strong>missing</strong>. Switch <strong>Language</strong> to Ελληνικά: the matrix reads «Πίνακας
 κάλυψης», «λείπει», «επαληθευμένο από τον δήμο», «ανοιχτά δεδομένα», «δέσμη αλλαγών 3», and the
 status of M-B «δομές υπό καταχώριση».</p>
 <h2 id="g-import-the-packages-in-the-municipal-installation">G. Import the packages in the municipal installation<a class="headerlink" href="#g-import-the-packages-in-the-municipal-installation" title="Permanent link">&para;</a></h2>
@@ -3471,6 +3479,10 @@ version 1 (now active)." and a baseline run id.</p>
 <p><em>Expected:</em> <strong>Study area</strong>: "Data package study-area-a, version 1.0.0 (…). Synthetic data." and
 the orange "Edge-effect warning for units <strong>A3, A4, A5, A6</strong> …": B and C have no facility data
 in 1.0.0.</p>
+<p><strong>31a.</strong> On the map of <strong>Study area</strong>, click the facility <strong>HF-000002</strong>. ☐</p>
+<p><em>Expected:</em> for S-SD, the capacity inputs of the imported file (#76): 8 places (regulatory data),
+2 staff and 45 staff hours per week (facility data), opening hours Mo-Fr 08:00-16:00 (facility
+data) and 90 services delivered per week.</p>
 <p><strong>32.</strong> In the municipal installation: <strong>Admin</strong> → <strong>Or upload a package archive</strong> → choose
 <code>hub-exports/study-area-a-1.1.0.zip</code>. ☐</p>
 <p><em>Expected:</em> "Preview of study-area-a 1.1.0": update, compared with active 1.0.0, schema 2.1;
@@ -3658,7 +3670,8 @@ Open <strong>Pseudonymous ids sent to the hub</strong> (folded): the id of step 
 <p><img alt="New version available" src="../../../uat/screenshots/02-hub-onboarding/51-new-version-available.png" /></p>
 <p><strong>52.</strong> Click <strong>Download</strong>. ☐</p>
 <p><em>Expected:</em> after a few seconds the usual "Preview of study-area-a 1.2.0": update compared with
-active 1.1.0, facilities changed <strong>HF-000002 (operating_hours, operating_hours_pattern)</strong>, the
+active 1.1.0, facilities changed <strong>HF-000002 (Opening hours, operating_hours_pattern, Services and capacity
+inputs)</strong> (its service follows the facility's hours, #76), the
 1.2.0 changelog, no problem in red. Click <strong>Confirm import</strong>:
 "Imported as data version 3; it is now active." The footer shows "data study-area-a 1.2.0".</p>
 <p><strong>53.</strong> As <code>demo-analyst</code>: <strong>Submissions</strong>. ☐</p>
@@ -3756,6 +3769,39 @@ the same for <strong>M-B</strong>. Import no facility. Create the study area of 
 <p><em>Expected:</em> the card says "core: M-A · buffer: M-B, M-C, M-D (travel time)": the roads of all
 three are within 45 car minutes of M-A. The job ends with <strong>succeeded</strong> and <strong>Package versions</strong>
 lists <strong>1.0.0</strong> "published".</p>
+<p><strong>59f.</strong> Postal codes that span two municipalities (OQ-58, #274; the example is in
+<a href="../../data-processing/DP-005-synthetic-hub-sources/">DP-005</a>, step 1a). As <code>demo-admin</code>: <strong>Onboarding</strong> →
+<strong>Start onboarding of M-E</strong>, follow it until <strong>succeeded</strong>, and read the <strong>Validation report of
+the base step</strong>. ☐</p>
+<p><em>Expected:</em> no errors or warnings. Under <strong>Information (13)</strong>:</p>
+<ul>
+<li>"Spatial unit 90002 has residents in more than one municipality and was split at the boundary:
+  90002-M-E (G-LOW 80, G-MOB 35, G-OLD 130); 90002-M-F (G-LOW 60, G-MOB 25, G-OLD 90)." and "every
+  settlement lies in one municipality, so each part has the residents of its own settlements";</li>
+<li>90003 split into 90003-M-E (G-LOW 24, G-MOB 12, G-OLD 42) and 90003-M-F (G-LOW 36, G-MOB 17,
+  G-OLD 58): "the boundary cuts settlement OIK-4; each part has the residents of the building blocks
+  on its side";</li>
+<li>90005 split into 90005-M-E (G-LOW 33, G-MOB 17, G-OLD 61) and 90005-M-F (G-LOW 22, G-MOB 11,
+  G-OLD 40): "the boundary cuts settlement OIK-6; its residents were shared by residential area
+  (M-E 60 %, M-F 40 %), an estimate";</li>
+<li>"1 spatial unit(s) have residents on one side only of a municipal boundary that crosses them and
+  stay whole: 90001.";</li>
+<li>"Population of M-E: 884 (all groups summed)" and "Population of M-F: 492 (all groups summed)".</li>
+</ul>
+<p><strong>59g.</strong> <strong>Facilities</strong> → <strong>M-E</strong>: upload <code>facilities-M-E.csv</code> (source <code>Synthetic municipal
+register</code>), <strong>Check the file</strong>, <strong>Approve</strong>. Then <strong>Study areas and packages</strong> → create
+<code>study-area-e</code>, name <code>Study area E (fictional)</code>, core municipality <strong>M-E</strong>, "hub default", and
+click <strong>Publish 1.0.0</strong>. When it has <strong>succeeded</strong>, click <strong>Download 1.0.0 (.zip)</strong>. ☐</p>
+<p><em>Expected:</em> the preview puts the new facility in spatial unit 90003-M-E. The card says "core: M-E ·
+buffer: M-F (travel time)".</p>
+<p><strong>59h.</strong> In the municipal installation, which <code>make uat-hub</code> left empty, as <code>demo-admin</code>:
+<strong>Admin</strong> → <strong>Or upload a package archive</strong> → the downloaded file → <strong>Confirm import</strong>. Open
+<strong>Study area</strong> and click the spatial units on the map. ☐</p>
+<p><em>Expected:</em> eight spatial units. Those of M-E are 90001 (whole, also over the land beyond the
+boundary), 90002-M-E, 90003-M-E and 90005-M-E; those of the neighbouring municipality M-F are
+90002-M-F, 90003-M-F, 90004 and 90005-M-F. Each shows its own municipality and the residents of step 59f.
+90003-M-F is named "Postal code 90003 (fictional), part of Municipality F (fictional)". The two parts of
+90005 have the hatching of an estimate.</p>
 <h2 id="k-finish">K. Finish<a class="headerlink" href="#k-finish" title="Permanent link">&para;</a></h2>
 <p><strong>60.</strong> Stop the UAT stacks (their volumes are kept until the next <code>make uat-hub</code>):</p>
 <div class="highlight"><pre><span></span><code>make<span class="w"> </span>hub-down

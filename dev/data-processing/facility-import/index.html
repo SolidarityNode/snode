@@ -2156,6 +2156,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#capacity-and-its-sources" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Capacity and its sources
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#opening-hours" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3026,6 +3037,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#capacity-and-its-sources" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Capacity and its sources
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#opening-hours" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3194,12 +3216,47 @@ the same facility columns.</p>
 <tr>
 <td><code>throughput</code></td>
 <td>no</td>
-<td>Throughput for this service, in the service's unit per reference period (a number).</td>
+<td>Services delivered per week: how many units of this service the facility actually delivered in a typical week, in the service's unit (a number). A check, not capacity.</td>
 </tr>
 <tr>
 <td><code>throughput_unit</code></td>
 <td>no</td>
-<td>Unit of the throughput; must be the service's unit (for example appointment, hour). Required when throughput is given.</td>
+<td>Unit of <code>throughput</code>; must be the service's unit (for example appointment, hour). Required when throughput is given.</td>
+</tr>
+<tr>
+<td><code>staff_hours_week</code></td>
+<td>no</td>
+<td>Staff hours per week for this service: the hours of all its staff together in a typical week (a number).</td>
+</tr>
+<tr>
+<td><code>opening_hours</code></td>
+<td>no</td>
+<td>Opening hours of this service, only when they differ from the facility's (<code>operating_hours</code>); same format.</td>
+</tr>
+<tr>
+<td><code>declared_max_week</code></td>
+<td>no</td>
+<td>Declared maximum: the most units of this service the facility says it can deliver in a week, in the service's unit (a number).</td>
+</tr>
+<tr>
+<td><code>places_source</code></td>
+<td>no</td>
+<td>Source level of <code>places</code> (<a href="#capacity-and-its-sources">Capacity</a>).</td>
+</tr>
+<tr>
+<td><code>staff_source</code></td>
+<td>no</td>
+<td>Source level of <code>staff</code> and <code>staff_hours_week</code>.</td>
+</tr>
+<tr>
+<td><code>hours_source</code></td>
+<td>no</td>
+<td>Source level of the opening hours that apply to this service.</td>
+</tr>
+<tr>
+<td><code>declared_source</code></td>
+<td>no</td>
+<td>Source level of <code>declared_max_week</code>.</td>
 </tr>
 <tr>
 <td><code>operating_hours</code></td>
@@ -3243,7 +3300,56 @@ Greek-locale spreadsheet with semicolons is refused with a message (save it as <
 instead). Limits: 5 MB and 5,000 rows per file (<code>SOLIDARITYNODE_HUB_MAX_FACILITY_FILE_MB</code>,
 <code>SOLIDARITYNODE_HUB_MAX_FACILITY_ROWS</code>). No geocoding service is called: rows without
 coordinates are errors, whatever their address.</p>
+<h3 id="capacity-and-its-sources">Capacity and its sources<a class="headerlink" href="#capacity-and-its-sources" title="Permanent link">&para;</a></h3>
+<p>The platform computes how much a facility can offer in a week from its places, staff hours and
+opening hours: the smallest of them sets the limit (the bottleneck rule,
+<a href="../../specs/01-accessibility-capacity/">Spec 01</a>, R15–R18; OQ-42). Fill in what you know.</p>
+<ul>
+<li><strong><code>staff_hours_week</code></strong> is the total of all the staff of the service: 2 people of 35 hours each
+  are 70. Do not subtract leave or sickness: the platform counts them separately, as availability.</li>
+<li><strong><code>throughput</code> is what was delivered</strong>, not what could be. It is never used as capacity: when it
+  is higher than the capacity the rule gives, the platform warns that a value needs checking.</li>
+<li><strong><code>declared_max_week</code> is what could be delivered</strong>, as stated for the facility. It replaces the
+  rule only when its source is at least as reliable as those of the rule.</li>
+<li><strong>Every value has its source level</strong>, from the most to the least reliable:</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Level</th>
+<th>The value comes from</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>facility_data</code></td>
+<td>the facility's own data</td>
+</tr>
+<tr>
+<td><code>declared</code></td>
+<td>a statement of the municipality</td>
+</tr>
+<tr>
+<td><code>regulatory</code></td>
+<td>the operating licence, approved posts or programme specifications</td>
+</tr>
+<tr>
+<td><code>expert</code></td>
+<td>an expert's estimate</td>
+</tr>
+</tbody>
+</table>
+<p>For example, a desk with 2 members of staff, 70 staff hours a week, 120 appointments delivered in a
+typical week and no declared maximum:</p>
+<div class="highlight"><pre><span></span><code>service_id,places,staff,throughput,throughput_unit,staff_hours_week,places_source,staff_source,hours_source
+S-SD,10,2,120,appointment,70,regulatory,facility_data,facility_data
+</code></pre></div>
+<p>Count staff only as numbers: never write names (see above).</p>
 <h3 id="opening-hours">Opening hours<a class="headerlink" href="#opening-hours" title="Permanent link">&para;</a></h3>
+<p><code>operating_hours</code> holds the hours of the <strong>facility</strong>. When one service keeps other hours, write
+them in its row under <code>opening_hours</code>, in the same format; hours equal to the facility's are the
+same as an empty cell. <code>hours_source</code> covers whichever of the two applies to the service. A
+package carries the facility's hours as those of the service only when <code>hours_source</code> is given.</p>
 <p>The hours are read into a <strong>weekly pattern</strong> (for each weekday, the intervals when the facility
 is open), which the package publishes as <code>operating_hours_pattern</code> next to the original text
 (kept for display). The Paper 4 hourly model needs them structured (OQ-39).</p>
@@ -3287,11 +3393,19 @@ quoted (<code>"Mo,We 08:00-12:00"</code>), as spreadsheet programs do when savin
 <td>error</td>
 </tr>
 <tr>
+<td>Source level that is not one of the four, or that has no value next to it</td>
+<td>error</td>
+</tr>
+<tr>
+<td><code>opening_hours</code> of a service not in the format</td>
+<td>error</td>
+</tr>
+<tr>
 <td>Throughput unit not the unit of the service (for example <code>visit</code> for an appointment service)</td>
 <td>error</td>
 </tr>
 <tr>
-<td>Point outside the municipality, or in no spatial unit of it</td>
+<td>Point outside the municipality, or in no spatial unit (the unit may belong to the neighbour, OQ-58)</td>
 <td>error</td>
 </tr>
 <tr>
@@ -3311,7 +3425,11 @@ quoted (<code>"Mo,We 08:00-12:00"</code>), as spreadsheet programs do when savin
 <td>warning</td>
 </tr>
 <tr>
-<td>Opening hours not in the format (kept as text, no weekly pattern)</td>
+<td>Value without its source level (accepted; the capacity of the service cannot be computed without it)</td>
+<td>warning</td>
+</tr>
+<tr>
+<td><code>operating_hours</code> not in the format (kept as text, no weekly pattern)</td>
 <td>warning</td>
 </tr>
 <tr>
@@ -3339,7 +3457,9 @@ one facility, set its <code>status</code> to <code>closed</code> or use the edit
 <h2 id="extending-or-correcting-facilities">Extending or correcting facilities<a class="headerlink" href="#extending-or-correcting-facilities" title="Permanent link">&para;</a></h2>
 <p>Download the current facilities of the municipality (<strong>Facilities</strong> screen, "Current
 facilities in the template"), edit the file and import it again: rows keep their <code>facility_id</code>,
-so only the changed fields appear in the preview. Tick "corrections" when the changes only fix
+so only the changed fields appear in the preview. A file replaces the whole state of the
+facilities it lists: a cell left empty, or a column left out, empties the value (the preview shows
+it). The edit form keeps what you leave empty. Tick "corrections" when the changes only fix
 errors; the next package then gets a patch version (for example 1.1.1) instead of a minor one.</p>
 <p>A municipal installation can also send the edited file <strong>from its own Submissions screen</strong>: it
 is checked there with the same checks on the active package, sent to the hub and checked again

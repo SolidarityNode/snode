@@ -3157,7 +3157,7 @@
 </tr>
 <tr>
 <td>Municipality / study area</td>
-<td>four fictional municipalities M-A, M-B, M-C, M-D</td>
+<td>six fictional municipalities M-A to M-F</td>
 </tr>
 <tr>
 <td>Used in</td>
@@ -3174,7 +3174,7 @@
 </tbody>
 </table>
 <h2 id="purpose">Purpose<a class="headerlink" href="#purpose" title="Permanent link">&para;</a></h2>
-<p>Raw sources as a national provider would deliver them, but covering <strong>four</strong> municipalities, so
+<p>Raw sources as a national provider would deliver them, but covering <strong>six</strong> municipalities, so
 that onboarding only some of them, reusing ids across onboardings and propagating updates can be
 tested; plus facility files for the import screen.</p>
 <h2 id="sources">Sources<a class="headerlink" href="#sources" title="Permanent link">&para;</a></h2>
@@ -3202,8 +3202,96 @@ tested; plus facility files for the import screen.</p>
 <ol>
 <li>Municipalities A (0–6 × 0–4 km) and B (6–8 × 0–4 km) with their units, population, groups,
    services, facilities and network are those of DP-001. <strong>C</strong> (0–3 × 4–6 km, units C1, C2)
-   touches A4 and A5 only; <strong>D</strong> (8–10 × 0–4 km, units D1, D2) touches B only.</li>
-<li>Five edges are added, numbered from E21 so that they never collide with the edges of DP-001:
+   touches A4 and A5 only; <strong>D</strong> (8–10 × 0–4 km, units D1, D2) touches B only.
+1a. <strong>Postal codes across a municipal boundary</strong> (OQ-58, #274). <strong>E</strong> (160–164 × 0–8 km) and <strong>F</strong>
+   (164–168 × 0–8 km) lie 160 km east of A, outside the candidate area of the others, and share the
+   boundary x = 164 km. Their units are five postal codes (no Greek code starts with 9; the
+   source names the municipality of the post office):</li>
+</ol>
+<table>
+<thead>
+<tr>
+<th>Postal code</th>
+<th>Box (km)</th>
+<th>Settlements</th>
+<th>Case</th>
+<th>Units</th>
+<th>G-OLD, G-MOB, G-LOW</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>90001</td>
+<td>160–165.5 × 6–8</td>
+<td>OIK-1 in E</td>
+<td>boundary over fields only</td>
+<td><code>90001</code> (E)</td>
+<td>240, 60, 150</td>
+</tr>
+<tr>
+<td>90002</td>
+<td>160–168 × 4–6</td>
+<td>OIK-2 in E, OIK-3 in F</td>
+<td>a village on each side</td>
+<td><code>90002-M-E</code></td>
+<td>130, 35, 80</td>
+</tr>
+<tr>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td><code>90002-M-F</code></td>
+<td>90, 25, 60</td>
+</tr>
+<tr>
+<td>90003</td>
+<td>160–168 × 2–4</td>
+<td>OIK-4, cut (400 m, 200 m), six building blocks</td>
+<td>by building block</td>
+<td><code>90003-M-E</code></td>
+<td>42, 12, 24</td>
+</tr>
+<tr>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td><code>90003-M-F</code></td>
+<td>58, 17, 36</td>
+</tr>
+<tr>
+<td>90004</td>
+<td>165.5–168 × 6–8</td>
+<td>OIK-5 in F</td>
+<td>not crossed</td>
+<td><code>90004</code> (F)</td>
+<td>70, 18, 45</td>
+</tr>
+<tr>
+<td>90005</td>
+<td>160–168 × 0–2</td>
+<td>OIK-6, cut (300 m, 200 m), no blocks</td>
+<td>by area, 60 % and 40 %</td>
+<td><code>90005-M-E</code></td>
+<td>61, 17, 33</td>
+</tr>
+<tr>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td><code>90005-M-F</code></td>
+<td>40, 11, 22</td>
+</tr>
+</tbody>
+</table>
+<p><code>settlements.gpkg</code> holds the six settlements and the six blocks of OIK-4 (180 × 80 m, streets of
+   20 m, the boundary along a street). <code>population.csv</code> has columns <code>settlement_code</code> and
+   <code>block_code</code>, empty for A–D. By area, 90003-M-F would have 33 older people of the 100; its blocks
+   are denser and give 58. In 90005, 101 older people make 60.6 and 40.4, so 61 and 40. Eight
+   nodes, one per village and one on each side of a cut settlement, and edges E26–E33 join them.
+2. Five edges are added, numbered from E21 so that they never collide with the edges of DP-001:
    E21 (A4–C1), E22 (C1–C2), E23 (B1–D1), E24 (D1–D2), E25 (B2–D2). The node of the hamlet of
    A5 (<code>N-A5-H</code>, DP-001) is in the network. Every node has <code>elevation_m</code> (DP-001's, and invented
    for C1, C2, D1, D2); every edge has an OpenStreetMap-style <code>highway</code> tag, <code>steps</code> on E14 (the
@@ -3212,30 +3300,41 @@ tested; plus facility files for the import screen.</p>
    Direction (ADR 0024) as in DP-001, in the two forms a source may use (DP-003 step 5a):
    walking as times per direction (<code>travel_time_walk_tf_min</code>; E04 9 min F4 → B1, 6 back) and
    cars as an OSM-style field <code>oneway_car</code> (<code>-1</code> on E11: only B2 → B1; <code>no</code> elsewhere).
-   Facility access nodes N-F1 … N-F4 stay in the network.</li>
-<li>Population of C1, C2, D1, D2 is invented.
+   Facility access nodes N-F1 … N-F4 stay in the network.
+   DP-001 splits E03, E06, E08 and E09 at zone boundaries (#208); a national source has no zones,
+   so the script joins their parts again.
+3. Population of C1, C2, D1, D2 and of the postal codes of E and F is invented.
 3a. <strong>Public transport</strong> (#195): <code>sources/gtfs.zip</code>, a regional GTFS feed: the two lines of
    DP-001 (town bus, village bus) and a regional <strong>line 3</strong> on weekdays, A3 – community centre F4
    – industrial area of B1 – D1 (two trips each way; riding minutes along the roads, 4 + 3 + 6).
    The industrial area (<code>ST-IND</code>) lies 700 m from the nearest node, on a road the network
    source lacks; D1 lies in M-D. Exceptions by date (<code>calendar_dates.txt</code>): no weekday service
    on 25 December, and a Christmas Eve bus on line 1 (service <code>XMAS</code>) on 24 December only. The
-   zip has fixed file dates and no compression, so its bytes are stable.</li>
-<li><code>sources/sources.json</code> holds the registration metadata (version <code>2026-11</code>, <code>DP-005</code>,
-   quality <code>open_data</code>, <code>synthetic: true</code>).</li>
-<li><code>imports/</code>: <code>facilities-M-A.csv</code> (F1–F3 of DP-001, verified), <code>facilities-M-B.csv</code> (F4),
+   zip has fixed file dates and no compression, so its bytes are stable.
+4. <code>sources/sources.json</code> holds the registration metadata (version <code>2026-12</code>; <code>2026-11</code> for
+   the groups, services and timetable, unchanged since; <code>DP-005</code>,
+   quality <code>open_data</code>, <code>synthetic: true</code>).
+5. <code>imports/</code>: <code>facilities-M-A.csv</code> (F1–F3 of DP-001, verified), <code>facilities-M-B.csv</code> (F4),
+   <code>facilities-M-E.csv</code> (a service desk in settlement OIK-4, reached from F by car),
    <code>facilities-M-A-errors.csv</code> (row 2 without name, row 3 unknown service <code>S-XX</code>, row 4 unit
-   <code>visit</code> for an appointment service, row 5 point inside M-B), <code>facilities-M-A-personal.csv</code>
+   <code>visit</code> for an appointment service and unknown source level <code>survey</code>, row 5 point inside M-B), <code>facilities-M-A-personal.csv</code>
    (columns <code>contact_person</code>, <code>mobile</code>, and a mobile number in <code>public_phone</code> of row 2),
-   <code>facilities-M-A-update.csv</code> (HF-000002 throughput 100 → 90, new day centre 5).</li>
-</ol>
+   <code>facilities-M-A-update.csv</code> (HF-000002 throughput 100 → 90, new day centre 5).
+   The capacity fields (staff hours per week, declared maximum, source levels; OQ-42, #76) are
+   those of DP-001. Every facility is open Mon-Fri 08:00-16:00; only F4 / S-SD has hours of its
+   own (Mo-Fr 08:00-14:00). Day centre 5, which DP-001 does not have, has 35 staff hours and the
+   level <code>expert</code> for every value. All are placeholders.</p>
 <h2 id="output">Output<a class="headerlink" href="#output" title="Permanent link">&para;</a></h2>
-<p><code>data/synthetic/demo/hub/sources/</code> (3 GeoPackages, 3 CSV, a GTFS zip, <code>sources.json</code>) and
-<code>data/synthetic/demo/hub/imports/</code> (5 CSV).</p>
+<p><code>data/synthetic/demo/hub/sources/</code> (4 GeoPackages, 3 CSV, a GTFS zip, <code>sources.json</code>) and
+<code>data/synthetic/demo/hub/imports/</code> (6 CSV).</p>
 <h2 id="checks">Checks<a class="headerlink" href="#checks" title="Permanent link">&para;</a></h2>
 <ul>
 <li>[x] Running the script twice gives identical files (GeoPackages written with
       <code>reproducible=True</code>)</li>
+<li>[x] The committed sources are those the script writes, byte for byte
+      (<code>test_the_committed_sources_are_those_the_script_writes</code>)</li>
+<li>[x] Onboarding E or F gives the units and residents of step 1a, computed by hand
+      (<code>backend/tests/hub/test_split_units.py</code>)</li>
 <li>[x] Onboarding A selects A, B, C; onboarding B selects A, B, D (tests)</li>
 </ul>
 <h2 id="assumptions-and-limitations">Assumptions and limitations<a class="headerlink" href="#assumptions-and-limitations" title="Permanent link">&para;</a></h2>
