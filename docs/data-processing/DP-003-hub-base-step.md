@@ -4,7 +4,7 @@
 | --- | --- |
 | Status | done (v0.2; to be revisited with real sources) |
 | Author | SolidarityNode contributors |
-| Date | 2026-11-26 |
+| Date | 2026-11-26 (area of both legs, closing: 2026-12-26) |
 | Municipality / study area | any municipality onboarded in a hub, plus its buffer |
 | Used in | every package published by a hub (`processing_notes`, `provenance` of the manifest) |
 | QGIS version | not used: PostGIS in the hub database. A manual QGIS alternative may live in `data-processing/qgis/` |
@@ -44,10 +44,17 @@ reprojected with PostGIS `ST_Transform` while it is read; the report lists it
    `travel_time` (default; OQ-28 decision 1, Spec 01 R2) loads the **candidate area**: the
    municipalities and units within the straight-line distance a car covers in
    `SOLIDARITYNODE_HUB_BUFFER_TIME_LIMIT_MIN` (default 45) at 130 km/h, the motorway limit
-   (45 min: 97.5 km). No car route reaches farther within the limit, so the candidate area
-   holds the whole buffer of every study area whose limit is not above this setting (DP-006,
-   limitations; the hub warns when it is, #368); the buffer itself (what interacts through the network) is selected
-   when a package is published (DP-006). The alternatives: `whole_neighbouring_municipalities`
+   (45 min: 97.5 km). No car route reaches farther within the limit. A buffer has two legs, each
+   up to the limit: from the municipality to a facility, then from that facility to the units that
+   compete for it. One candidate area holds one leg, and the hub holds both (#385):
+      1. every facility the municipality reaches is within its own candidate area;
+      2. a facility enters the hub only after the base step of the municipality it lies in
+         (DP-004). That step loaded the candidate area around it, so every unit that reaches the
+         facility within the limit is there too, however far it is from the first municipality.
+
+   This holds for every study area whose limit is not above the setting with which these base
+   steps ran (limitations below). The buffer itself (what interacts through the network) is
+   selected when a package is published (DP-006). The alternatives: `whole_neighbouring_municipalities`
    keeps every municipality whose boundary intersects it; `distance` keeps the units within
    `SOLIDARITYNODE_HUB_BUFFER_DISTANCE_M` of it. Only rows whose bounding box meets the area are decoded
    (bounding-box prefilter on the GeoPackage blob header), so national files are never loaded
@@ -134,7 +141,10 @@ flowchart TD
    `edge_code`). A unit or edge without a code gets a hub id (`HU-…`, `HE-…`) found again by the
    SHA-256 of its source geometry. A feature already present (earlier onboarding of a
    neighbour) is **reused**; changed data updates it; a feature that disappeared from the
-   source within the selected municipalities is **closed** (`valid_to`), never deleted.
+   source within the selected municipalities is **closed** (`valid_to`), never deleted. The
+   network is read around the units of the area only, so nodes and edges of the same
+   municipalities beyond those units are left as they are (#385): the base step of another
+   municipality loaded them, and closes them if they disappear.
 8. **Checks** (below). Any error stops the step and nothing is stored (one transaction).
 9. **Status**: the municipality goes from `not_started` to `base_ready`; buffer municipalities
    get an onboarding row (status `not_started`).
@@ -176,6 +186,13 @@ flowchart TD
       source rows read for the same units (error if not)
 - [x] Rerun with the same sources changes nothing (test `test_rerun_is_idempotent_and_neighbours_reuse_ids`)
 - [x] The `travel_time` rule loads the candidate area: on the demo, 45 min at 130 km/h covers M-A to M-D (test `test_base_step_loads_the_candidate_area`)
+- [x] Both legs are in the package (#385), by hand on five units along a motorway: units 62.5 and
+      75 car minutes from the municipality, beyond its own candidate area, compete for a facility
+      that it reaches in 37.5; they are in its buffer whichever base step runs last, and no
+      facility can be imported before the base step of its municipality
+      (`backend/tests/hub/test_base_area.py`)
+- [x] A base step closes a node or edge that is gone from the part of the source it read, and
+      no other; the box read from a source in another CRS holds the whole area (same file)
 
 ## Assumptions and limitations
 - The spatial units of a real municipality are postal codes (ΤΚ, #201). The census is not published per postal code, so the population source must already be aggregated to the postal-code polygons (from building blocks or settlements), with its own processing note and quality label.
@@ -185,6 +202,10 @@ flowchart TD
 - Unit nodes by nearest node (step 6) when the source gives none.
 - Transit, DEM and susceptibility sources can be registered but are not processed yet; the slope comes from the elevation of the nodes (#91), a DEM along the edges with #105.
 - A changed source is detected only when the base step is run again for a municipality.
+- Both legs of a buffer are in the hub only when the municipalities of its facilities, not only
+  its core municipalities, ran their base step with the rule `travel_time` and a limit at least as
+  large as the buffer's. After raising the setting, run the base step again for all of them. The
+  hub's warning compares the core municipalities only (#368, DP-006).
 - The candidate area of `travel_time` is wide (about 100 km for 45 min). The hub holds it; packages carry only what the network selection keeps (DP-006).
 
 ## Open issues
