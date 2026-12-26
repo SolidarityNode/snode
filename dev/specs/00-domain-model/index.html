@@ -3244,7 +3244,7 @@
     P3 --&gt; P4["Paper 4&lt;br/&gt;Operations, DBN, recovery,&lt;br/&gt;resilience"]
     OPS[("Anonymous request&lt;br/&gt;tickets (QR)")] --&gt; P4</code></pre>
 <ul>
-<li><strong>Paper 1</strong> builds the baseline: group-specific accessibility, capacity, estimated demand, supply and <strong>Service Gap</strong>, with a BBN, Monte Carlo uncertainty, sensitivity and what-if scenarios.</li>
+<li><strong>Paper 1</strong> builds the baseline: group-specific accessibility, capacity, estimated demand, supply and <strong>Service Gap</strong>, with Monte Carlo uncertainty, explanations from the draws, sensitivity and what-if scenarios.</li>
 <li><strong>Paper 2</strong> splits total need (<code>Population × p</code>) into visible and <strong>hidden need</strong> through a latent non-take-up node with parents Social Susceptibility, need-based gap, access deterrence and alternatives outside the network (OQ-8, OQ-10, OQ-11), giving <strong>Estimated Total Need</strong>.</li>
 <li><strong>Paper 3</strong> runs simulated disruption scenarios and infers <strong>Vulnerability</strong> from Group Exposure, Service Loss and Social Susceptibility. It stops before resilience.</li>
 <li><strong>Paper 4</strong> adds real operational data (anonymous tickets), facility and territorial functional state, a <strong>DBN</strong>, Bayesian updating of vulnerability, recovery trajectories and <strong>Resilience</strong>, plus per-facility operational output.</li>
@@ -3417,13 +3417,13 @@
 </tr>
 <tr>
 <td>Service Gap <code>SG_{i,g,s}</code></td>
-<td><code>max(0, D − S)</code>: unmet <strong>expressed</strong> need (OQ-8), per car-access class and summed over the classes (OQ-49, decided); ratio <code>SG/D</code>; states LOW / MEDIUM / HIGH with fixed thresholds 10 % and 30 %, provisional and versioned; other BN nodes in terciles of their draws; hard evidence (OQ-7, decided for Paper 1). <code>P(SG)</code> is the frequency over Monte Carlo draws of the 2SFCA model; the BN node's CPT is learned from the same draws and explains the result (OQ-4, decided)</td>
-<td>COMPUTED + BN node</td>
+<td><code>max(0, D − S)</code>: unmet <strong>expressed</strong> need (OQ-8), per car-access class and summed over the classes (OQ-49, decided); ratio <code>SG/D</code>; states LOW / MEDIUM / HIGH with fixed thresholds 10 % and 30 %, provisional and versioned; its causes in terciles of their draws (OQ-7, decided for Paper 1). <code>P(SG)</code> is the frequency over Monte Carlo draws of the 2SFCA model, and the same draws explain the result (OQ-4, decided)</td>
+<td>COMPUTED</td>
 <td>unit × group × service</td>
 </tr>
 </tbody>
 </table>
-<p>BBN (Paper 1 §9; structure decided provisionally in OQ-50): one network per group and service; demand, access without a car, access with a car and capacity in reach are the parents of the service gap state, with access feeding capacity in reach. Supply stays <strong>explicit</strong> as a computed result of every run, shown next to every explanation, so the network can explain why a service gap is high (low capacity, low accessibility or high demand). CPTs are learned from the Monte Carlo draws of the service model and checked by experts; experts and literature enter through the distributions of the uncertain inputs (OQ-4, decided; distributions OQ-45). The BBN explains the computed gap and is the structure Paper 4 updates with observations. Structure: OQ-50 (provisional).</p>
+<p>Explanation (Paper 1 §9; OQ-4, OQ-50 provisional): demand, access without a car, access with a car and capacity in reach explain the service gap state, by counting their states in the Monte Carlo draws, per unit and per area. Supply stays <strong>explicit</strong> as a computed result of every run, shown next to every explanation. Experts and literature enter through the distributions of the uncertain inputs (OQ-45). Paper 1 uses no Bayesian network, because the gap and its causes are known in every draw; Bayesian networks start in Paper 2, where the target is latent.</p>
 <h3 id="42-paper-2-hidden-need">4.2 Paper 2: hidden need<a class="headerlink" href="#42-paper-2-hidden-need" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
@@ -3738,7 +3738,7 @@
 <tr>
 <td><code>service_gap</code></td>
 <td>1 §8–9</td>
-<td>service gap and its BBN</td>
+<td>service gap and its explanation</td>
 </tr>
 <tr>
 <td><code>latent_need</code></td>

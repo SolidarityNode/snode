@@ -2944,6 +2944,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#amendment-2026-12-26-the-engine-serves-papers-2-to-4" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Amendment (2026-12-26): the engine serves Papers 2 to 4
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -3102,6 +3113,8 @@
 <li><strong>Dynamic BNs are two-slice</strong> (first-order: a week depends on the previous week only). A longer memory in Paper 4 (for example accumulated unmet need) needs an extra node that carries the earlier value; the two time scales of Paper 4 (week, hour) are two separate networks.</li>
 <li>Structure (OQ-50), discretisation (ADR 0005, OQ-7) and the elicitation protocol (OQ-45) are decided elsewhere; this ADR only picks the engine.</li>
 </ul>
+<h2 id="amendment-2026-12-26-the-engine-serves-papers-2-to-4">Amendment (2026-12-26): the engine serves Papers 2 to 4<a class="headerlink" href="#amendment-2026-12-26-the-engine-serves-papers-2-to-4" title="Permanent link">&para;</a></h2>
+<p>Paper 1 explains the service gap by counting in the Monte Carlo draws and uses no Bayesian network (OQ-4, amended 2026-12-26). The choice of pgmpy stands for Papers 2 to 4, whose needs (parameter learning with a prior, a dynamic network) are those compared above. <code>core.bayes</code> and its interfaces stay.</p>
 
 
 
