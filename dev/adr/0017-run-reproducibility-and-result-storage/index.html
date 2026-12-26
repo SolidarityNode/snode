@@ -2979,6 +2979,56 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#differences-the-effect-of-a-scenario-and-two-runs-decided-2026-12-26-43" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Differences: the effect of a scenario, and two runs (decided 2026-12-26, #43)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Differences: the effect of a scenario, and two runs (decided 2026-12-26, #43)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#what-does-the-scenario-change" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What does the scenario change?
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#how-do-two-chosen-runs-differ" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How do two chosen runs differ?
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#why" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Why
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#reuse-between-scenario-versions-decided-2026-12-25-118" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3043,7 +3093,7 @@
 <ul>
 <li>Status: Accepted for v0.1, to be revisited</li>
 <li>Date: 2026-11-24 (accepted for v0.1: 2026-11-25)</li>
-<li>Amended: 2026-12-26 (#157): previews of changes that are not saved</li>
+<li>Amended: 2026-12-26 (#157): previews of changes that are not saved; 2026-12-26 (#43): the effect of a scenario, and differences between runs</li>
 <li>Related: Spec 00 §3 (Run, Result), AGENTS.md invariant 6 (uncertainty); ADR 0006, 0008, 0013, 0016</li>
 </ul>
 <h2 id="context">Context<a class="headerlink" href="#context" title="Permanent link">&para;</a></h2>
@@ -3124,7 +3174,7 @@
   summarised. Medians and interval bounds are never added. No screen shows totals yet; any that
   is added must use this.</li>
 <li>Comparison differences are differences of <strong>medians</strong>; the two intervals are shown next to
-  them, not combined.</li>
+  them, not combined. Amended 2026-12-26: see "Differences" below.</li>
 <li>Export: CSV and GeoPackage columns <code>median</code>, <code>low</code>, <code>high</code>, <code>mean</code>; <code>metadata.json</code> states the
   quantile levels and what each column is.</li>
 <li>Runs stored before migration 0005: <code>value</code> became <code>mean</code>; deterministic rows got <code>median =
@@ -3153,10 +3203,8 @@
 <li>The comparison shows a <strong>difference of medians</strong> (labelled so in the UI, the API field
   <code>difference_of_medians</code> and its description). There is no comparison export yet; the run
   export has no difference column.</li>
-<li><strong>Open, to apply with the first research model:</strong> the uncertainty of a difference should
-  come from <strong>draw-by-draw differences</strong> when both runs share data version, seed and number of
-  draws (common random numbers), as <code>summarise_total</code> does for totals; otherwise the screens
-  show the two medians and both intervals, labelled, and no interval for the difference.</li>
+<li>The uncertainty of a difference: decided on 2026-12-26 (#43), see "Differences"
+  below. Until #43 is implemented, the screens show the difference of medians.</li>
 </ul>
 <h3 id="open-for-later-from-uat-no-code-now">Open for later (from UAT, no code now)<a class="headerlink" href="#open-for-later-from-uat-no-code-now" title="Permanent link">&para;</a></h3>
 <ul>
@@ -3168,6 +3216,69 @@
   API's <code>force</code>). A UI button that forces a new run with the same seed would make repeat runs
   explicit, without suggesting that the seed is a setting to tune.</li>
 </ul>
+<h2 id="differences-the-effect-of-a-scenario-and-two-runs-decided-2026-12-26-43">Differences: the effect of a scenario, and two runs (decided 2026-12-26, #43)<a class="headerlink" href="#differences-the-effect-of-a-scenario-and-two-runs-decided-2026-12-26-43" title="Permanent link">&para;</a></h2>
+<p>Decided by the maintainer. Two questions, two answers.</p>
+<h3 id="what-does-the-scenario-change">What does the scenario change?<a class="headerlink" href="#what-does-the-scenario-change" title="Permanent link">&para;</a></h3>
+<p>A run of a scenario answers this by itself, so the answer is always there.</p>
+<ul>
+<li><strong>Computed in the run.</strong> The run also computes the current situation, with its own data version,
+  parameter set, model version, configuration and draws. Only the scenario differs.</li>
+<li><strong>Draw by draw.</strong> For every result the difference, with the scenario minus without it, is taken
+  in each draw. The <strong>median of these differences</strong> and their interval are stored with the run,
+  next to the values without the scenario and their interval. All use the quantile levels of the run.</li>
+<li><strong>Where it is shown.</strong> On the page of the run and in a preview of the same changes, with equal
+  numbers. No other run is looked up, so a later change of parameters does not matter.</li>
+<li><strong>It stays.</strong> Only summary values are stored, so the difference remains when the samples are
+  deleted.</li>
+<li><strong>What the reader is told.</strong> The median of the differences is in general not the difference of
+  the two medians next to it. The page says so in one line.</li>
+<li><strong>Probabilities and shares of draws</strong> (for example of a high service gap) are one number over all
+  draws, not a value per draw. Their difference is the difference of the two shares, without an
+  interval. A median of draw-by-draw differences of yes or no would be 0 in most cases.</li>
+<li><strong>Totals</strong> of the municipality are summed in each draw first; the difference is then taken
+  between the two totals of the same draw.</li>
+<li><strong>Special values.</strong> For a deterministic result the difference is exact and has no interval. Where
+  a result has no value on one side, it has no difference.</li>
+<li><strong>Earlier runs</strong> are immutable and keep what they have: the difference of medians against a run
+  of the current situation, labelled so. Running the scenario again gives the new difference.</li>
+</ul>
+<p>Example (invented), three draws without the scenario 0, 4, 10 and with it 3, 9, 10: the differences
+are 3, 5 and 0, with median 3; the medians are 4 and 9, which differ by 5.</p>
+<h3 id="how-do-two-chosen-runs-differ">How do two chosen runs differ?<a class="headerlink" href="#how-do-two-chosen-runs-differ" title="Permanent link">&para;</a></h3>
+<p>The comparison page accepts the same pairs of runs as before, also runs made many months apart.</p>
+<ul>
+<li><strong>Same draws.</strong> When the runs share data version, parameter set, model version, seed and
+  configuration, only their scenarios differ. Against the current situation, the difference stored
+  with the scenario run is shown. Between two scenarios it is computed draw by draw, while the
+  samples of both exist.</li>
+<li><strong>Otherwise</strong> the difference of the two medians is shown, labelled so, with the interval of each
+  run and no interval for the difference. One neutral line names what else differs, or says that
+  the samples were deleted or that a run was made before this change. Such a difference holds everything that changed between the two runs,
+  not one effect.</li>
+</ul>
+<p>An interval for the change between two data versions is a separate question and is not decided here.</p>
+<h3 id="why">Why<a class="headerlink" href="#why" title="Permanent link">&para;</a></h3>
+<ul>
+<li>With common random numbers, a draw differs only by the scenario, so the spread of the
+  differences is the uncertainty of its effect, with less sampling noise than two separate sets of
+  draws (<a href="../../specs/references/#law2015">Law, 2015</a>;
+  <a href="../../specs/references/#glasserman1992">Glasserman and Yao, 1992</a>). A different parameter set or
+  model version would add its own effect.</li>
+<li>The median of paired differences and the difference of the medians are two quantities, which can
+  differ when the distribution is asymmetric
+  (<a href="../../specs/references/#hutson2023">Hutson and Yu, 2023</a>). The service gap is bounded at zero, so
+  its distribution usually is.</li>
+<li>Number and interval then describe the same quantity, as for totals (<code>summarise_total</code>) and for
+  the causes of a change (OQ-60). This choice is one of consistency; the sources do not prescribe it.</li>
+<li>The run already computes access and capacity of the current situation on its own draws, for the
+  causes of a change (OQ-60). The rest of the calculation is added; its cost is measured in #43.</li>
+</ul>
+<p><strong>Rejected:</strong> the difference of medians with a draw-by-draw interval (the number is not the middle
+of its interval and can fall outside it); showing both numbers (two answers to one question);
+taking the values without the scenario from another run, with a warning when its settings differ
+(the effect of the scenario would then often be missing).</p>
+<p><strong>Not changed:</strong> the edge-effect test (OQ-28, decision 3) compares medians, with a threshold of its
+own.</p>
 <h2 id="reuse-between-scenario-versions-decided-2026-12-25-118">Reuse between scenario versions (decided 2026-12-25, #118)<a class="headerlink" href="#reuse-between-scenario-versions-decided-2026-12-25-118" title="Permanent link">&para;</a></h2>
 <p>Decided by the maintainer.</p>
 <ul>
@@ -3256,7 +3367,9 @@ implemented; the button in the scenario editor follows.</p>
   of <code>POST /runs</code>; the earlier preview then stays.</li>
 <li><strong>Difference from the current situation.</strong> Shown only when a finished run of the current
   situation exists with the same data version, model version, parameter set, seed and
-  configuration, so both sides use the same draws. Otherwise the values have no difference.</li>
+  configuration, so both sides use the same draws. Otherwise the values have no difference.
+  Amended 2026-12-26 (#43, to be implemented there): a preview computes its own difference, as a
+  run does, so it always has one and it equals that of the run.</li>
 <li><strong>Updates.</strong> A preview queued before an update of the platform fails and must be started again,
   like a run.</li>
 </ul>

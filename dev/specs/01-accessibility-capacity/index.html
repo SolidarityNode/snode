@@ -4116,11 +4116,18 @@
 <td>§15.6</td>
 </tr>
 <tr>
-<td>Scenario comparison</td>
+<td>Effect of a scenario</td>
 <td>OUTPUT</td>
 <td><code>i × g × s</code></td>
-<td>difference of medians; both intervals</td>
-<td>§15.7; ADR 0017</td>
+<td>median and interval of the draw-by-draw differences from the current situation, computed in the same run on the same draws</td>
+<td>§15.7; ADR 0017 (amended 2026-12-26, #43)</td>
+</tr>
+<tr>
+<td>Comparison of two runs</td>
+<td>OUTPUT</td>
+<td><code>i × g × s</code></td>
+<td>the same for runs on the same draws, against the current situation or between two scenarios (while the samples of both exist); otherwise the difference of medians without an interval, naming what else differs; both runs' intervals</td>
+<td>§15.7; ADR 0017 (amended 2026-12-26, #43)</td>
 </tr>
 <tr>
 <td>Explanation</td>
