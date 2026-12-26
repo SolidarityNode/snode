@@ -13,7 +13,7 @@ flowchart LR
     OPS[("Anonymous request<br/>tickets (QR)")] --> P4
 ```
 
-- **Paper 1** builds the baseline: group-specific accessibility, capacity, estimated demand, supply and **Service Gap**, with a BBN, Monte Carlo uncertainty, sensitivity and what-if scenarios.
+- **Paper 1** builds the baseline: group-specific accessibility, capacity, estimated demand, supply and **Service Gap**, with Monte Carlo uncertainty, explanations from the draws, sensitivity and what-if scenarios.
 - **Paper 2** splits total need (`Population × p`) into visible and **hidden need** through a latent non-take-up node with parents Social Susceptibility, need-based gap, access deterrence and alternatives outside the network (OQ-8, OQ-10, OQ-11), giving **Estimated Total Need**.
 - **Paper 3** runs simulated disruption scenarios and infers **Vulnerability** from Group Exposure, Service Loss and Social Susceptibility. It stops before resilience.
 - **Paper 4** adds real operational data (anonymous tickets), facility and territorial functional state, a **DBN**, Bayesian updating of vulnerability, recovery trajectories and **Resilience**, plus per-facility operational output.
@@ -80,9 +80,9 @@ Kinds: `INPUT`, `PARAMETER` (uncertain input), `COMPUTED` (simulation, not a BN 
 | Functional capacity `C_f^functional` | `C_f^physical × Availability_f` | COMPUTED | facility |
 | Effective capacity | 2SFCA allocation (OQ-2, decided): each facility's functional capacity is shared among the units and groups that reach it, in proportion to access-weighted demand; shares sum to the facility's capacity | COMPUTED | facility × unit × group |
 | Supply `S_{i,g,s}` | sum of the 2SFCA shares a unit and group receive from all facilities (OQ-2); competition uses the demand of all residents, including buffer units, and results are reported for the municipality's units only (OQ-6, OQ-28) | COMPUTED | unit × group × service |
-| Service Gap `SG_{i,g,s}` | `max(0, D − S)`: unmet **expressed** need (OQ-8), per car-access class and summed over the classes (OQ-49, decided); ratio `SG/D`; states LOW / MEDIUM / HIGH with fixed thresholds 10 % and 30 %, provisional and versioned; other BN nodes in terciles of their draws; hard evidence (OQ-7, decided for Paper 1). `P(SG)` is the frequency over Monte Carlo draws of the 2SFCA model; the BN node's CPT is learned from the same draws and explains the result (OQ-4, decided) | COMPUTED + BN node | unit × group × service |
+| Service Gap `SG_{i,g,s}` | `max(0, D − S)`: unmet **expressed** need (OQ-8), per car-access class and summed over the classes (OQ-49, decided); ratio `SG/D`; states LOW / MEDIUM / HIGH with fixed thresholds 10 % and 30 %, provisional and versioned; its causes in terciles of their draws (OQ-7, decided for Paper 1). `P(SG)` is the frequency over Monte Carlo draws of the 2SFCA model, and the same draws explain the result (OQ-4, decided) | COMPUTED | unit × group × service |
 
-BBN (Paper 1 §9; structure decided provisionally in OQ-50): one network per group and service; demand, access without a car, access with a car and capacity in reach are the parents of the service gap state, with access feeding capacity in reach. Supply stays **explicit** as a computed result of every run, shown next to every explanation, so the network can explain why a service gap is high (low capacity, low accessibility or high demand). CPTs are learned from the Monte Carlo draws of the service model and checked by experts; experts and literature enter through the distributions of the uncertain inputs (OQ-4, decided; distributions OQ-45). The BBN explains the computed gap and is the structure Paper 4 updates with observations. Structure: OQ-50 (provisional).
+Explanation (Paper 1 §9; OQ-4, OQ-50 provisional): demand, access without a car, access with a car and capacity in reach explain the service gap state, by counting their states in the Monte Carlo draws, per unit and per area. Supply stays **explicit** as a computed result of every run, shown next to every explanation. Experts and literature enter through the distributions of the uncertain inputs (OQ-45). Paper 1 uses no Bayesian network, because the gap and its causes are known in every draw; Bayesian networks start in Paper 2, where the target is latent.
 
 ### 4.2 Paper 2: hidden need
 
@@ -166,7 +166,7 @@ DBN (Paper 4 §12): `State(t−1) → FunctionalState(t) → ObservedConsequence
 | `accessibility` | 1 §5 | travel times, weights, group- and mode-specific accessibility |
 | `demand` | 1 §6 | estimated demand |
 | `capacity` | 1 §7 | physical, functional, effective capacity, supply |
-| `service_gap` | 1 §8–9 | service gap and its BBN |
+| `service_gap` | 1 §8–9 | service gap and its explanation |
 | `latent_need` | 2 | social susceptibility, hidden need, total need |
 | `scenarios` | 1 §13, 3 §7–10 | counterfactual and disruption scenarios |
 | `vulnerability` | 3 §11–21 | exposure, service loss, vulnerability BBN |

@@ -57,3 +57,7 @@ The own NumPy implementation of the benchmark stays in the tests as an exact ref
 - Nothing outside `core.bayes` imports pgmpy, so pyAgrum (the second choice: faster queries, mature dynamic BNs, C++ core) can replace it in one place.
 - **Dynamic BNs are two-slice** (first-order: a week depends on the previous week only). A longer memory in Paper 4 (for example accumulated unmet need) needs an extra node that carries the earlier value; the two time scales of Paper 4 (week, hour) are two separate networks.
 - Structure (OQ-50), discretisation (ADR 0005, OQ-7) and the elicitation protocol (OQ-45) are decided elsewhere; this ADR only picks the engine.
+
+## Amendment (2026-12-26): the engine serves Papers 2 to 4
+
+Paper 1 explains the service gap by counting in the Monte Carlo draws and uses no Bayesian network (OQ-4, amended 2026-12-26). The choice of pgmpy stands for Papers 2 to 4, whose needs (parameter learning with a prior, a dynamic network) are those compared above. `core.bayes` and its interfaces stay.
