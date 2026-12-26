@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import re
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -10,6 +12,7 @@ from solidaritynode_backend.config import Settings
 PLACEHOLDER_URL = "postgresql+psycopg://u:change-me@db:5432/x"
 OTHER_PLACEHOLDER_URL = "postgresql+psycopg://u:change-me-local-only@db:5432/x"
 REAL_URL = "postgresql+psycopg://u:s3cr3t-value@db:5432/x"
+ROOT = Path(__file__).resolve().parents[2]
 
 
 def test_suite_runs_with_app_env_test() -> None:
@@ -202,3 +205,31 @@ def test_worker_ticks_only_with_a_hub_link(engine: Any, settings: Any) -> None:
     assert interval == 300
     off = linked.model_copy(update={"hub_sync": False})
     assert len(build_worker(off, engine).periodic) == 1
+
+
+def test_hub_fallbacks_of_compose_agree_with_env_example_and_settings() -> None:
+    """Without a key in .env, compose gives the documented value (#386, OQ-28 decision 1)."""
+    compose = dict(
+        re.findall(
+            r"^  (SOLIDARITYNODE_HUB_\w+): \$\{\1:-(.*)\}$",
+            (ROOT / "compose.yaml").read_text(encoding="utf-8"),
+            re.MULTILINE,
+        )
+    )
+    documented = dict(
+        re.findall(
+            r"^(SOLIDARITYNODE_HUB_\w+)=(.*)$",
+            (ROOT / ".env.example").read_text(encoding="utf-8"),
+            re.MULTILINE,
+        )
+    )
+    assert documented["SOLIDARITYNODE_HUB_BUFFER_RULE"] == "travel_time"
+    # The token is a secret: .env.example only shows it commented out.
+    assert compose == {**documented, "SOLIDARITYNODE_HUB_TOKEN": ""}
+
+    fallbacks: dict[str, Any] = {
+        key.removeprefix("SOLIDARITYNODE_").lower(): value for key, value in compose.items()
+    }
+    settings = Settings(**fallbacks)
+    for field in fallbacks:
+        assert getattr(settings, field) == Settings.model_fields[field].default, field
