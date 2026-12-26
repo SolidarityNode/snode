@@ -3045,26 +3045,30 @@
 <blockquote>
 <p>Describes platform version <strong>0.1.0</strong>.</p>
 </blockquote>
-<p><strong>Find a service</strong> answers three questions for one service: which facilities offer it, how long it takes to reach each of them from a chosen place, and which is the nearest one that is open now. It uses the <strong>active data version</strong> only, never a scenario.</p>
+<p><strong>Find a service</strong> answers three questions for one service: which facilities offer it, how long it takes to reach each of them from a chosen place, and which one is suggested: the nearest that is open, or a less burdened one if you accept to go further. It uses the <strong>active data version</strong> only, never a scenario.</p>
 <h2 id="how-to-use-it">How to use it<a class="headerlink" href="#how-to-use-it" title="Permanent link">&para;</a></h2>
 <ol>
 <li>Open <strong>Find a service</strong> in the menu.</li>
 <li>Choose the <strong>Service</strong>, the <strong>Starting place</strong> (a spatial unit of your municipality) and <strong>How you travel</strong> (walking or car).</li>
 <li>The <strong>Day</strong> and <strong>Time</strong> start as now. Change them to ask for another moment, or press <strong>Use the current day and time</strong>.</li>
+<li>In <strong>Minutes I accept to go further</strong>, type how many minutes further than the nearest facility you would go for a less burdened one: whole minutes, 0 or more. The field starts with the default of your municipality (<a href="../parameters/#service-search">Parameters</a>). With 0, the nearest facility is suggested.</li>
 </ol>
 <h2 id="what-you-see">What you see<a class="headerlink" href="#what-you-see" title="Permanent link">&para;</a></h2>
 <p><img alt="Find a service: the map, the suggested facility and the table" src="../../uat/screenshots/01-platform/20-find-service.png" /></p>
 <ul>
-<li><strong>A sentence</strong> with the suggested facility and its travel time, for example "Suggested: Community centre 1, 30 min (walking)." When no facility qualifies, the sentence says so.</li>
+<li><strong>A sentence</strong> with the suggested facility and its travel time, for example "Suggested: Community centre 1, 30 min (walking)." When the suggested facility is not the nearest, the sentence says that it is less burdened. When no facility qualifies, the sentence says so.</li>
 <li><strong>The map</strong>: the spatial units, the road network, the starting place outlined with its starting point (the dot from which travel times are measured), the <strong>quickest route</strong> to the suggested facility in yellow (the suggested facility is yellow too), and the facilities that offer the service. The suggested one is highlighted; a closed one is grey.</li>
 <li><strong>The table</strong>: each facility with its travel time, whether it is open at the chosen time ("open", "closed" or "opening hours not given") and the opening hours of the service there. A facility that cannot be reached on the network says so.</li>
 </ul>
 <h2 id="what-the-numbers-mean">What the numbers mean<a class="headerlink" href="#what-the-numbers-mean" title="Permanent link">&para;</a></h2>
 <ul>
-<li>The <strong>suggested facility</strong> is the nearest one that is not closed. A facility is closed when the service you chose is closed there, even if the facility is still open for other services. Without opening hours in the data, it is not treated as closed.</li>
+<li>The <strong>suggested facility</strong> is chosen among the facilities that are not closed and are at most your extra minutes further than the nearest one. The least burdened of them is suggested and, when several are equally burdened, the nearest. For example, the nearest facility is 8 minutes away and burdened, and another is 14 minutes away and less burdened: with 10 extra minutes the second is suggested, with 5 the first.</li>
+<li>A facility is <strong>closed</strong> when the service you chose is closed there, even if the facility is still open for other services. Without opening hours in the data, it is not treated as closed.</li>
+<li><strong>Less burdened</strong> compares how much of the demand that reaches each facility it can cover, in three categories: 90 % and above, 70–90 % and below 70 % (the <a href="../accessibility-maps/">facility coverage</a> of the accessibility maps). It comes from the newest finished run of the current situation on the active data. Without such a run, the nearest facility is suggested and the page says why. A facility that no demand reaches counts in the lowest category.</li>
+<li>The burden is an <strong>estimate for a typical week</strong>, not today's queue. If everyone goes to the same facility, its picture changes.</li>
 <li><strong>Travel times</strong> are the shortest times on the network by the chosen way of travel, the same as in the baseline of a run. They do not include waiting.</li>
 <li><strong>Opening hours</strong> are the weekly hours of the service at each facility. When the data give none for the service, the hours of the facility are used; without either, the facility is listed as "opening hours not given". Public holidays are not included. A package or a facility import without opening hours for a facility gives a warning. A package also gives a warning when a service is open while its facility is closed.</li>
-<li>Nothing about you is sent or stored: no address, only the service, the starting place, the way of travel and the day and time.</li>
+<li>Nothing about you is sent or stored: no address, only the service, the starting place, the way of travel, the extra minutes and the day and time.</li>
 </ul>
 
 
