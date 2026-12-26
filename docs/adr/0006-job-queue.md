@@ -120,3 +120,17 @@ queued or running; at most one sync runs at a time (also guarded by an advisory 
 usual heartbeat; backoff and idempotent resend live in the job. The **Paper 4 scheduled runs**
 (OQ-31: daily and crisis updates) will reopen the scheduler question; procrastinate (MIT) stays
 the first candidate. No general scheduler now.
+
+**Previews of scenarios (2026-12-26, #157): a new job kind, `preview`.** It computes what a run
+would for changes that are not saved (ADR 0017, "Previews"). It differs from the other kinds in
+three ways:
+
+- **The row is the preview.** The result is written into the job's own payload, and deleting the
+  row deletes the preview. A job whose row is gone stops at its next progress step, like a
+  cancelled one, and stores nothing.
+- **The lease continues after the job.** `heartbeat_at` is renewed by the worker while the
+  preview runs and by its owner's reads before and after that. The worker's periodic tick deletes
+  previews without a renewal for 15 minutes, so also those left by a worker that died. A read
+  never renews the lease of a running preview, so the stale-job rule still finds a dead worker.
+- **Same queue.** A preview waits its turn behind queued runs (status `queued`); it has no
+  priority.

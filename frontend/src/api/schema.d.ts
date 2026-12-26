@@ -621,6 +621,79 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/previews": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Start Preview
+     * @description Queue a preview of scenario changes on the active data version.
+     *
+     *     It computes what a run of the same changes, seed and configuration would, and is refused for
+     *     the same reasons. The user's earlier preview with the same ``editor_id`` is stopped and
+     *     deleted. Nothing is saved: no scenario version and no run.
+     */
+    post: operations["start_preview_previews_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/previews/{preview_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get Preview
+     * @description Return the user's preview with its status, progress and settings.
+     *
+     *     404 when it was replaced, deleted, or not read for ``kept_minutes``.
+     */
+    get: operations["get_preview_previews__preview_id__get"];
+    put?: never;
+    post?: never;
+    /**
+     * Remove Preview
+     * @description Stop and delete the user's preview with its results: cancel, or leaving the editor.
+     */
+    delete: operations["remove_preview_previews__preview_id__delete"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/previews/{preview_id}/results": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get Preview Results
+     * @description Summary values with their range, as ``GET /runs/{id}/results`` (core units only).
+     *
+     *     The value without the changes and the difference come from ``current_situation_run_id`` and
+     *     are empty without one; ``diagnostic-v0`` computes both situations itself.
+     */
+    get: operations["get_preview_results_previews__preview_id__results_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/requests/status": {
     parameters: {
       query?: never;
@@ -2854,6 +2927,109 @@ export interface components {
       visibility: "private" | "shared";
     };
     /**
+     * ScenarioPreviewIn
+     * @description Start a preview of scenario changes (ADR 0017); always on the active data version.
+     */
+    ScenarioPreviewIn: {
+      /** @description The changes on the screen, saved or not */
+      body: components["schemas"]["ScenarioBody"];
+      config?: components["schemas"]["RunConfigIn"];
+      /**
+       * Editor Id
+       * Format: uuid
+       * @description Random id the scenario editor makes when it opens; a new preview with the same editor id replaces the user's one before
+       */
+      editor_id: string;
+      /**
+       * Seed
+       * @description Random seed; when omitted one is drawn and returned
+       */
+      seed?: number | null;
+    };
+    /**
+     * ScenarioPreviewOut
+     * @description A preview: the calculation of a run, for its owner only, and never kept (ADR 0017).
+     */
+    ScenarioPreviewOut: {
+      /**
+       * All Residents
+       * @description Whether the results have the group ALL (R8)
+       */
+      all_residents: boolean;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /**
+       * Current Situation Run Id
+       * @description The run of the current situation the differences are taken from: same data, parameter set, model, seed and draws; null when there is none, and then a paper1-service-gap preview has no differences
+       */
+      current_situation_run_id: string | null;
+      /** Data Version Id */
+      data_version_id: number;
+      /** Diagnostic */
+      diagnostic: boolean;
+      /**
+       * Diagnostics
+       * @description As in a run, for example the changes without effect yet (recorded_only)
+       */
+      diagnostics: {
+        [key: string]: unknown;
+      } | null;
+      /** Error */
+      error: string | null;
+      /** Finished At */
+      finished_at: string | null;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Indicators */
+      indicators: components["schemas"]["IndicatorOut"][];
+      /** Interval Quantiles */
+      interval_quantiles: number[];
+      /**
+       * Kept Minutes
+       * @description A preview is deleted when nobody has read it for this long; reading its status or its results starts the time again
+       */
+      kept_minutes: number;
+      /** Model Id */
+      model_id: string;
+      /** Model Version */
+      model_version: string;
+      /**
+       * N Samples
+       * @description Number of draws, the same as in a run
+       */
+      n_samples: number;
+      /** Package Id */
+      package_id: string;
+      /** Package Version */
+      package_version: string;
+      /** Parameter Set Sha256 */
+      parameter_set_sha256: string | null;
+      /** Parameter Set Version */
+      parameter_set_version: string | null;
+      /** Progress */
+      progress: number;
+      /** Reference Period */
+      reference_period: string | null;
+      /** Seed */
+      seed: number;
+      /** Started At */
+      started_at: string | null;
+      /**
+       * Status
+       * @description queued means that the preview waits for the worker
+       * @enum {string}
+       */
+      status: "queued" | "running" | "succeeded" | "failed" | "cancelled";
+      /** W Form */
+      w_form: ("gaussian" | "cutoff") | null;
+    };
+    /**
      * ScenarioVersionOut
      * @description One immutable version of a scenario.
      */
@@ -4510,6 +4686,139 @@ export interface operations {
         content: {
           "application/json": components["schemas"]["ProblemsOut"];
         };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  start_preview_previews_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ScenarioPreviewIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ScenarioPreviewOut"];
+        };
+      };
+      /** @description The changes do not resolve against the active data */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  get_preview_previews__preview_id__get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        preview_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ScenarioPreviewOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  remove_preview_previews__preview_id__delete: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        preview_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  get_preview_results_previews__preview_id__results_get: {
+    parameters: {
+      query?: {
+        group?: string | null;
+        service?: string | null;
+        indicator?: string | null;
+      };
+      header?: never;
+      path: {
+        preview_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ResultRow"][];
+        };
+      };
+      /** @description The preview has not succeeded */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
       /** @description Validation Error */
       422: {

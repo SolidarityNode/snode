@@ -30,6 +30,8 @@ __all__ = [
     "ScenarioIn",
     "ScenarioListItem",
     "ScenarioOut",
+    "ScenarioPreviewIn",
+    "ScenarioPreviewOut",
     "ScenarioVersionOut",
     "SignInCodeIn",
     "SignInLinkIn",
@@ -690,6 +692,62 @@ class ResultRow(BaseModel):
         "exist; same unit as the indicator",
     )
     edge_effect_warning: bool
+
+
+class ScenarioPreviewIn(_In):
+    """Start a preview of scenario changes (ADR 0017); always on the active data version."""
+
+    editor_id: uuid.UUID = Field(
+        description="Random id the scenario editor makes when it opens; a new preview with the "
+        "same editor id replaces the user's one before"
+    )
+    body: ScenarioBody = Field(description="The changes on the screen, saved or not")
+    seed: int | None = Field(
+        default=None,
+        ge=0,
+        le=2**31 - 1,
+        description="Random seed; when omitted one is drawn and returned",
+    )
+    config: RunConfigIn = Field(default_factory=RunConfigIn)
+
+
+class ScenarioPreviewOut(BaseModel):
+    """A preview: the calculation of a run, for its owner only, and never kept (ADR 0017)."""
+
+    id: uuid.UUID
+    status: RunStatus = Field(description="queued means that the preview waits for the worker")
+    progress: float
+    error: str | None
+    created_at: datetime
+    started_at: datetime | None
+    finished_at: datetime | None
+    data_version_id: int
+    package_id: str
+    package_version: str
+    model_id: str
+    model_version: str
+    diagnostic: bool
+    all_residents: bool = Field(description="Whether the results have the group ALL (R8)")
+    seed: int
+    n_samples: int = Field(description="Number of draws, the same as in a run")
+    w_form: WeightForm | None
+    interval_quantiles: list[float]
+    parameter_set_version: str | None
+    parameter_set_sha256: str | None
+    reference_period: str | None
+    current_situation_run_id: uuid.UUID | None = Field(
+        description="The run of the current situation the differences are taken from: same data, "
+        "parameter set, model, seed and draws; null when there is none, and then a "
+        "paper1-service-gap preview has no differences"
+    )
+    indicators: list[IndicatorOut]
+    diagnostics: dict[str, Any] | None = Field(
+        description="As in a run, for example the changes without effect yet (recorded_only)"
+    )
+    kept_minutes: float = Field(
+        description="A preview is deleted when nobody has read it for this long; reading its "
+        "status or its results starts the time again"
+    )
 
 
 class ChangedUnitOut(BaseModel):

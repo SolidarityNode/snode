@@ -71,6 +71,17 @@ Db = Annotated[Session, Depends(get_session)]
 Config = Annotated[Settings, Depends(get_settings)]
 
 
+def inputs_refused(exc: RunInputError, data_version: DataVersion) -> HTTPException:
+    """The 422 answer when a run or a preview cannot start, with every problem."""
+    return HTTPException(
+        status.HTTP_422_UNPROCESSABLE_CONTENT,
+        {
+            "message": msg("error.scenario_mismatch_in", version=data_version.version),
+            "problems": exc.problems,
+        },
+    )
+
+
 def _travel_times_run(db: Session, run: Run) -> uuid.UUID | None:
     """The ``diagnostic-v0`` companion of a Paper 1 run with the same scenario and data (#78).
 
@@ -293,13 +304,7 @@ def start_run(
                 model_id=DEFAULT_MODEL_ID,
             )
     except RunInputError as exc:
-        raise HTTPException(
-            status.HTTP_422_UNPROCESSABLE_CONTENT,
-            {
-                "message": msg("error.scenario_mismatch_in", version=dv.version),
-                "problems": exc.problems,
-            },
-        ) from None
+        raise inputs_refused(exc, dv) from None
     db.commit()
     if created.reused:
         response.status_code = status.HTTP_200_OK
@@ -412,7 +417,7 @@ def _same_content(db: Session, a: Run, b: Run) -> bool:
     return b.scenario_version in versions.all()
 
 
-def _difference(with_scenario: float | None, without: float | None) -> float | None:
+def difference_of_medians(with_scenario: float | None, without: float | None) -> float | None:
     """Difference of medians, the displayed central values (ADR 0017)."""
     if with_scenario is None or without is None:
         return None
@@ -447,7 +452,8 @@ def _results(
         {"run": run.id, "dv": run.data_version_id, "g": group, "s": service, "i": indicator},
     ).mappings()
     return [
-        ResultRow(**row, difference=_difference(row["median"], row["baseline"])) for row in rows
+        ResultRow(**row, difference=difference_of_medians(row["median"], row["baseline"]))
+        for row in rows
     ]
 
 
@@ -467,7 +473,18 @@ def _results_with_baseline(
     rows = _results(db, run, group, service, indicator)
     if run.is_baseline or run.model_id != BASELINE_MODEL_ID:
         return rows
-    baseline = _baseline_run(db, run)
+    return with_current_situation(db, rows, _baseline_run(db, run), group, service, indicator)
+
+
+def with_current_situation(
+    db: Session,
+    rows: list[ResultRow],
+    baseline: Run | None,
+    group: str | None = None,
+    service: str | None = None,
+    indicator: str | None = None,
+) -> list[ResultRow]:
+    """``rows`` with the values of the run ``baseline`` and the difference (unchanged if none)."""
     if baseline is None:
         return rows
     without = {
@@ -483,7 +500,7 @@ def _results_with_baseline(
                     "baseline": b.median,
                     "baseline_low": b.low,
                     "baseline_high": b.high,
-                    "difference": _difference(r.median, b.median),
+                    "difference": difference_of_medians(r.median, b.median),
                 }
             )
         filled.append(r)
@@ -760,7 +777,7 @@ def compare_runs(
                     low=o.low if o else None,
                     high=o.high if o else None,
                 ),
-                difference_of_medians=_difference(r.median, o.median if o else None),
+                difference_of_medians=difference_of_medians(r.median, o.median if o else None),
                 edge_effect_warning=r.edge_effect_warning or bool(o and o.edge_effect_warning),
             )
         )

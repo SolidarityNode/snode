@@ -3605,6 +3605,271 @@
         "title": "ScenarioOut",
         "type": "object"
       },
+      "ScenarioPreviewIn": {
+        "additionalProperties": false,
+        "description": "Start a preview of scenario changes (ADR 0017); always on the active data version.",
+        "properties": {
+          "body": {
+            "$ref": "#/components/schemas/ScenarioBody",
+            "description": "The changes on the screen, saved or not"
+          },
+          "config": {
+            "$ref": "#/components/schemas/RunConfigIn"
+          },
+          "editor_id": {
+            "description": "Random id the scenario editor makes when it opens; a new preview with the same editor id replaces the user's one before",
+            "format": "uuid",
+            "title": "Editor Id",
+            "type": "string"
+          },
+          "seed": {
+            "anyOf": [
+              {
+                "maximum": 2147483647.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Random seed; when omitted one is drawn and returned",
+            "title": "Seed"
+          }
+        },
+        "required": [
+          "editor_id",
+          "body"
+        ],
+        "title": "ScenarioPreviewIn",
+        "type": "object"
+      },
+      "ScenarioPreviewOut": {
+        "description": "A preview: the calculation of a run, for its owner only, and never kept (ADR 0017).",
+        "properties": {
+          "all_residents": {
+            "description": "Whether the results have the group ALL (R8)",
+            "title": "All Residents",
+            "type": "boolean"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "current_situation_run_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The run of the current situation the differences are taken from: same data, parameter set, model, seed and draws; null when there is none, and then a paper1-service-gap preview has no differences",
+            "title": "Current Situation Run Id"
+          },
+          "data_version_id": {
+            "title": "Data Version Id",
+            "type": "integer"
+          },
+          "diagnostic": {
+            "title": "Diagnostic",
+            "type": "boolean"
+          },
+          "diagnostics": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "As in a run, for example the changes without effect yet (recorded_only)",
+            "title": "Diagnostics"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "indicators": {
+            "items": {
+              "$ref": "#/components/schemas/IndicatorOut"
+            },
+            "title": "Indicators",
+            "type": "array"
+          },
+          "interval_quantiles": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Interval Quantiles",
+            "type": "array"
+          },
+          "kept_minutes": {
+            "description": "A preview is deleted when nobody has read it for this long; reading its status or its results starts the time again",
+            "title": "Kept Minutes",
+            "type": "number"
+          },
+          "model_id": {
+            "title": "Model Id",
+            "type": "string"
+          },
+          "model_version": {
+            "title": "Model Version",
+            "type": "string"
+          },
+          "n_samples": {
+            "description": "Number of draws, the same as in a run",
+            "title": "N Samples",
+            "type": "integer"
+          },
+          "package_id": {
+            "title": "Package Id",
+            "type": "string"
+          },
+          "package_version": {
+            "title": "Package Version",
+            "type": "string"
+          },
+          "parameter_set_sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parameter Set Sha256"
+          },
+          "parameter_set_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parameter Set Version"
+          },
+          "progress": {
+            "title": "Progress",
+            "type": "number"
+          },
+          "reference_period": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference Period"
+          },
+          "seed": {
+            "title": "Seed",
+            "type": "integer"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
+          "status": {
+            "description": "queued means that the preview waits for the worker",
+            "enum": [
+              "queued",
+              "running",
+              "succeeded",
+              "failed",
+              "cancelled"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "w_form": {
+            "anyOf": [
+              {
+                "enum": [
+                  "gaussian",
+                  "cutoff"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "W Form"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "progress",
+          "error",
+          "created_at",
+          "started_at",
+          "finished_at",
+          "data_version_id",
+          "package_id",
+          "package_version",
+          "model_id",
+          "model_version",
+          "diagnostic",
+          "all_residents",
+          "seed",
+          "n_samples",
+          "w_form",
+          "interval_quantiles",
+          "parameter_set_version",
+          "parameter_set_sha256",
+          "reference_period",
+          "current_situation_run_id",
+          "indicators",
+          "diagnostics",
+          "kept_minutes"
+        ],
+        "title": "ScenarioPreviewOut",
+        "type": "object"
+      },
       "ScenarioVersionOut": {
         "description": "One immutable version of a scenario.",
         "properties": {
@@ -6852,6 +7117,219 @@
         "summary": "Validate",
         "tags": [
           "parameters"
+        ]
+      }
+    },
+    "/previews": {
+      "post": {
+        "description": "Queue a preview of scenario changes on the active data version.\n\nIt computes what a run of the same changes, seed and configuration would, and is refused for\nthe same reasons. The user's earlier preview with the same ``editor_id`` is stopped and\ndeleted. Nothing is saved: no scenario version and no run.",
+        "operationId": "start_preview_previews_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScenarioPreviewIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScenarioPreviewOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "The changes do not resolve against the active data"
+          }
+        },
+        "summary": "Start Preview",
+        "tags": [
+          "previews"
+        ]
+      }
+    },
+    "/previews/{preview_id}": {
+      "delete": {
+        "description": "Stop and delete the user's preview with its results: cancel, or leaving the editor.",
+        "operationId": "remove_preview_previews__preview_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "preview_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Preview Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Remove Preview",
+        "tags": [
+          "previews"
+        ]
+      },
+      "get": {
+        "description": "Return the user's preview with its status, progress and settings.\n\n404 when it was replaced, deleted, or not read for ``kept_minutes``.",
+        "operationId": "get_preview_previews__preview_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "preview_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Preview Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScenarioPreviewOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Preview",
+        "tags": [
+          "previews"
+        ]
+      }
+    },
+    "/previews/{preview_id}/results": {
+      "get": {
+        "description": "Summary values with their range, as ``GET /runs/{id}/results`` (core units only).\n\nThe value without the changes and the difference come from ``current_situation_run_id`` and\nare empty without one; ``diagnostic-v0`` computes both situations itself.",
+        "operationId": "get_preview_results_previews__preview_id__results_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "preview_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Preview Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "group",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Group"
+            }
+          },
+          {
+            "in": "query",
+            "name": "service",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Service"
+            }
+          },
+          {
+            "in": "query",
+            "name": "indicator",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Indicator"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ResultRow"
+                  },
+                  "title": "Response Get Preview Results Previews  Preview Id  Results Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "409": {
+            "description": "The preview has not succeeded"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Preview Results",
+        "tags": [
+          "previews"
         ]
       }
     },

@@ -45,6 +45,12 @@ from solidaritynode_backend.config import Settings, get_settings
 from solidaritynode_backend.jobs import JobCancelledError, JobContext, JobStatus, JobTimedOutError
 from solidaritynode_backend.messages import BACKEND_MESSAGES, msg
 from solidaritynode_backend.services.installation import RoleMismatchError, check_role
+from solidaritynode_backend.services.previews import (
+    PREVIEW_CHECK_SECONDS,
+    PREVIEW_JOB_KIND,
+    execute_preview,
+    expire_previews,
+)
 from solidaritynode_backend.services.retention import (
     RECOMPUTE_JOB_KIND,
     execute_recompute,
@@ -92,6 +98,12 @@ def _connection_lost(exc: BaseException) -> bool:
     return str(sqlstate).startswith("08") or sqlstate in _LOST_SQLSTATES
 
 
+def _interrupted(kind: str, worker: str, when: str) -> str:
+    """Why a job of ``kind`` stopped with its worker; a preview has its own text."""
+    template = BACKEND_MESSAGES.get(f"{kind}.interrupted", INTERRUPTED)
+    return template.format(worker=worker, when=when)
+
+
 def _utc(moment: datetime | None = None) -> str:
     return (moment or datetime.now(UTC)).astimezone(UTC).strftime("%Y-%m-%d %H:%M:%S UTC")
 
@@ -123,8 +135,8 @@ class _DbJobContext:
             cancel = conn.execute(
                 text("UPDATE jobs SET progress = :p WHERE id = :id RETURNING cancel_requested"),
                 {"p": percent, "id": self._id},
-            ).scalar_one()
-        if cancel:
+            ).scalar_one_or_none()
+        if cancel is None or cancel:  # no row: a preview deleted while it ran (ADR 0017)
             raise JobCancelledError
 
 
@@ -194,7 +206,7 @@ class Worker:
         heartbeat_s: float = 10.0,
         stale_s: float = 120.0,
         max_runtime_s: Mapping[str, float] | None = None,
-        periodic: list[tuple[float, Callable[[], None]]] | None = None,
+        periodic: list[tuple[float, Callable[[], object]]] | None = None,
     ) -> None:
         """Configure the worker."""
         self.periodic = list(periodic or [])
@@ -229,7 +241,7 @@ class Worker:
         with self.engine.begin() as conn:
             rows = conn.execute(
                 text(
-                    "SELECT id, worker, coalesce(heartbeat_at, started_at) AS beat FROM jobs "
+                    "SELECT id, kind, worker, coalesce(heartbeat_at, started_at) AS beat FROM jobs "
                     "WHERE status = 'running' AND coalesce(heartbeat_at, started_at) "
                     "< now() - make_interval(secs => :stale) FOR UPDATE SKIP LOCKED"
                 ),
@@ -247,7 +259,7 @@ class Worker:
                         "WHERE id = :id"
                     ),
                     {
-                        "e": INTERRUPTED.format(worker=row.worker or "unknown", when=when),
+                        "e": _interrupted(row.kind, row.worker or "unknown", when),
                         "id": row.id,
                     },
                 )
@@ -303,9 +315,7 @@ class Worker:
             self._finish(job_id, JobStatus.CANCELLED, msg("run.cancelled_running"))
             log.info("job %s cancelled", job_id)
         except WorkerStoppedError:
-            self._finish(
-                job_id, JobStatus.FAILED, INTERRUPTED.format(worker=self.name, when=_utc())
-            )
+            self._finish(job_id, JobStatus.FAILED, _interrupted(kind, self.name, _utc()))
             log.warning("job %s interrupted by worker stop", job_id)
             raise
         except Exception as exc:
@@ -380,6 +390,7 @@ def build_worker(settings: Settings, engine: Engine | None = None) -> Worker:
     handlers: dict[str, Handler] = {
         RUN_JOB_KIND: partial(execute_run, engine, settings),
         RECOMPUTE_JOB_KIND: partial(execute_recompute, engine, settings),
+        PREVIEW_JOB_KIND: partial(execute_preview, engine, settings),
     }
     if settings.deployment_mode == "hub":
         from solidaritynode_backend.services.hub.base import BASE_JOB_KIND, run_base
@@ -387,9 +398,11 @@ def build_worker(settings: Settings, engine: Engine | None = None) -> Worker:
 
         handlers[BASE_JOB_KIND] = partial(run_base, engine, settings)
         handlers[PUBLISH_JOB_KIND] = partial(run_publish, engine, settings)
-    # Retention of run samples (ADR 0017): delete expired samples files, at most once per check.
-    periodic: list[tuple[float, Callable[[], None]]] = [
-        (settings.samples_retention_check_seconds, partial(expire_periodic, engine, settings))
+    # Retention of run samples (ADR 0017): delete expired samples files, at most once per check;
+    # and the previews nobody reads any more.
+    periodic: list[tuple[float, Callable[[], object]]] = [
+        (settings.samples_retention_check_seconds, partial(expire_periodic, engine, settings)),
+        (PREVIEW_CHECK_SECONDS, partial(expire_previews, engine)),
     ]
     if settings.deployment_mode == "municipality":
         from solidaritynode_backend.services.submissions import (
