@@ -124,7 +124,7 @@ Law, A.M. (2015). Simulation Modeling and Analysis. McGraw-Hill Education.
 
 Status: **proposed** · Key: `law2015`
 
-- **ADR 0017**: two simulated systems are compared by the differences of paired replications, with common random numbers to reduce the variance of the difference. Where: *chapters 10 and 11 (5th edition)*
+- **ADR 0017**: two simulated systems are compared by the differences of paired replications, with common random numbers to reduce the variance of the difference. Where: *not yet located: find it when reading*
 
 ### Levesque et al. (2013) { #levesque2013 }
 

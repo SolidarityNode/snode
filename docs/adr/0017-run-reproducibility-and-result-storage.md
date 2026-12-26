@@ -148,6 +148,11 @@ A run of a scenario answers this by itself, so the answer is always there.
   deleted.
 - **What the reader is told.** The median of the differences is in general not the difference of
   the two medians next to it. The page says so in one line.
+- **Probabilities and shares of draws** (for example of a high service gap) are one number over all
+  draws, not a value per draw. Their difference is the difference of the two shares, without an
+  interval. A median of draw-by-draw differences of yes or no would be 0 in most cases.
+- **Totals** of the municipality are summed in each draw first; the difference is then taken
+  between the two totals of the same draw.
 - **Special values.** For a deterministic result the difference is exact and has no interval. Where
   a result has no value on one side, it has no difference.
 - **Earlier runs** are immutable and keep what they have: the difference of medians against a run
@@ -166,7 +171,7 @@ The comparison page accepts the same pairs of runs as before, also runs made man
   samples of both exist.
 - **Otherwise** the difference of the two medians is shown, labelled so, with the interval of each
   run and no interval for the difference. One neutral line names what else differs, or says that
-  the samples were deleted. Such a difference holds everything that changed between the two runs,
+  the samples were deleted or that a run was made before this change. Such a difference holds everything that changed between the two runs,
   not one effect.
 
 An interval for the change between two data versions is a separate question and is not decided here.
