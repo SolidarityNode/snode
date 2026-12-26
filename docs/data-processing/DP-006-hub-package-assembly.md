@@ -62,7 +62,7 @@ The hub CRS, declared in every table of `layers.gpkg` and in the manifest.
    columns of the import template (DP-004, #76), as given. A service without hours of its own gets
    the facility's as `opening_hours` when its `hours_source` is given.
 3a. **Public transport** (#195): when a `transit` source is registered, its latest GTFS feed is
-   converted for the study area (DP-007): the layer `transit_stops`, the tables of `transit/`,
+   converted for the study area (DP-007): the layer `transit_stops` (each stop by its position), the tables of `transit/`,
    the coverage `transit` and a build report.
 3b. **Parameter set** (#121, ADR 0021): when the study area has one, its latest version is
    written as `parameters/values.csv` and `parameters/services.csv` (the ADR 0021 columns, in the

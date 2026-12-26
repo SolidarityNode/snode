@@ -46,7 +46,7 @@ real place is implied.
 | `hand_check_travel_times.csv` | expected shortest travel time between every unit centroid and every facility, in both directions (`direction`: `to_facility` or `from_facility`), per mode, for the baseline and for the reference scenario, and on foot avoiding the steps of E10 (`steps_avoided`), with one shortest path |
 | `scenarios/C-DEMO-REF.json` | the reference disruption scenario |
 | `gtfs/` | public transport timetable, a GTFS subset (agency, stops, routes, trips, stop times, calendar): a town bus A1 – A2 – F1 every 30 minutes on weekdays and hourly on Saturday mornings, and a village bus A4 – A5 – A6 – F2 – A3 on Monday, Wednesday and Friday (#64) |
-| `transit_stop_links.csv` | the walking network node of every stop and the minutes on foot between them |
+| `transit_stop_links.csv` | used only by the hand-checked round trips: the walking network node of every stop and the minutes on foot between them (#292) |
 | `hand_check_transit.csv` | hand-checked round trips by public transport at every examined time (outward, return, round trip, weight at the central `T₀`), and the week mean per case (DP-001) |
 | `manifest.json` | package metadata (draft format, ADR 0013): version, CRS, study area, coverage, `DP-NNN` processing notes, SHA-256 checksum of every file |
 
