@@ -3175,7 +3175,7 @@
 </tr>
 <tr>
 <td>Date</td>
-<td>2026-11-26</td>
+<td>2026-11-26 (area of both legs, closing: 2026-12-26)</td>
 </tr>
 <tr>
 <td>Municipality / study area</td>
@@ -3258,39 +3258,47 @@ reprojected with PostGIS <code>ST_Transform</code> while it is read; the report 
    <code>travel_time</code> (default; OQ-28 decision 1, Spec 01 R2) loads the <strong>candidate area</strong>: the
    municipalities and units within the straight-line distance a car covers in
    <code>SOLIDARITYNODE_HUB_BUFFER_TIME_LIMIT_MIN</code> (default 45) at 130 km/h, the motorway limit
-   (45 min: 97.5 km). No car route reaches farther within the limit, so the candidate area
-   holds the whole buffer of every study area whose limit is not above this setting (DP-006,
-   limitations; the hub warns when it is, #368); the buffer itself (what interacts through the network) is selected
-   when a package is published (DP-006). The alternatives: <code>whole_neighbouring_municipalities</code>
+   (45 min: 97.5 km). No car route reaches farther within the limit. A buffer has two legs, each
+   up to the limit: from the municipality to a facility, then from that facility to the units that
+   compete for it. One candidate area holds one leg, and the hub holds both (#385):<ol>
+<li>every facility the municipality reaches is within its own candidate area;</li>
+<li>a facility enters the hub only after the base step of the municipality it lies in
+     (DP-004). That step loaded the candidate area around it, so every unit that reaches the
+     facility within the limit is there too, however far it is from the first municipality.</li>
+</ol>
+</li>
+</ol>
+<p>This holds for every study area whose limit is not above the setting with which these base
+   steps ran (limitations below). The buffer itself (what interacts through the network) is
+   selected when a package is published (DP-006). The alternatives: <code>whole_neighbouring_municipalities</code>
    keeps every municipality whose boundary intersects it; <code>distance</code> keeps the units within
    <code>SOLIDARITYNODE_HUB_BUFFER_DISTANCE_M</code> of it. Only rows whose bounding box meets the area are decoded
    (bounding-box prefilter on the GeoPackage blob header), so national files are never loaded
-   whole.</li>
-<li><strong>Spatial units</strong> of the selected municipalities (or within the distance).
+   whole.
+3. <strong>Spatial units</strong> of the selected municipalities (or within the distance).
 3a. <strong>Units that a municipal boundary crosses</strong> (OQ-58), when a <code>settlements</code> source is registered.
    A unit is crossed when more than 1 m² of it lies in a second municipality (less comes from the
    precision of the coordinates). Its settlements are the residential areas inside it, and they
-   decide, not its area:</li>
-<li><strong>Residents per municipality.</strong> A population row is given for a building block, a
+   decide, not its area:
+   1. <strong>Residents per municipality.</strong> A population row is given for a building block, a
       settlement or the whole unit. A block is found by its settlement and its code, inside
       the unit; if the source gives it no settlement, by its code alone. Its residents go to its
       municipality (the one with most of the block's area inside the unit). A settlement's residents go to its municipality or, if the boundary
       cuts it, are shared by its residential area on each side. Residents known only for the
       whole unit are shared by the residential area of all its settlements (the assumption of
       OQ-51, decision 5). People are shared whole: each side gets the whole part of its share and
-      those left over go to the largest remainders, so the parts always sum to the source.</li>
-<li><strong>Residents in one municipality only</strong> → the unit stays whole and belongs to that
-      municipality, also when the source names another (<code>hub.base.unit_municipality</code>).</li>
-<li><strong>Residents in more than one</strong> → one unit per municipality, cut at the boundary, with id
+      those left over go to the largest remainders, so the parts always sum to the source.
+   2. <strong>Residents in one municipality only</strong> → the unit stays whole and belongs to that
+      municipality, also when the source names another (<code>hub.base.unit_municipality</code>).
+   3. <strong>Residents in more than one</strong> → one unit per municipality, cut at the boundary, with id
       <code>&lt;unit_code&gt;-&lt;municipality_code&gt;</code> and the name of the unit and the municipality ("ΤΚ 15125,
       τμήμα του δήμου Χ", or "…, part of …" when the municipality's name in the source is not in
       Greek letters). Land of the unit in a municipality where none of its residents live goes to
       the nearest part. A part's node is found by step 6, also when the source gives the unit one.
-      Parts whose residents were shared by area get quality <code>estimated</code>.</li>
-<li>A side where the source counts no resident of any group makes no unit. If the population of
+      Parts whose residents were shared by area get quality <code>estimated</code>.
+   4. A side where the source counts no resident of any group makes no unit. If the population of
       the unit is missing, every municipality with some of its residential area counts as
-      inhabited.</li>
-</ol>
+      inhabited.</p>
 <p>A crossed unit with no settlement in the source stays whole in the municipality of its source
    (<code>hub.base.boundary_no_settlements</code>, warning). The rule is the same whichever of the
    municipalities is onboarded, so a neighbour finds the same ids. When the step splits a unit
@@ -3361,7 +3369,10 @@ reprojected with PostGIS <code>ST_Transform</code> while it is read; the report 
    <code>edge_code</code>). A unit or edge without a code gets a hub id (<code>HU-…</code>, <code>HE-…</code>) found again by the
    SHA-256 of its source geometry. A feature already present (earlier onboarding of a
    neighbour) is <strong>reused</strong>; changed data updates it; a feature that disappeared from the
-   source within the selected municipalities is <strong>closed</strong> (<code>valid_to</code>), never deleted.
+   source within the selected municipalities is <strong>closed</strong> (<code>valid_to</code>), never deleted. The
+   network is read around the units of the area only, so nodes and edges of the same
+   municipalities beyond those units are left as they are (#385): the base step of another
+   municipality loaded them, and closes them if they disappear.
 8. <strong>Checks</strong> (below). Any error stops the step and nothing is stored (one transaction).
 9. <strong>Status</strong>: the municipality goes from <code>not_started</code> to <code>base_ready</code>; buffer municipalities
    get an onboarding row (status <code>not_started</code>).</p>
@@ -3416,6 +3427,13 @@ reprojected with PostGIS <code>ST_Transform</code> while it is read; the report 
       source rows read for the same units (error if not)</li>
 <li>[x] Rerun with the same sources changes nothing (test <code>test_rerun_is_idempotent_and_neighbours_reuse_ids</code>)</li>
 <li>[x] The <code>travel_time</code> rule loads the candidate area: on the demo, 45 min at 130 km/h covers M-A to M-D (test <code>test_base_step_loads_the_candidate_area</code>)</li>
+<li>[x] Both legs are in the package (#385), by hand on five units along a motorway: units 62.5 and
+      75 car minutes from the municipality, beyond its own candidate area, compete for a facility
+      that it reaches in 37.5; they are in its buffer whichever base step runs last, and no
+      facility can be imported before the base step of its municipality
+      (<code>backend/tests/hub/test_base_area.py</code>)</li>
+<li>[x] A base step closes a node or edge that is gone from the part of the source it read, and
+      no other; the box read from a source in another CRS holds the whole area (same file)</li>
 </ul>
 <h2 id="assumptions-and-limitations">Assumptions and limitations<a class="headerlink" href="#assumptions-and-limitations" title="Permanent link">&para;</a></h2>
 <ul>
@@ -3426,6 +3444,10 @@ reprojected with PostGIS <code>ST_Transform</code> while it is read; the report 
 <li>Unit nodes by nearest node (step 6) when the source gives none.</li>
 <li>Transit, DEM and susceptibility sources can be registered but are not processed yet; the slope comes from the elevation of the nodes (#91), a DEM along the edges with #105.</li>
 <li>A changed source is detected only when the base step is run again for a municipality.</li>
+<li>Both legs of a buffer are in the hub only when the municipalities of its facilities, not only
+  its core municipalities, ran their base step with the rule <code>travel_time</code> and a limit at least as
+  large as the buffer's. After raising the setting, run the base step again for all of them. The
+  hub's warning compares the core municipalities only (#368, DP-006).</li>
 <li>The candidate area of <code>travel_time</code> is wide (about 100 km for 45 min). The hub holds it; packages carry only what the network selection keeps (DP-006).</li>
 </ul>
 <h2 id="open-issues">Open issues<a class="headerlink" href="#open-issues" title="Permanent link">&para;</a></h2>

@@ -3103,15 +3103,18 @@ transport timetable as a GTFS subset in <code>transit/</code>, with the GTFS fil
 <code>stop_times.txt</code> (<code>trip_id</code>, <code>arrival_time</code>, <code>departure_time</code>, <code>stop_id</code>, <code>stop_sequence</code>) and
 <code>calendar.txt</code> (<code>service_id</code>, one 0/1 column per weekday, <code>start_date</code>, <code>end_date</code> as
 <code>YYYYMMDD</code>). The stops are the layer <code>transit_stops</code> of <code>layers.gpkg</code> (points in the package
-CRS, <code>stop_id</code>, <code>name</code>, <code>node_id</code>, <code>walk_min</code>): each stop is linked to a walking network node
-with the walking minutes between them, computed by the processing that converts a GTFS feed
-(#195). The four tables come together, with the layer; every reference must resolve, times are
-<code>H:MM:SS</code> (past 24:00 for trips after midnight) and never go back along a trip. Optional: a
-package without them keeps its meaning (the class without a car walks, R11). The hand-check
+CRS, <code>stop_id</code>, <code>name</code>; until #292 also a walking node and minutes, see below). The four tables
+come together, with the layer; every reference must resolve, times are <code>H:MM:SS</code> (past 24:00 for
+trips after midnight) and never go back along a trip. Optional: a package without them keeps its
+meaning (the class without a car walks, R11). The hand-check
 table <code>checks/hand_check_transit.csv</code> may give expected round trips. A package may also carry
 <code>transit/calendar_dates.txt</code> (<code>service_id</code>, <code>date</code> as <code>YYYYMMDD</code>, <code>exception_type</code> 1 or 2), the
 exceptions by date of services in the calendar, copied from the feed by the hub (DP-007, #195);
 the model does not read them yet.</p>
+<p><strong>Schema 2.1 (2026-12-26, #292; OQ-59): stops by position.</strong> The position of a stop is all the
+model needs: it will place the stop on the nearest walking edge and compute the walk from there
+(#94). <code>transit_stops</code> no longer carries <code>node_id</code> and <code>walk_min</code>; a package that has them still
+imports, and the two columns are ignored and not stored. No released version checked them.</p>
 <p><strong>Schema 2.1 (2026-12-15, #208; OQ-53, OQ-54): zones for traffic and parking.</strong> A package may
 carry the layer <code>zones</code> of <code>layers.gpkg</code>: polygons in the package CRS, each with <code>zone_id</code> and
 <code>zone_type</code>, one of <code>urban</code>, <code>peri_urban</code>, <code>rural</code>, whatever the source (OQ-54). With it,

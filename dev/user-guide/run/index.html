@@ -1093,6 +1093,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#why-the-service-gap-is-high" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Why the service gap is high
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#samples-are-kept-30-days" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3187,6 +3198,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#why-the-service-gap-is-high" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Why the service gap is high
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#samples-are-kept-30-days" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3337,10 +3359,17 @@
 <p>The <strong>Reproducibility</strong> section lists what is needed to repeat the run: scenario and data versions, code version, model and version, random seed, configuration, checksums and the software versions that executed it. A Paper 1 run also lists the <strong>form of the access weight</strong> (gradual decrease or plain cut-off), its <strong>parameter set and version</strong> (with its SHA-256) and its <strong>reference period</strong>, <code>P1W</code> (one week). An orange note marks code with local changes (<code>-dirty</code>): such a run can be repeated only on the machine that made it.</p>
 <h2 id="export">Export<a class="headerlink" href="#export" title="Permanent link">&para;</a></h2>
 <ul>
-<li><strong>Export CSV</strong>: a zip with <code>results.csv</code> (median, interval, mean), the model's tables (travel times and changes per spatial unit, or, for a Paper 1 run, the capacity of each facility and the probability tables of the Bayesian network, <code>bbn_cpts.csv</code>, for experts to check) and <code>metadata.json</code> with every reproducibility field. For a Paper 1 run, <code>metadata.json</code> also holds the parameter set the run drew from.</li>
+<li><strong>Export CSV</strong>: a zip with <code>results.csv</code> (median, interval, mean), the model's tables (travel times and changes per spatial unit, or, for a Paper 1 run, the capacity of each facility and <a href="#why-the-service-gap-is-high">why the service gap is high</a>) and <code>metadata.json</code> with every reproducibility field. For a Paper 1 run, <code>metadata.json</code> also holds the parameter set the run drew from.</li>
 <li><strong>Export GeoPackage</strong>: a <code>results</code> layer of spatial unit polygons, for QGIS or other GIS software.</li>
 <li><strong>Download samples (Parquet)</strong>: the same zip as Export CSV, plus <code>samples.parquet</code> with every Monte Carlo draw of the run, for your own analysis (other intervals, totals draw by draw). A Paper 1 run adds <code>inputs.parquet</code>: the value of every uncertain parameter in each draw, so each result can be traced back to the inputs that gave it.</li>
 </ul>
+<h3 id="why-the-service-gap-is-high">Why the service gap is high<a class="headerlink" href="#why-the-service-gap-is-high" title="Permanent link">&para;</a></h3>
+<p>A Paper 1 run explains the service gap by four causes: demand, access without a car, access with a car, and capacity in reach. Two tables give this, for each social group and service:</p>
+<ul>
+<li><code>gap_explanations.csv</code>: how often each cause is low, medium or high in the draws with a low, medium or high service gap, for the spatial unit (<code>unit</code>) and for the whole area (<code>area</code>). <code>unit_all</code> and <code>area_all</code> give the same share over all draws, to compare.</li>
+<li><code>gap_statements.csv</code>: two answers per spatial unit. <code>standing_difficulty</code> marks a cause that is unfavourable, compared with the other spatial units, in at least 90 % of the draws: it shows where to act. <code>depends_on</code> marks the cause whose values best tell the draws with a high service gap from the others: it shows what is worth measuring better. The table also has the measures behind both answers. The 90 % is provisional.</li>
+</ul>
+<p>The explanation says what goes together with a high service gap, not what causes it. Runs made before <code>paper1-service-gap</code> 0.13.0 have the tables <code>bbn_cpts.csv</code> and <code>bbn_explanations.csv</code> instead.</p>
 <h3 id="samples-are-kept-30-days">Samples are kept 30 days<a class="headerlink" href="#samples-are-kept-30-days" title="Permanent link">&para;</a></h3>
 <p>The samples (every draw of the run) are kept <strong>30 days</strong>; the line next to <strong>Download samples</strong> says until when. An administrator can keep them with no expiry date. After they are deleted, the results, maps, intervals and exports <strong>stay</strong>; only what needs the draws is locked (🔒).</p>
 <p>A locked button offers <strong>Recompute samples</strong>, to everyone, viewers included. The platform draws the run again with the same seed and puts the samples back if they are identical; they are then kept another 30 days. If they come out different, nothing is replaced and the page says so: start a new run instead.</p>

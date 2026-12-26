@@ -3177,18 +3177,19 @@ capacity, hidden need, vulnerability, and resilience. Which steps it computes to
 service and one period of time: for example, older people in spatial unit A3, home care, in a
 typical week. Groups overlap (an older person may also have limited mobility), so their numbers
 are never added together.</p>
-<p><strong>Four kinds of variable.</strong> The method keeps them apart:</p>
+<p><strong>Three kinds of variable.</strong> The method keeps them apart:</p>
 <ul>
 <li><strong>Inputs</strong>: data from the package, such as population or the places of a facility.</li>
 <li><strong>Uncertain parameters</strong>: values known only within a range, such as the share of a group that
   uses a service. A run draws them many times; this gives the interval of each result.</li>
 <li><strong>Computed values</strong>: what the model calculates from inputs and parameters, such as travel
   times.</li>
-<li><strong>Nodes of the Bayesian network</strong>: the few variables the network uses to explain a result, for
-  example why a service gap is high.</li>
 </ul>
-<p>The changes in a scenario, such as a closed road, are settings of the scenario, not variables of
-the network.</p>
+<p>The changes in a scenario, such as a closed road, are settings of the scenario, not variables.</p>
+<p><strong>Why a service gap is high.</strong> The same draws that give the interval also explain the result. The
+platform counts how often demand is high, access is low or the capacity in reach is low in the
+draws with a high service gap. This says what goes together with a high service gap, not what
+causes it.</p>
 <p><strong>Vulnerability, resilience and risk are different things.</strong></p>
 <ul>
 <li><strong>Vulnerability</strong>: what a group loses when a disruption hits, given how susceptible the group

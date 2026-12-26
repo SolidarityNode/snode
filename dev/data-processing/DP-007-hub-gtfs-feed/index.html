@@ -3175,7 +3175,7 @@
 </tr>
 <tr>
 <td>Date</td>
-<td>2026-12-13</td>
+<td>2026-12-13 (stops by position: 2026-12-26, #292)</td>
 </tr>
 <tr>
 <td>Municipality / study area</td>
@@ -3183,7 +3183,7 @@
 </tr>
 <tr>
 <td>Used in</td>
-<td>every package published by a hub when a <code>transit</code> source is registered (#195); Paper 1 §5.6 (OQ-52)</td>
+<td>every package published by a hub when a <code>transit</code> source is registered (#195); Paper 1 §5.6 (OQ-52, OQ-59)</td>
 </tr>
 <tr>
 <td>QGIS version</td>
@@ -3230,11 +3230,13 @@ public transport access of OQ-52 needs (Spec 01 R11).</p>
    is refused: dates only give no typical week, and OQ-52 averages over a typical week.</li>
 <li><strong>Stops</strong> (at publish, DP-006): every stop a trip calls at is projected; a stop outside the
    spatial units of the package (core and buffer municipalities) is left out and listed.</li>
-<li><strong>Link to the walking network</strong>: the nearest node of the package on at least one walkable
-   edge. <code>walk_min</code> is the straight distance at 12 min per km (5 km/h, about the flat-ground
-   speed of <a href="../../specs/references/#tobler1993">Tobler 1993</a>), rounded to 0.1 min. A stop
-   farther than <code>SOLIDARITYNODE_HUB_TRANSIT_MAX_LINK_M</code> (default 400 m, a placeholder) is
-   left out and reported as a warning: the road to it is likely missing from the network data.</li>
+<li><strong>Place on the walking network</strong> (OQ-59, #292): a stop is kept when an edge of the package
+   that is open and can be walked at least one way lies within
+   <code>SOLIDARITYNODE_HUB_TRANSIT_MAX_LINK_M</code> (default 400 m, a placeholder) of it, in a straight
+   line, whatever the distance to the edge's nodes. A stop with no such edge is left out and
+   reported as a warning with its distance: the road to it is likely missing from the network
+   data. The package carries the stop's position only; the model splits the edge at the stop and
+   computes the walk from the position, by the rules of each group (#94).</li>
 <li><strong>Trips</strong>: a trip keeps its calls at the kept stops, with their times and <code>stop_sequence</code>;
    a trip with fewer than two kept calls is left out. A trip whose service is not in
    <code>calendar.txt</code> (it runs only on the dates of <code>calendar_dates.txt</code>) is left out and reported.</li>
@@ -3265,7 +3267,7 @@ public transport access of OQ-52 needs (Spec 01 R11).</p>
 <td><code>layers.gpkg</code></td>
 <td><code>transit_stops</code> (point)</td>
 <td>kept stops plus closed earlier ones</td>
-<td><code>stop_id</code>, <code>node_id</code>, <code>walk_min</code></td>
+<td><code>stop_id</code></td>
 </tr>
 <tr>
 <td><code>transit/*.txt</code></td>
@@ -3276,13 +3278,15 @@ public transport access of OQ-52 needs (Spec 01 R11).</p>
 </tbody>
 </table>
 <p>Synthetic feed for study area A (core M-A, buffer M-B and M-C): 11 stops in the feed, 9 kept
-(ST-D1 outside, ST-IND 700 m from the network), 3 lines, 70 trips kept of 71 (the Christmas Eve
+(ST-D1 outside, ST-IND 700 m from the nearest walking edge), 3 lines, 70 trips kept of 71 (the Christmas Eve
 bus runs on one date only).</p>
 <h2 id="checks">Checks<a class="headerlink" href="#checks" title="Permanent link">&para;</a></h2>
 <ul>
 <li>[x] Departure times, both directions and service days survive the conversion; the
-      round trips of the package equal the hand-checked ones of DP-001 (backend tests
-      <code>tests/hub/test_transit.py</code>)</li>
+      round trips of the package, with the stop links of the hand checks, equal those of DP-001
+      (backend tests <code>tests/hub/test_transit.py</code>)</li>
+<li>[x] A stop 83 m from a 2 km road and 1,003 m from both its nodes is kept; the same stop
+      without that road, 1 km from the nearest walking edge, is reported and left out</li>
 <li>[x] Stops outside and too far are left out and reported; a stop the next feed lacks stays,
       closed; without a feed the package has no public transport</li>
 <li>[x] A feed without a file, a column or a weekly calendar is refused on registration</li>
@@ -3290,9 +3294,8 @@ bus runs on one date only).</p>
 </ul>
 <h2 id="assumptions-and-limitations">Assumptions and limitations<a class="headerlink" href="#assumptions-and-limitations" title="Permanent link">&para;</a></h2>
 <ul>
-<li>One straight link per stop to its nearest walking node. OQ-59 (decided 2026-12-14) places
-  each stop on the nearest walking edge instead and lets a trip use every stop within a walking
-  limit; the link changes with #94.</li>
+<li>The check measures the straight distance from the stop to the edge as drawn; it does not see a
+  wall, a river or a slope between them.</li>
 <li><code>stop_times</code> without times (GTFS allows interpolated times) are refused by the package check;
   a feed needs a time at every call.</li>
 <li>Stations (<code>location_type</code> 1) and stops no trip calls at are not used.</li>

@@ -3412,7 +3412,7 @@ administrator or viewer, so both stay logged in.</p>
 <tr>
 <td>10a</td>
 <td>Look at <strong>Public transport</strong> below the legend, then click a green-ringed stop on the map</td>
-<td>Two lines: "Line 1: A1 – A2 – Community centre 1 (fictional)", runs Mon–Sat, 262 trips a week; "Line 2: A4 – A5 – A6 – Service desk 2 – A3 (fictional)", runs Mon, Wed, Fri, 12 trips a week, each with its stops. The map draws the stops and the two lines in green. A stop shows its node and the minutes on foot to it (ST-A4: N-A4, 3).</td>
+<td>Two lines: "Line 1: A1 – A2 – Community centre 1 (fictional)", runs Mon–Sat, 262 trips a week; "Line 2: A4 – A5 – A6 – Service desk 2 – A3 (fictional)", runs Mon, Wed, Fri, 12 trips a week, each with its stops. The map draws the stops and the two lines in green. A stop shows its name and municipality, and no node or minutes on foot (ST-A4: A4 crossroads (fictional), M-A).</td>
 <td>☐</td>
 </tr>
 <tr>
@@ -3497,7 +3497,13 @@ administrator or viewer, so both stay logged in.</p>
 <tr>
 <td>14d</td>
 <td>Click <strong>Back to the run</strong></td>
-<td>Under the status: "Model: paper1-service-gap 0.4.0". <strong>Group</strong> shows <strong>All residents</strong> first and chosen, and a note says that the groups do not add up to all residents. The table gives the service gap per spatial unit with its range. Every group of the demo is computed, so none is greyed out.</td>
+<td>Under the status: "Model: paper1-service-gap 0.13.0". <strong>Group</strong> shows <strong>All residents</strong> first and chosen, and a note says that the groups do not add up to all residents. The table gives the service gap per spatial unit with its range. Every group of the demo is computed, so none is greyed out.</td>
+<td>☐</td>
+</tr>
+<tr>
+<td>14d2</td>
+<td>Click <strong>Export CSV</strong>, unzip the file and open <code>gap_explanations.csv</code> and <code>gap_statements.csv</code> in a spreadsheet</td>
+<td>The zip has no <code>bbn_cpts.csv</code>. In <code>gap_explanations.csv</code>, the row of A4, <code>ALL</code>, <code>S-SD</code>, <code>High</code>, <code>access_no_car</code>, <code>low</code> has <code>unit</code> 1 (all of A4's draws with a high service gap) and <code>area</code> about 0.63 (the whole area). In <code>gap_statements.csv</code>, A4, <code>ALL</code>, <code>S-SD</code> has <code>standing_difficulty</code> True for the two accesses and capacity in reach, and <code>depends_on</code> True for <code>demand</code> (#391).</td>
 <td>☐</td>
 </tr>
 <tr>

@@ -3175,7 +3175,7 @@
 </tr>
 <tr>
 <td>Date</td>
-<td>2026-11-24 (schema 2.0: 2026-11-25; public transport: 2026-12-13; 1.1.0 parameter: 2026-12-14; zones: 2026-12-15; OQ-45 rows and origins: 2026-12-16; opening hours: 2026-12-25)</td>
+<td>2026-11-24 (schema 2.0: 2026-11-25; public transport: 2026-12-13; 1.1.0 parameter: 2026-12-14; zones: 2026-12-15; OQ-45 rows and origins: 2026-12-16; opening hours: 2026-12-25; stops by position: 2026-12-26)</td>
 </tr>
 <tr>
 <td>Municipality / study area</td>
@@ -3264,8 +3264,8 @@ obsolete <code>crs</code> member, which RFC 7946 does not allow; schema 2.0 repl
    (<code>""</code> for the baseline, <code>E02</code> for <code>C-DEMO-REF</code>); keep <code>direction</code> (<code>to_facility</code>,
    <code>from_facility</code>; ADR 0024). The times are not recomputed.</li>
 <li><strong>Public transport</strong> (#64; OQ-52): the stops of DP-001 become the layer <code>transit_stops</code>
-   (point in EPSG:2100, <code>stop_id</code>, <code>name</code>, <code>node_id</code>, <code>walk_min</code>, metadata as above, quality
-   <code>open_data</code>); <code>routes.txt</code>, <code>trips.txt</code>, <code>stop_times.txt</code> and <code>calendar.txt</code> of the DP-001
+   (point in EPSG:2100, <code>stop_id</code>, <code>name</code>, metadata as above, quality <code>open_data</code>), with no link
+   to a node: the model computes the walk from the position (OQ-59, #292, #94); <code>routes.txt</code>, <code>trips.txt</code>, <code>stop_times.txt</code> and <code>calendar.txt</code> of the DP-001
    GTFS subset are copied to <code>transit/</code> with their GTFS names and columns; the hand-checked
    round trips are copied to <code>checks/hand_check_transit.csv</code>. Both versions carry them (all
    stops lie in M-A).</li>
@@ -3360,9 +3360,9 @@ obsolete <code>crs</code> member, which RFC 7946 does not allow; schema 2.0 repl
 </tr>
 <tr>
 <td><code>layers.gpkg</code> table <code>transit_stops</code></td>
-<td>public transport stops, linked to a walking node with the walking minutes between them (schema 2.1, #64)</td>
+<td>public transport stops, by position (schema 2.1, #64, #292)</td>
 <td>8 / 8</td>
-<td><code>stop_id</code>, <code>node_id</code></td>
+<td><code>stop_id</code></td>
 </tr>
 <tr>
 <td><code>layers.gpkg</code> table <code>zones</code></td>

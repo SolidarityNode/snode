@@ -3187,7 +3187,7 @@
 </tr>
 <tr>
 <td>Updated</td>
-<td>2026-12-15: zones for traffic and parking, edges split at their boundaries (#208); 2026-12-25: opening hours (#278)</td>
+<td>2026-12-15: zones for traffic and parking, edges split at their boundaries (#208); 2026-12-25: opening hours (#278); 2026-12-26: the stop links serve the hand checks only (#292)</td>
 </tr>
 <tr>
 <td>QGIS version</td>
@@ -3342,7 +3342,7 @@ same tooling is exercised. The grid origin (130000, 3880000) lies in open sea (a
 </tr>
 <tr>
 <td><code>transit_stop_links.csv</code></td>
-<td>link of every stop to the walking network: the node and the walking minutes between them</td>
+<td><strong>convention of the hand-checked round trips only</strong> (#292): the node of every stop and the walking minutes between them; the packages (DP-002) carry the stops' positions, from which the model computes the walk (OQ-59, #94)</td>
 <td>8 rows</td>
 <td><code>stop_id</code>, <code>node_id</code></td>
 </tr>
