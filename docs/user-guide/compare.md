@@ -27,7 +27,7 @@ Only runs of the same model are compared. B is the run of the current situation 
 
 - Two runs on the **same data version**: any two scenarios.
 - Two runs of the **same scenario** on different data versions: the page says "Same scenario across data versions 1.0.0 → 1.1.0." This shows what the data update changed.
-- A run with the [plain cut-off](run.md#run-with-the-plain-cut-off) and one without it: only for the same scenario version on the same data version. When the parameter set, the seed and the number of draws are also the same, the page says that the difference shows how much the results depend on the shape of the access weight. Otherwise it names what else differs.
+- A run with the [plain cut-off](run.md#run-with-the-plain-cut-off) and one without it: only for the same scenario with the same content, on the same data version. When the parameter set, the seed and the number of draws are also the same, the page says that the difference shows how much the results depend on the shape of the access weight. Otherwise it names what else differs.
 - Different scenarios on different data versions: refused, because the difference would mix two causes.
 
 ![The same scenario across two data versions](../uat/screenshots/01-platform/15-compare-cross-version.png)

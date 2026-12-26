@@ -1400,8 +1400,8 @@ def activate_version(
     """Make an earlier imported data version active again (rollback, ADR 0013).
 
     Like an import: the baseline scenario gets a version for this data, a baseline run is queued
-    and every scenario is revalidated against it. Nothing is deleted; runs keep pointing to the
-    data version they used.
+    (or its finished one with the same inputs reused, ADR 0017) and every scenario is revalidated
+    against it. Nothing is deleted; runs keep pointing to the data version they used.
 
     Raises:
         KeyError: If the data version does not exist.

@@ -15,6 +15,14 @@ Before it starts, the platform estimates the size of the results file and warns 
 
 The run page also warns when a T₀ of the run is above the time limit of the data package's buffer. The package then lacks neighbouring spatial units and facilities farther away, so results near the municipality's boundary may be biased. Ask the hub for a package with a larger limit.
 
+### When an earlier run opens instead
+
+If a finished run has the same inputs, it opens at once and nothing is computed again. For a scenario, what counts is its content, that is its changes:
+
+- **Only the name or the description changed**: the earlier run opens. Its page says "Same content as version 1; reused." and keeps the name and the version it was computed for.
+- **A value changed**: a new run is computed. If you change the value back, the earlier run opens again.
+- **A duplicated scenario** is computed again, even when nothing changed in it.
+
 ### Run with the plain cut-off
 
 In a Paper 1 run, a facility counts less the longer the trip, down to zero at the time limit T₀. To see how much the results depend on this gradual decrease, open a finished run and click **Run with the plain cut-off**. The same scenario runs again on the same data, seed and number of draws, with the [parameter set](parameters.md) now in use. This time a facility counts in full up to T₀ and not at all beyond it.

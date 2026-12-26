@@ -435,8 +435,8 @@ BACKEND_MESSAGES: Final[Mapping[str, str]] = MappingProxyType(
         ),
         "error.compare_weight_forms": (
             "the runs use different forms of the access weight (gradual decrease and "
-            "plain cut-off); "
-            "compare them only for the same scenario version on the same data version"
+            "plain cut-off); compare them only for the same scenario with the same content, "
+            "on the same data version"
         ),
         "error.compare_data_versions": (
             "the runs use different data versions ({a} and {b}); compare runs on the same "
