@@ -415,6 +415,36 @@ describe("RunPage provenance warnings", () => {
   });
 });
 
+describe("RunPage reuse for another scenario version (#118)", () => {
+  const open = (state?: object) => {
+    stubApi({
+      "GET /runs/r1": () => RUN,
+      "GET /runs": () => [RUN],
+      "GET /data-versions/1/layers/spatial_units": () => UNITS,
+      "GET /data-versions/1/catalog": () => CATALOG,
+      "GET /runs/r1/results": () => [],
+      "GET /runs/r1/tables/unit_changes": () => [],
+    });
+    renderWithSession(<RunPage />, {
+      path: { pathname: "/runs/r1", state },
+      route: "/runs/:runId",
+    });
+  };
+
+  it("says for which version the run was computed and which one was asked for", async () => {
+    open({ reusedForVersion: 3 });
+    expect(await screen.findByTestId("reused-note")).toHaveTextContent(
+      "Same content as version 1; reused. Version 3 of the scenario was not computed again.",
+    );
+  });
+
+  it("says nothing when the run is opened without starting it", async () => {
+    open();
+    expect(await screen.findByTestId("run-model")).toBeInTheDocument();
+    expect(screen.queryByTestId("reused-note")).not.toBeInTheDocument();
+  });
+});
+
 describe("RunPage readable results (#162)", () => {
   it("names the ΤΚ with its code, shows differences in words and a summary sentence", async () => {
     localStorage.setItem("sn-lang", "el");

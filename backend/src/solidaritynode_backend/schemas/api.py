@@ -529,6 +529,12 @@ class RunOut(BaseModel):
     finished_at: datetime | None
     created_by: str | None
     reused: bool = False
+    reused_for_version: int | None = Field(
+        default=None,
+        description="The scenario version that was asked for, when POST /runs answers with a run "
+        "computed for another version (scenario_version) of the same scenario with the same "
+        "content; null otherwise",
+    )
     indicators: list[IndicatorOut]
     diagnostics: dict[str, Any] | None
     edge_effect_units: list[str]

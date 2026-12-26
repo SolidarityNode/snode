@@ -7,6 +7,7 @@ import { canEdit, useSession } from "../app/session";
 import { ErrorMessage } from "../components/ErrorMessage";
 import { LatestRun } from "../components/LatestRun";
 import { label } from "../components/labels";
+import { reuseState } from "../components/reuse";
 import { useT } from "../i18n/context";
 import { platformText, serverText } from "../i18n/server";
 import { MapView, type MapLayer } from "../map/MapView";
@@ -267,7 +268,7 @@ export function ScenarioEditorPage() {
           },
         }),
       );
-      void navigate(`/runs/${created.id}`);
+      void navigate(`/runs/${created.id}`, { state: reuseState(created) });
     } catch (e) {
       setError(e);
     }

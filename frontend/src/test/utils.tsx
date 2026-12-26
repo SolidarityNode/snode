@@ -1,6 +1,6 @@
 import { render } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { MemoryRouter, Route, Routes } from "react-router";
+import { MemoryRouter, Route, Routes, type InitialEntry } from "react-router";
 import { vi } from "vitest";
 
 import { SessionContext, type Session } from "../app/session";
@@ -88,7 +88,7 @@ export function renderWithSession(
     path = "/",
     route = "/",
     session = {},
-  }: { path?: string; route?: string; session?: Partial<Session> } = {},
+  }: { path?: InitialEntry; route?: string; session?: Partial<Session> } = {},
 ) {
   return render(
     <I18nProvider>

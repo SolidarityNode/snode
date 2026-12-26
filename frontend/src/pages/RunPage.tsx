@@ -13,6 +13,8 @@ import {
 } from "../api/client";
 import { canEdit, useSession } from "../app/session";
 import { DiagnosticBanner } from "../components/DiagnosticBanner";
+import { reuseState } from "../components/reuse";
+import { ReusedNote } from "../components/ReusedNote";
 import { SamplesPanel } from "../components/SamplesPanel";
 import { ErrorMessage } from "../components/ErrorMessage";
 import { IntervalValue } from "../components/IntervalValue";
@@ -174,7 +176,7 @@ function RunView() {
           body: { scenario_id: run.scenario_id, seed: run.seed, force: false, ...body },
         }),
       );
-      void navigate(`/runs/${created.id}`);
+      void navigate(`/runs/${created.id}`, { state: reuseState(created) });
     } catch (e) {
       setError(e);
     }
@@ -478,6 +480,7 @@ function RunView() {
         {t("run.model_line", { model: run.model_id, version: run.model_version })}
       </p>
       <WeightFormNote form={run.w_form} />
+      <ReusedNote version={run.scenario_version} />
       <ErrorMessage error={error} />
       {run.code_version_dirty && (
         <p className="banner banner--warning" role="note" data-testid="dirty-code">

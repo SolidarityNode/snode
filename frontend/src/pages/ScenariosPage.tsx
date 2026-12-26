@@ -6,6 +6,7 @@ import { canEdit, useSession } from "../app/session";
 import { ErrorMessage } from "../components/ErrorMessage";
 import { LatestRun } from "../components/LatestRun";
 import { label } from "../components/labels";
+import { reuseState } from "../components/reuse";
 import { useT } from "../i18n/context";
 import { platformText, serverText } from "../i18n/server";
 
@@ -93,7 +94,7 @@ export function ScenariosPage() {
                               body: { scenario_id: s.id, seed: 1, force: false },
                             }),
                           );
-                          void navigate(`/runs/${run.id}`);
+                          void navigate(`/runs/${run.id}`, { state: reuseState(run) });
                         })
                       }
                     >
