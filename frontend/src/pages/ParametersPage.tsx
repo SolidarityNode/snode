@@ -7,6 +7,7 @@ import { formatDateTime } from "../components/dates";
 import { useT } from "../i18n/context";
 import { AddRowForm } from "./parameters/AddRowForm";
 import { OverrideForm } from "./parameters/OverrideForm";
+import { ServiceSearchDefault } from "./parameters/ServiceSearchDefault";
 import { ServiceForm } from "./parameters/ServiceForm";
 import {
   amount,
@@ -389,6 +390,8 @@ export function ParametersPage() {
           ))}
         </ul>
       )}
+
+      <ServiceSearchDefault />
     </section>
   );
 }

@@ -51,7 +51,12 @@ from solidaritynode_core.accessibility.coverage import (
     nearest_facility,
     nearest_facility_draws,
 )
-from solidaritynode_core.accessibility.find_service import ServiceOption, suggest_facility
+from solidaritynode_core.accessibility.find_service import (
+    ServiceOption,
+    Suggestion,
+    coverage_burden,
+    suggest_facility,
+)
 from solidaritynode_core.accessibility.network import (
     ClosureDirection,
     ReachProblem,
@@ -98,6 +103,7 @@ __all__ = [
     "ReachProblem",
     "ServiceOption",
     "ServiceTravel",
+    "Suggestion",
     "T0Key",
     "TravelDirection",
     "TravelTimeBuffer",
@@ -106,6 +112,7 @@ __all__ = [
     "access_weights",
     "car_travel_times",
     "class_weights",
+    "coverage_burden",
     "coverage_category",
     "cutoff_weight",
     "demand_coverage",

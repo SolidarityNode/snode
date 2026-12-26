@@ -15,7 +15,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from solidaritynode_core.accessibility import BASELINE_WEIGHT_FORM
 from solidaritynode_core.model import TransportMode, get_registry
 from solidaritynode_core.validation import NearestRoute
-from sqlalchemy import func, select, text
+from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 from solidaritynode_backend.auth import CurrentUser, Principal, require_role
@@ -53,6 +53,7 @@ from solidaritynode_backend.services.runs import (
     DEFAULT_MODEL_ID,
     TOTALS_TABLE,
     RunInputError,
+    baseline_runs,
     create_run,
     needs_companion,
     same_content_versions,
@@ -371,19 +372,7 @@ def _baseline_run(db: Session, run: Run) -> Run | None:
     seed and draws, or else the latest one, and the comparison then names what else differs.
     """
     form = BASELINE_WEIGHT_FORM if run.is_baseline else weight_form(run) or BASELINE_WEIGHT_FORM
-    recorded = func.coalesce(Run.config["w_form"].as_string(), BASELINE_WEIGHT_FORM)
-    newest_first = (
-        select(Run)
-        .join(Job, Job.id == Run.job_id)
-        .where(
-            Run.is_baseline,
-            Run.data_version_id == run.data_version_id,
-            Run.model_id == run.model_id,
-            recorded == form,
-            Job.status == JobStatus.SUCCEEDED,
-        )
-        .order_by(Run.created_at.desc())
-    )
+    newest_first = baseline_runs(run.data_version_id, run.model_id, form)
     if run.is_baseline and weight_form(run) not in (None, form):
         candidates = db.scalars(newest_first).all()
         same = (c for c in candidates if not _other_differences(run, c))
@@ -626,6 +615,8 @@ def run_table(
         "nearest_facility",
         "coverage_categories",
         "change_causes",
+        "gap_explanations",
+        "gap_statements",
         "bbn_cpts",
         "bbn_explanations",
         "edge_effect_test",
@@ -640,10 +631,12 @@ def run_table(
     ``capacity``, ``facility_coverage``, ``nearest_facility`` and ``coverage_categories`` of
     ``paper1-service-gap`` (Spec 01 R14, R15–R18; OQ-46); ``change_causes`` of its scenario runs
     (why the supply changes: the trip, hours per person and each new facility, Spec 01 §8.4;
-    OQ-60); ``bbn_cpts``
-    (the BBN's CPTs learned from the draws, for expert checking) and ``bbn_explanations`` (per
-    core unit and gap state, how often each cause is in each state in the unit's draws and in the
-    network over all core units; Spec 01 §4.4, R26; OQ-50); ``edge_effect_test`` (the current
+    OQ-60); ``gap_explanations`` (per core unit and gap state, how often each cause is in each
+    state in the unit's draws and in the draws of all core units) and ``gap_statements`` (per core
+    unit and cause, whether it is a standing difficulty and whether a high gap depends on it, with
+    the measures; Spec 01 §4.4, R26; OQ-50); ``bbn_cpts`` and ``bbn_explanations`` only of runs
+    before ``paper1-service-gap`` 0.13.0, which learned a network (OQ-4, amended 2026-12-26);
+    ``edge_effect_test`` (the current
     situation again with 3/4 of the buffer limit, per service; Spec 01 R3a; OQ-28 decision 3);
     ``origin_gaps`` (per origin of a unit with several: its gap and its share of the unit's gap,
     and whether that share is disproportionate; Spec 01 R13a; OQ-51).

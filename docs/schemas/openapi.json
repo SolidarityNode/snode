@@ -875,6 +875,18 @@
       "FindServiceOut": {
         "description": "The facilities for a service, a unit and a mode, and the one suggested.",
         "properties": {
+          "burden_unavailable": {
+            "anyOf": [
+              {
+                "const": "no_run",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Burden Unavailable"
+          },
           "day": {
             "anyOf": [
               {
@@ -894,6 +906,10 @@
               }
             ],
             "title": "Day"
+          },
+          "extra_minutes": {
+            "title": "Extra Minutes",
+            "type": "integer"
           },
           "facilities": {
             "items": {
@@ -953,6 +969,8 @@
           "mode",
           "day",
           "time",
+          "extra_minutes",
+          "burden_unavailable",
           "facilities",
           "route_edge_ids"
         ],
@@ -969,6 +987,10 @@
           "facility_type": {
             "title": "Facility Type",
             "type": "string"
+          },
+          "less_burdened": {
+            "title": "Less Burdened",
+            "type": "boolean"
           },
           "name": {
             "title": "Name",
@@ -1019,7 +1041,8 @@
           "travel_time_min",
           "open",
           "opening_hours",
-          "suggested"
+          "suggested",
+          "less_burdened"
         ],
         "title": "FoundFacilityOut",
         "type": "object"
@@ -4319,6 +4342,66 @@
         "title": "ServiceRowOut",
         "type": "object"
       },
+      "ServiceSearchDefaultIn": {
+        "description": "The default of the minutes accepted to go further than the nearest facility.",
+        "properties": {
+          "extra_minutes": {
+            "maximum": 1440.0,
+            "minimum": 0.0,
+            "title": "Extra Minutes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "extra_minutes"
+        ],
+        "title": "ServiceSearchDefaultIn",
+        "type": "object"
+      },
+      "ServiceSearchDefaultOut": {
+        "description": "The default in force; 0 minutes, without who and when, until one is set.",
+        "properties": {
+          "can_edit": {
+            "title": "Can Edit",
+            "type": "boolean"
+          },
+          "extra_minutes": {
+            "title": "Extra Minutes",
+            "type": "integer"
+          },
+          "set_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Set At"
+          },
+          "set_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Set By"
+          }
+        },
+        "required": [
+          "extra_minutes",
+          "set_by",
+          "set_at",
+          "can_edit"
+        ],
+        "title": "ServiceSearchDefaultOut",
+        "type": "object"
+      },
       "SeverityIn": {
         "additionalProperties": false,
         "description": "Disruption severity ``DS_{f,c}`` of one facility (Paper 3 \u00a77\u201310).",
@@ -6502,7 +6585,7 @@
     },
     "/find-service": {
       "get": {
-        "description": "Return the facilities offering ``service`` with travel times from ``unit`` by ``mode``.",
+        "description": "Return the facilities offering ``service`` with travel times from ``unit`` by ``mode``.\n\nThe suggested one is the least burdened facility that is not closed and at most\n``extra_minutes`` further than the nearest (OQ-57).",
         "operationId": "find_find_service_get",
         "parameters": [
           {
@@ -6581,6 +6664,26 @@
               ],
               "title": "Time"
             }
+          },
+          {
+            "description": "Minutes accepted to go further; the default if absent",
+            "in": "query",
+            "name": "extra_minutes",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 1440,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Minutes accepted to go further; the default if absent",
+              "title": "Extra Minutes"
+            }
           }
         ],
         "responses": {
@@ -6606,6 +6709,68 @@
           }
         },
         "summary": "Find",
+        "tags": [
+          "find-service"
+        ]
+      }
+    },
+    "/find-service/default": {
+      "get": {
+        "description": "Return the municipality's default of the minutes accepted to go further (OQ-57).",
+        "operationId": "get_default_find_service_default_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceSearchDefaultOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Default",
+        "tags": [
+          "find-service"
+        ]
+      },
+      "put": {
+        "description": "Save the default; it changes neither the parameter set nor any run.",
+        "operationId": "put_default_find_service_default_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ServiceSearchDefaultIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServiceSearchDefaultOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Default",
         "tags": [
           "find-service"
         ]
@@ -8044,7 +8209,7 @@
     },
     "/runs/{run_id}/tables/{name}": {
       "get": {
-        "description": "Model tables of a run.\n\n``travel_times`` (before/after, hand-check) and ``unit_changes`` of the diagnostic model;\n``capacity``, ``facility_coverage``, ``nearest_facility`` and ``coverage_categories`` of\n``paper1-service-gap`` (Spec 01 R14, R15\u2013R18; OQ-46); ``change_causes`` of its scenario runs\n(why the supply changes: the trip, hours per person and each new facility, Spec 01 \u00a78.4;\nOQ-60); ``bbn_cpts``\n(the BBN's CPTs learned from the draws, for expert checking) and ``bbn_explanations`` (per\ncore unit and gap state, how often each cause is in each state in the unit's draws and in the\nnetwork over all core units; Spec 01 \u00a74.4, R26; OQ-50); ``edge_effect_test`` (the current\nsituation again with 3/4 of the buffer limit, per service; Spec 01 R3a; OQ-28 decision 3);\n``origin_gaps`` (per origin of a unit with several: its gap and its share of the unit's gap,\nand whether that share is disproportionate; Spec 01 R13a; OQ-51).",
+        "description": "Model tables of a run.\n\n``travel_times`` (before/after, hand-check) and ``unit_changes`` of the diagnostic model;\n``capacity``, ``facility_coverage``, ``nearest_facility`` and ``coverage_categories`` of\n``paper1-service-gap`` (Spec 01 R14, R15\u2013R18; OQ-46); ``change_causes`` of its scenario runs\n(why the supply changes: the trip, hours per person and each new facility, Spec 01 \u00a78.4;\nOQ-60); ``gap_explanations`` (per core unit and gap state, how often each cause is in each\nstate in the unit's draws and in the draws of all core units) and ``gap_statements`` (per core\nunit and cause, whether it is a standing difficulty and whether a high gap depends on it, with\nthe measures; Spec 01 \u00a74.4, R26; OQ-50); ``bbn_cpts`` and ``bbn_explanations`` only of runs\nbefore ``paper1-service-gap`` 0.13.0, which learned a network (OQ-4, amended 2026-12-26);\n``edge_effect_test`` (the current\nsituation again with 3/4 of the buffer limit, per service; Spec 01 R3a; OQ-28 decision 3);\n``origin_gaps`` (per origin of a unit with several: its gap and its share of the unit's gap,\nand whether that share is disproportionate; Spec 01 R13a; OQ-51).",
         "operationId": "run_table_runs__run_id__tables__name__get",
         "parameters": [
           {
@@ -8070,6 +8235,8 @@
                 "nearest_facility",
                 "coverage_categories",
                 "change_causes",
+                "gap_explanations",
+                "gap_statements",
                 "bbn_cpts",
                 "bbn_explanations",
                 "edge_effect_test",

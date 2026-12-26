@@ -304,9 +304,36 @@ export interface paths {
     /**
      * Find
      * @description Return the facilities offering ``service`` with travel times from ``unit`` by ``mode``.
+     *
+     *     The suggested one is the least burdened facility that is not closed and at most
+     *     ``extra_minutes`` further than the nearest (OQ-57).
      */
     get: operations["find_find_service_get"];
     put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/find-service/default": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get Default
+     * @description Return the municipality's default of the minutes accepted to go further (OQ-57).
+     */
+    get: operations["get_default_find_service_default_get"];
+    /**
+     * Put Default
+     * @description Save the default; it changes neither the parameter set nor any run.
+     */
+    put: operations["put_default_find_service_default_put"];
     post?: never;
     delete?: never;
     options?: never;
@@ -965,10 +992,12 @@ export interface paths {
      *     ``capacity``, ``facility_coverage``, ``nearest_facility`` and ``coverage_categories`` of
      *     ``paper1-service-gap`` (Spec 01 R14, R15–R18; OQ-46); ``change_causes`` of its scenario runs
      *     (why the supply changes: the trip, hours per person and each new facility, Spec 01 §8.4;
-     *     OQ-60); ``bbn_cpts``
-     *     (the BBN's CPTs learned from the draws, for expert checking) and ``bbn_explanations`` (per
-     *     core unit and gap state, how often each cause is in each state in the unit's draws and in the
-     *     network over all core units; Spec 01 §4.4, R26; OQ-50); ``edge_effect_test`` (the current
+     *     OQ-60); ``gap_explanations`` (per core unit and gap state, how often each cause is in each
+     *     state in the unit's draws and in the draws of all core units) and ``gap_statements`` (per core
+     *     unit and cause, whether it is a standing difficulty and whether a high gap depends on it, with
+     *     the measures; Spec 01 §4.4, R26; OQ-50); ``bbn_cpts`` and ``bbn_explanations`` only of runs
+     *     before ``paper1-service-gap`` 0.13.0, which learned a network (OQ-4, amended 2026-12-26);
+     *     ``edge_effect_test`` (the current
      *     situation again with 3/4 of the buffer limit, per service; Spec 01 R3a; OQ-28 decision 3);
      *     ``origin_gaps`` (per origin of a unit with several: its gap and its share of the unit's gap,
      *     and whether that share is disproportionate; Spec 01 R13a; OQ-51).
@@ -1813,8 +1842,12 @@ export interface components {
      * @description The facilities for a service, a unit and a mode, and the one suggested.
      */
     FindServiceOut: {
+      /** Burden Unavailable */
+      burden_unavailable: "no_run" | null;
       /** Day */
       day: ("mo" | "tu" | "we" | "th" | "fr" | "sa" | "su") | null;
+      /** Extra Minutes */
+      extra_minutes: number;
       /** Facilities */
       facilities: components["schemas"]["FoundFacilityOut"][];
       /**
@@ -1844,6 +1877,8 @@ export interface components {
       facility_id: string;
       /** Facility Type */
       facility_type: string;
+      /** Less Burdened */
+      less_burdened: boolean;
       /** Name */
       name: string;
       /** Open */
@@ -3168,6 +3203,28 @@ export interface components {
       service_id: string;
     };
     /**
+     * ServiceSearchDefaultIn
+     * @description The default of the minutes accepted to go further than the nearest facility.
+     */
+    ServiceSearchDefaultIn: {
+      /** Extra Minutes */
+      extra_minutes: number;
+    };
+    /**
+     * ServiceSearchDefaultOut
+     * @description The default in force; 0 minutes, without who and when, until one is set.
+     */
+    ServiceSearchDefaultOut: {
+      /** Can Edit */
+      can_edit: boolean;
+      /** Extra Minutes */
+      extra_minutes: number;
+      /** Set At */
+      set_at: string | null;
+      /** Set By */
+      set_by: string | null;
+    };
+    /**
      * SeverityIn
      * @description Disruption severity ``DS_{f,c}`` of one facility (Paper 3 §7–10).
      */
@@ -4262,6 +4319,8 @@ export interface operations {
         mode: "walk" | "car";
         day?: ("mo" | "tu" | "we" | "th" | "fr" | "sa" | "su") | null;
         time?: string | null;
+        /** @description Minutes accepted to go further; the default if absent */
+        extra_minutes?: number | null;
       };
       header?: never;
       path?: never;
@@ -4276,6 +4335,59 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["FindServiceOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  get_default_find_service_default_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ServiceSearchDefaultOut"];
+        };
+      };
+    };
+  };
+  put_default_find_service_default_put: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ServiceSearchDefaultIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ServiceSearchDefaultOut"];
         };
       };
       /** @description Validation Error */
@@ -5259,6 +5371,8 @@ export interface operations {
           | "nearest_facility"
           | "coverage_categories"
           | "change_causes"
+          | "gap_explanations"
+          | "gap_statements"
           | "bbn_cpts"
           | "bbn_explanations"
           | "edge_effect_test"

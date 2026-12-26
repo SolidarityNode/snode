@@ -10,7 +10,12 @@ from pathlib import Path
 import pytest
 from sqlalchemy import text
 
-from solidaritynode_backend.services.packages import PackageError, read_package
+from solidaritynode_backend.services.packages import (
+    PackageError,
+    import_package,
+    preview_package,
+    read_package,
+)
 from tests.conftest import PACKAGES, import_version
 from tests.test_packages import _copy, _drop, _rechecksum
 
@@ -19,7 +24,8 @@ def test_the_timetable_and_stops_are_read() -> None:
     content = read_package(PACKAGES / "demo-1.0.0")
     stops = content.features["transit_stops"]
     assert len(stops) == 8
-    assert (stops["ST-A4"][0]["node_id"], stops["ST-A4"][0]["walk_min"]) == ("N-A4", 3)
+    assert stops["ST-A4"][0]["name"] == "A4 crossroads (fictional)"
+    assert not {"node_id", "walk_min"} & set(stops["ST-A4"][0])  # the position only (OQ-59)
     assert len(content.records["transit_routes"]) == 2
     assert len(content.records["transit_calendar"]) == 3
     assert len(content.records["hand_check_transit"]) == 222
@@ -90,13 +96,55 @@ def test_a_broken_timetable_is_refused_with_its_line(
         read_package(pkg)
 
 
-def test_a_stop_must_link_to_the_network(tmp_path: Path) -> None:
-    pkg = _copy(tmp_path)
-    with sqlite3.connect(pkg / "layers.gpkg") as db:
-        db.execute("UPDATE transit_stops SET node_id = 'N-XX' WHERE stop_id = 'ST-A1'")
+def _with_fixed_links(pkg: Path) -> None:
+    """Give the stops the columns of schema 2.1 before #292: a walking node and the minutes."""
+    with sqlite3.connect(pkg / "layers.gpkg") as gpkg:
+        gpkg.execute("ALTER TABLE transit_stops ADD COLUMN node_id TEXT")
+        gpkg.execute("ALTER TABLE transit_stops ADD COLUMN walk_min REAL")
+        gpkg.execute("UPDATE transit_stops SET node_id = replace(stop_id, 'ST-', 'N-')")
+        gpkg.execute("UPDATE transit_stops SET walk_min = 1")
+        # Not read any more, so a wrong value does not matter either.
+        gpkg.execute("UPDATE transit_stops SET node_id = 'N-XX' WHERE stop_id = 'ST-A1'")
     _rechecksum(pkg)
-    with pytest.raises(PackageError, match=r"transit_stops/ST-A1: node N-XX not in the network"):
-        read_package(pkg)
+
+
+def test_a_package_with_a_node_and_minutes_per_stop_still_imports(  # type: ignore[no-untyped-def]
+    db, settings, tmp_path: Path
+) -> None:
+    """Packages of schema 2.1 before #292: the fixed link is accepted and ignored (OQ-59)."""
+    pkg = _copy(tmp_path)
+    _with_fixed_links(pkg)
+    outcome = import_package(db, settings, read_package(pkg), None)
+    stored = {
+        fid: (props, x, y)
+        for fid, props, x, y in db.execute(
+            text(
+                "SELECT feature_id, properties, ST_X(geom), ST_Y(geom) FROM data_features "
+                "WHERE data_version_id = :dv AND layer = 'transit_stops'"
+            ),
+            {"dv": outcome.data_version_id},
+        )
+    }
+    assert len(stored) == 8
+    assert all(not {"node_id", "walk_min"} & set(props) for props, _, _ in stored.values())
+    assert stored["ST-A4"][1:] == pytest.approx((131_250, 3_883_000))  # its position
+
+
+def test_a_stop_stored_with_the_fixed_link_is_not_shown_as_changed(  # type: ignore[no-untyped-def]
+    db, settings
+) -> None:
+    """An installation that imported its data before #292 has the link in the database."""
+    import_package(db, settings, read_package(PACKAGES / "demo-1.0.0"), None)
+    link = json.dumps({"node_id": "N-A1", "walk_min": 1})
+    db.execute(
+        text(
+            "UPDATE data_features SET properties = properties || CAST(:link AS jsonb) "
+            "WHERE layer = 'transit_stops'"
+        ),
+        {"link": link},
+    )
+    stops = preview_package(db, read_package(PACKAGES / "demo-1.1.0"))["layers"]["transit_stops"]
+    assert (stops["changed"], stops["unchanged"]) == ([], 8)
 
 
 def test_an_incomplete_timetable_is_refused(tmp_path: Path) -> None:

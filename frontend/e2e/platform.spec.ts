@@ -102,4 +102,21 @@ test("the Paper 1 run of the current situation: all residents first, a unit spli
   await expect(
     details.getByRole("row", { name: /Service gap, residents without a car/ }),
   ).not.toContainText(/most likely 0–/);
+
+  // Find a service reads the coverage of that run (#241): from A6 by car, F2 is the nearest desk
+  // and F1, 5.2 minutes further, is less burdened (UAT 01, step 13c).
+  await page.goto("/find-service");
+  const summary = page.getByTestId("find-summary");
+  const choice = page.locator("fieldset.selectors select");
+  await choice.nth(0).selectOption("S-SD");
+  await choice.nth(1).selectOption("A6");
+  await choice.nth(2).selectOption("car");
+  await choice.nth(3).selectOption("mo");
+  await page.getByLabel("Time").fill("10:00");
+  await page.getByLabel("Minutes I accept to go further").fill("3");
+  await expect(summary).toContainText("Suggested: Service desk 2");
+  await page.getByLabel("Minutes I accept to go further").fill("10");
+  await expect(summary).toContainText("Suggested: Community centre 1");
+  await expect(summary).toContainText("less burdened than the nearest");
+  await expect(summary).toContainText("an estimate for a typical week");
 });

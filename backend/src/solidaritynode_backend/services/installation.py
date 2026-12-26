@@ -31,13 +31,15 @@ __all__ = [
 MUNICIPALITY_ONLY_TABLES: tuple[str, ...] = (
     "parameter_override_sets",
     "parameter_override_rows",
+    "service_search_defaults",
     "submissions",
     "submission_events",
     "user_pseudonyms",
     "hub_link",
     "hub_downloads",
 )
-"""Tables that exist only in municipal installations (migration 0012; tickets later, ADR 0010)."""
+"""Tables that exist only in municipal installations (migrations 0012, 0018, 0022; tickets later,
+ADR 0010)."""
 HUB_ONLY_TABLES: tuple[str, ...] = (
     "hub_sources",
     "hub_features",

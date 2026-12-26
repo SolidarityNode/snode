@@ -162,7 +162,7 @@ DBN (Paper 4 §12): `State(t−1) → FunctionalState(t) → ObservedConsequence
 | Module | Papers | Responsibility |
 | --- | --- | --- |
 | `model` | all | entities and the typed unit-of-analysis container |
-| `bayes` | 1–4 | discrete variables, CPTs, elicitation, inference interface |
+| `bayes` | 2–4 | discrete variables, CPTs, elicitation, inference interface |
 | `accessibility` | 1 §5 | travel times, weights, group- and mode-specific accessibility |
 | `demand` | 1 §6 | estimated demand |
 | `capacity` | 1 §7 | physical, functional, effective capacity, supply |

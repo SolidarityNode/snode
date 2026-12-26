@@ -62,7 +62,7 @@ The hub CRS, declared in every table of `layers.gpkg` and in the manifest.
    columns of the import template (DP-004, #76), as given. A service without hours of its own gets
    the facility's as `opening_hours` when its `hours_source` is given.
 3a. **Public transport** (#195): when a `transit` source is registered, its latest GTFS feed is
-   converted for the study area (DP-007): the layer `transit_stops`, the tables of `transit/`,
+   converted for the study area (DP-007): the layer `transit_stops` (each stop by its position), the tables of `transit/`,
    the coverage `transit` and a build report.
 3b. **Parameter set** (#121, ADR 0021): when the study area has one, its latest version is
    written as `parameters/values.csv` and `parameters/services.csv` (the ADR 0021 columns, in the
@@ -120,7 +120,9 @@ The hub CRS, declared in every table of `layers.gpkg` and in the manifest.
   changesets marked as corrections; major only for a schema change.
 - The base step (DP-003) loads the area around a municipality with the hub setting's limit. For
   a study area whose limit is larger than the setting, raise the setting to that limit and run
-  the base step of its municipalities again, so that no neighbour is missing. The study area
+  the base step again for its municipalities and for the neighbours that have facilities in the
+  hub, so that no neighbour is missing: the units that compete for a facility come with the base
+  step of the facility's own municipality (DP-003 step 2, #385). The study area
   and the check of a parameter set warn when the limit is larger than that of the latest base
   step of a core municipality (its processing record), or when that step ran with another buffer
   rule and so without a time limit (#368).
