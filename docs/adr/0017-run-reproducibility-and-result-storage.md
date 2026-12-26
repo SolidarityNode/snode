@@ -2,7 +2,7 @@
 
 - Status: Accepted for v0.1, to be revisited
 - Date: 2026-11-24 (accepted for v0.1: 2026-11-25)
-- Amended: 2026-12-26 (#157): previews of changes that are not saved; 2026-12-26 (#43): difference between two runs
+- Amended: 2026-12-26 (#157): previews of changes that are not saved; 2026-12-26 (#43): the effect of a scenario, and differences between runs
 - Related: Spec 00 §3 (Run, Result), AGENTS.md invariant 6 (uncertainty); ADR 0006, 0008, 0013, 0016
 
 ## Context
@@ -86,7 +86,7 @@ Spec 00 §3: a **run** is one **immutable** execution of a scenario and records 
   summarised. Medians and interval bounds are never added. No screen shows totals yet; any that
   is added must use this.
 - Comparison differences are differences of **medians**; the two intervals are shown next to
-  them, not combined. Amended 2026-12-26: see "Difference between two runs" below.
+  them, not combined. Amended 2026-12-26: see "Differences" below.
 - Export: CSV and GeoPackage columns `median`, `low`, `high`, `mean`; `metadata.json` states the
   quantile levels and what each column is.
 - Runs stored before migration 0005: `value` became `mean`; deterministic rows got `median =
@@ -116,8 +116,8 @@ Spec 00 §3: a **run** is one **immutable** execution of a scenario and records 
 - The comparison shows a **difference of medians** (labelled so in the UI, the API field
   `difference_of_medians` and its description). There is no comparison export yet; the run
   export has no difference column.
-- The uncertainty of a difference: decided on 2026-12-26 (#43), see "Difference between two
-  runs" below. Until #43 is implemented, the screens show the difference of medians.
+- The uncertainty of a difference: decided on 2026-12-26 (#43), see "Differences"
+  below. Until #43 is implemented, the screens show the difference of medians.
 
 ### Open for later (from UAT, no code now)
 
@@ -129,39 +129,68 @@ Spec 00 §3: a **run** is one **immutable** execution of a scenario and records 
   API's `force`). A UI button that forces a new run with the same seed would make repeat runs
   explicit, without suggesting that the seed is a setting to tune.
 
-## Difference between two runs (decided 2026-12-26, #43)
+## Differences: the effect of a scenario, and two runs (decided 2026-12-26, #43)
 
-Decided by the maintainer. It applies to the comparison of two runs and to the difference on the
-page of a scenario run, so that both show the same number.
+Decided by the maintainer. Two questions, two answers.
 
-- **Draws that can be paired.** When the two runs share data version, seed and number of draws and
-  both samples files exist, draw *i* uses the same random inputs in both. The difference is then
-  computed in each draw, and the **median of these differences** is shown with their interval, at
-  the quantile levels of the runs. It is labelled "draw by draw".
-- **Otherwise** the difference of the two medians stays, labelled so, with the interval of each run
-  and no interval for the difference. The screen says why: another data version, another seed,
-  another number of draws, or samples that were deleted.
+### What does the scenario change?
+
+A run of a scenario answers this by itself, so the answer is always there.
+
+- **Computed in the run.** The run also computes the current situation, with its own data version,
+  parameter set, model version, configuration and draws. Only the scenario differs.
+- **Draw by draw.** For every result the difference, with the scenario minus without it, is taken
+  in each draw. The **median of these differences** and their interval are stored with the run,
+  next to the values without the scenario and their interval. All use the quantile levels of the run.
+- **Where it is shown.** On the page of the run and in a preview of the same changes, with equal
+  numbers. No other run is looked up, so a later change of parameters does not matter.
+- **It stays.** Only summary values are stored, so the difference remains when the samples are
+  deleted.
 - **What the reader is told.** The median of the differences is in general not the difference of
-  the two medians shown next to it. The page says so in one line.
+  the two medians next to it. The page says so in one line.
+- **Special values.** For a deterministic result the difference is exact and has no interval. Where
+  a result has no value on one side, it has no difference.
+- **Earlier runs** are immutable and keep what they have: the difference of medians against a run
+  of the current situation, labelled so. Running the scenario again gives the new difference.
 
 Example (invented), three draws without the scenario 0, 4, 10 and with it 3, 9, 10: the differences
 are 3, 5 and 0, with median 3; the medians are 4 and 9, which differ by 5.
 
-**Why:**
+### How do two chosen runs differ?
 
-- With common random numbers, a draw differs between the two runs only by the scenario, so the
-  spread of the differences is the uncertainty of its effect, without the sampling noise of two
-  separate sets of draws ([Law, 2015](../specs/references.md#law2015);
-  [Glasserman and Yao, 1992](../specs/references.md#glasserman1992)).
+The comparison page accepts the same pairs of runs as before, also runs made many months apart.
+
+- **Same draws.** When the runs share data version, parameter set, model version, seed and
+  configuration, only their scenarios differ. Against the current situation, the difference stored
+  with the scenario run is shown. Between two scenarios it is computed draw by draw, while the
+  samples of both exist.
+- **Otherwise** the difference of the two medians is shown, labelled so, with the interval of each
+  run and no interval for the difference. One neutral line names what else differs, or says that
+  the samples were deleted. Such a difference holds everything that changed between the two runs,
+  not one effect.
+
+An interval for the change between two data versions is a separate question and is not decided here.
+
+### Why
+
+- With common random numbers, a draw differs only by the scenario, so the spread of the
+  differences is the uncertainty of its effect, with less sampling noise than two separate sets of
+  draws ([Law, 2015](../specs/references.md#law2015);
+  [Glasserman and Yao, 1992](../specs/references.md#glasserman1992)). A different parameter set or
+  model version would add its own effect.
 - The median of paired differences and the difference of the medians are two quantities, which can
   differ when the distribution is asymmetric
   ([Hutson and Yu, 2023](../specs/references.md#hutson2023)). The service gap is bounded at zero, so
   its distribution usually is.
 - Number and interval then describe the same quantity, as for totals (`summarise_total`) and for
   the causes of a change (OQ-60). This choice is one of consistency; the sources do not prescribe it.
+- The run already computes access and capacity of the current situation on its own draws, for the
+  causes of a change (OQ-60). The rest of the calculation is added; its cost is measured in #43.
 
 **Rejected:** the difference of medians with a draw-by-draw interval (the number is not the middle
-of its interval and can fall outside it); showing both numbers (two answers to one question).
+of its interval and can fall outside it); showing both numbers (two answers to one question);
+taking the values without the scenario from another run, with a warning when its settings differ
+(the effect of the scenario would then often be missing).
 
 **Not changed:** the edge-effect test (OQ-28, decision 3) compares medians, with a threshold of its
 own.
@@ -258,6 +287,8 @@ implemented; the button in the scenario editor follows.
 - **Difference from the current situation.** Shown only when a finished run of the current
   situation exists with the same data version, model version, parameter set, seed and
   configuration, so both sides use the same draws. Otherwise the values have no difference.
+  Amended 2026-12-26 (#43, to be implemented there): a preview computes its own difference, as a
+  run does, so it always has one and it equals that of the run.
 - **Updates.** A preview queued before an update of the platform fails and must be started again,
   like a run.
 

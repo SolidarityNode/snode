@@ -172,7 +172,8 @@ The relations between the causes are a stated assumption, provisional (OQ-50); t
 | Overall result (all residents) | OUTPUT | `i × s` (`g = all`) | as above | computed directly, never a sum of groups (§15.4, OQ-6) |
 | Municipality totals | OUTPUT | `s` (× `g`) | service units per week, interval | draw-by-draw sums over core units (ADR 0017 `summarise_total`), of the indicators in service units per week only; not computable when a core unit has no value (#82) |
 | Sensitivity ranking | OUTPUT | factors and groups × `s` (× group) | share of variance, interval; remainder due to interactions; total and pair indices on request (OQ-43) | §15.6 |
-| Scenario comparison | OUTPUT | `i × g × s` | median and interval of the draw-by-draw differences when the runs share data version, seed and number of draws; otherwise the difference of medians, without an interval of its own; both runs' intervals | §15.7; ADR 0017 (amended 2026-12-26, #43) |
+| Effect of a scenario | OUTPUT | `i × g × s` | median and interval of the draw-by-draw differences from the current situation, computed in the same run on the same draws | §15.7; ADR 0017 (amended 2026-12-26, #43) |
+| Comparison of two runs | OUTPUT | `i × g × s` | the same between two scenarios on the same draws; otherwise the difference of medians without an interval, naming what else differs; both runs' intervals | §15.7; ADR 0017 (amended 2026-12-26, #43) |
 | Explanation | OUTPUT | per cell and per area | frequencies of each cause's states among the draws in a gap state: per core unit in its own draws, per area in the draws of all core units (OQ-50 amendments) | §9 |
 | What-if guide | OUTPUT | per area, `g × s` | probability of each gap state if one cause were set, next to today's, with the share of combinations never drawn (OQ-61) | §9, §10 |
 
