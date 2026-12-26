@@ -72,6 +72,8 @@ Every pull request that changes behaviour adds a line under **Unreleased** (AGEN
 
 ### Fixed
 
+- Hub: when `.env` has no `SOLIDARITYNODE_HUB_BUFFER_RULE`, `compose.yaml` now gives the documented `travel_time` (OQ-28; #386) instead of `whole_neighbouring_municipalities`. It also passes `SOLIDARITYNODE_HUB_TRANSIT_MAX_LINK_M` to the containers, which ignored it before.
+  - **Upgrade:** a hub whose `.env` lacks the key uses `travel_time` for its next base steps and new study areas; existing study areas keep their rule. Run the base step again for a municipality whose base step ran with the other rule, or set the key to keep that rule.
 - **Find a service** uses the opening hours of the chosen service at each facility (#367), so a facility whose service has closed shows as closed and is not suggested, even if it is still open for other services. The hours of the facility are used when the data give none for the service. On demo package 1.1.0, home care at F4 closes at 16:00. The package warning for a facility without hours says so. Calculated values do not change.
 - Hub: publishing no longer fails when a road within the buffer's time limit enters a neighbouring municipality none of whose spatial units or facilities is kept, for example before any facility is imported (#366, DP-006). The package now also carries that municipality (boundary and coverage), and the study area lists it in its buffer; the spatial units, facilities and roads of the buffer are chosen as before.
 - A language chosen while a page is still loading stays and is saved in the account of the signed-in user (#359). At sign-in the account's own language still wins over one chosen before it.
