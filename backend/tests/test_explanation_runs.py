@@ -80,6 +80,33 @@ def test_the_export_has_the_explanations_and_no_network(
     assert not [name for name in tables if "bbn" in name]
 
 
+def test_the_what_if_guide_is_served_and_exported(
+    as_admin: Any, as_analyst: Any, worker: Any
+) -> None:
+    """#322, OQ-61: per cause and state, the three gap states with the cause set and as it is."""
+    run = _paper1(as_admin, as_analyst, worker)
+    rows = as_analyst.get(f"/runs/{run['id']}/tables/gap_what_if").json()
+
+    def answer(service: str, cause: str, state: str) -> dict[str, dict[str, Any]]:
+        key = ("ALL", service, cause, state)
+        names = ("group_id", "service_id", "cause", "cause_state")
+        return {r["gap_state"]: r for r in rows if tuple(r[n] for n in names) == key}
+
+    high = answer("S-SD", "capacity_in_reach", "high")
+    assert set(high) == {"Low", "Medium", "High"}
+    assert abs(sum(r["probability_set"] for r in high.values()) - 1) < 1e-9
+    assert high["High"]["probability_set"] < high["High"]["probability_as_is"]
+    assert (high["High"]["not_accurate"], high["High"]["cannot_be_set"]) == (False, None)
+    # Home care: the staff travel, so access with a car has a reason instead of a probability.
+    staff = answer("S-HC", "access_car", "high")["High"]
+    assert (staff["probability_set"], staff["cannot_be_set"]) == (None, "staff_travel")
+
+    exported = _export(as_analyst, run["id"])["gap_what_if"]
+    assert len(exported) == len(rows)
+    assert exported[0].keys() == rows[0].keys()
+    assert {r["probability_set"] for r in exported if r["cannot_be_set"]} == {""}
+
+
 def test_an_earlier_run_still_opens_and_exports_its_tables(
     as_admin: Any, as_analyst: Any, worker: Any, engine: Any
 ) -> None:
@@ -91,7 +118,7 @@ def test_an_earlier_run_still_opens_and_exports_its_tables(
         conn.execute(
             text(
                 "DELETE FROM run_tables WHERE run_id = :r "
-                "AND table_name IN ('gap_explanations', 'gap_statements')"
+                "AND table_name IN ('gap_explanations', 'gap_statements', 'gap_what_if')"
             ),
             {"r": run["id"]},
         )

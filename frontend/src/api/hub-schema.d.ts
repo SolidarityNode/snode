@@ -1448,7 +1448,9 @@ export interface paths {
      *     OQ-60); ``gap_explanations`` (per core unit and gap state, how often each cause is in each
      *     state in the unit's draws and in the draws of all core units) and ``gap_statements`` (per core
      *     unit and cause, whether it is a standing difficulty and whether a high gap depends on it, with
-     *     the measures; Spec 01 §4.4, R26; OQ-50); ``bbn_cpts`` and ``bbn_explanations`` only of runs
+     *     the measures; Spec 01 §4.4, R26; OQ-50); ``gap_what_if`` (for the whole area, how likely each
+     *     gap state would be if only one cause were set: a guide to which scenario to try, never a
+     *     result; OQ-61); ``bbn_cpts`` and ``bbn_explanations`` only of runs
      *     before ``paper1-service-gap`` 0.13.0, which learned a network (OQ-4, amended 2026-12-26);
      *     ``edge_effect_test`` (the current
      *     situation again with 3/4 of the buffer limit, per service; Spec 01 R3a; OQ-28 decision 3);
@@ -6968,6 +6970,7 @@ export interface operations {
           | "change_causes"
           | "gap_explanations"
           | "gap_statements"
+          | "gap_what_if"
           | "bbn_cpts"
           | "bbn_explanations"
           | "edge_effect_test"

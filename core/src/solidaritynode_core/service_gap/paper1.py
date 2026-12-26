@@ -20,7 +20,8 @@ One run draws the parameter set jointly (R23, R24; ADR 0021) and, on all draws a
    hours per person at the facilities by the symmetric rule, with the supply of a facility the
    scenario adds as a cause of its own (Spec 01 §8.4; OQ-60 and its amendment);
 9. why the gap is high, counted in the draws: the explanation per unit and area, and the two
-   statements about each unit (R26; OQ-50 and its amendments).
+   statements about each unit (R26; OQ-50 and its amendments); and the what-if guide of the area,
+   how likely each gap state would be if only one cause were set (OQ-61).
 
 Results are reported for core units only (R1), for all residents (``ALL``) as its own lens and
 for each group; groups are never summed (R8). Every value is in service units of its service per
@@ -113,6 +114,7 @@ from solidaritynode_core.service_gap.explanation import (
     state_causes,
 )
 from solidaritynode_core.service_gap.gap import service_gap
+from solidaritynode_core.service_gap.what_if import LEFT_OUT_LIMIT, what_if
 from solidaritynode_core.uncertainty import (
     DEFAULT_INTERVAL,
     MissingParameterError,
@@ -132,7 +134,7 @@ __all__ = [
 
 PAPER1_MODEL_ID = "paper1-service-gap"
 """Model id recorded on every run (Spec 01 §8.2)."""
-PAPER1_MODEL_VERSION = "0.13.0"
+PAPER1_MODEL_VERSION = "0.14.0"
 """Model version: bump whenever outputs can change (Spec 01 §8.2)."""
 
 _MAX_SAMPLES = 10_000
@@ -675,8 +677,11 @@ def _explanations(
     skipped: set[tuple[str, str, str]],
     point_unit: Mapping[str, str],
     point_share: Mapping[str, float],
-) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[CellSamples], dict[str, Any]]:
+    travel: Mapping[str, ServiceTravel],
+) -> tuple[dict[str, tuple[dict[str, Any], ...]], list[CellSamples], dict[str, Any]]:
     """Why the gap is high, for every lens and service: counts in the draws (§4.4, R26; OQ-50).
+
+    The what-if guide of the area comes from the same draws and states (OQ-61).
 
     Access and capacity in reach are computed per demand point and averaged over each unit's
     origins with their population shares (OQ-51 amended 2026-12-16), one case per unit and draw.
@@ -684,8 +689,9 @@ def _explanations(
     Values of the causes per core unit and draw (OQ-50): demand; access without and with a car,
     the sums of the class weights over the facilities offering the service (staff weight for
     staff-travel services, R12); capacity in reach, ``Σ_f C_f · (a · w^car + (1 − a) · w^no_car)``.
-    A skipped cell has no state. Returns the explanation rows, the statement rows, the per-draw
-    values of the causes and the diagnostics (limits, terciles, draws used, lenses not explained).
+    A skipped cell has no state. Returns the run tables ``gap_explanations``, ``gap_statements``
+    and ``gap_what_if``, the per-draw values of the causes and the diagnostics (limits, terciles,
+    draws used, lenses not explained).
     """
     unit, fac, group, klass, service, sample = (
         Dim.UNIT.value,
@@ -725,6 +731,7 @@ def _explanations(
     ratio = gap_ratio.sel({unit: list(core)})
     explanation_rows: list[dict[str, Any]] = []
     statement_rows: list[dict[str, Any]] = []
+    what_if_rows: list[dict[str, Any]] = []
     cause_samples: list[CellSamples] = []
     explained: list[dict[str, Any]] = []
     not_explained: list[dict[str, str]] = []
@@ -767,14 +774,22 @@ def _explanations(
             )
             explanation_rows.extend({**lens, **row} for row in explain(draws.units, states))
             statement_rows.extend({**lens, **row} for row in state_causes(draws, states))
+            staff = travel[s].who_travels is WhoTravels.STAFF
+            what_if_rows.extend({**lens, **row} for row in what_if(states, staff_travel=staff))
     diagnostics = {
         "basis": "counts in the draws; relations between the causes provisional (OQ-50)",
         "gap_thresholds": list(GAP_RATIO_THRESHOLDS),
         "statement_limits": dataclasses.asdict(STATEMENT_LIMITS),
+        "what_if_left_out_limit": LEFT_OUT_LIMIT,
         "explained": explained,
         "not_explained": not_explained,
     }
-    return explanation_rows, statement_rows, cause_samples, diagnostics
+    tables = {
+        "gap_explanations": tuple(explanation_rows),
+        "gap_statements": tuple(statement_rows),
+        "gap_what_if": tuple(what_if_rows),
+    }
+    return tables, cause_samples, diagnostics
 
 
 EDGE_EFFECT_SHARE = 0.75
@@ -1656,7 +1671,7 @@ def run_paper1_service_gap(
     ):
         _cells(name, values, skipped_cells, cells, samples)
 
-    gap_explanations, gap_statements, cause_samples, explanation_diagnostics = _explanations(
+    explanation_tables, cause_samples, explanation_diagnostics = _explanations(
         area,
         gap.demand_by_class.to_dataarray().sum(Dim.CAR_ACCESS_CLASS.value),
         gap.gap_ratio.to_dataarray(),
@@ -1675,6 +1690,7 @@ def run_paper1_service_gap(
         skipped_cells,
         point_unit,
         point_share,
+        travel,
     )
     samples.extend(cause_samples)
 
@@ -1736,8 +1752,7 @@ def run_paper1_service_gap(
             "facility_coverage": tuple(_facility_coverage(allocation.ratio, offered, unreached)),
             "nearest_facility": tuple(_nearest(times, plain, travel, offered, core, points, draws)),
             "coverage_categories": tuple(_coverage_categories(coverage, skipped_cells)),
-            "gap_explanations": tuple(gap_explanations),
-            "gap_statements": tuple(gap_statements),
+            **explanation_tables,
             **(
                 {
                     "origin_gaps": tuple(
