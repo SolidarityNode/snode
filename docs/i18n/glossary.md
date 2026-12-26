@@ -46,6 +46,7 @@ concept's term the same everywhere; do not translate one concept two ways.
 | network edge | τμήμα (δικτύου) | in use | study area, scenario editor, run page |
 | network node | κόμβος (δικτύου) | in use | scenario editor, run page |
 | travel time | χρόνος διαδρομής | in use | scenario placeholders, run page |
+| less burdened facility (OQ-57); burden | λιγότερο επιβαρυμένη δομή· επιβάρυνση (never «έχει θέσεις») | decided (2026-12-13) | Find a service, Parameters |
 | nearest facility (offering a service) | πλησιέστερη δομή (που προσφέρει την υπηρεσία) | in use | Find a service, run and comparison maps |
 | quickest route | συντομότερη διαδρομή | in use | Find a service, run and comparison maps |
 | walking / car (modes) | πεζή / αυτοκίνητο | in use | everywhere |

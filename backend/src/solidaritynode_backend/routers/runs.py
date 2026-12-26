@@ -15,7 +15,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from solidaritynode_core.accessibility import BASELINE_WEIGHT_FORM
 from solidaritynode_core.model import TransportMode, get_registry
 from solidaritynode_core.validation import NearestRoute
-from sqlalchemy import func, select, text
+from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 from solidaritynode_backend.auth import CurrentUser, Principal, require_role
@@ -53,6 +53,7 @@ from solidaritynode_backend.services.runs import (
     DEFAULT_MODEL_ID,
     TOTALS_TABLE,
     RunInputError,
+    baseline_runs,
     create_run,
     needs_companion,
     same_content_versions,
@@ -366,19 +367,7 @@ def _baseline_run(db: Session, run: Run) -> Run | None:
     seed and draws, or else the latest one, and the comparison then names what else differs.
     """
     form = BASELINE_WEIGHT_FORM if run.is_baseline else weight_form(run) or BASELINE_WEIGHT_FORM
-    recorded = func.coalesce(Run.config["w_form"].as_string(), BASELINE_WEIGHT_FORM)
-    newest_first = (
-        select(Run)
-        .join(Job, Job.id == Run.job_id)
-        .where(
-            Run.is_baseline,
-            Run.data_version_id == run.data_version_id,
-            Run.model_id == run.model_id,
-            recorded == form,
-            Job.status == JobStatus.SUCCEEDED,
-        )
-        .order_by(Run.created_at.desc())
-    )
+    newest_first = baseline_runs(run.data_version_id, run.model_id, form)
     if run.is_baseline and weight_form(run) not in (None, form):
         candidates = db.scalars(newest_first).all()
         same = (c for c in candidates if not _other_differences(run, c))

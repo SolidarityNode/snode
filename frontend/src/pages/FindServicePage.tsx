@@ -6,6 +6,7 @@ import { useSession } from "../app/session";
 import { ErrorMessage } from "../components/ErrorMessage";
 import { Legend } from "../components/Legend";
 import { label, measure, num } from "../components/labels";
+import { WHOLE_MINUTES, wholeMinutes } from "../components/wholeMinutes";
 import { useT, type MessageKey } from "../i18n/context";
 import { formatOpeningHours } from "../i18n/openingHours";
 import { MapView, type MapLayer } from "../map/MapView";
@@ -33,9 +34,10 @@ function nowParts(): { day: Day; time: string } {
 }
 
 /**
- * Find a service (ADR 0025, stage 1): the facilities that offer a service, the travel time to
+ * Find a service (ADR 0025, stages 1 and 2): the facilities that offer a service, the travel time to
  * each from a chosen spatial unit by a chosen mode, whether each is open at a chosen day and
- * time, and the nearest open one. Display only: the times and the suggestion come from the
+ * time, and the suggested one: the nearest, or a less burdened one within the minutes the person
+ * accepts to go further (OQ-57). Display only: the times and the suggestion come from the
  * backend. No address is asked for or sent.
  */
 export function FindServicePage() {
@@ -47,12 +49,14 @@ export function FindServicePage() {
   const [edges, setEdges] = useState<FeatureCollection | null>(null);
   const [unitLayer, setUnitLayer] = useState<FeatureCollection | null>(null);
   const [nodes, setNodes] = useState<FeatureCollection | null>(null);
-  const [route, setRoute] = useState<string[]>([]);
   const [service, setService] = useState("");
   const [unit, setUnit] = useState("");
   const [mode, setMode] = useState<Mode>("walk");
   const [when, setWhen] = useState(nowParts);
-  const [found, setFound] = useState<Found[] | null>(null);
+  // What is typed in the field of extra minutes; null until then: the municipality's default.
+  const [typed, setTyped] = useState<string | null>(null);
+  const [answer, setAnswer] = useState<Schemas["FindServiceOut"] | null>(null);
+  const found = answer?.facilities ?? null;
   const [error, setError] = useState<unknown>(null);
 
   useEffect(() => {
@@ -83,18 +87,27 @@ export function FindServicePage() {
       .catch(setError);
   }, [dv]);
 
+  const extra = typed === null ? undefined : wholeMinutes(typed);
   useEffect(() => {
-    if (!service || !unit) return;
+    if (!service || !unit || extra === null) return;
     let current = true;
     unwrap(
       api.GET("/find-service", {
-        params: { query: { service, unit, mode, day: when.day, time: when.time } },
+        params: {
+          query: {
+            service,
+            unit,
+            mode,
+            day: when.day,
+            time: when.time,
+            ...(extra === undefined ? {} : { extra_minutes: extra }),
+          },
+        },
       }),
     )
       .then((r) => {
         if (current) {
-          setFound(r.facilities);
-          setRoute(r.route_edge_ids);
+          setAnswer(r);
           setError(null);
         }
       })
@@ -104,8 +117,9 @@ export function FindServicePage() {
     return () => {
       current = false;
     };
-  }, [service, unit, mode, when]);
+  }, [service, unit, mode, when, extra]);
 
+  const route = useMemo(() => answer?.route_edge_ids ?? [], [answer]);
   const byId = useMemo(() => new Map((found ?? []).map((f) => [f.facility_id, f])), [found]);
   const mapLayers = useMemo<MapLayer[]>(() => {
     if (!facilities || !found) return [];
@@ -289,20 +303,45 @@ export function FindServicePage() {
         >
           {t("find.now")}
         </button>
+        <label>
+          {t("find.extra")}
+          <input
+            {...WHOLE_MINUTES}
+            value={typed ?? answer?.extra_minutes ?? ""}
+            aria-invalid={extra === null}
+            aria-describedby="find-extra-help"
+            onChange={(e) => {
+              setTyped(e.target.value);
+            }}
+          />
+        </label>
+        <p id="find-extra-help" className="muted">
+          {extra === null && answer
+            ? t("find.extra_invalid", { n: answer.extra_minutes })
+            : t("find.extra_help")}
+        </p>
       </fieldset>
 
       {found && (
-        <p role="status" data-testid="find-summary" className="panel">
-          {suggested
-            ? t("find.suggested_is", {
-                name: suggested.name,
-                time: minutes(suggested),
-                mode: label(t, "mode", mode),
-              })
-            : found.length === 0
-              ? t("find.none_offer", { service: serviceName })
-              : t("find.none_open", { service: serviceName, unit: unitName })}
-        </p>
+        <div role="status" data-testid="find-summary" className="panel">
+          <p>
+            {suggested
+              ? t(suggested.less_burdened ? "find.suggested_less_burdened" : "find.suggested_is", {
+                  name: suggested.name,
+                  time: minutes(suggested),
+                  mode: label(t, "mode", mode),
+                })
+              : found.length === 0
+                ? t("find.none_offer", { service: serviceName })
+                : t("find.none_open", { service: serviceName, unit: unitName })}
+          </p>
+          {suggested && answer?.burden_unavailable === "no_run" && (
+            <p className="muted">{t("find.burden_no_run")}</p>
+          )}
+          {suggested && !answer?.burden_unavailable && (answer?.extra_minutes ?? 0) > 0 && (
+            <p className="muted">{t("find.burden_estimate")}</p>
+          )}
+        </div>
       )}
 
       <div className="map-grid">
@@ -381,6 +420,14 @@ export function FindServicePage() {
                         <span className="badge badge--succeeded" data-testid="suggested">
                           {t("find.suggested")}
                         </span>
+                        {f.less_burdened && (
+                          <>
+                            {" "}
+                            <span className="badge" data-testid="less-burdened">
+                              {t("find.less_burdened")}
+                            </span>
+                          </>
+                        )}
                       </>
                     )}
                   </th>

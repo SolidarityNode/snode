@@ -34,6 +34,7 @@ __all__ = [
     "Run",
     "Scenario",
     "ScenarioVersion",
+    "ServiceSearchDefault",
     "Session",
     "SignInToken",
     "User",
@@ -186,6 +187,21 @@ class ParameterOverrideRow(Base):
     properties: Mapped[dict[str, Any]] = mapped_column(_JSON)
     replaces_sha256: Mapped[str | None] = mapped_column(Text)
     from_operation_data: Mapped[bool] = mapped_column(default=False)
+
+
+class ServiceSearchDefault(Base):
+    """One saved default of the service search (ADR 0025 stage 2; #241); the newest one applies.
+
+    ``extra_minutes`` is how many minutes further than the nearest facility a person accepts to
+    go, before they change it. Not a parameter of the model: no run reads it.
+    """
+
+    __tablename__ = "service_search_defaults"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    extra_minutes: Mapped[int] = mapped_column(Integer)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    created_by: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
 
 
 class Run(Base):

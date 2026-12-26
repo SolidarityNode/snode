@@ -121,6 +121,8 @@ const DESK = {
 };
 const DESK_ROW = { service_id: "S-SD", effective: DESK, package: DESK, overridden: false };
 
+const SEARCH_UNSET = { extra_minutes: 0, set_by: null, set_at: null, can_edit: true };
+
 interface SavedBody {
   note: string;
   overrides: { kind: string; row: Record<string, string> }[];
@@ -130,6 +132,7 @@ function stub(s = state(), extra: Parameters<typeof stubApi>[0] = {}) {
   return stubApi({
     "GET /data-versions/1/layers/spatial_units": () => UNITS,
     "GET /parameter-set": () => s,
+    "GET /find-service/default": () => SEARCH_UNSET,
     "GET /data-versions/1/catalog": () => CATALOG,
     "POST /parameter-set/describe": () => ({ median: 20, low: 16.9, high: 23.2 }),
     "POST /parameter-set/overrides": () => ({
@@ -542,5 +545,48 @@ describe("ParametersPage", () => {
     expect(await screen.findByTestId("params-problems")).toHaveTextContent(
       "Nothing was saved:Configuration of Social services desk: when the staff go",
     );
+  });
+
+  it("sets the default of the service search apart from the parameter set", async () => {
+    const { calls } = stub(state(), {
+      "PUT /find-service/default": () => ({
+        extra_minutes: 10,
+        set_by: "analyst",
+        set_at: "2026-12-26T10:00:00Z",
+        can_edit: true,
+      }),
+    });
+    render();
+    const part = within(await screen.findByRole("region", { name: "Service search" }));
+    expect(await part.findByTestId("service-search-current")).toHaveTextContent(
+      "Default in use: 0 min. Not set yet, so the nearest facility is suggested.",
+    );
+    const field = part.getByLabelText("Default minutes to go further");
+    const save = part.getByRole("button", { name: "Save the default" });
+    expect(save).toBeDisabled();
+    await userEvent.clear(field);
+    await userEvent.type(field, "2.5");
+    expect(save).toBeDisabled(); // whole minutes only
+    await userEvent.clear(field);
+    await userEvent.type(field, "10");
+    await userEvent.click(save);
+    expect(await part.findByText("The default was saved.")).toBeInTheDocument();
+    expect(part.getByTestId("service-search-current")).toHaveTextContent(
+      /Default in use: 10 min\. Set by analyst, /,
+    );
+    expect(calls.find((c) => c.method === "PUT")?.body).toEqual({ extra_minutes: 10 });
+    expect(calls.some((c) => c.path === "/parameter-set/overrides")).toBe(false);
+    expect(screen.getByTestId("params-version")).toHaveTextContent("+local.0");
+  });
+
+  it("shows a viewer the default of the service search without a way to change it", async () => {
+    stub(state({ can_edit: false }), {
+      "GET /find-service/default": () => ({ ...SEARCH_UNSET, extra_minutes: 10, can_edit: false }),
+    });
+    render();
+    const part = within(await screen.findByRole("region", { name: "Service search" }));
+    expect(await part.findByTestId("service-search-current")).toHaveTextContent("10 min");
+    expect(part.queryByRole("spinbutton")).toBeNull();
+    expect(part.queryByRole("button")).toBeNull();
   });
 });
