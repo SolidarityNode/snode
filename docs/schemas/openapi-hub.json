@@ -177,7 +177,7 @@
         "type": "object"
       },
       "BaseStepLimitOut": {
-        "description": "A core municipality whose base step ran with a smaller limit than the buffer's (#368).",
+        "description": "A municipality whose base step ran with a smaller limit than the buffer's (#368, #399).",
         "properties": {
           "limit_min": {
             "anyOf": [
@@ -2979,7 +2979,7 @@
         "description": "The check of an upload, before it is saved.",
         "properties": {
           "base_steps_below": {
-            "description": "Core municipalities whose base step ran with a smaller limit than buffer_limit: neighbours between the two may be missing from the hub",
+            "description": "Core municipalities, and municipalities with a facility in the buffer, whose base step ran with a smaller limit than buffer_limit: neighbours between the two may be missing from the hub",
             "items": {
               "$ref": "#/components/schemas/BaseStepLimitOut"
             },
@@ -6210,7 +6210,7 @@
         "description": "A study area with its packages and whether an update is available.",
         "properties": {
           "base_steps_below": {
-            "description": "Core municipalities whose base step ran with a smaller limit than buffer_limit: neighbours between the two may be missing from the hub",
+            "description": "Core municipalities, and municipalities with a facility in the buffer, whose base step ran with a smaller limit than buffer_limit: neighbours between the two may be missing from the hub",
             "items": {
               "$ref": "#/components/schemas/BaseStepLimitOut"
             },
