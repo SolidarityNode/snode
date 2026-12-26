@@ -116,6 +116,8 @@ The **Reproducibility** section lists what is needed to repeat the run: scenario
 ## Export
 
 - **Export CSV**: a zip with `results.csv` (median, interval, mean), the model's tables (travel times and changes per spatial unit, or, for a Paper 1 run, the capacity of each facility and the probability tables of the Bayesian network, `bbn_cpts.csv`, for experts to check) and `metadata.json` with every reproducibility field. For a Paper 1 run, `metadata.json` also holds the parameter set the run drew from.
+  - **What-if guide**, `bbn_what_if.csv` (Paper 1 runs): how likely a low, medium or high service gap would be in the whole area if one cause were set to low, medium or high (`probability`), next to how likely it is in the run (`without`). It is a guide to which scenario to try, not a result: a [scenario](scenario-editor.md) measures the change.
+  - Do not rely on a row with `accurate` = `False`: more than 5 % of its answer rests on combinations of causes that never came up in the draws. Where `cannot_set` says `staff_travel`, ignore the probability: the staff travel to the residents, so access with a car cannot change alone.
 - **Export GeoPackage**: a `results` layer of spatial unit polygons, for QGIS or other GIS software.
 - **Download samples (Parquet)**: the same zip as Export CSV, plus `samples.parquet` with every Monte Carlo draw of the run, for your own analysis (other intervals, totals draw by draw). A Paper 1 run adds `inputs.parquet`: the value of every uncertain parameter in each draw, so each result can be traced back to the inputs that gave it.
 

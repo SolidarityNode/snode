@@ -6,8 +6,9 @@ overlap. ``P(SG)`` comes from Monte Carlo on 2SFCA; the BBN's CPTs are learned f
 draws and the BBN explains the gap (OQ-4 decided; Spec 01 R25, R26). Supply-related nodes stay
 explicit as a computed result, next to every explanation (OQ-50). Implemented: the gap per
 car-access class and origin, summed to the unit, and the gap ratio (:func:`service_gap`; Spec 01
-R21, R22, R13a); the BBN of §4.4 with its states, CPTs learned from the draws, queries and
-explanations (:mod:`solidaritynode_core.service_gap.bbn`; R26; #89).
+R21, R22, R13a); the BBN of §4.4 with its states, CPTs learned from the draws, queries,
+explanations and the what-if guide (:mod:`solidaritynode_core.service_gap.bbn`; R26, OQ-61;
+#89, #322).
 """
 
 from __future__ import annotations
@@ -19,10 +20,12 @@ from solidaritynode_core.model import IndexedValues
 from solidaritynode_core.service_gap.bbn import (
     LearnedNetwork,
     NetworkDraws,
+    WhatIf,
     explain_units,
     gap_states,
     learn_network,
     tercile_states,
+    what_if_rows,
 )
 from solidaritynode_core.service_gap.gap import ServiceGap, service_gap
 
@@ -33,11 +36,13 @@ __all__ = [
     "ServiceGapCalculator",
     "ServiceGapDiscretiser",
     "ServiceGapNetworkBuilder",
+    "WhatIf",
     "explain_units",
     "gap_states",
     "learn_network",
     "service_gap",
     "tercile_states",
+    "what_if_rows",
 ]
 
 
