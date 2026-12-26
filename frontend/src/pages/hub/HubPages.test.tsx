@@ -596,6 +596,35 @@ describe("parameter set of a study area (#121)", () => {
     );
   });
 
+  it("warns when the limit is larger than that of the base step, and says what to do (#368)", async () => {
+    const area = { ...PENDING_AREA, buffer_limit: { ...FROM_SET, limit_min: 60 } };
+    stubApi({
+      "GET /hub/study-areas": () => [
+        {
+          ...area,
+          base_steps_below: [
+            { municipality_id: "M-A", limit_min: 45 },
+            { municipality_id: "M-B", limit_min: null },
+          ],
+        },
+        { ...area, id: "study-area-b", name: "Study area B", base_steps_below: [] },
+      ],
+      "GET /hub/coverage": () => [],
+      "GET /hub/study-areas/[^/]+/parameter-sets": () => [SET_V2],
+    });
+    renderWithSession(<HubStudyAreasPage />, { session: { config: HUB_CONFIG, user: ADMIN } });
+    const card = await screen.findByRole("region", { name: "Study area A (study-area-a)" });
+    const warning = within(card).getByTestId("base-step-warning");
+    expect(warning).toHaveTextContent(
+      "The limit of 60 min is larger than the limit of the base step (M-A: 45 min). Neighbours between the two limits may be missing from the hub. Set SOLIDARITYNODE_HUB_BUFFER_TIME_LIMIT_MIN to 60 or more, restart the hub and run the base step again: M-A.",
+    );
+    expect(warning).toHaveTextContent(
+      "The base step ran without a time limit, with another buffer rule: M-B.",
+    );
+    const other = screen.getByRole("region", { name: "Study area B (study-area-b)" });
+    expect(within(other).queryByTestId("base-step-warning")).toBeNull();
+  });
+
   it("checks an upload, lists rows the package lacks and saves only the ticked ones", async () => {
     const { calls } = stubApi({
       "GET /hub/study-areas": () => [
@@ -618,6 +647,7 @@ describe("parameter set of a study area (#121)", () => {
         changes: null,
         latest_version: null,
         buffer_limit: { ...FROM_SET, parameter_set_version: 1 },
+        base_steps_below: [{ municipality_id: "M-A", limit_min: 30 }],
       }),
       "POST /hub/study-areas/study-area-a/parameter-sets": () => SET_V2,
     });
@@ -643,6 +673,9 @@ describe("parameter set of a study area (#121)", () => {
     const unmatched = await within(panel).findByTestId("parameter-unmatched");
     expect(within(panel).getByTestId("buffer-limit-check")).toHaveTextContent(
       "Buffer with these files: limit 40 min (parameter set version 1).",
+    );
+    expect(within(panel).getByTestId("base-step-warning")).toHaveTextContent(
+      "The limit of 40 min is larger than the limit of the base step (M-A: 30 min).",
     );
     expect(unmatched).toHaveTextContent(
       "Rows naming a facility or area that the package does not have: 1",

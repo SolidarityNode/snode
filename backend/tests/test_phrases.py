@@ -62,3 +62,26 @@ def test_every_indicator_says_how_to_read_its_map(lang: str) -> None:
     for key in keys:
         used = set(re.findall(r"\{(\w+)\}", catalogue[key]))
         assert used <= ALLOWED, f"{key} uses {used - ALLOWED}"
+
+
+@pytest.mark.parametrize("lang", ["en", "el"])
+def test_every_result_of_a_research_model_has_its_sentence(lang: str) -> None:
+    """The value of each unit indicator in plain words (#267): weekly amounts have a form for
+    none, one and several; shares have one sentence. Diagnostic indicators keep their phrases,
+    and ``facility_coverage`` is not a result of a spatial unit."""
+    catalogue = json.loads((I18N / f"{lang}.json").read_text(encoding="utf-8"))
+    registry = get_registry()
+    keys = [
+        f"meaning.{i.id}{form}"
+        for m in registry.ids()
+        if not registry.get(m).diagnostic
+        for i in registry.get(m).indicators
+        if i.id != "facility_coverage"
+        for form in ((".zero", ".one", ".other") if "per week" in i.unit else ("",))
+    ]
+    assert keys, "no research model is registered"
+    missing = [k for k in keys if not catalogue.get(k, "").strip()]
+    assert missing == [], f"{lang}.json lacks {', '.join(missing)} (docs/i18n/phrasebook.md)"
+    for key in keys:
+        used = set(re.findall(r"\{(\w+)\}", catalogue[key]))
+        assert used <= {"amount", "service", "who", "whom", "reach"}, f"{key} uses {used}"

@@ -6,6 +6,7 @@ import { useSession } from "../../app/session";
 import { ErrorMessage } from "../../components/ErrorMessage";
 import { JobProgress } from "../../components/JobProgress";
 import { label } from "../../components/labels";
+import { BaseStepWarning } from "./BaseStepWarning";
 import { ChecksList } from "./ChecksList";
 import { HubParameterSet } from "./HubParameterSet";
 import { useT } from "../../i18n/context";
@@ -95,6 +96,7 @@ export function HubStudyAreasPage() {
             })}
             {a.buffer_limit && <> · {limitText(t, a.buffer_limit)}</>}
           </p>
+          <BaseStepWarning limit={a.buffer_limit} below={a.base_steps_below} />
           <p data-testid="area-state">
             {a.last_version
               ? t("hub.areas.last", { version: a.last_version })

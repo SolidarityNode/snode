@@ -20,6 +20,7 @@ the latest version; its preview shows what changed in the set since the previous
 
 **Buffer time limit.** The set also gives the time limit of the study area's ``travel_time``
 buffer, the largest upper value of its walking and car ``T₀`` (OQ-28; #307): :func:`buffer_limit`.
+:func:`base_steps_below` names the municipalities whose base step loaded a smaller area (#368).
 """
 
 from __future__ import annotations
@@ -53,6 +54,7 @@ __all__ = [
     "CITED_SOURCE_TYPES",
     "PackageParameters",
     "ParameterSetSource",
+    "base_steps_below",
     "buffer_limit",
     "check_upload",
     "diff_sets",
@@ -260,7 +262,8 @@ def check_upload(
         ``summary`` (rows, rows per parameter, placeholders), ``unmatched`` (rows naming a
         facility or area not in the package today: line, row and the missing ids), ``changes``
         (against the latest version: added, removed and changed rows), ``latest_version`` and
-        ``buffer_limit`` (the buffer's time limit with this set, see :func:`buffer_limit`).
+        ``buffer_limit`` (the buffer's time limit with this set, see :func:`buffer_limit`) and
+        ``base_steps_below`` (see :func:`base_steps_below`).
 
     Raises:
         HubError: ``hub.parameters.invalid`` naming the file, line and rule; or a missing field.
@@ -283,6 +286,7 @@ def check_upload(
         "changes": diff_sets(latest, values, services) if latest else None,
         "latest_version": latest["version"] if latest else None,
         "buffer_limit": area["buffer_limit"],
+        "base_steps_below": base_steps_below(db, area, area["buffer_limit"]),
     }
 
 
@@ -524,6 +528,49 @@ def buffer_limit(
         if limit is not None and (bounded or limit > settings.hub_buffer_time_limit_min):
             return {**out, "limit_min": limit, "source": "parameter_set"}
     return {**out, "limit_min": settings.hub_buffer_time_limit_min, "source": "hub_setting"}
+
+
+def base_steps_below(
+    db: Session, area: Mapping[str, Any], limit: Mapping[str, Any] | None
+) -> list[dict[str, Any]]:
+    """Core municipalities whose base step ran with a smaller time limit than the buffer's.
+
+    The base step loads the area around a municipality for the hub setting of its day (DP-003).
+    When the buffer's limit is larger, neighbours between the two may be missing from the hub
+    (OQ-28 decision 1; #368). The limit compared is that of the municipality's **latest**
+    succeeded base step, read from its processing record, so the setting can change meanwhile.
+
+    Args:
+        db: Hub database session.
+        area: The study area's row.
+        limit: The limit in use (:func:`buffer_limit`); ``None`` for the other buffer rules.
+
+    Returns:
+        ``municipality_id`` and ``limit_min`` (minutes) of each such municipality, by id;
+        ``limit_min`` is ``None`` when its base step ran with another buffer rule, so with no
+        time limit. Empty when nothing is missing or ``limit`` is ``None``.
+    """
+    if limit is None:
+        return []
+    ran = {
+        str(m): None if minutes is None else float(minutes)
+        for m, minutes in db.execute(
+            text(
+                "SELECT DISTINCT ON (municipality_id) municipality_id, "
+                "parameters->>'buffer_time_limit_min' FROM hub_processing_records "
+                "WHERE kind = 'onboarding_base' AND status = 'succeeded' "
+                "AND municipality_id = ANY(:core) "
+                "ORDER BY municipality_id, finished_at DESC, id DESC"
+            ),
+            {"core": list(area["core_municipalities"])},
+        )
+    }
+    out = []
+    for municipality in sorted(area["core_municipalities"]):
+        minutes = ran.get(municipality)
+        if minutes is None or minutes < limit["limit_min"]:
+            out.append({"municipality_id": municipality, "limit_min": minutes})
+    return out
 
 
 # --- Package assembly -----------------------------------------------------------------------

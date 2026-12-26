@@ -2123,6 +2123,16 @@ export interface components {
        */
       families: string[];
       /**
+       * Optional
+       * @description Key columns a row may fill to apply to fewer cells (ADR 0021)
+       */
+      optional: string[];
+      /**
+       * Required
+       * @description Key columns a row of this parameter must fill
+       */
+      required: string[];
+      /**
        * Share
        * @description A share in [0, 1]: shown as a percentage
        */

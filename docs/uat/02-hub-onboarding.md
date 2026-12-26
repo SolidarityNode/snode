@@ -10,8 +10,8 @@ checks corrections locally, sends them to the hub (also while the hub is stopped
 rejects one and approves the other after resolving a conflict, publishes, and the municipal
 installation downloads and imports the new version. Steps 55–59 check the **parameter set** of
 the study area (#121, ADR 0021): upload, refusal of a broken row, rows the package lacks, the
-`parameters/` layer and its import. Step 59e publishes a study area without facilities (#366)
-on a fresh hub. **Synthetic data only**; no scientific
+`parameters/` layer and its import. Step 59d checks the warning for a limit above that of the base step
+(#368). Step 59e publishes a study area without facilities (#366) on a fresh hub. **Synthetic data only**; no scientific
 method is involved.
 
 Before you start, complete the one-time setup in [`README.md`](README.md#1-one-time-setup-on-a-fresh-machine-windows-with-wsl2-and-podman).
@@ -685,13 +685,20 @@ sed 's/^t0,,,car,,,,,pert,20,30,45,,,,,/t0,,,car,,,,,lognormal,,,,,,30,1.2,/' da
 version 3 of the parameter set is lognormal, so it has no upper value. The limit is the larger of
 the hub setting and the upper values of the other T₀." The other T₀ go up to 40.
 
-**59d.** Make a copy whose staff T₀ by car goes up to 50 minutes, and click **Check** without saving:
+**59d.** Make a copy whose staff T₀ by car goes up to 60 minutes, and click **Check** without saving:
 
 ```bash
-sed 's/^t0_staff,,S-HC,car,,,,,pert,20,30,40,/t0_staff,,S-HC,car,,,,,pert,20,30,50,/' data/synthetic/demo/parameters/values.csv > /tmp/values-staff-50.csv
+sed 's/^t0_staff,,S-HC,car,,,,,pert,20,30,40,/t0_staff,,S-HC,car,,,,,pert,20,30,60,/' data/synthetic/demo/parameters/values.csv > /tmp/values-staff-60.csv
 ```
 
-☐ *Expected:* "Buffer with these files: limit 50 min (parameter set version 4)."
+☐ *Expected:* "Buffer with these files: limit 60 min (parameter set version 4)." and, in a yellow
+box, "The limit of 60 min is larger than the limit of the base step (M-A: 45 min). Neighbours
+between the two limits may be missing from the hub. Set SOLIDARITYNODE_HUB_BUFFER_TIME_LIMIT_MIN
+to 60 or more, restart the hub and run the base step again: M-A." (#368)
+
+Choose the demo's `data/synthetic/demo/parameters/values.csv` instead and click **Check**. ☐
+
+*Expected:* "limit 45 min (parameter set version 4)" and no yellow box.
 
 **59e.** A study area without facilities (#366). It needs an empty hub: run `make uat-hub` again
 (type `yes`). As `demo-admin`, click **Start onboarding of M-A**, wait for **succeeded**, and do

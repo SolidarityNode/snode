@@ -176,6 +176,33 @@
         "title": "AvailablePackage",
         "type": "object"
       },
+      "BaseStepLimitOut": {
+        "description": "A core municipality whose base step ran with a smaller limit than the buffer's (#368).",
+        "properties": {
+          "limit_min": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Time limit of its latest base step in minutes; null when that ran with another buffer rule, without a time limit",
+            "title": "Limit Min"
+          },
+          "municipality_id": {
+            "title": "Municipality Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "municipality_id",
+          "limit_min"
+        ],
+        "title": "BaseStepLimitOut",
+        "type": "object"
+      },
       "BufferLimitOut": {
         "description": "Time limit of a study area's travel_time buffer and where it comes from (OQ-28; #307).",
         "properties": {
@@ -2951,6 +2978,14 @@
       "ParameterCheckOut": {
         "description": "The check of an upload, before it is saved.",
         "properties": {
+          "base_steps_below": {
+            "description": "Core municipalities whose base step ran with a smaller limit than buffer_limit: neighbours between the two may be missing from the hub",
+            "items": {
+              "$ref": "#/components/schemas/BaseStepLimitOut"
+            },
+            "title": "Base Steps Below",
+            "type": "array"
+          },
           "buffer_limit": {
             "anyOf": [
               {
@@ -5808,6 +5843,14 @@
       "StudyAreaOut": {
         "description": "A study area with its packages and whether an update is available.",
         "properties": {
+          "base_steps_below": {
+            "description": "Core municipalities whose base step ran with a smaller limit than buffer_limit: neighbours between the two may be missing from the hub",
+            "items": {
+              "$ref": "#/components/schemas/BaseStepLimitOut"
+            },
+            "title": "Base Steps Below",
+            "type": "array"
+          },
           "buffer_distance_m": {
             "anyOf": [
               {

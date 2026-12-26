@@ -113,6 +113,10 @@ class ParameterInfoOut(BaseModel):
     """What the schema allows for one parameter code (ADR 0021), for the entry form."""
 
     code: str
+    required: list[str] = Field(description="Key columns a row of this parameter must fill")
+    optional: list[str] = Field(
+        description="Key columns a row may fill to apply to fewer cells (ADR 0021)"
+    )
     families: list[str] = Field(description="Distribution families allowed for this parameter")
     share: bool = Field(description="A share in [0, 1]: shown as a percentage")
     unit: str = Field(

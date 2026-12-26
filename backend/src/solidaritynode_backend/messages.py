@@ -481,6 +481,24 @@ BACKEND_MESSAGES: Final[Mapping[str, str]] = MappingProxyType(
             "as recorded. Start the run again."
         ),
         "params.invalid": "the override set has problems; nothing was saved",
+        "params.not_a_number": (
+            "{where}: '{value}' is not a number (write digits only, with a point for decimals)"
+        ),
+        # Service configuration (ADR 0021): ``where`` names the row that breaks the rule
+        "params.visit_length": (
+            "{where}: visit_length_min must be a number of minutes > 0 and at most 1440"
+        ),
+        "params.no_staff_t0": (
+            "{where}: staff travel needs a t0_staff row for {service} and mode {modes} "
+            "(the staff use the fastest mode)"
+        ),
+        "params.unused_staff_t0": (
+            "{where}: t0_staff rows only for staff-travel services, but {service} has one"
+        ),
+        "params.no_productivity": (
+            "{where}: {service} uses {component}, but no productivity row has it"
+        ),
+        "params.no_component": "{where}: {service} needs at least one capacity component",
         "run.no_parameter_set": (
             "data version {version} has no parameter set (parameters/ layer); the Paper 1 model "
             "needs one"
