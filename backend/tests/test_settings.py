@@ -189,11 +189,14 @@ def test_sign_in_links_need_https_in_production_and_smtp_secrets_are_checked() -
 def test_worker_ticks_only_with_a_hub_link(engine: Any, settings: Any) -> None:
     from pydantic import SecretStr
 
+    from solidaritynode_backend.services.previews import PREVIEW_CHECK_SECONDS
     from solidaritynode_backend.worker import build_worker
 
-    # Every worker checks the retention of run samples (ADR 0017); the hub sync is extra.
-    ((retention, _),) = build_worker(settings, engine).periodic
+    # Every worker checks the retention of run samples and the previews that nobody reads any
+    # more (ADR 0017); the hub sync is extra.
+    ((retention, _), (previews, _)) = build_worker(settings, engine).periodic
     assert retention == settings.samples_retention_check_seconds
+    assert previews == PREVIEW_CHECK_SECONDS
     linked = settings.model_copy(
         update={
             "hub_url": "http://hub.test/api",
@@ -201,10 +204,10 @@ def test_worker_ticks_only_with_a_hub_link(engine: Any, settings: Any) -> None:
             "hub_sync_seconds": 300,
         }
     )
-    (_, (interval, _)) = build_worker(linked, engine).periodic
+    (*_, (interval, _)) = build_worker(linked, engine).periodic
     assert interval == 300
     off = linked.model_copy(update={"hub_sync": False})
-    assert len(build_worker(off, engine).periodic) == 1
+    assert len(build_worker(off, engine).periodic) == 2
 
 
 def test_hub_fallbacks_of_compose_agree_with_env_example_and_settings() -> None:

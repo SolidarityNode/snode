@@ -52,8 +52,8 @@ Which steps of the method are specified and which are implemented, step by step:
 | Path | What |
 | --- | --- |
 | `main.py` | FastAPI application; mounts only the routes of the deployment role |
-| `routers/` | `auth`, `users`, `data` (study area, packages), `scenarios`, `runs`, `health` (`/health`, `/health/ready`, `/version`); `requests` (tickets, municipality only, stores nothing yet) and `hub` (hub only, placeholder) |
-| `services/` | packages, study area, runs, samples, export, throttling, installation role |
+| `routers/` | `auth`, `users`, `data` (study area, packages), `scenarios`, `runs`, `previews` (of changes that are not saved), `health` (`/health`, `/health/ready`, `/version`); `requests` (tickets, municipality only, stores nothing yet) and `hub` (hub only, placeholder) |
+| `services/` | packages, study area, runs, previews, samples, export, throttling, installation role |
 | `schemas/` | Pydantic models of the API, the scenario schema (`docs/schemas/scenario.schema.json`) and tickets |
 | `orm.py`, `db.py`, `../../migrations/` | SQLAlchemy models; Alembic migrations (the only way the schema changes) |
 | `jobs/` | `JobRunner` protocol and `PostgresJobRunner` (ADR 0006) |

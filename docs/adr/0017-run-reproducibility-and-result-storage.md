@@ -2,6 +2,7 @@
 
 - Status: Accepted for v0.1, to be revisited
 - Date: 2026-11-24 (accepted for v0.1: 2026-11-25)
+- Amended: 2026-12-26 (#157): previews of changes that are not saved
 - Related: Spec 00 §3 (Run, Result), AGENTS.md invariant 6 (uncertainty); ADR 0006, 0008, 0013, 0016
 
 ## Context
@@ -190,5 +191,38 @@ Decided by the maintainer. It replaces the v0.1 answer "no automatic deletion".
   commit, since the SHA-256 comparison is the guard; it does require the same model version.
 - **Exploration that is not saved creates no run.** Interactive what-if queries that a later
   model may offer (for example on a learned Bayesian network, ADR 0004, OQ-50) store nothing;
-  a scenario version that the analyst saves is run in full, and this rule applies to it.
+  a scenario version that the analyst saves is run in full, and this rule applies to it. A
+  preview of a scenario follows the rule too: see "Previews" below.
+
+## Previews (decided 2026-12-26, #157)
+
+The scope was decided by the maintainer (OQ-61). The first part, the job and the API, is
+implemented; the button in the scenario editor follows.
+
+- **What a preview is.** The calculation of a run for the changes on the screen of the scenario
+  editor, saved or not. It uses the active data version, the parameter set in use, and the
+  model, seed, number of draws and configuration of a run started from the same screen, through
+  the same code, so the preview and the run give equal summary values.
+- **What it is not.** It is not a run: it creates no run and no scenario version, and it appears
+  in no list, export, comparison or lookup. A report or a decision needs a saved run.
+- **What is stored, and where.** One row of the job queue (ADR 0006): the changes, the settings
+  and, when it finishes, the summary values with their intervals. The draws are not stored. No
+  table or file is added, so deleting the row deletes the whole preview at once.
+- **How long it stays.** Until the first of these:
+  - a new preview from the same editor replaces it (`editor_id`, a random id the editor makes
+    when it opens, so two open editors do not disturb each other);
+  - its owner deletes it (`DELETE /previews/{id}`: cancel, or leaving the editor);
+  - nobody has read it for **15 minutes**, for example because the browser was closed. Reading
+    its status or results starts the time again. From then on it answers 404, and the worker
+    deletes the row at its next check, every minute between jobs. A preview whose worker died is
+    marked failed like any job and deleted by the same rule.
+- **Who.** Analysts and administrators can start one. Only who started it can read or delete
+  it; for everyone else, administrators included, it does not exist.
+- **Refusals.** Changes that do not resolve against the active data are refused with the answer
+  of `POST /runs`; the earlier preview then stays.
+- **Difference from the current situation.** Shown only when a finished run of the current
+  situation exists with the same data version, model version, parameter set, seed and
+  configuration, so both sides use the same draws. Otherwise the values have no difference.
+- **Updates.** A preview queued before an update of the platform fails and must be started again,
+  like a run.
 

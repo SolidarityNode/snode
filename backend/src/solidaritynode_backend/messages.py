@@ -488,6 +488,10 @@ BACKEND_MESSAGES: Final[Mapping[str, str]] = MappingProxyType(
         "compare.cross_versions": "Same scenario across data versions {b} → {a}",
         "compare.same_version": "Same data version {version}",
         "error.run_not_found": "run not found",
+        "error.preview_not_found": (
+            "preview not found: it was replaced or deleted; start a new preview"
+        ),
+        "error.preview_not_ready": "the preview has no results yet, or it did not finish",
         "error.only_starter_cancel": "only who started the run or an admin",
         "error.no_results": "the run has no results (not succeeded)",
         "error.no_totals": (
@@ -550,6 +554,12 @@ BACKEND_MESSAGES: Final[Mapping[str, str]] = MappingProxyType(
             "This run was queued for code {queued}, but the platform now runs code {current} "
             "(it was upgraded or rebuilt before the run started). The run cannot be reproduced "
             "as recorded. Start the run again."
+        ),
+        "preview.interrupted": (
+            "The preview stopped, because the worker ({worker}) stopped ({when}). Start it again."
+        ),
+        "preview.other_code": (
+            "The platform was updated while the preview was waiting. Start it again."
         ),
         "params.invalid": "the override set has problems; nothing was saved",
         "params.not_a_number": (

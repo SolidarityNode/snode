@@ -19,6 +19,7 @@ from solidaritynode_backend.routers import (
     hub,
     hub_installation,
     parameters,
+    previews,
     requests,
     runs,
     scenarios,
@@ -34,6 +35,7 @@ COMMON_ROUTERS: tuple[APIRouter, ...] = (
     data.router,
     scenarios.router,
     runs.router,
+    previews.router,
 )
 ROLE_ROUTERS: dict[DeploymentMode, tuple[APIRouter, ...]] = {
     # Tickets exist only in municipal installations; hub features only in the hub (ADR 0012).

@@ -56,6 +56,23 @@ stateDiagram-v2
 
 Finished runs never change. Only a **succeeded** run is reused; after **failed** or **cancelled**, starting again creates a new run. The reused run may belong to another version of the same scenario with the same content; the answer then names the version that was asked for (`reused_for_version`, ADR 0017).
 
+## Preview lifecycle
+
+A preview computes what a run would for changes that are not saved. It is one row of `jobs`, never a run, and is always deleted (ADR 0017, "Previews"). The API exists (`/previews`); the scenario editor does not use it yet.
+
+```mermaid
+stateDiagram-v2
+    [*] --> queued: POST /previews
+    queued --> running: a worker claims the job
+    running --> succeeded: summary values written into the job
+    running --> failed: error, worker stopped, lease expired,<br/>maximum runtime, queued under other code
+    queued --> deleted: replaced, deleted, not read for 15 minutes
+    running --> deleted: replaced or deleted<br/>(stops at the next progress step)
+    succeeded --> deleted: replaced, deleted, not read for 15 minutes
+    failed --> deleted: replaced, deleted, not read for 15 minutes
+    deleted --> [*]
+```
+
 ## Data update flow
 
 ```mermaid

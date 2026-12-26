@@ -36,7 +36,8 @@ from pathlib import Path
 from typing import Any
 
 from solidaritynode_core.accessibility import BASELINE_WEIGHT_FORM
-from solidaritynode_core.model import ModelResult, ModelSpec, UnitId, get_registry
+from solidaritynode_core.model import ModelResult, ModelSpec, StudyArea, UnitId, get_registry
+from solidaritynode_core.model import Scenario as CoreScenario
 from solidaritynode_core.scenarios import check_references
 from solidaritynode_core.uncertainty import DEFAULT_INTERVAL, summarise_result, summarise_totals
 from sqlalchemy import Engine, Select, func, select, text
@@ -66,16 +67,21 @@ __all__ = [
     "RUN_JOB_KIND",
     "TOTALS_TABLE",
     "CreatedRun",
+    "ModelOutput",
     "RunInputError",
+    "RunInputs",
     "choose_model",
     "create_run",
     "execute_run",
     "input_hash",
+    "model_output",
     "needs_companion",
     "new_facility_problems",
     "parameter_rows",
     "reference_problems",
+    "run_inputs",
     "same_content_versions",
+    "summary_rows",
     "weight_form",
 ]
 
@@ -285,6 +291,70 @@ def execution_environment() -> dict[str, str]:
     }
 
 
+@dataclass(frozen=True, slots=True)
+class RunInputs:
+    """What a run of a scenario body computes with, besides the body and the data version.
+
+    A run and a preview (ADR 0017) both take it from :func:`run_inputs`, so they give the same
+    numbers. ``parameter_fields`` are the parameter-set columns of a run (empty for a model that
+    does not read the parameter set).
+    """
+
+    model: ModelSpec
+    seed: int
+    seed_source: str
+    config: dict[str, Any]
+    parameter_fields: dict[str, Any]
+
+
+def run_inputs(
+    db: Session,
+    settings: Settings,
+    body: ScenarioBody,
+    data_version: DataVersion,
+    *,
+    seed: int | None,
+    config: Mapping[str, Any] | None,
+    model_id: str | None = None,
+) -> RunInputs:
+    """Check a scenario body against the data and settle model, seed, configuration, parameters.
+
+    The arguments and the refusals are those of :func:`create_run`.
+
+    Raises:
+        RunInputError: See :func:`create_run`.
+    """
+    seed_source = "given"
+    if seed is None:
+        seed, seed_source = draw_seed(), "drawn"
+    if problems := reference_problems(db, body, data_version.id):
+        raise RunInputError(problems)
+    model = get_registry().get(model_id or choose_model(db, body, data_version.id))
+    given = dict(config or {})
+    if "w_form" not in model.default_config:  # no access weight: the option has no meaning
+        form = given.pop("w_form", BASELINE_WEIGHT_FORM)
+        if form != BASELINE_WEIGHT_FORM and model_id is None:
+            raise RunInputError([msg("run.no_weight_form", model=model.id)])
+    full_config = {
+        **model.default_config,
+        "step_delay_s": settings.diagnostic_step_delay_s,
+        "interval_quantiles": list(settings.interval_quantiles()),
+        **given,
+    }
+    parameter_fields: dict[str, Any] = {}
+    if model.reads_parameter_set:
+        if not parameter_rows(db, data_version.id, "parameter_values"):
+            raise RunInputError([msg("run.no_parameter_set", version=data_version.version)])
+        effective = effective_set(db, data_version)
+        parameter_fields = {
+            "parameter_set_version": effective.version,
+            "parameter_set_sha256": effective.sha256,
+            "parameter_override_set": effective.override_set,
+            "reference_period": REFERENCE_PERIOD,
+        }
+    return RunInputs(model, seed, seed_source, full_config, parameter_fields)
+
+
 def create_run(
     db: Session,
     settings: Settings,
@@ -318,24 +388,11 @@ def create_run(
             version (reported, never silently dropped), or asks for a weight form the model does
             not have.
     """
-    seed_source = "given"
-    if seed is None:
-        seed, seed_source = draw_seed(), "drawn"
     body = ScenarioBody.model_validate(version.body)
-    if problems := reference_problems(db, body, data_version.id):
-        raise RunInputError(problems)
-    model = get_registry().get(model_id or choose_model(db, body, data_version.id))
-    given = dict(config or {})
-    if "w_form" not in model.default_config:  # no access weight: the option has no meaning
-        form = given.pop("w_form", BASELINE_WEIGHT_FORM)
-        if form != BASELINE_WEIGHT_FORM and model_id is None:
-            raise RunInputError([msg("run.no_weight_form", model=model.id)])
-    full_config = {
-        **model.default_config,
-        "step_delay_s": settings.diagnostic_step_delay_s,
-        "interval_quantiles": list(settings.interval_quantiles()),
-        **given,
-    }
+    inputs = run_inputs(
+        db, settings, body, data_version, seed=seed, config=config, model_id=model_id
+    )
+    model, full_config, parameter_fields = inputs.model, inputs.config, inputs.parameter_fields
     fields = {
         # The content, not the version: a new name or description reuses the run (ADR 0017, #118).
         "scenario_id": str(scenario.id),
@@ -346,23 +403,18 @@ def create_run(
         "code_version": settings.git_commit,
         "model_id": model.id,
         "model_version": model.version,
-        "seed": seed,
+        "seed": inputs.seed,
         "config": full_config,
     }
-    parameter_fields: dict[str, Any] = {}
-    if model.reads_parameter_set:
-        if not parameter_rows(db, data_version.id, "parameter_values"):
-            raise RunInputError([msg("run.no_parameter_set", version=data_version.version)])
-        effective = effective_set(db, data_version)
-        parameter_fields = {
-            "parameter_set_version": effective.version,
-            "parameter_set_sha256": effective.sha256,
-            "reference_period": REFERENCE_PERIOD,
+    # ADR 0021: the hash of what is drawn enters the input hash, not the set's version, so an
+    # override that only corrects a source reuses the earlier run (#120).
+    fields.update(
+        {
+            k: v
+            for k, v in parameter_fields.items()
+            if k in ("parameter_set_sha256", "reference_period")
         }
-        # ADR 0021: the hash of what is drawn enters the input hash, not the set's version, so
-        # an override that only corrects a source reuses the earlier run (#120).
-        fields.update({k: v for k, v in parameter_fields.items() if k != "parameter_set_version"})
-        parameter_fields["parameter_override_set"] = effective.override_set
+    )
     digest = input_hash(fields)
     reuse_refused = None
     if not force:
@@ -418,13 +470,13 @@ def create_run(
         code_version=settings.git_commit,
         model_id=model.id,
         model_version=model.version,
-        seed=seed,
+        seed=inputs.seed,
         config=full_config,
         input_hash=digest,
         is_baseline=scenario.is_baseline,
         job_id=uuid.UUID(job_id),
         created_by=created_by,
-        seed_source=seed_source,
+        seed_source=inputs.seed_source,
         reuse_refused=reuse_refused,
         **parameter_fields,
         samples_estimate_bytes=estimate,
@@ -437,7 +489,7 @@ def create_run(
 
 @dataclass(frozen=True, slots=True)
 class ModelOutput:
-    """What one execution of a run's model produced, with what is needed to store it."""
+    """What one execution of a model produced, with what is needed to store it."""
 
     result: ModelResult
     model: ModelSpec
@@ -445,6 +497,104 @@ class ModelOutput:
     warned: frozenset[str]
     config: Mapping[str, Any]
     metadata: Mapping[str, str]
+
+
+def warned_units(db: Session, data_version_id: int) -> frozenset[str]:
+    """The units of a data version with an edge-effect warning (OQ-28)."""
+    return frozenset(
+        row[0]
+        for row in db.execute(
+            text("SELECT DISTINCT unit_id FROM data_warnings WHERE data_version_id = :dv"),
+            {"dv": data_version_id},
+        )
+    )
+
+
+def model_output(
+    ctx: JobContext,
+    model: ModelSpec,
+    area: StudyArea,
+    scenario: CoreScenario,
+    config: Mapping[str, Any],
+    seed: int,
+    *,
+    warned: frozenset[str],
+    metadata: Mapping[str, str],
+) -> ModelOutput:
+    """Execute ``model`` on ``area`` with ``scenario``, reporting progress to ``ctx``.
+
+    The one place where the worker calls a model: for runs, samples recomputes and previews.
+    """
+    delay = float(config.get("step_delay_s", 0))
+
+    def progress(fraction: float) -> None:
+        ctx.progress(fraction)
+        if delay and fraction < 1.0:
+            time.sleep(delay)
+
+    model_config = {k: v for k, v in config.items() if k in model.default_config}
+    return ModelOutput(
+        result=model.run(area, scenario, model_config, seed, progress),
+        model=model,
+        area_roles={str(u): str(r) for u, r in area.unit_roles.items()},
+        warned=warned,
+        config=config,
+        metadata=metadata,
+    )
+
+
+def result_interval(config: Mapping[str, Any]) -> tuple[float, ...]:
+    """The quantile levels of the interval bounds in a run configuration (ADR 0017).
+
+    Runs recorded before ``interval_quantiles`` existed used the model's 5 % / 95 % bounds.
+    """
+    return tuple(config.get("interval_quantiles", DEFAULT_INTERVAL))
+
+
+def summary_rows(out: ModelOutput, stored: ModelResult) -> list[dict[str, Any]]:
+    """Summary values per ``unit × group × service × time × indicator``, core units only (OQ-28).
+
+    Args:
+        out: The execution.
+        stored: Its result with the samples at their stored precision
+            (:func:`~solidaritynode_backend.services.samples.as_stored`), so the statistics can
+            be reproduced exactly from the samples file.
+    """
+    return [
+        {
+            "unit_id": c.unit,
+            "group_id": c.group,
+            "service_id": c.service,
+            "time_label": c.time,
+            "indicator": c.indicator,
+            "mean": s.mean if s else None,
+            "median": s.median if s else None,
+            "low": s.low if s else None,
+            "high": s.high if s else None,
+            "baseline": c.baseline,
+            "edge_effect_warning": c.unit in out.warned,
+        }
+        for c, s in (
+            (x.cell, x.summary) for x in summarise_result(stored, result_interval(out.config))
+        )
+        if out.area_roles.get(c.unit) == "core"
+    ]
+
+
+def indicator_rows(result: ModelResult) -> list[dict[str, Any]]:
+    """The indicators of a result, as stored with it."""
+    return [
+        {
+            "id": i.id,
+            "label": i.label,
+            "unit": i.unit,
+            "deterministic": i.deterministic,
+            "group_dependent": i.group_dependent,
+            "better": i.better,
+            "additive": i.additive,
+        }
+        for i in result.indicators
+    ]
 
 
 def run_model(
@@ -478,13 +628,7 @@ def run_model(
         if version is None:
             raise RuntimeError("scenario version not found")
         area = load_study_area(db, run.data_version_id, run.parameter_override_set or 0)
-        warned = frozenset(
-            row[0]
-            for row in db.execute(
-                text("SELECT DISTINCT unit_id FROM data_warnings WHERE data_version_id = :dv"),
-                {"dv": run.data_version_id},
-            )
-        )
+        warned = warned_units(db, run.data_version_id)
         model_id, seed, config, name = run.model_id, run.seed, dict(run.config), version.name
         package_id, package_version = run.package_id, run.package_version
         data_version_id = run.data_version_id
@@ -504,25 +648,18 @@ def run_model(
                 current=model.version,
             )
         )
-    delay = float(config.get("step_delay_s", 0))
-
-    def progress(fraction: float) -> None:
-        ctx.progress(fraction)
-        if delay and fraction < 1.0:
-            time.sleep(delay)
-
-    model_config = {k: v for k, v in config.items() if k in model.default_config}
-    result = model.run(area, body.to_core(str(run_id), name), model_config, seed, progress)
-    return ModelOutput(
-        result=result,
-        model=model,
-        area_roles={str(u): str(r) for u, r in area.unit_roles.items()},
+    return model_output(
+        ctx,
+        model,
+        area,
+        body.to_core(str(run_id), name),
+        config,
+        seed,
         warned=warned,
-        config=config,
         metadata={
             "run_id": str(run_id),
-            "model_id": result.model_id,
-            "model_version": result.model_version,
+            "model_id": model.id,
+            "model_version": model.version,
             "package_id": package_id,
             "package_version": package_version,
             "data_version_id": str(data_version_id),
@@ -546,15 +683,13 @@ def execute_run(
     """
     run_id = uuid.UUID(str(payload["run_id"]))
     out = run_model(engine, settings, ctx, run_id)
-    result, model, config, warned = out.result, out.model, out.config, out.warned
+    result, model = out.result, out.model
 
-    # Summary statistics come from the samples, at the run's recorded quantile levels (ADR 0017).
-    # Runs recorded before ``interval_quantiles`` existed used the model's 5 % / 95 % bounds.
-    interval = tuple(config.get("interval_quantiles", DEFAULT_INTERVAL))
-    # Statistics are computed from the samples at their stored precision (ADR 0008), so they can
-    # be reproduced exactly from the file.
+    # Summary statistics come from the samples, at the run's recorded quantile levels (ADR 0017)
+    # and at their stored precision (ADR 0008), so they can be reproduced exactly from the file.
+    interval = result_interval(out.config)
     stored_result = as_stored(result, model.sample_dtype)
-    summaries = summarise_result(stored_result, interval)
+    rows = [{"run_id": run_id, **row} for row in summary_rows(out, stored_result)]
     core_units = sorted(UnitId(u) for u, role in out.area_roles.items() if role == "core")
     totals = summarise_totals(stored_result, core_units, interval) if core_units else ()
     samples_path = samples_file(settings, run_id)
@@ -565,24 +700,6 @@ def execute_run(
         # The draws of every input, next to the samples (R26; #75).
         inputs_sha256 = write_inputs(result, inputs_path(samples_path), out.metadata)
     with Session(engine) as db, db.begin():
-        rows = [
-            {
-                "run_id": run_id,
-                "unit_id": c.unit,
-                "group_id": c.group,
-                "service_id": c.service,
-                "time_label": c.time,
-                "indicator": c.indicator,
-                "mean": s.mean if s else None,
-                "median": s.median if s else None,
-                "low": s.low if s else None,
-                "high": s.high if s else None,
-                "baseline": c.baseline,
-                "edge_effect_warning": c.unit in warned,
-            }
-            for c, s in ((x.cell, x.summary) for x in summaries)
-            if out.area_roles.get(c.unit) == "core"
-        ]
         if rows:
             db.execute(
                 text(
@@ -622,18 +739,7 @@ def execute_run(
             )
         stored = db.get(Run, run_id)
         assert stored is not None
-        stored.indicators = [
-            {
-                "id": i.id,
-                "label": i.label,
-                "unit": i.unit,
-                "deterministic": i.deterministic,
-                "group_dependent": i.group_dependent,
-                "better": i.better,
-                "additive": i.additive,
-            }
-            for i in result.indicators
-        ]
+        stored.indicators = indicator_rows(result)
         stored.diagnostics = {**result.diagnostics, "diagnostic_model": model.diagnostic}
         stored.samples_path = str(samples_path) if result.samples else None
         stored.environment = execution_environment()
