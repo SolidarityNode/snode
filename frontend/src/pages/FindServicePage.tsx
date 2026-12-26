@@ -6,6 +6,7 @@ import { useSession } from "../app/session";
 import { ErrorMessage } from "../components/ErrorMessage";
 import { Legend } from "../components/Legend";
 import { label, measure, num } from "../components/labels";
+import { WHOLE_MINUTES, wholeMinutes } from "../components/wholeMinutes";
 import { useT, type MessageKey } from "../i18n/context";
 import { formatOpeningHours } from "../i18n/openingHours";
 import { MapView, type MapLayer } from "../map/MapView";
@@ -33,9 +34,10 @@ function nowParts(): { day: Day; time: string } {
 }
 
 /**
- * Find a service (ADR 0025, stage 1): the facilities that offer a service, the travel time to
+ * Find a service (ADR 0025, stages 1 and 2): the facilities that offer a service, the travel time to
  * each from a chosen spatial unit by a chosen mode, whether each is open at a chosen day and
- * time, and the nearest open one. Display only: the times and the suggestion come from the
+ * time, and the suggested one: the nearest, or a less burdened one within the minutes the person
+ * accepts to go further (OQ-57). Display only: the times and the suggestion come from the
  * backend. No address is asked for or sent.
  */
 export function FindServicePage() {
@@ -47,12 +49,26 @@ export function FindServicePage() {
   const [edges, setEdges] = useState<FeatureCollection | null>(null);
   const [unitLayer, setUnitLayer] = useState<FeatureCollection | null>(null);
   const [nodes, setNodes] = useState<FeatureCollection | null>(null);
-  const [route, setRoute] = useState<string[]>([]);
   const [service, setService] = useState("");
   const [unit, setUnit] = useState("");
   const [mode, setMode] = useState<Mode>("walk");
   const [when, setWhen] = useState(nowParts);
-  const [found, setFound] = useState<Found[] | null>(null);
+  // What is typed in the field of extra minutes; null until then: the municipality's default.
+  const [typed, setTyped] = useState<string | null>(null);
+  // The last whole minutes typed: the search goes on with them while the field is invalid.
+  const [extra, setExtra] = useState<number>();
+  const question = useMemo(
+    () => ({ service, unit, mode, day: when.day, time: when.time, extra_minutes: extra }),
+    [service, unit, mode, when, extra],
+  );
+  const [reply, setReply] = useState<{
+    question: typeof question;
+    answer: Schemas["FindServiceOut"];
+  } | null>(null);
+  // An answer is shown only with its own question, never while another one is on the screen.
+  const answer = reply?.question === question ? reply.answer : null;
+  const found = answer?.facilities ?? null;
+  const answered = reply !== null;
   const [error, setError] = useState<unknown>(null);
 
   useEffect(() => {
@@ -83,18 +99,22 @@ export function FindServicePage() {
       .catch(setError);
   }, [dv]);
 
+  const invalid = typed !== null && wholeMinutes(typed) === null;
+  const minutesInUse = extra ?? reply?.answer.extra_minutes;
   useEffect(() => {
-    if (!service || !unit) return;
+    if (!question.service || !question.unit) return;
+    const { extra_minutes, ...rest } = question;
     let current = true;
     unwrap(
       api.GET("/find-service", {
-        params: { query: { service, unit, mode, day: when.day, time: when.time } },
+        params: {
+          query: { ...rest, ...(extra_minutes === undefined ? {} : { extra_minutes }) },
+        },
       }),
     )
       .then((r) => {
         if (current) {
-          setFound(r.facilities);
-          setRoute(r.route_edge_ids);
+          setReply({ question, answer: r });
           setError(null);
         }
       })
@@ -104,11 +124,12 @@ export function FindServicePage() {
     return () => {
       current = false;
     };
-  }, [service, unit, mode, when]);
+  }, [question]);
 
+  const route = useMemo(() => answer?.route_edge_ids ?? [], [answer]);
   const byId = useMemo(() => new Map((found ?? []).map((f) => [f.facility_id, f])), [found]);
   const mapLayers = useMemo<MapLayer[]>(() => {
-    if (!facilities || !found) return [];
+    if (!facilities || !answered) return [];
     const offered: FeatureCollection = {
       type: "FeatureCollection",
       features: facilities.features
@@ -184,7 +205,7 @@ export function FindServicePage() {
         tooltip: (f) => byId.get(String(f.id ?? ""))?.name ?? String(f.id ?? ""),
       },
     ];
-  }, [facilities, found, byId, unitLayer, edges, unit, nodes, route]);
+  }, [facilities, answered, byId, unitLayer, edges, unit, nodes, route]);
 
   if (!dv) {
     return (
@@ -289,20 +310,46 @@ export function FindServicePage() {
         >
           {t("find.now")}
         </button>
+        <label>
+          {t("find.extra")}
+          <input
+            {...WHOLE_MINUTES}
+            value={typed ?? minutesInUse ?? ""}
+            aria-invalid={invalid}
+            aria-describedby="find-extra-help"
+            onChange={(e) => {
+              setTyped(e.target.value);
+              setExtra(wholeMinutes(e.target.value) ?? extra);
+            }}
+          />
+        </label>
+        <p id="find-extra-help" className="muted">
+          {invalid && minutesInUse !== undefined
+            ? t("find.extra_invalid", { n: minutesInUse })
+            : t("find.extra_help")}
+        </p>
       </fieldset>
 
       {found && (
-        <p role="status" data-testid="find-summary" className="panel">
-          {suggested
-            ? t("find.suggested_is", {
-                name: suggested.name,
-                time: minutes(suggested),
-                mode: label(t, "mode", mode),
-              })
-            : found.length === 0
-              ? t("find.none_offer", { service: serviceName })
-              : t("find.none_open", { service: serviceName, unit: unitName })}
-        </p>
+        <div role="status" data-testid="find-summary" className="panel">
+          <p>
+            {suggested
+              ? t(suggested.less_burdened ? "find.suggested_less_burdened" : "find.suggested_is", {
+                  name: suggested.name,
+                  time: minutes(suggested),
+                  mode: label(t, "mode", mode),
+                })
+              : found.length === 0
+                ? t("find.none_offer", { service: serviceName })
+                : t("find.none_open", { service: serviceName, unit: unitName })}
+          </p>
+          {suggested && answer?.burden_unavailable === "no_run" && (
+            <p className="muted">{t("find.burden_no_run")}</p>
+          )}
+          {suggested && !answer?.burden_unavailable && (answer?.extra_minutes ?? 0) > 0 && (
+            <p className="muted">{t("find.burden_estimate")}</p>
+          )}
+        </div>
       )}
 
       <div className="map-grid">
@@ -381,6 +428,14 @@ export function FindServicePage() {
                         <span className="badge badge--succeeded" data-testid="suggested">
                           {t("find.suggested")}
                         </span>
+                        {f.less_burdened && (
+                          <>
+                            {" "}
+                            <span className="badge" data-testid="less-burdened">
+                              {t("find.less_burdened")}
+                            </span>
+                          </>
+                        )}
                       </>
                     )}
                   </th>

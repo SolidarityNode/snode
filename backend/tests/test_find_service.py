@@ -1,4 +1,5 @@
-"""Find a service (ADR 0025, #239): travel times, opening hours, privacy."""
+"""Find a service (ADR 0025, #239, #241): travel times, opening hours, the less burdened
+facility and its default (OQ-57), privacy."""
 
 from __future__ import annotations
 
@@ -151,6 +152,151 @@ def test_a_service_without_hours_uses_those_of_the_facility(  # type: ignore[no-
     assert f4["suggested"]
 
 
+#: Unit A6 by car to the desks F2 (1.8 min, the nearest) and F1 (7 min), both open.
+DESK_A6 = {"service": "S-SD", "unit": "A6", "mode": "car", "day": "mo", "time": "10:00"}
+
+
+def _suggested(response: Any) -> tuple[str, bool]:
+    chosen = [f for f in _by_id(response).values() if f["suggested"]]
+    assert len(chosen) == 1
+    assert not any(f["less_burdened"] for f in _by_id(response).values() if not f["suggested"])
+    return chosen[0]["facility_id"], chosen[0]["less_burdened"]
+
+
+def test_the_less_burdened_facility_is_suggested_within_the_accepted_minutes(  # type: ignore[no-untyped-def]
+    as_admin, as_viewer, worker, db
+) -> None:
+    outcome = import_version(as_admin, "1.0.0")
+    # The baseline run has not finished: the nearest is suggested, and the answer says why.
+    early = _find(as_viewer, **DESK_A6, extra_minutes="10")
+    assert _suggested(early) == ("F2", False)
+    assert early.json()["burden_unavailable"] == "no_run"
+
+    worker.run_until_idle()
+    table = as_viewer.get(f"/runs/{outcome['baseline_run_id']}/tables/facility_coverage").json()
+    category = {r["facility_id"]: r["category"] for r in table if r["service_id"] == "S-SD"}
+    assert category == {"F1": "at_least_90", "F2": "below_70"}
+    found = _by_id(_find(as_viewer, **DESK_A6))
+    assert found["F2"]["travel_time_min"] == pytest.approx(1.8)
+    assert found["F1"]["travel_time_min"] == pytest.approx(7.0)
+    for minutes, expected in (
+        ("0", ("F2", False)),
+        ("3", ("F2", False)),
+        ("5", ("F2", False)),  # F1 is 5.2 minutes further
+        ("6", ("F1", True)),
+        ("10", ("F1", True)),
+    ):
+        answer = _find(as_viewer, **DESK_A6, extra_minutes=minutes)
+        assert _suggested(answer) == expected
+        assert answer.json()["extra_minutes"] == int(minutes)
+        assert answer.json()["burden_unavailable"] is None
+    # The route shown is the one to the suggested facility, not to the nearest.
+    near = _find(as_viewer, **DESK_A6, extra_minutes="0").json()["route_edge_ids"]
+    assert _find(as_viewer, **DESK_A6, extra_minutes="10").json()["route_edge_ids"] != near
+    # A closed facility is never suggested: at 19:00 F2 is closed and F1 is the nearest left.
+    evening = _find(as_viewer, **{**DESK_A6, "time": "19:00"}, extra_minutes="10")
+    assert _suggested(evening) == ("F1", False)
+
+    # A facility no demand reaches has no category: it counts as the worst one.
+    db.execute(
+        text(
+            "UPDATE run_tables SET rows = (SELECT jsonb_agg(CASE WHEN r->>'facility_id' = 'F1' "
+            'THEN r || \'{"category": null, "reached": false}\' ELSE r END) '
+            "FROM jsonb_array_elements(rows::jsonb) r) WHERE table_name = 'facility_coverage'"
+        )
+    )
+    db.commit()
+    assert _suggested(_find(as_viewer, **DESK_A6, extra_minutes="10")) == ("F2", False)
+
+    # A finished run of a model version without the table does not give the burden either.
+    db.execute(text("DELETE FROM run_tables WHERE table_name = 'facility_coverage'"))
+    db.commit()
+    older = _find(as_viewer, **DESK_A6, extra_minutes="10")
+    assert _suggested(older) == ("F2", False)
+    assert older.json()["burden_unavailable"] == "no_run"
+
+
+def test_only_a_run_of_the_current_situation_on_the_active_data_gives_the_burden(  # type: ignore[no-untyped-def]
+    as_admin, as_analyst, worker
+) -> None:
+    import_version(as_admin, "1.0.0")
+    baseline = next(s for s in as_analyst.get("/scenarios").json() if s["is_baseline"])
+
+    def reason() -> str | None:
+        answer = _find(as_analyst, **DESK_A6, extra_minutes="10").json()
+        return answer["burden_unavailable"]  # type: ignore[no-any-return]
+
+    # The baseline of the import is cancelled; a plain cut-off run and a scenario run finish.
+    for run in as_analyst.get("/runs").json():
+        assert as_admin.post(f"/runs/{run['id']}/cancel").status_code == 200
+    sid = as_analyst.post("/scenarios", json=CLOSE_E02).json()["id"]
+    cutoff = {"scenario_id": baseline["id"], "seed": 1, "config": {"w_form": "cutoff"}}
+    for body in (cutoff, {"scenario_id": sid, "seed": 1}):
+        assert as_analyst.post("/runs", json=body).status_code == 201
+    worker.run_until_idle()
+    assert reason() == "no_run"
+    assert as_analyst.post("/runs", json={"scenario_id": baseline["id"]}).status_code == 201
+    worker.run_until_idle()
+    assert reason() is None
+    # New data: the runs on the earlier version no longer count until the new baseline finishes.
+    import_version(as_admin, "1.1.0")
+    assert reason() == "no_run"
+    worker.run_until_idle()
+    assert reason() is None
+
+
+def test_the_default_is_kept_apart_from_the_parameter_set(  # type: ignore[no-untyped-def]
+    as_admin, as_analyst, as_viewer, worker, db
+) -> None:
+    import_version(as_admin, "1.0.0")
+    worker.run_until_idle()
+    baseline = next(s for s in as_analyst.get("/scenarios").json() if s["is_baseline"])
+    body = {"scenario_id": baseline["id"], "seed": 1}
+    run = as_analyst.post("/runs", json=body).json()
+    worker.run_until_idle()
+    before = as_analyst.get("/parameter-set").json()
+
+    unset = as_viewer.get("/find-service/default").json()
+    assert unset == {"extra_minutes": 0, "set_by": None, "set_at": None, "can_edit": False}
+    assert _suggested(_find(as_viewer, **DESK_A6)) == ("F2", False)
+    refused = as_viewer.put("/find-service/default", json={"extra_minutes": 10})
+    assert refused.status_code == 403
+    for bad in (-1, 2.5, "x", 1441, None):
+        answer = as_analyst.put("/find-service/default", json={"extra_minutes": bad})
+        assert answer.status_code == 422, bad
+
+    saved = as_analyst.put("/find-service/default", json={"extra_minutes": 10})
+    assert saved.status_code == 200
+    assert saved.json()["extra_minutes"] == 10
+    assert saved.json()["set_by"] == "analyst"
+    assert saved.json()["set_at"]
+    assert saved.json()["can_edit"] is True
+    # The search starts from the default; the person may ask for another value.
+    answer = _find(as_viewer, **DESK_A6)
+    assert answer.json()["extra_minutes"] == 10
+    assert _suggested(answer) == ("F1", True)
+    assert _suggested(_find(as_viewer, **DESK_A6, extra_minutes="0")) == ("F2", False)
+
+    after = as_analyst.get("/parameter-set").json()
+    assert (after["version"], after["sha256"]) == (before["version"], before["sha256"])
+    assert after["sets"] == before["sets"] == []
+    again = as_analyst.post("/runs", json=body)
+    assert again.status_code == 200  # the earlier run, not a new one
+    assert again.json()["id"] == run["id"]
+
+    # Every change is kept with who made it; saving the same value again is not a change.
+    as_admin.put("/find-service/default", json={"extra_minutes": 10})
+    as_admin.put("/find-service/default", json={"extra_minutes": 0})
+    rows = db.execute(
+        text(
+            "SELECT d.extra_minutes, u.name FROM service_search_defaults d "
+            "JOIN users u ON u.id = d.created_by WHERE d.created_at IS NOT NULL ORDER BY d.id"
+        )
+    ).all()
+    assert [tuple(r) for r in rows] == [(10, "analyst"), (0, "admin")]
+    assert as_viewer.get("/find-service/default").json()["extra_minutes"] == 0
+
+
 def test_errors(as_admin, as_analyst, app) -> None:  # type: ignore[no-untyped-def]
     assert _find(as_analyst).status_code == 404  # no data version yet
     import_version(as_admin, "1.0.0")
@@ -160,7 +306,10 @@ def test_errors(as_admin, as_analyst, app) -> None:  # type: ignore[no-untyped-d
     assert _find(as_analyst, time="10:00").status_code == 422
     assert _find(as_analyst, day="mo", time="25:00").status_code == 422
     assert _find(as_analyst, mode="bike").status_code == 422
+    for bad in ("-1", "2.5", "x", "1441"):
+        assert _find(as_analyst, extra_minutes=bad).status_code == 422
     assert _find(TestClient(app)).status_code in (401, 403)  # signed in only
+    assert TestClient(app).get("/find-service/default").status_code in (401, 403)
 
 
 def test_no_address_is_stored_or_logged(  # type: ignore[no-untyped-def]

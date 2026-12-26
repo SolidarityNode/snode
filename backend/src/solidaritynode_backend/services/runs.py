@@ -39,11 +39,11 @@ from solidaritynode_core.accessibility import BASELINE_WEIGHT_FORM
 from solidaritynode_core.model import ModelResult, ModelSpec, UnitId, get_registry
 from solidaritynode_core.scenarios import check_references
 from solidaritynode_core.uncertainty import DEFAULT_INTERVAL, summarise_result, summarise_totals
-from sqlalchemy import Engine, Select, select, text
+from sqlalchemy import Engine, Select, func, select, text
 from sqlalchemy.orm import Session
 
 from solidaritynode_backend.config import Settings
-from solidaritynode_backend.jobs import JobContext, PostgresJobRunner
+from solidaritynode_backend.jobs import JobContext, JobStatus, PostgresJobRunner
 from solidaritynode_backend.messages import msg
 from solidaritynode_backend.orm import DataVersion, Job, Run, Scenario, ScenarioVersion
 from solidaritynode_backend.schemas.scenario import ScenarioBody
@@ -240,6 +240,27 @@ class CreatedRun:
 
     run: Run
     reused: bool
+
+
+def baseline_runs(data_version_id: int, model_id: str, form: str) -> Select[Run]:
+    """The succeeded runs of the current situation on a data version, newest first.
+
+    Only those of ``model_id`` with the access weight ``form``: a run with the plain cut-off
+    (Spec 01 R10) never stands for the current situation of other runs. A run that recorded no
+    form counts as Gaussian.
+    """
+    return (
+        select(Run)
+        .join(Job, Job.id == Run.job_id)
+        .where(
+            Run.is_baseline,
+            Run.data_version_id == data_version_id,
+            Run.model_id == model_id,
+            func.coalesce(Run.config["w_form"].as_string(), BASELINE_WEIGHT_FORM) == form,
+            Job.status == JobStatus.SUCCEEDED,
+        )
+        .order_by(Run.created_at.desc())
+    )
 
 
 def draw_seed() -> int:

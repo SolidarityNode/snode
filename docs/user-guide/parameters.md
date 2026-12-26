@@ -45,6 +45,14 @@ The new value appears after the package's values of the same kind, marked **adde
 
 When a rule is broken, nothing is saved and a message names the row and says what is missing. A service whose time limits of the staff's trip come from the data package cannot be changed to one where the residents travel. The source you give appears in **History of changes**. **Undo my change** goes back to the package's configuration.
 
+## Service search { #service-search }
+
+At the end of the page, **Service search** holds the **default minutes to go further**: how many minutes further than the nearest facility a person accepts to go for a less burdened one, when they open [Find a service](find-service.md). Each person can change it every time they search.
+
+Analysts and administrators type whole minutes, 0 or more, and click **Save the default**. The page says who set it and when. Until it is set it is 0, so the nearest facility is suggested.
+
+This is not a parameter of the model: saving it changes neither **Version in use** nor any run.
+
 ## After a data update
 
 Your changes stay when a new data package version is activated. If the package's value of a row you changed is now different, or gone, or the row names something the new data no longer have, a box **After the data update** lists it with the package's value now. **Remove my change** drops it; **Keep my changes as they are** keeps them all. A change that names something the data no longer have does not apply until you remove it.
