@@ -24,7 +24,7 @@ flowchart LR
 
 ![Sources](../uat/screenshots/02-hub-onboarding/03-sources.png)
 
-A **raw source** is a versioned file: boundaries, spatial units, network, population, groups, services or public transport (DEM and other files are stored but not processed). Registering it **stores** it and checks its structure; nothing is processed. Give name, layer type, version, coverage, licence, attribution and the processing note (`DP-NNN`). The same name and version with other content is refused: register a new version.
+A **raw source** is a versioned file: boundaries, spatial units, network, population, settlements, groups, services or public transport (DEM and other files are stored but not processed). Registering it **stores** it and checks its structure; nothing is processed. Give name, layer type, version, coverage, licence, attribution and the processing note (`DP-NNN`). The same name and version with other content is refused: register a new version.
 
 A network may mark **one-way edges**, as times per direction or as a direction field ([Networks in QGIS](../data-processing/network-qgis.md)); without them, every edge has the same time both ways. Large files can be registered from the terminal:
 
@@ -49,6 +49,8 @@ make hub-register-source FILE=/path/boundaries.gpkg NAME="National boundaries" L
 ![Municipality page with the base-step report](../uat/screenshots/02-hub-onboarding/02-municipality-base-report.png)
 
 The municipality page shows the **validation report** (errors, warnings, information), the sources used, the status history and the buttons **ready for review** and back. The report lists, among others, one-way edges and network parts per mode, and spatial units that reach the network but cannot come back, or the reverse: check the one-way edges there.
+
+A **postal code that spans two municipalities** is split at the boundary when people live on both sides: each part is a spatial unit of its own municipality, with its own residents. When the boundary crosses only uninhabited land, the postal code stays whole, in the municipality of its settlements. This needs a **settlements** source, with building blocks where there are any. The report lists the postal codes that were split and how their residents were shared; a share by residential area is an estimate ([DP-003](../data-processing/DP-003-hub-base-step.md), step 3a).
 
 ## Facilities
 

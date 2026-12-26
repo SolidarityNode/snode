@@ -14,6 +14,8 @@ the study area (#121, ADR 0021): upload, refusal of a broken row, rows the packa
 on a fresh hub. **Synthetic data only**; no scientific
 method is involved.
 
+Steps 59f–59h check postal codes that span two municipalities (OQ-58, #274).
+
 Before you start, complete the one-time setup in [`README.md`](README.md#1-one-time-setup-on-a-fresh-machine-windows-with-wsl2-and-podman).
 Tick each step when the result matches. If a step does not match, stop and report it (step
 number, what you saw, build commit from the footer) as a comment on the PR.
@@ -66,7 +68,7 @@ hub's Mailpit, <http://127.0.0.1:8125>). ☐
 
 *Expected:* the page **Onboarding of municipalities** opens. A **hub** badge is next to the name
 SN Kintsugi. The menu shows **Onboarding, Sources, Facilities, Coverage, Study areas and
-packages, Installations, Admin, Health**. The table lists **M-A, M-B, M-C, M-D**, each "not started", each with
+packages, Installations, Admin, Health**. The table lists **M-A** to **M-F**, each "not started", each with
 a button **Start onboarding of …**. The footer ends with a **User guide** link.
 
 **4.** Point at **User guide** in the footer. ☐
@@ -76,7 +78,7 @@ build; a production build links to the platform's `major.minor`, for example `..
 
 **5.** Click **Sources**. ☐
 
-*Expected:* seven sources, all version `2026-11`, coverage `national`, licence
+*Expected:* eight sources, version `2026-12` (the timetable, services and groups `2026-11`), coverage `national`, licence
 `AGPL-3.0-or-later`, processing note `DP-005`, quality "open data", each marked "(synthetic)":
 
 | Name | Layer type | SHA-256 starts with |
@@ -84,22 +86,23 @@ build; a production build links to the platform's `major.minor`, for example `..
 | Synthetic regional bus timetable (GTFS) | public transport | `58f833e32285` |
 | Synthetic services | services | `36732e56fd22` |
 | Synthetic social groups | social groups | `5c88a39f134f` |
-| Synthetic national population | population | `77914562914e` |
-| Synthetic national road network | network | `cae1845ca27d` |
-| Synthetic national spatial units | spatial units | `e62e64971fbc` |
-| Synthetic national boundaries | boundaries | `a2528327597f` |
+| Synthetic national settlements | settlements | `de792a8dbfb7` |
+| Synthetic national population | population | `539f192d350a` |
+| Synthetic national road network | network | `81d49247e264` |
+| Synthetic national spatial units | spatial units | `ba26b6e2228a` |
+| Synthetic national boundaries | boundaries | `ef3d9ec13daa` |
 
 **6.** In **Register a source**, choose the file
 `data/synthetic/demo/hub/sources/boundaries.gpkg`, name `Synthetic national boundaries`, layer
-type **boundaries**, version `2026-11`, coverage `national`, licence `AGPL-3.0-or-later`,
+type **boundaries**, version `2026-12`, coverage `national`, licence `AGPL-3.0-or-later`,
 attribution `test`, processing note `DP-005`, and click **Register**. ☐
 
-*Expected:* "Source Synthetic national boundaries 2026-11 was already registered with the same
-content: nothing changed." The list still has seven sources.
+*Expected:* "Source Synthetic national boundaries 2026-12 was already registered with the same
+content: nothing changed." The list still has eight sources.
 
 **7.** Click **Coverage**. ☐
 
-*Expected:* the **Coverage matrix** lists M-A … M-D with all seven layers (boundaries, spatial
+*Expected:* the **Coverage matrix** lists M-A … M-F with all seven layers (boundaries, spatial
 units, population, network, facilities, public transport, susceptibility indicators) **missing**
 (in red): nothing is processed yet.
 
@@ -117,7 +120,7 @@ needed) "Onboarding status: **base data ready** · 0 open and 0 closed facilitie
 
 **10.** Look at **Validation report of the base step**. ☐
 
-*Expected:* "Record 1: succeeded (DP-003, …)", "M-A: 49 feature(s) added, 0 changed, 0
+*Expected:* "Record 1: succeeded (DP-003, …)", "M-A: 53 feature(s) added, 0 changed, 0
 closed.", **no errors or warnings**, and nine lines under **Information (9)**: "Population of
 M-A: 4180 (all groups summed)", the same for M-B (765), M-C (500) and M-D (735): the buffer rule
 is travel time with a 45-minute limit, so the base step loads every municipality a car could
@@ -125,7 +128,7 @@ reach within it (DP-003); "car: 1 one-way edge(s)." (E11, ADR 0024); "12 spatial
 were linked to the network node nearest to a point inside them (DP-003)"; per mode,
 "walking: the network of the area has 1 strongly connected part(s)" and the same for car; and
 "1 edge(s) are flights of steps".
-**Inputs** lists the six sources
+**Inputs** lists the seven sources
 with versions and SHA-256.
 
 **11.** Look at **Status history**. ☐
@@ -136,7 +139,7 @@ processing record 1".
 **12.** Click **Coverage**, set **Show** to "onboarded municipalities". ☐
 
 *Expected:* only **M-A** ("base data ready"): boundaries, spatial units, population and network
-"open data", "version 2026-11", updated today; facilities, public transport and susceptibility
+"open data", "version 2026-12", updated today; facilities, public transport and susceptibility
 indicators **missing**. With **Show** "all municipalities", **M-B**, **M-C** and **M-D** also
 have base layers (candidates for A's buffer) but stay "not started".
 
@@ -268,7 +271,7 @@ dates as `29/11/2026, 16:49:39` (the UI language), not in the browser's format.
 
 *Expected:* M-A "published", facilities **estimated** (the day centre is estimated: the worst
 quality counts), "changeset 3"; M-B "facilities in progress", facilities **verified by
-the municipality**, "changeset 4"; M-C and M-D "not started", facilities **missing**. Switch **Language** to Ελληνικά: the matrix reads «Πίνακας
+the municipality**, "changeset 4"; M-C to M-F "not started", facilities **missing**. Switch **Language** to Ελληνικά: the matrix reads «Πίνακας
 κάλυψης», «λείπει», «επαληθευμένο από τον δήμο», «ανοιχτά δεδομένα», «δέσμη αλλαγών 3», and the
 status of M-B «δομές υπό καταχώριση».
 
@@ -701,6 +704,44 @@ the same for **M-B**. Import no facility. Create the study area of step 21 and c
 *Expected:* the card says "core: M-A · buffer: M-B, M-C, M-D (travel time)": the roads of all
 three are within 45 car minutes of M-A. The job ends with **succeeded** and **Package versions**
 lists **1.0.0** "published".
+
+**59f.** Postal codes that span two municipalities (OQ-58, #274; the example is in
+[DP-005](../data-processing/DP-005-synthetic-hub-sources.md), step 1a). As `demo-admin`: **Onboarding** →
+**Start onboarding of M-E**, follow it until **succeeded**, and read the **Validation report of
+the base step**. ☐
+
+*Expected:* no errors or warnings. Under **Information (13)**:
+
+- "Spatial unit 90002 has residents in more than one municipality and was split at the boundary:
+  90002-M-E (G-LOW 80, G-MOB 35, G-OLD 130); 90002-M-F (G-LOW 60, G-MOB 25, G-OLD 90)." and "every
+  settlement lies in one municipality, so each part has the residents of its own settlements";
+- 90003 split into 90003-M-E (G-LOW 24, G-MOB 12, G-OLD 42) and 90003-M-F (G-LOW 36, G-MOB 17,
+  G-OLD 58): "the boundary cuts settlement OIK-4; each part has the residents of the building blocks
+  on its side";
+- 90005 split into 90005-M-E (G-LOW 33, G-MOB 17, G-OLD 61) and 90005-M-F (G-LOW 22, G-MOB 11,
+  G-OLD 40): "the boundary cuts settlement OIK-6; its residents were shared by residential area
+  (M-E 60 %, M-F 40 %), an estimate";
+- "1 spatial unit(s) have residents on one side only of a municipal boundary that crosses them and
+  stay whole: 90001.";
+- "Population of M-E: 884 (all groups summed)" and "Population of M-F: 492 (all groups summed)".
+
+**59g.** **Facilities** → **M-E**: upload `facilities-M-E.csv` (source `Synthetic municipal
+register`), **Check the file**, **Approve**. Then **Study areas and packages** → create
+`study-area-e`, name `Study area E (fictional)`, core municipality **M-E**, "hub default", and
+click **Publish 1.0.0**. When it has **succeeded**, click **Download 1.0.0 (.zip)**. ☐
+
+*Expected:* the preview puts the new facility in spatial unit 90003-M-E. The card says "core: M-E ·
+buffer: M-F (travel time)".
+
+**59h.** In the municipal installation, which `make uat-hub` left empty, as `demo-admin`:
+**Admin** → **Or upload a package archive** → the downloaded file → **Confirm import**. Open
+**Study area** and click the spatial units on the map. ☐
+
+*Expected:* eight spatial units. Those of M-E are 90001 (whole, also over the land beyond the
+boundary), 90002-M-E, 90003-M-E and 90005-M-E; those of the neighbouring municipality M-F are
+90002-M-F, 90003-M-F, 90004 and 90005-M-F. Each shows its own municipality and the residents of step 59f.
+90003-M-F is named "Postal code 90003 (fictional), part of Municipality F (fictional)". The two parts of
+90005 have the hatching of an estimate.
 
 ## K. Finish
 
