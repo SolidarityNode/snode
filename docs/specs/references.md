@@ -78,6 +78,14 @@ Status: **proposed** · DOI checked 2026-12-02 · Key: `foster1984`
 
 - **OQ-24**: the Foster–Greer–Thorbecke family of decomposable measures of breadth, depth and severity of shortfall. Where: *not yet located: find it when reading*
 
+### Glasserman & Yao (1992) { #glasserman1992 }
+
+Glasserman, P., Yao, D.D. (1992). Some Guidelines and Guarantees for Common Random Numbers. *Management Science*, 38(6), 884–908. <https://doi.org/10.1287/mnsc.38.6.884>
+
+Status: **proposed** · Key: `glasserman1992`
+
+- **ADR 0017**: conditions under which common random numbers are effective when simulated systems are compared. Where: *not yet located: find it when reading*
+
 ### Herman & Usher (2017) { #herman2017 }
 
 Herman, J., Usher, W. (2017). SALib: An open-source Python library for Sensitivity Analysis. *Journal of Open Source Software*, 2(9), 97. <https://doi.org/10.21105/joss.00097>
@@ -85,6 +93,14 @@ Herman, J., Usher, W. (2017). SALib: An open-source Python library for Sensitivi
 Status: **proposed** · DOI checked 2026-12-11 · Key: `herman2017`
 
 - **OQ-43**: an open-source Python implementation of variance-based (Sobol) sensitivity analysis with the Saltelli sampling design. Where: *not yet located: find it when reading*
+
+### Hutson & Yu (2023) { #hutson2023 }
+
+Hutson, A.D., Yu, H. (2023). The Sign Test, Paired Data, and Asymmetric Dependence: A Cautionary Tale. *The American Statistician*, 77(1), 35–40. <https://doi.org/10.1080/00031305.2022.2110938>
+
+Status: **proposed** · Key: `hutson2023`
+
+- **ADR 0017**: the median of paired differences can differ from the difference of the medians when the joint distribution is asymmetric. Where: *abstract*
 
 ### INSPIRE Thematic Working Group Transport Networks (2024) { #inspiretn }
 
@@ -101,6 +117,14 @@ Koller, D., Friedman, N. (2009). Probabilistic Graphical Models: Principles and 
 Status: **proposed** · Key: `koller2009`
 
 - **OQ-16**: learning the parameters of a Bayesian network from data, with Dirichlet priors per conditional distribution. Where: *not yet located: find it when reading*
+
+### Law (2015) { #law2015 }
+
+Law, A.M. (2015). Simulation Modeling and Analysis. McGraw-Hill Education.
+
+Status: **proposed** · Key: `law2015`
+
+- **ADR 0017**: two simulated systems are compared by the differences of paired replications, with common random numbers to reduce the variance of the difference. Where: *not yet located: find it when reading*
 
 ### Levesque et al. (2013) { #levesque2013 }
 
