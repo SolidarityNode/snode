@@ -1,5 +1,7 @@
 """The Paper 1 BBN: states, CPTs from the draws, queries and explanations (#89; Spec 01 §4.4).
 
+Also the what-if guide of the area (#322; OQ-61).
+
 Known answers on constructed draws: the gap thresholds and terciles of OQ-7, CPTs equal to the
 frequencies, an unseen parent combination with a uniform row, the network's answer equal to a
 brute-force sum over the joint distribution (an independent NumPy reference, ADR 0004), and the
@@ -19,11 +21,14 @@ from solidaritynode_core.service_gap.bbn import (
     GAP_STATES,
     NODE_STATES,
     PARENTS,
+    LearnedNetwork,
     NetworkDraws,
+    WhatIf,
     explain_units,
     gap_states,
     learn_network,
     tercile_states,
+    what_if_rows,
 )
 
 
@@ -165,6 +170,113 @@ def test_a_unit_is_explained_by_its_own_draws() -> None:
         NetworkDraws(("U1",), dict.fromkeys(CAUSES, zeros), zeros)
 
 
+def _hand_network() -> LearnedNetwork:
+    """20 draws, demand always low, both accesses equal (synthetic, OQ-61).
+
+    | access | capacity | draws | High |
+    | ------ | -------- | ----- | ---- |
+    | low    | low      | 8     | 6    |
+    | low    | high     | 2     | 1    |
+    | high   | low      | 2     | 1    |
+    | high   | high     | 8     | 0    |
+    """
+    cells = [(0, 0, 8, 6), (0, 2, 2, 1), (2, 0, 2, 1), (2, 2, 8, 0)]
+    access = np.concatenate([np.full(n, a) for a, _, n, _ in cells])
+    return learn_network(
+        {
+            "demand": np.zeros(20),
+            "access_no_car": access,
+            "access_car": access,
+            "capacity_in_reach": np.concatenate([np.full(n, c) for _, c, n, _ in cells]),
+            GAP_NODE: np.concatenate([[2] * high + [0] * (n - high) for *_, n, high in cells]),
+        }
+    )
+
+
+def test_what_if_equals_the_back_door_sum_by_hand() -> None:
+    """Setting capacity in reach keeps access as it is: half low, half high (10 draws each)."""
+    network = _hand_network()
+    high = network.what_if("capacity_in_reach", "high")
+    # 0.5 x 1/2 + 0.5 x 0/8; where it *is* high the gap is High in 1 of 10 draws.
+    assert high.probability == pytest.approx({"Low": 0.75, "Medium": 0.0, "High": 0.25})
+    assert high.without == pytest.approx({"Low": 0.6, "Medium": 0.0, "High": 0.4})  # 8 of 20
+    assert (high.never_drawn_share, high.accurate) == (0.0, True)
+    # 0.5 x 6/8 + 0.5 x 1/2
+    assert network.what_if("capacity_in_reach", "low").probability["High"] == pytest.approx(0.625)
+    # Access without a car moves access with a car and capacity in reach: 0.2 x 1/2 + 0.8 x 0.
+    assert network.what_if("access_no_car", "high").probability["High"] == pytest.approx(0.1)
+    assert network.what_if("demand", "low").probability["High"] == pytest.approx(0.4)
+
+
+def test_the_share_on_combinations_never_drawn_marks_the_answer() -> None:
+    """No draw has low access without a car and high access with one: half of the weight."""
+    answer = _hand_network().what_if("access_car", "high")
+    assert answer.never_drawn_share == pytest.approx(0.5)
+    assert answer.probability["High"] == pytest.approx(0.5 / 3 + 0.5 * 0.1)  # uniform row: 1/3
+    assert not answer.accurate
+    assert WhatIf("demand", "low", {}, {}, 0.05).accurate  # marked only above 5 %
+    assert not WhatIf("demand", "low", {}, {}, 0.0501).accurate
+
+
+def test_what_if_rows_leave_out_states_never_seen_and_name_what_cannot_be_set() -> None:
+    network = _hand_network()
+    rows = what_if_rows(network, staff_travel=True)
+    assert {(r["cause"], r["cause_state"]) for r in rows} == {
+        ("demand", "low"),
+        *((c, s) for c in CAUSES[1:] for s in ("low", "high")),
+    }
+    assert len(rows) == 7 * len(GAP_STATES)
+    # Where the staff travel, access with a car alone cannot be set; the answer is still there.
+    assert {r["cause"] for r in rows if r["cannot_set"] == "staff_travel"} == {"access_car"}
+    assert all(r["cannot_set"] for r in rows if r["cause"] == "access_car")
+    assert all(r["cannot_set"] is None for r in what_if_rows(network, staff_travel=False))
+    with pytest.raises(ValueError, match="no draw has demand in the state high"):
+        network.what_if("demand", "high")
+    with pytest.raises(ValueError, match="unknown cause"):
+        network.what_if(GAP_NODE, "High")
+
+
+def _brute_force_do(
+    network: LearnedNetwork, cause: str, state: str
+) -> tuple[dict[str, float], float]:
+    """``P(gap | do(cause))`` and the never-drawn share, by the truncated product (reference)."""
+    index = {
+        (node, *(r["parent_states"][p] for p in PARENTS[node]), r["child_state"]): r
+        for node, rows in network.cpts.items()
+        for r in rows
+    }
+    answer, unseen = dict.fromkeys(GAP_STATES, 0.0), 0.0
+    for d, n, c, k in product(NODE_STATES, repeat=4):
+        factors = {
+            "demand": ("demand", d),
+            "access_no_car": ("access_no_car", n),
+            "access_car": ("access_car", n, c),
+            "capacity_in_reach": ("capacity_in_reach", n, c, k),
+        }
+        if factors.pop(cause)[-1] != state:
+            continue
+        weight = float(np.prod([index[key]["probability"] for key in factors.values()]))
+        gap = {g: index[(GAP_NODE, d, n, c, k, g)] for g in GAP_STATES}
+        for g in GAP_STATES:
+            answer[g] += weight * gap[g]["probability"]
+        if sum(r["count"] for r in gap.values()) == 0:
+            unseen += weight
+    return answer, unseen
+
+
+@pytest.mark.parametrize("n", [60, 5000])  # 60 draws leave many combinations never drawn
+def test_what_if_equals_the_brute_force_reference(n: int) -> None:
+    network = learn_network(_random_states(n, 4))
+    shares = []
+    for cause, state in product(CAUSES, NODE_STATES):
+        answer = network.what_if(cause, state)
+        reference, unseen = _brute_force_do(network, cause, state)
+        assert answer.probability == pytest.approx(reference, abs=1e-9)
+        assert answer.never_drawn_share == pytest.approx(unseen, abs=1e-9)
+        shares.append(unseen)
+    assert max(shares) > 0
+
+
 def test_no_network_connection_is_opened(monkeypatch: pytest.MonkeyPatch) -> None:
     """ADR 0004: pgmpy brings an HTTP client; learning and queries must never use it."""
     import socket
@@ -176,3 +288,4 @@ def test_no_network_connection_is_opened(monkeypatch: pytest.MonkeyPatch) -> Non
     monkeypatch.setattr(socket, "create_connection", refuse)
     network = learn_network(_random_states(500, 3))
     assert network.query("High")["demand"]["high"] > 0
+    assert network.what_if("demand", "high").probability["High"] > 0

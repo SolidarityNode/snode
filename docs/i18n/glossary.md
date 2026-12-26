@@ -108,6 +108,7 @@ concept's term the same everywhere; do not translate one concept two ways.
 | service units / reference period | μονάδες υπηρεσίας / περίοδος αναφοράς | proposed | Greek docs (home) |
 | two-step floating catchment area (2SFCA) | μέθοδος κινητής περιοχής εξυπηρέτησης δύο βημάτων (2SFCA) | proposed | Greek docs (home) |
 | (Dynamic) Bayesian Network | (δυναμικό) μπεϋζιανό δίκτυο | proposed | Greek docs (home) |
+| what-if guide of the Bayesian network; to set a cause (OQ-61) | οδηγός «τι θα γινόταν αν»· κάνουμε μια αιτία χαμηλή, μεσαία ή υψηλή | proposed (#322) | CSV export, Greek user guide |
 | sensitivity analysis | ανάλυση ευαισθησίας | proposed | Greek docs (home, roadmap) |
 | expert elicitation | συλλογή της γνώμης ειδικών | proposed | Greek docs (home) |
 | operational support | επιχειρησιακή υποστήριξη | proposed | Greek docs (home) |

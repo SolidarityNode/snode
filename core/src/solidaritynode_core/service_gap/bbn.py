@@ -17,6 +17,12 @@ inference (variable elimination) in pgmpy (ADR 0004).
 Explanations (maintainer, 2026-12-15, #89): **per spatial unit**, from the unit's own draws
 (among its draws in a gap state, how often each cause is in each state, next to how often in all
 its draws); **per area**, from the network (``P(cause state | gap state)`` over all core units).
+
+What-if guide (OQ-61, amended 2026-12-26; #322): for the area only, ``P(gap state | do(cause =
+state))``, the probability of each gap state if only that cause were set. A guide to which
+scenario to try, never a result: probabilities only, no service units. An answer may need
+combinations of causes that no draw holds; the share of its weight on them goes with it, and
+above :data:`NEVER_DRAWN_LIMIT` the answer is marked as not accurate.
 """
 
 from __future__ import annotations
@@ -24,6 +30,7 @@ from __future__ import annotations
 import warnings
 from collections.abc import Mapping
 from dataclasses import dataclass
+from functools import cached_property
 from itertools import product
 from typing import Any
 
@@ -37,14 +44,17 @@ __all__ = [
     "CAUSES",
     "GAP_NODE",
     "GAP_STATES",
+    "NEVER_DRAWN_LIMIT",
     "NODE_STATES",
     "PARENTS",
     "LearnedNetwork",
     "NetworkDraws",
+    "WhatIf",
     "explain_units",
     "gap_states",
     "learn_network",
     "tercile_states",
+    "what_if_rows",
 ]
 
 GAP_NODE = "service_gap_state"
@@ -70,6 +80,9 @@ ADVERSE: Mapping[str, str] = {
     "capacity_in_reach": "low",
 }
 """The state of each cause that goes with a larger gap (more demand, less access or capacity)."""
+NEVER_DRAWN_LIMIT = 0.05
+"""A what-if answer with a larger share of its weight on combinations of causes never drawn is
+marked as not accurate (OQ-61 amended 2026-12-26; provisional)."""
 _NO_STATE = -1
 
 
@@ -158,6 +171,31 @@ class NetworkDraws:
 
 
 @dataclass(frozen=True)
+class WhatIf:
+    """One what-if answer of the network for the area: a guide, not a result (OQ-61).
+
+    Attributes:
+        cause: The cause that is set, one of :data:`CAUSES`.
+        cause_state: The state it is set to, one of :data:`NODE_STATES`.
+        probability: ``P(gap state | do(cause = cause_state))`` per gap state.
+        without: ``P(gap state)`` per gap state, from the same network with nothing set.
+        never_drawn_share: Share (0 to 1) of the answer's weight on combinations of causes that
+            no draw holds, whose row in the probability table is uniform.
+    """
+
+    cause: str
+    cause_state: str
+    probability: Mapping[str, float]
+    without: Mapping[str, float]
+    never_drawn_share: float
+
+    @property
+    def accurate(self) -> bool:
+        """False above :data:`NEVER_DRAWN_LIMIT` (OQ-61 amended 2026-12-26)."""
+        return self.never_drawn_share <= NEVER_DRAWN_LIMIT
+
+
+@dataclass(frozen=True)
 class LearnedNetwork:
     """A network with CPTs learned from the draws (Spec 01 §4.4, R26; ADR 0004).
 
@@ -169,6 +207,7 @@ class LearnedNetwork:
     cpts: Mapping[str, tuple[Mapping[str, Any], ...]]
     n_draws: int
 
+    @cached_property
     def _model(self) -> Any:  # noqa: ANN401 (pgmpy has no types)
         with warnings.catch_warnings():
             # pgmpy 1.1.2 announces a renamed estimator on import; core does not use it.
@@ -223,13 +262,95 @@ class LearnedNetwork:
             warnings.simplefilter("ignore", FutureWarning)
             from pgmpy.inference import VariableElimination
 
-        engine = VariableElimination(self._model())
+        engine = VariableElimination(self._model)
         out: dict[str, dict[str, float]] = {}
         for cause in CAUSES:
             factor = engine.query([cause], evidence={GAP_NODE: gap_state}, show_progress=False)
             names = factor.state_names[cause]
             out[cause] = {str(s): float(v) for s, v in zip(names, factor.values, strict=True)}
         return out
+
+    def seen(self, cause: str, state: str) -> bool:
+        """Whether any draw used for learning has ``cause`` in ``state``."""
+        return any(r["count"] for r in self.cpts[cause] if r["child_state"] == state)
+
+    @cached_property
+    def _without(self) -> dict[str, float]:
+        """``P(gap state)`` with nothing set, by exact inference."""
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", FutureWarning)
+            from pgmpy.inference import VariableElimination
+
+        factor = VariableElimination(self._model).query([GAP_NODE], show_progress=False)
+        return _by_state(factor)
+
+    def what_if(self, cause: str, state: str) -> WhatIf:
+        """``P(gap state | do(cause = state))``, next to ``P(gap state)``: a guide, not a result.
+
+        The cause is set and the others keep their own probabilities: its causes do not follow
+        it (no reading back from effect to cause), its effects do (setting access without a car
+        also moves access with a car and capacity in reach). Computed by adjusting for the
+        cause's parents (back-door sum) with exact inference.
+
+        Args:
+            cause: One of :data:`CAUSES`.
+            state: One of :data:`NODE_STATES` that occurs in the draws.
+
+        Returns:
+            Probabilities (0 to 1) of the gap states with and without the intervention, and the
+            share of the answer's weight on combinations of causes never drawn.
+
+        Raises:
+            ValueError: For an unknown cause, or a state no draw has.
+
+        Spec: Spec 01 §2 (point 10), §4.5; OQ-61 (amended 2026-12-26), OQ-50; ADR 0004.
+        """
+        if cause not in CAUSES:
+            raise ValueError(f"unknown cause {cause}")
+        if not self.seen(cause, state):
+            raise ValueError(f"no draw has {cause} in the state {state}")
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", FutureWarning)
+            from pgmpy.inference import CausalInference
+
+        factor = CausalInference(self._model).query(
+            [GAP_NODE], do={cause: state}, show_progress=False
+        )
+        return WhatIf(
+            cause, state, _by_state(factor), self._without, self._never_drawn_share(cause, state)
+        )
+
+    def _never_drawn_share(self, cause: str, state: str) -> float:
+        """Share of the weight of ``do(cause = state)`` on combinations of causes never drawn.
+
+        The weight of a combination is the product of the other causes' probabilities given
+        their parents, with ``cause`` fixed (OQ-61 amended 2026-12-26, point 1).
+        """
+        table = {
+            node: {
+                (*(r["parent_states"][p] for p in PARENTS[node]), r["child_state"]): r
+                for r in self.cpts[node]
+            }
+            for node in PARENTS
+        }
+        share = 0.0
+        for combo in product(NODE_STATES, repeat=len(CAUSES)):
+            at = dict(zip(CAUSES, combo, strict=True))
+            if at[cause] != state or any(table[GAP_NODE][(*combo, g)]["count"] for g in GAP_STATES):
+                continue
+            weight = 1.0
+            for node in CAUSES:
+                if node != cause:
+                    row = table[node][(*(at[p] for p in PARENTS[node]), at[node])]
+                    weight *= row["probability"]
+            share += weight
+        return share
+
+
+def _by_state(factor: Any) -> dict[str, float]:  # noqa: ANN401 (pgmpy has no types)
+    """Probability per gap state of a pgmpy factor over the gap node."""
+    names = factor.state_names[GAP_NODE]
+    return {str(s): float(v) for s, v in zip(names, factor.values, strict=True)}
 
 
 def learn_network(states: Mapping[str, npt.ArrayLike]) -> LearnedNetwork:
@@ -333,4 +454,44 @@ def explain_units(
             for r in unit_rows:
                 r["most_likely"] = r["adverse"] and r["cause"] == top["cause"]
             rows.extend(unit_rows)
+    return rows
+
+
+def what_if_rows(network: LearnedNetwork, *, staff_travel: bool) -> list[dict[str, Any]]:
+    """What-if rows of one network, per cause, cause state and gap state (OQ-61; #322).
+
+    Every cause state seen in the draws has an answer; a state never seen has no row. Each row
+    has ``probability`` (the cause set) and ``without`` (nothing set), both probabilities of
+    ``gap_state``; ``never_drawn_share``; ``accurate`` (false above :data:`NEVER_DRAWN_LIMIT`);
+    and ``cannot_set``, the reason why this cause cannot be set alone, or ``None``. Where the
+    staff travel, access with a car carries the reason ``staff_travel``: both accesses are the
+    staff's (R12), so no draw separates them, and a reader is told so instead of a probability.
+
+    Args:
+        network: The network of one group and service, learned over all core units.
+        staff_travel: Whether the staff of the service travel to the residents (OQ-5).
+
+    Spec: Spec 01 §2 (point 10), §4.5; OQ-61 (amended 2026-12-26).
+    """
+    rows: list[dict[str, Any]] = []
+    for cause in CAUSES:
+        for state in NODE_STATES:
+            if not network.seen(cause, state):
+                continue
+            answer = network.what_if(cause, state)
+            rows.extend(
+                {
+                    "cause": cause,
+                    "cause_state": state,
+                    "gap_state": gap_state,
+                    "probability": answer.probability[gap_state],
+                    "without": answer.without[gap_state],
+                    "never_drawn_share": answer.never_drawn_share,
+                    "accurate": answer.accurate,
+                    "cannot_set": "staff_travel"
+                    if staff_travel and cause == "access_car"
+                    else None,
+                }
+                for gap_state in GAP_STATES
+            )
     return rows

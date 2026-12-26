@@ -33,7 +33,7 @@ no draws (R1).
 from __future__ import annotations
 
 import dataclasses
-from collections.abc import Hashable, Mapping, Sequence
+from collections.abc import Collection, Hashable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
@@ -105,10 +105,12 @@ from solidaritynode_core.scenarios import apply_overlay, open_edges, slower_road
 from solidaritynode_core.service_gap.bbn import (
     CAUSES,
     GAP_NODE,
+    NEVER_DRAWN_LIMIT,
     PARENTS,
     NetworkDraws,
     explain_units,
     learn_network,
+    what_if_rows,
 )
 from solidaritynode_core.service_gap.gap import service_gap
 from solidaritynode_core.uncertainty import (
@@ -130,7 +132,7 @@ __all__ = [
 
 PAPER1_MODEL_ID = "paper1-service-gap"
 """Model id recorded on every run (Spec 01 §8.2)."""
-PAPER1_MODEL_VERSION = "0.12.0"
+PAPER1_MODEL_VERSION = "0.13.0"
 """Model version: bump whenever outputs can change (Spec 01 §8.2)."""
 
 _MAX_SAMPLES = 10_000
@@ -667,8 +669,9 @@ def _bbn(
     skipped: set[tuple[str, str, str]],
     point_unit: Mapping[str, str],
     point_share: Mapping[str, float],
-) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[CellSamples], dict[str, Any]]:
-    """The Paper 1 BBN of every lens and service: CPTs, explanations, node draws (§4.4, R26).
+    staff_services: Collection[str],
+) -> tuple[dict[str, tuple[dict[str, Any], ...]], list[CellSamples], dict[str, Any]]:
+    """The Paper 1 BBN of every lens and service: CPTs, explanations, what-if guide (§4.4, R26).
 
     Access and capacity in reach are computed per demand point and averaged over each unit's
     origins with their population shares (OQ-51 amended 2026-12-16), one case per unit and draw.
@@ -676,8 +679,10 @@ def _bbn(
     Node values per core unit and draw (OQ-50): demand; access without and with a car, the sums
     of the class weights over the facilities offering the service (staff weight for staff-travel
     services, R12); capacity in reach, ``Σ_f C_f · (a · w^car + (1 − a) · w^no_car)``. A skipped
-    cell has no state. Returns the CPT rows, the explanation rows, the node draws and the
-    diagnostics (terciles, draws used, networks not learned).
+    cell has no state. ``staff_services`` are the staff-travel services, where access with a car
+    cannot be set alone (OQ-61). Returns the run tables ``bbn_cpts``, ``bbn_explanations`` and
+    ``bbn_what_if``, the node draws and the diagnostics (terciles, draws used, networks not
+    learned, the limit of the what-if mark).
     """
     unit, fac, group, klass, service, sample = (
         Dim.UNIT.value,
@@ -717,6 +722,7 @@ def _bbn(
     ratio = gap_ratio.sel({unit: list(core)})
     cpt_rows: list[dict[str, Any]] = []
     explanation_rows: list[dict[str, Any]] = []
+    guide_rows: list[dict[str, Any]] = []
     node_samples: list[CellSamples] = []
     cuts: list[dict[str, Any]] = []
     not_learned: list[dict[str, str]] = []
@@ -777,13 +783,24 @@ def _bbn(
                     )
             for row in explain_units(draws, network, states):
                 explanation_rows.append({"group_id": g, "service_id": s, **row})
+            for row in what_if_rows(network, staff_travel=s in staff_services):
+                guide_rows.append({"group_id": g, "service_id": s, **row})
     diagnostics = {
         "structure": "OQ-50, provisional (2026-12-10)",
         "gap_thresholds": list(GAP_RATIO_THRESHOLDS),
         "networks": cuts,
         "not_learned": not_learned,
+        "what_if": {
+            "never_drawn_limit": NEVER_DRAWN_LIMIT,
+            "basis": "OQ-61 amended 2026-12-26, provisional",
+        },
     }
-    return cpt_rows, explanation_rows, node_samples, diagnostics
+    tables = {
+        "bbn_cpts": tuple(cpt_rows),
+        "bbn_explanations": tuple(explanation_rows),
+        "bbn_what_if": tuple(guide_rows),
+    }
+    return tables, node_samples, diagnostics
 
 
 EDGE_EFFECT_SHARE = 0.75
@@ -1430,7 +1447,10 @@ def run_paper1_service_gap(
         of the minutes there and back, ``None`` when unreachable; OQ-53) and
         ``coverage_categories`` (per reported cell of each ``accessibility_*`` indicator: the
         most likely category and the share of draws in each, OQ-46); facility rows carry the
-        same category columns; for a scenario, ``change_causes`` (per core unit, lens, service
+        same category columns; ``bbn_cpts``, ``bbn_explanations`` and ``bbn_what_if`` (per lens,
+        service, cause and cause state: the probability of each gap state if the cause were set,
+        next to the one without; a guide for the area, not a result; OQ-61); for a scenario,
+        ``change_causes`` (per core unit, lens, service
         and car-access class or ``total``: the change of supply against the current situation
         on the same draws, shared by the symmetric rule into the trip to the facilities and
         hours per person at the facilities, these split into capacity and competition, and the
@@ -1665,7 +1685,7 @@ def run_paper1_service_gap(
     ):
         _cells(name, values, skipped_cells, cells, samples)
 
-    bbn_cpts, bbn_explanations, bbn_samples, bbn_diagnostics = _bbn(
+    bbn_tables, bbn_samples, bbn_diagnostics = _bbn(
         area,
         gap.demand_by_class.to_dataarray().sum(Dim.CAR_ACCESS_CLASS.value),
         gap.gap_ratio.to_dataarray(),
@@ -1684,6 +1704,7 @@ def run_paper1_service_gap(
         skipped_cells,
         point_unit,
         point_share,
+        {str(s) for s, t in travel.items() if t.who_travels is WhoTravels.STAFF},
     )
     samples.extend(bbn_samples)
 
@@ -1745,8 +1766,7 @@ def run_paper1_service_gap(
             "facility_coverage": tuple(_facility_coverage(allocation.ratio, offered, unreached)),
             "nearest_facility": tuple(_nearest(times, plain, travel, offered, core, points, draws)),
             "coverage_categories": tuple(_coverage_categories(coverage, skipped_cells)),
-            "bbn_cpts": tuple(bbn_cpts),
-            "bbn_explanations": tuple(bbn_explanations),
+            **bbn_tables,
             **(
                 {
                     "origin_gaps": tuple(

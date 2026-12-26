@@ -70,6 +70,41 @@ def test_cpts_rows_sum_to_one_and_are_exported(as_admin: Any, as_analyst: Any, w
         assert any(name.endswith("bbn_cpts.csv") for name in archive.namelist())
 
 
+def test_what_if_guide_is_stored_and_exported(as_admin: Any, as_analyst: Any, worker: Any) -> None:
+    """OQ-61 (#322): the guide of the area, with its marks and what cannot be set."""
+    run = _paper1(as_admin, as_analyst, worker)
+    rows = as_analyst.get(f"/runs/{run['id']}/tables/bbn_what_if").json()
+    assert len(rows) == 4 * 2 * 4 * 3 * 3  # lenses, services, causes, cause states, gap states
+    assert set(rows[0]) == {
+        "group_id",
+        "service_id",
+        "cause",
+        "cause_state",
+        "gap_state",
+        "probability",
+        "without",
+        "never_drawn_share",
+        "accurate",
+        "cannot_set",
+    }  # probabilities only: no value in service units
+    high = {
+        r["cause_state"]: r
+        for r in rows
+        if (r["group_id"], r["service_id"], r["cause"], r["gap_state"])
+        == ("ALL", "S-SD", "capacity_in_reach", "High")
+    }
+    assert high["high"]["probability"] < high["high"]["without"] < high["low"]["probability"]
+    assert {(r["service_id"], r["cause"]) for r in rows if r["cannot_set"]} == {
+        ("S-HC", "access_car")
+    }
+    assert any(not r["accurate"] for r in rows)
+    diagnostics = as_analyst.get(f"/runs/{run['id']}").json()["diagnostics"]["bbn"]
+    assert diagnostics["what_if"]["never_drawn_limit"] == 0.05
+    export = as_analyst.get(f"/runs/{run['id']}/export")
+    with zipfile.ZipFile(io.BytesIO(export.content)) as archive:
+        assert any(name.endswith("bbn_what_if.csv") for name in archive.namelist())
+
+
 def test_node_values_are_stored_per_draw(
     as_admin: Any, as_analyst: Any, worker: Any, engine: Any
 ) -> None:
