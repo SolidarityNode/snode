@@ -46,7 +46,7 @@ reprojected with PostGIS `ST_Transform` while it is read; the report lists it
    `SOLIDARITYNODE_HUB_BUFFER_TIME_LIMIT_MIN` (default 45) at 130 km/h, the motorway limit
    (45 min: 97.5 km). No car route reaches farther within the limit, so the candidate area
    holds the whole buffer of every study area whose limit is not above this setting (DP-006,
-   limitations); the buffer itself (what interacts through the network) is selected
+   limitations; the hub warns when it is, #368); the buffer itself (what interacts through the network) is selected
    when a package is published (DP-006). The alternatives: `whole_neighbouring_municipalities`
    keeps every municipality whose boundary intersects it; `distance` keeps the units within
    `SOLIDARITYNODE_HUB_BUFFER_DISTANCE_M` of it. Only rows whose bounding box meets the area are decoded

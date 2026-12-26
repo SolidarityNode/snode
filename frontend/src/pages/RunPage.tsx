@@ -13,6 +13,8 @@ import {
 } from "../api/client";
 import { canEdit, useSession } from "../app/session";
 import { DiagnosticBanner } from "../components/DiagnosticBanner";
+import { reuseState } from "../components/reuse";
+import { ReusedNote } from "../components/ReusedNote";
 import { SamplesPanel } from "../components/SamplesPanel";
 import { ErrorMessage } from "../components/ErrorMessage";
 import { IntervalValue } from "../components/IntervalValue";
@@ -39,6 +41,10 @@ import { platformText, serverText } from "../i18n/server";
 import { closedRoads } from "../components/closedRoads";
 import { ColourMark } from "../components/ColourMark";
 import { contextLayers, routeLayers } from "../map/contextLayers";
+import { meaningOf, whoTravels, type MeaningContext } from "../components/meaning";
+import { ResultWords, type WordsItem } from "../components/ResultWords";
+import { SelectedUnit } from "../components/SelectedUnit";
+import { useSelectedUnit } from "../components/useSelectedUnit";
 import { UnitRoutePanel } from "../components/UnitRoute";
 import { UnitDetails } from "../components/UnitDetails";
 import { ChangeCauses } from "../components/ChangeCauses";
@@ -85,8 +91,8 @@ function RunView() {
   const [changes, setChanges] = useState<Record<string, unknown>[]>([]);
   const [selection, setSelection] = useState<Selection | null>(null);
   const [siblings, setSiblings] = useState<Run[]>([]);
-  // The unit whose nearest facility and route are shown (#254); "" for none.
-  const [routeUnit, setRouteUnit] = useState("");
+  // The spatial unit selected on the map or in the table (#267), whose route is shown (#254).
+  const { unit: selectedUnit, setUnit, selectOnMap, tableRef, rowProps } = useSelectedUnit();
   const [options, setOptions] = useState<MapOptionsValue>({
     uncertainty: false,
     quality: false,
@@ -174,7 +180,7 @@ function RunView() {
           body: { scenario_id: run.scenario_id, seed: run.seed, force: false, ...body },
         }),
       );
-      void navigate(`/runs/${created.id}`);
+      void navigate(`/runs/${created.id}`, { state: reuseState(created) });
     } catch (e) {
       setError(e);
     }
@@ -315,7 +321,7 @@ function RunView() {
       },
       tooltip: tip,
       onSelect: (f: Feature) => {
-        if (byUnit.has(String(f.id))) setRouteUnit(String(f.id));
+        if (byUnit.has(String(f.id))) selectOnMap(String(f.id));
       },
     });
     const qualityLayer: MapLayer[] = options.quality
@@ -329,10 +335,15 @@ function RunView() {
       closed,
       nodes,
     );
-    // The map shows the run with its scenario, so the route with the scenario (#254).
-    const route = mode
-      ? routeLayers(units, edges, facilities, routeUnit, routes?.get(routeUnit)?.scenario ?? null)
-      : [];
+    // The selected unit's outline; for a travel time also its route, with the scenario, as the
+    // map shows the run with its scenario (#254). There are no routes for other indicators.
+    const route = routeLayers(
+      units,
+      edges,
+      facilities,
+      selectedUnit,
+      routes?.get(selectedUnit)?.scenario ?? null,
+    );
     return {
       values: [
         layer("results", (r) => scaleColour(scale, r.median)),
@@ -373,9 +384,9 @@ function RunView() {
     interval,
     lang,
     t,
-    mode,
     routes,
-    routeUnit,
+    selectedUnit,
+    selectOnMap,
   ]);
 
   if (!run && error instanceof ApiError && error.status === 404) {
@@ -448,10 +459,10 @@ function RunView() {
   const serviceName = catalog?.services.find((s) => s.service_id === selection?.service)?.name;
   // The selected unit's nearest facility in words, with and without the scenario (#254).
   const routeSentence = (): string | null => {
-    const r = routes?.get(routeUnit);
+    const r = routes?.get(selectedUnit);
     if (!r || !mode) return null;
     const words = {
-      unit: names[routeUnit] ?? routeUnit,
+      unit: names[selectedUnit] ?? selectedUnit,
       service: serviceName ?? selection?.service ?? "",
       mode: label(t, "mode", mode),
     };
@@ -462,6 +473,36 @@ function RunView() {
           after: place(r.scenario),
           before: place(r.baseline, r.scenario),
         });
+  };
+
+  const lens = selection
+    ? `${label(t, "indicator", selection.indicator)} · ${groupName ?? selection.group} · ${serviceName ?? selection.service}`
+    : "";
+  const selectedRow = visible.find((r) => r.unit_id === selectedUnit);
+  const context: MeaningContext = {
+    indicator: selection?.indicator ?? "",
+    group: selection?.group ?? "",
+    groupName: groupName ?? selection?.group ?? "",
+    serviceName: serviceName ?? selection?.service ?? "",
+    serviceUnit: catalog?.services.find((s) => s.service_id === selection?.service)?.service_unit,
+    travels: whoTravels(rows, selection?.service ?? ""),
+  };
+  // A row's value in words (#267); a scenario run says that it is the value with the scenario.
+  const wordsOf = (r: Row): WordsItem | null => {
+    const meaning = meaningOf(t, lang, context, r.unit_name, r.median);
+    return meaning && { ...(run.is_baseline ? {} : { label: t("results.value") }), meaning };
+  };
+  // The diagnostic indicators keep their phrase for the change (#162).
+  const changeOf = (r: Row): WordsItem => {
+    const text = phraseText(
+      t,
+      lang,
+      context.indicator,
+      r.difference,
+      unitOfMeasure,
+      context.serviceName,
+    );
+    return { label: t("results.value"), meaning: text ? { text, unitNote: null } : null };
   };
 
   return (
@@ -478,6 +519,7 @@ function RunView() {
         {t("run.model_line", { model: run.model_id, version: run.model_version })}
       </p>
       <WeightFormNote form={run.w_form} />
+      <ReusedNote version={run.scenario_version} />
       <ErrorMessage error={error} />
       {run.code_version_dirty && (
         <p className="banner banner--warning" role="note" data-testid="dirty-code">
@@ -620,7 +662,8 @@ function RunView() {
                 quality={options.quality}
                 context={options.context}
                 closedRoads={options.context && closed.size > 0}
-                route={mode !== null && routeUnit !== ""}
+                route={mode !== null && selectedUnit !== ""}
+                selected={selectedUnit !== ""}
                 read={readText(
                   t,
                   selection.indicator,
@@ -648,6 +691,8 @@ function RunView() {
                   scale={wScale}
                   quality={options.quality}
                   context={options.context}
+                  route={mode !== null && selectedUnit !== ""}
+                  selected={selectedUnit !== ""}
                 />
                 {widths.every((w) => w === 0) && (
                   <p className="muted">{t("results.no_uncertainty")}</p>
@@ -656,11 +701,42 @@ function RunView() {
             )}
           </div>
           <p className="muted">{t("legend.central_value_note", { interval })}</p>
+          <SelectedUnit
+            unitName={selectedRow?.unit_name ?? null}
+            lens={lens}
+            values={
+              selectedRow
+                ? [
+                    {
+                      label: t(run.is_baseline ? "selected.value_current" : "results.value"),
+                      value: selectedRow.median,
+                      low: selectedRow.low,
+                      high: selectedRow.high,
+                      interval,
+                    },
+                    ...(run.is_baseline || selectedRow.baseline == null
+                      ? []
+                      : [
+                          {
+                            label: t("results.before"),
+                            value: selectedRow.baseline,
+                            low: selectedRow.baseline_low,
+                            high: selectedRow.baseline_high,
+                            interval,
+                          },
+                        ]),
+                  ]
+                : []
+            }
+            unit={unitOfMeasure}
+          >
+            {selectedRow && <ResultWords items={[wordsOf(selectedRow) ?? changeOf(selectedRow)]} />}
+          </SelectedUnit>
           {mode && (
             <UnitRoutePanel
               units={visible.map((r) => ({ id: r.unit_id, name: r.unit_name }))}
-              value={routeUnit}
-              onChange={setRouteUnit}
+              value={selectedUnit}
+              onChange={setUnit}
               serviceName={serviceName ?? selection.service}
               mode={mode}
               sentence={routeSentence()}
@@ -671,8 +747,8 @@ function RunView() {
             <UnitDetails
               rows={rows}
               units={visible.map((r) => ({ id: r.unit_id, name: r.unit_name }))}
-              unit={routeUnit}
-              onChange={setRouteUnit}
+              unit={selectedUnit}
+              onChange={setUnit}
               group={selection.group}
               service={selection.service}
               indicators={run.indicators}
@@ -715,8 +791,9 @@ function RunView() {
               {t("results.exact_note")}
             </p>
           )}
+          <p className="muted">{t("selected.table_hint")}</p>
           <div className="table-scroll" tabIndex={0}>
-            <table data-testid="results-table">
+            <table data-testid="results-table" ref={tableRef}>
               <caption>
                 {t("results.table_caption", {
                   indicator: label(t, "indicator", selection.indicator),
@@ -746,6 +823,8 @@ function RunView() {
                   <ResultTableRow
                     key={r.unit_id}
                     row={r}
+                    rowProps={rowProps(r.unit_id)}
+                    words={wordsOf(r)}
                     quality={quality.get(r.unit_id) ?? ""}
                     unit={unitOfMeasure}
                     interval={interval}
@@ -1028,6 +1107,8 @@ function summaryText(
  * difference in words, and notes (edge effect, data quality) with their explanations. */
 function ResultTableRow({
   row: r,
+  rowProps,
+  words,
   quality: q,
   unit,
   interval,
@@ -1039,6 +1120,10 @@ function ResultTableRow({
   withScenario,
 }: {
   row: Row;
+  /** What makes the row selectable (`useSelectedUnit`). */
+  rowProps: ReturnType<ReturnType<typeof useSelectedUnit>["rowProps"]>;
+  /** The value in words, first in the notes (#267). */
+  words: WordsItem | null;
   quality: string;
   unit: string;
   interval: string;
@@ -1058,7 +1143,7 @@ function ResultTableRow({
   const changed = r.difference != null && Math.abs(r.difference) > 1e-9;
   const lowQuality = ["estimated", "open_data"].includes(q);
   return (
-    <tr data-unit={r.unit_id}>
+    <tr {...rowProps}>
       <th scope="row">
         {r.unit_name} <span className="muted">{t("results.code", { code: r.unit_id })}</span>
       </th>
@@ -1113,6 +1198,7 @@ function ResultTableRow({
         </>
       )}
       <td>
+        {words && <ResultWords items={[words]} />}
         {closedNote && indicator.startsWith("travel_time") && (r.difference ?? 0) > 1e-9 && (
           <p className="note" data-testid="closed-note">
             {t("results.note_closed_road", { unit: r.unit_name, roads: closedNote })}

@@ -218,7 +218,8 @@ export interface paths {
      * Activate Data Version
      * @description Make an earlier imported data version active again (rollback).
      *
-     *     Like an import, this queues a baseline run on that data and revalidates every scenario.
+     *     Like an import, this gives that data a baseline run (a finished one with the same inputs is
+     *     reused, else one is queued) and revalidates every scenario.
      */
     post: operations["activate_data_version_data_versions__data_version_id__activate_post"];
     delete?: never;
@@ -657,7 +658,9 @@ export interface paths {
      * Start Run
      * @description Queue a run of a scenario version on a data version (defaults: latest, active).
      *
-     *     If a succeeded run has the same input hash it is returned (``reused``) unless ``force``.
+     *     If a succeeded run has the same input hash it is returned (``reused``) unless ``force``. It
+     *     may have been computed for another version of the scenario with the same content;
+     *     ``reused_for_version`` then names the version that was asked for.
      */
     post: operations["start_run_runs_post"];
     delete?: never;
@@ -720,9 +723,10 @@ export interface paths {
      *     Only runs of the same model are compared: the baseline is the latest succeeded baseline run
      *     of the run's model (#72).
      *
-     *     Runs with different forms of the access weight are compared only for the same scenario
-     *     version on the same data version (OQ-43). ``other_differences`` names what else differs, such
-     *     as the parameter set or the seed; the difference shows the form alone only when it is empty.
+     *     Runs with different forms of the access weight are compared only for the same scenario with
+     *     the same content on the same data version (OQ-43). ``other_differences`` names what else
+     *     differs, such as the parameter set or the seed; the difference shows the form alone only when
+     *     it is empty.
      *
      *     Runs on different data versions are compared only if they belong to the same scenario; the
      *     result is then labelled as a cross-data-version comparison.
@@ -2119,6 +2123,16 @@ export interface components {
        */
       families: string[];
       /**
+       * Optional
+       * @description Key columns a row may fill to apply to fewer cells (ADR 0021)
+       */
+      optional: string[];
+      /**
+       * Required
+       * @description Key columns a row of this parameter must fill
+       */
+      required: string[];
+      /**
        * Share
        * @description A share in [0, 1]: shown as a percentage
        */
@@ -2568,6 +2582,11 @@ export interface components {
        * @default false
        */
       reused: boolean;
+      /**
+       * Reused For Version
+       * @description The scenario version that was asked for, when POST /runs answers with a run computed for another version (scenario_version) of the same scenario with the same content; null otherwise
+       */
+      reused_for_version?: number | null;
       /** Samples Deleted At */
       samples_deleted_at?: string | null;
       /**

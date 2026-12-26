@@ -357,7 +357,12 @@ describe("ScenarioEditorPage save and run (#187)", () => {
   }
 
   function RunAddress() {
-    return <p data-testid="run-address">{useLocation().pathname}</p>;
+    const { pathname, state } = useLocation() as { pathname: string; state: unknown };
+    return (
+      <p data-testid="run-address">
+        {pathname} {JSON.stringify(state)}
+      </p>
+    );
   }
 
   const button = () => screen.findByRole("button", { name: "Save and run" });
@@ -412,11 +417,14 @@ describe("ScenarioEditorPage save and run (#187)", () => {
   it("opens the identical run the server answers with", async () => {
     open({
       "PUT /scenarios/s1": () => saved("s1", 2),
-      "POST /runs": () => jsonResponse({ id: "r-earlier", reused: true }, 200),
+      "POST /runs": () =>
+        jsonResponse({ id: "r-earlier", reused: true, reused_for_version: 2 }, 200),
     });
     await edit();
     await saveAndRun();
-    expect(await screen.findByTestId("run-address")).toHaveTextContent("/runs/r-earlier");
+    expect(await screen.findByTestId("run-address")).toHaveTextContent(
+      '/runs/r-earlier {"reusedForVersion":2}',
+    );
   });
 
   it("runs nothing when saving fails, and shows the message", async () => {

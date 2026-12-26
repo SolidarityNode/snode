@@ -115,7 +115,8 @@ WITH_F4 = {
 
 
 def test_rollback_makes_an_earlier_version_active_again(as_admin, as_analyst, worker) -> None:  # type: ignore[no-untyped-def]
-    v1 = import_version(as_admin, "1.0.0")["data_version_id"]
+    imported = import_version(as_admin, "1.0.0")
+    v1 = imported["data_version_id"]
     v2 = import_version(as_admin, "1.1.0")["data_version_id"]
     worker.run_until_idle()
     f4 = as_analyst.post("/scenarios", json=WITH_F4)
@@ -133,7 +134,8 @@ def test_rollback_makes_an_earlier_version_active_again(as_admin, as_analyst, wo
     assert active["edge_effect_units"] == ["A3", "A6"]  # the warnings of 1.0.0 apply again
     baseline = as_admin.get(f"/runs/{outcome['baseline_run_id']}").json()
     assert (baseline["is_baseline"], baseline["data_version_id"]) == (True, v1)
-    assert baseline["status"] == "queued"
+    # The baseline has a new version for this data with the same content: its run is reused (#118).
+    assert (baseline["id"], baseline["status"]) == (imported["baseline_run_id"], "succeeded")
     attention = {r["name"]: r["problems"] for r in outcome["revalidation"]}
     assert any("F4" in p for p in attention["F4 staff +1"])  # F4 does not exist in 1.0.0
     # Nothing is deleted: the run on 1.1.0 keeps its data version and results.

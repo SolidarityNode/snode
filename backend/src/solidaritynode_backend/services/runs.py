@@ -3,8 +3,9 @@
 A run is **immutable** and records every reproducibility field: scenario id and version, data
 package id and version, code version (git commit), model id and version, random seed and
 configuration. Its lifecycle (``queued → running → succeeded | failed | cancelled``, progress,
-error) lives in its job (ADR 0006). The **input hash** covers every recorded input except
-timestamps; starting a run whose hash matches a succeeded run returns that run unless a rerun is
+error) lives in its job (ADR 0006). The **input hash** covers every recorded input that can change
+the results: the scenario id and body, not the version number, name or description, and no
+timestamps. Starting a run whose hash matches a succeeded run returns that run unless a rerun is
 forced.
 
 Results: per ``unit × group × service × time``, the **mean**, the **median** and the interval
@@ -38,7 +39,7 @@ from solidaritynode_core.accessibility import BASELINE_WEIGHT_FORM
 from solidaritynode_core.model import ModelResult, ModelSpec, UnitId, get_registry
 from solidaritynode_core.scenarios import check_references
 from solidaritynode_core.uncertainty import DEFAULT_INTERVAL, summarise_result, summarise_totals
-from sqlalchemy import Engine, select, text
+from sqlalchemy import Engine, Select, select, text
 from sqlalchemy.orm import Session
 
 from solidaritynode_backend.config import Settings
@@ -74,6 +75,7 @@ __all__ = [
     "new_facility_problems",
     "parameter_rows",
     "reference_problems",
+    "same_content_versions",
     "weight_form",
 ]
 
@@ -109,6 +111,21 @@ def _canonical(value: object) -> bytes:
 def input_hash(fields: Mapping[str, Any]) -> str:
     """Return the SHA-256 of the canonical JSON of the run inputs (no timestamps)."""
     return hashlib.sha256(_canonical(dict(fields))).hexdigest()
+
+
+def same_content_versions(scenario_id: uuid.UUID, version: int) -> Select[int]:
+    """Select the versions of a scenario with the same body as ``version``, itself included.
+
+    Runs of these versions give the same results (ADR 0017): name and description do not count.
+    """
+    body = (
+        select(ScenarioVersion.body)
+        .where(ScenarioVersion.scenario_id == scenario_id, ScenarioVersion.version == version)
+        .scalar_subquery()
+    )
+    return select(ScenarioVersion.version).where(
+        ScenarioVersion.scenario_id == scenario_id, ScenarioVersion.body == body
+    )
 
 
 def reference_problems(db: Session, body: ScenarioBody, data_version_id: int) -> list[str]:
@@ -262,6 +279,9 @@ def create_run(
 ) -> CreatedRun:
     """Queue a run, or return the succeeded run with the same input hash (caller commits).
 
+    The returned run may belong to another version of the scenario with the same body; a new run
+    records ``version``.
+
     ``model_id=None`` chooses the model (:func:`choose_model`). A model that reads the parameter
     set records its version, its SHA-256 and the reference period (ADR 0021, Spec 01 R32).
     ``seed=None`` draws a seed and records it (``seed_source = "drawn"``); the number of draws is
@@ -296,8 +316,8 @@ def create_run(
         **given,
     }
     fields = {
+        # The content, not the version: a new name or description reuses the run (ADR 0017, #118).
         "scenario_id": str(scenario.id),
-        "scenario_version": version.version,
         "scenario_body": version.body,
         "package_id": data_version.package_id,
         "package_version": data_version.version,

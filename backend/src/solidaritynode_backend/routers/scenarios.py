@@ -34,7 +34,11 @@ from solidaritynode_backend.schemas.api import (
     ValidationOut,
 )
 from solidaritynode_backend.schemas.scenario import ScenarioBody
-from solidaritynode_backend.services.runs import DEFAULT_MODEL_ID, new_facility_problems
+from solidaritynode_backend.services.runs import (
+    DEFAULT_MODEL_ID,
+    new_facility_problems,
+    same_content_versions,
+)
 from solidaritynode_backend.services.study_area import load_study_area
 
 router = APIRouter(prefix="/scenarios", tags=["scenarios"])
@@ -100,10 +104,14 @@ def _user_names(db: Session) -> dict[int, str]:
 
 
 def _latest_run(
-    db: Session, scenario_id: uuid.UUID, data_version_id: int | None, *, on: bool
+    db: Session, scenario: Scenario, data_version_id: int | None, *, on: bool
 ) -> RunSummary | None:
-    """Newest existing run of the scenario on (``on``) or off the given data version."""
-    query = select(Run, Job).join(Job, Job.id == Run.job_id).where(Run.scenario_id == scenario_id)
+    """Newest existing run of the scenario on (``on``) or off the given data version.
+
+    Runs of the scenario's present content come first: after a change is taken back, the earlier
+    run is reused (ADR 0017), although runs of the change are newer.
+    """
+    query = select(Run, Job).join(Job, Job.id == Run.job_id).where(Run.scenario_id == scenario.id)
     if data_version_id is not None:
         same = Run.data_version_id == data_version_id
         query = query.where(same if on else ~same)
@@ -112,7 +120,11 @@ def _latest_run(
     # The list links to the Paper 1 run, not to its companion diagnostic run (its travel times,
     # #72, #78); a package without a parameter set has only diagnostic runs.
     companion = case((Run.model_id == DEFAULT_MODEL_ID, 1), else_=0)
-    row = db.execute(query.order_by(companion, Run.created_at.desc()).limit(1)).first()
+    present = Run.scenario_version.in_(same_content_versions(scenario.id, scenario.latest_version))
+    other_content = case((present, 0), else_=1)
+    row = db.execute(
+        query.order_by(companion, other_content, Run.created_at.desc()).limit(1)
+    ).first()
     if row is None:
         return None
     run, job = row
@@ -168,10 +180,8 @@ def _item(
         "latest_version": scenario.latest_version,
         "data_version": _dv_ref(dv),
         "updated_at": scenario.updated_at,
-        "latest_run": (latest := _latest_run(db, scenario.id, active_id, on=True)),
-        "latest_run_other_data": None
-        if latest
-        else _latest_run(db, scenario.id, active_id, on=False),
+        "latest_run": (latest := _latest_run(db, scenario, active_id, on=True)),
+        "latest_run_other_data": None if latest else _latest_run(db, scenario, active_id, on=False),
         "problems": areas.problems(body, active.id) if active and not scenario.is_baseline else [],
         "can_edit": can_edit(scenario, user),
     }

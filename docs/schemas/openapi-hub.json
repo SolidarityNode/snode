@@ -176,6 +176,33 @@
         "title": "AvailablePackage",
         "type": "object"
       },
+      "BaseStepLimitOut": {
+        "description": "A core municipality whose base step ran with a smaller limit than the buffer's (#368).",
+        "properties": {
+          "limit_min": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Time limit of its latest base step in minutes; null when that ran with another buffer rule, without a time limit",
+            "title": "Limit Min"
+          },
+          "municipality_id": {
+            "title": "Municipality Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "municipality_id",
+          "limit_min"
+        ],
+        "title": "BaseStepLimitOut",
+        "type": "object"
+      },
       "BufferLimitOut": {
         "description": "Time limit of a study area's travel_time buffer and where it comes from (OQ-28; #307).",
         "properties": {
@@ -2951,6 +2978,14 @@
       "ParameterCheckOut": {
         "description": "The check of an upload, before it is saved.",
         "properties": {
+          "base_steps_below": {
+            "description": "Core municipalities whose base step ran with a smaller limit than buffer_limit: neighbours between the two may be missing from the hub",
+            "items": {
+              "$ref": "#/components/schemas/BaseStepLimitOut"
+            },
+            "title": "Base Steps Below",
+            "type": "array"
+          },
           "buffer_limit": {
             "anyOf": [
               {
@@ -4400,6 +4435,18 @@
             "title": "Reused",
             "type": "boolean"
           },
+          "reused_for_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The scenario version that was asked for, when POST /runs answers with a run computed for another version (scenario_version) of the same scenario with the same content; null otherwise",
+            "title": "Reused For Version"
+          },
           "samples_deleted_at": {
             "anyOf": [
               {
@@ -5796,6 +5843,14 @@
       "StudyAreaOut": {
         "description": "A study area with its packages and whether an update is available.",
         "properties": {
+          "base_steps_below": {
+            "description": "Core municipalities whose base step ran with a smaller limit than buffer_limit: neighbours between the two may be missing from the hub",
+            "items": {
+              "$ref": "#/components/schemas/BaseStepLimitOut"
+            },
+            "title": "Base Steps Below",
+            "type": "array"
+          },
           "buffer_distance_m": {
             "anyOf": [
               {
@@ -7056,7 +7111,7 @@
     },
     "/data-versions/{data_version_id}/activate": {
       "post": {
-        "description": "Make an earlier imported data version active again (rollback).\n\nLike an import, this queues a baseline run on that data and revalidates every scenario.",
+        "description": "Make an earlier imported data version active again (rollback).\n\nLike an import, this gives that data a baseline run (a finished one with the same inputs is\nreused, else one is queued) and revalidates every scenario.",
         "operationId": "activate_data_version_data_versions__data_version_id__activate_post",
         "parameters": [
           {
@@ -9407,7 +9462,7 @@
         ]
       },
       "post": {
-        "description": "Queue a run of a scenario version on a data version (defaults: latest, active).\n\nIf a succeeded run has the same input hash it is returned (``reused``) unless ``force``.",
+        "description": "Queue a run of a scenario version on a data version (defaults: latest, active).\n\nIf a succeeded run has the same input hash it is returned (``reused``) unless ``force``. It\nmay have been computed for another version of the scenario with the same content;\n``reused_for_version`` then names the version that was asked for.",
         "operationId": "start_run_runs_post",
         "requestBody": {
           "content": {
@@ -9540,7 +9595,7 @@
     },
     "/runs/{run_id}/compare": {
       "get": {
-        "description": "Compare a run with the baseline run of its data version, or with another run.\n\nOnly runs of the same model are compared: the baseline is the latest succeeded baseline run\nof the run's model (#72).\n\nRuns with different forms of the access weight are compared only for the same scenario\nversion on the same data version (OQ-43). ``other_differences`` names what else differs, such\nas the parameter set or the seed; the difference shows the form alone only when it is empty.\n\nRuns on different data versions are compared only if they belong to the same scenario; the\nresult is then labelled as a cross-data-version comparison.",
+        "description": "Compare a run with the baseline run of its data version, or with another run.\n\nOnly runs of the same model are compared: the baseline is the latest succeeded baseline run\nof the run's model (#72).\n\nRuns with different forms of the access weight are compared only for the same scenario with\nthe same content on the same data version (OQ-43). ``other_differences`` names what else\ndiffers, such as the parameter set or the seed; the difference shows the form alone only when\nit is empty.\n\nRuns on different data versions are compared only if they belong to the same scenario; the\nresult is then labelled as a cross-data-version comparison.",
         "operationId": "compare_runs_runs__run_id__compare_get",
         "parameters": [
           {

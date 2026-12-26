@@ -91,7 +91,8 @@ revalidated against it; references to closed or missing features are reported.
 
 **Rollback**: an administrator can make an earlier imported version active again (Admin screen,
 `make activate-version VERSION=x.y.z`, `POST /data-versions/{id}/activate`). Like an import, it
-queues a baseline run on that version and revalidates every scenario; nothing is deleted.
+queues a baseline run on that version, or reuses its finished one with the same inputs (ADR 0017),
+and revalidates every scenario; nothing is deleted.
 
 **Licences**: every layer carries a licence and an attribution in the manifest (for example
 ODbL 1.0 with "© OpenStreetMap contributors" for OpenStreetMap-derived network layers). The

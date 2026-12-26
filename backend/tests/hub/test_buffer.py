@@ -433,3 +433,91 @@ def test_migration_0020_clears_only_the_copies_of_the_setting(
     get_settings.cache_clear()
     assert before == {"own": 30, "copy": 45, "other": None}
     assert limits() == {"own": 30, "copy": None, "other": None}
+
+
+# --- The limit against that of the base step (#368) ----------------------------------------
+
+
+STAFF_60 = VALUES.replace(
+    "t0_staff,,S-HC,car,,,,,pert,20,30,40,", "t0_staff,,S-HC,car,,,,,pert,20,30,60,"
+)
+SHORT_45 = [{"municipality_id": "M-A", "limit_min": 45}]
+
+
+@pytest.mark.parametrize(
+    ("values", "limit", "below"),
+    [(STAFF_60, 60, SHORT_45), (VALUES, 45, []), (HIGH_40, 40, [])],
+    ids=["above", "equal", "below"],
+)
+def test_the_check_and_the_card_compare_the_limit_with_the_base_step(
+    hub_db: Session,
+    travel_settings: Any,
+    travel_admin: TestClient,
+    values: str,
+    limit: float,
+    below: list[dict[str, Any]],
+) -> None:
+    """#368, UAT 1 and 2: the base step of M-A ran with 45."""
+    _area(hub_db, travel_settings, None)
+    checked = travel_admin.post(f"{BASE}/check", json=_body(values)).json()
+    assert (checked["buffer_limit"]["limit_min"], checked["base_steps_below"]) == (limit, below)
+    assert _card(travel_admin)["base_steps_below"] == []  # nothing saved yet: 45 from the setting
+    travel_admin.post(BASE, json=_body(values)).raise_for_status()
+    card = _card(travel_admin)
+    assert (card["buffer_limit"]["limit_min"], card["base_steps_below"]) == (limit, below)
+
+
+def _below(db: Session, settings: Any) -> list[dict[str, Any]]:
+    from solidaritynode_backend.services.hub.publish import list_study_areas
+
+    below: list[dict[str, Any]] = list_study_areas(db, settings)[0]["base_steps_below"]
+    return below
+
+
+def test_only_a_new_base_step_with_the_larger_limit_ends_the_warning(
+    hub_db: Session, travel_settings: Any, hub_worker: Any, onboarded: dict[str, Any]
+) -> None:
+    """#368: raising the setting is not enough, and lowering it later changes nothing."""
+    _area(hub_db, travel_settings, 60)
+    assert _below(hub_db, travel_settings) == SHORT_45
+    raised = travel_settings.model_copy(update={"hub_buffer_time_limit_min": 60.0})
+    assert _below(hub_db, raised) == SHORT_45
+    onboard(hub_db, raised, hub_worker, "M-B")  # a neighbour's base step does not count
+    assert _below(hub_db, raised) == SHORT_45
+    onboard(hub_db, raised, hub_worker, "M-A")
+    assert _below(hub_db, raised) == _below(hub_db, travel_settings) == []
+    # A failed run loads nothing, so it does not count; the latest succeeded one does.
+    hub_db.execute(
+        text(
+            "INSERT INTO hub_processing_records (kind, municipality_id, status, processing_note, "
+            "parameters, finished_at) VALUES ('onboarding_base', 'M-A', 'failed', 'DP-003', "
+            "'{\"buffer_time_limit_min\": 10}', now())"
+        )
+    )
+    assert _below(hub_db, raised) == []
+
+
+def test_every_core_municipality_is_compared_with_its_own_base_step(
+    hub_db: Session, travel_settings: Any, hub_worker: Any, onboarded: dict[str, Any]
+) -> None:
+    from solidaritynode_backend.services.hub.publish import create_study_area
+
+    raised = travel_settings.model_copy(update={"hub_buffer_time_limit_min": 60.0})
+    onboard(hub_db, raised, hub_worker, "M-B")
+    create_study_area(hub_db, raised, "both", "Both", ["M-A", "M-B"], None, None, 1)
+    assert _below(hub_db, raised) == SHORT_45
+
+
+def test_a_base_step_without_a_time_limit_is_reported(
+    hub_db: Session, travel_settings: Any, hub_worker: Any, onboarded: dict[str, Any]
+) -> None:
+    """A base step with another buffer rule has no limit; the other rules have no warning."""
+    from solidaritynode_backend.services.hub.publish import create_study_area
+
+    distance = travel_settings.model_copy(update={"hub_buffer_rule": "distance"})
+    onboard(hub_db, distance, hub_worker, "M-A")
+    _area(hub_db, travel_settings, None)
+    assert _below(hub_db, travel_settings) == [{"municipality_id": "M-A", "limit_min": None}]
+    hub_db.execute(text("DELETE FROM hub_study_areas"))
+    create_study_area(hub_db, distance, "other", "Other", ["M-A"], None, None, 1)
+    assert _below(hub_db, distance) == []
