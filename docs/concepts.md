@@ -60,18 +60,20 @@ service and one period of time: for example, older people in spatial unit A3, ho
 typical week. Groups overlap (an older person may also have limited mobility), so their numbers
 are never added together.
 
-**Four kinds of variable.** The method keeps them apart:
+**Three kinds of variable.** The method keeps them apart:
 
 - **Inputs**: data from the package, such as population or the places of a facility.
 - **Uncertain parameters**: values known only within a range, such as the share of a group that
   uses a service. A run draws them many times; this gives the interval of each result.
 - **Computed values**: what the model calculates from inputs and parameters, such as travel
   times.
-- **Nodes of the Bayesian network**: the few variables the network uses to explain a result, for
-  example why a service gap is high.
 
-The changes in a scenario, such as a closed road, are settings of the scenario, not variables of
-the network.
+The changes in a scenario, such as a closed road, are settings of the scenario, not variables.
+
+**Why a service gap is high.** The same draws that give the interval also explain the result. The
+platform counts how often demand is high, access is low or the capacity in reach is low in the
+draws with a high service gap. This says what goes together with a high service gap, not what
+causes it.
 
 **Vulnerability, resilience and risk are different things.**
 

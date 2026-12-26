@@ -1,4 +1,4 @@
-"""Every gap state occurs on the demo, so a BBN learned from its draws has something to explain.
+"""Every gap state occurs on the demo, so the explanation has draws in each state.
 
 Spec 01 R25, R26 and §9 (demo known answers); OQ-4, OQ-7; DP-001 (#219). The chain of #66–#70 runs
 on the demo with 2,000 joint draws and a fixed seed; each draw's gap ratio of every core unit is

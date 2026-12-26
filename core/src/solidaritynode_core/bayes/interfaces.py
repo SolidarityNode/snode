@@ -1,4 +1,4 @@
-"""Protocols for discrete Bayesian networks (Spec 00 §5; Paper 1 §9, Paper 2 §10, Paper 3 §17).
+"""Protocols for discrete Bayesian networks (Spec 00 §5; Paper 2 §10, Paper 3 §17).
 
 Nothing here is an implementation. Concrete classes use pgmpy (ADR 0004, accepted) and arrive
 after ADR 0005 (inference approach and discretisation, OQ-7).
