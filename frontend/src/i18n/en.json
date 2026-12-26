@@ -315,7 +315,7 @@
   "file.choose": "Choose file",
   "file.none": "No file chosen",
   "find.burden_estimate": "The burden of a facility is an estimate for a typical week, not today's queue. If everyone goes to the same facility, its picture changes.",
-  "find.burden_no_run": "The burden of the facilities is not known: no run of the current situation has finished on the active data. So the nearest one is suggested.",
+  "find.burden_no_run": "The burden of the facilities is not known: no finished run of the current situation on the active data gives it. So the nearest one is suggested.",
   "find.choose": "Your question",
   "find.closed": "closed",
   "find.col_facility": "Facility",

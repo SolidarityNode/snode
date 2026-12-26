@@ -70,7 +70,8 @@ class FindServiceOut(BaseModel):
     #: Minutes accepted to go further than the nearest facility: as asked, or the default.
     extra_minutes: int
     #: Why the burden of the facilities could not be used, so the nearest is suggested:
-    #: ``no_run`` without a finished run of the current situation on the active data.
+    #: ``no_run`` when no finished run of the current situation on the active data gives it:
+    #: there is none, or the newest is of a model version without facility coverage.
     burden_unavailable: Literal["no_run"] | None
     facilities: list[FoundFacilityOut]
     #: Network edges of the quickest route to the suggested facility, in travel order.

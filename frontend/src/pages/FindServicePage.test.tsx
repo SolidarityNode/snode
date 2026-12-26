@@ -2,7 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
-import { renderWithSession, stubApi } from "../test/utils";
+import { jsonResponse, renderWithSession, stubApi } from "../test/utils";
 import { FindServicePage } from "./FindServicePage";
 
 vi.mock("../map/MapView", () => ({ MapView: () => <div data-testid="map" /> }));
@@ -31,7 +31,10 @@ const UNITS = {
 const FACILITIES = { type: "FeatureCollection", features: [] };
 const CATALOG = {
   groups: [{ group_id: "G1", name: "Group 1" }],
-  services: [{ service_id: "S-HC", name: "Home care" }],
+  services: [
+    { service_id: "S-HC", name: "Home care" },
+    { service_id: "S-SD", name: "Social services desk" },
+  ],
 };
 
 function facility(id: string, name: string, minutes: number | null, open: boolean | null) {
@@ -48,7 +51,9 @@ function facility(id: string, name: string, minutes: number | null, open: boolea
 }
 
 /** The stubs of the page, with this answer of the service search. */
-function stubSearch(answer: (query: URLSearchParams) => Record<string, unknown>) {
+function stubSearch(
+  answer: (query: URLSearchParams) => Record<string, unknown> | Promise<Response>,
+) {
   const queries: URLSearchParams[] = [];
   const stub = stubApi({
     "GET /data-versions/1/layers/spatial_units": () => UNITS,
@@ -58,6 +63,8 @@ function stubSearch(answer: (query: URLSearchParams) => Record<string, unknown>)
       const input = stub.fetchMock.mock.lastCall?.[0];
       const query = new URL((input as Request).url).searchParams;
       queries.push(query);
+      const answered = answer(query);
+      if (answered instanceof Promise) return answered;
       return {
         package_id: "demo",
         package_version: "1.0.0",
@@ -69,7 +76,7 @@ function stubSearch(answer: (query: URLSearchParams) => Record<string, unknown>)
         extra_minutes: 0,
         burden_unavailable: null,
         route_edge_ids: [],
-        ...answer(query),
+        ...answered,
       };
     },
   });
@@ -210,11 +217,64 @@ describe("find a service", () => {
     expect(queries).toHaveLength(sent);
   });
 
+  it.each(["", "-3"])(
+    "answers the question on the screen while the minutes are invalid (%j)",
+    async (typed) => {
+      // By car 7 min; walking 42 min. Office 3 does not offer the social services desk.
+      const queries = stubSearch((q) => {
+        const minutes = q.get("mode") === "car" ? 7 : 42;
+        const all = [
+          { ...facility("F1", "Centre 1", minutes, true), suggested: true },
+          facility("F3", "Office 3", 50, true),
+        ];
+        return {
+          extra_minutes: Number(q.get("extra_minutes")),
+          facilities: q.get("service") === "S-SD" ? all.slice(0, 1) : all,
+        };
+      });
+      renderWithSession(<FindServicePage />, { session: { activeDataVersion: DV as never } });
+      await screen.findByTestId("find-summary");
+      const field = screen.getByLabelText("Minutes I accept to go further");
+      await userEvent.clear(field);
+      await userEvent.type(field, "10");
+      await userEvent.selectOptions(screen.getByLabelText("How you travel"), "car");
+      expect(await screen.findByText(/Centre 1, 7 min \(car\)/)).toBeInTheDocument();
+      await userEvent.clear(field);
+      if (typed) await userEvent.type(field, typed);
+      expect(field).toHaveAttribute("aria-invalid", "true");
+
+      await userEvent.selectOptions(screen.getByLabelText("How you travel"), "walk");
+      expect(await screen.findByText(/Centre 1, 42 min \(walking\)/)).toBeInTheDocument();
+      expect(queries.at(-1)?.get("extra_minutes")).toBe("10");
+      await userEvent.selectOptions(screen.getByLabelText("Service"), "S-SD");
+      const table = await screen.findByRole("table", { name: /Social services desk/ });
+      expect(within(table).queryByRole("row", { name: /Office 3/ })).toBeNull();
+      expect(field).toHaveAccessibleDescription(/The suggestion below is still for 10\./);
+    },
+  );
+
+  it("shows no answer until the one to the question on the screen arrives, nor when it fails", async () => {
+    let answerCar: (response: Response) => void = () => undefined;
+    const car = new Promise<Response>((resolve) => {
+      answerCar = resolve;
+    });
+    stubSearch((q) => (q.get("mode") === "car" ? car : byMinutes(q)));
+    renderWithSession(<FindServicePage />, { session: { activeDataVersion: DV as never } });
+    await screen.findByTestId("find-summary");
+    await userEvent.selectOptions(screen.getByLabelText("How you travel"), "car");
+    expect(screen.queryByTestId("find-summary")).toBeNull();
+    expect(screen.queryByTestId("find-list")).toBeNull();
+    expect(screen.getByLabelText("Minutes I accept to go further")).toHaveValue(0);
+    answerCar(jsonResponse({ detail: "no answer" }, 500));
+    expect(await screen.findByRole("alert")).toHaveTextContent("no answer");
+    expect(screen.queryByTestId("find-summary")).toBeNull();
+  });
+
   it("says why when the burden is not known", async () => {
     stubSearch((q) => ({ ...byMinutes(q), burden_unavailable: "no_run" }));
     renderWithSession(<FindServicePage />, { session: { activeDataVersion: DV as never } });
     expect(await screen.findByTestId("find-summary")).toHaveTextContent(
-      "no run of the current situation has finished on the active data. So the nearest one is suggested.",
+      "no finished run of the current situation on the active data gives it. So the nearest one is suggested.",
     );
   });
 });

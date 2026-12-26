@@ -55,8 +55,20 @@ export function FindServicePage() {
   const [when, setWhen] = useState(nowParts);
   // What is typed in the field of extra minutes; null until then: the municipality's default.
   const [typed, setTyped] = useState<string | null>(null);
-  const [answer, setAnswer] = useState<Schemas["FindServiceOut"] | null>(null);
+  // The last whole minutes typed: the search goes on with them while the field is invalid.
+  const [extra, setExtra] = useState<number>();
+  const question = useMemo(
+    () => ({ service, unit, mode, day: when.day, time: when.time, extra_minutes: extra }),
+    [service, unit, mode, when, extra],
+  );
+  const [reply, setReply] = useState<{
+    question: typeof question;
+    answer: Schemas["FindServiceOut"];
+  } | null>(null);
+  // An answer is shown only with its own question, never while another one is on the screen.
+  const answer = reply?.question === question ? reply.answer : null;
   const found = answer?.facilities ?? null;
+  const answered = reply !== null;
   const [error, setError] = useState<unknown>(null);
 
   useEffect(() => {
@@ -87,27 +99,22 @@ export function FindServicePage() {
       .catch(setError);
   }, [dv]);
 
-  const extra = typed === null ? undefined : wholeMinutes(typed);
+  const invalid = typed !== null && wholeMinutes(typed) === null;
+  const minutesInUse = extra ?? reply?.answer.extra_minutes;
   useEffect(() => {
-    if (!service || !unit || extra === null) return;
+    if (!question.service || !question.unit) return;
+    const { extra_minutes, ...rest } = question;
     let current = true;
     unwrap(
       api.GET("/find-service", {
         params: {
-          query: {
-            service,
-            unit,
-            mode,
-            day: when.day,
-            time: when.time,
-            ...(extra === undefined ? {} : { extra_minutes: extra }),
-          },
+          query: { ...rest, ...(extra_minutes === undefined ? {} : { extra_minutes }) },
         },
       }),
     )
       .then((r) => {
         if (current) {
-          setAnswer(r);
+          setReply({ question, answer: r });
           setError(null);
         }
       })
@@ -117,12 +124,12 @@ export function FindServicePage() {
     return () => {
       current = false;
     };
-  }, [service, unit, mode, when, extra]);
+  }, [question]);
 
   const route = useMemo(() => answer?.route_edge_ids ?? [], [answer]);
   const byId = useMemo(() => new Map((found ?? []).map((f) => [f.facility_id, f])), [found]);
   const mapLayers = useMemo<MapLayer[]>(() => {
-    if (!facilities || !found) return [];
+    if (!facilities || !answered) return [];
     const offered: FeatureCollection = {
       type: "FeatureCollection",
       features: facilities.features
@@ -198,7 +205,7 @@ export function FindServicePage() {
         tooltip: (f) => byId.get(String(f.id ?? ""))?.name ?? String(f.id ?? ""),
       },
     ];
-  }, [facilities, found, byId, unitLayer, edges, unit, nodes, route]);
+  }, [facilities, answered, byId, unitLayer, edges, unit, nodes, route]);
 
   if (!dv) {
     return (
@@ -307,17 +314,18 @@ export function FindServicePage() {
           {t("find.extra")}
           <input
             {...WHOLE_MINUTES}
-            value={typed ?? answer?.extra_minutes ?? ""}
-            aria-invalid={extra === null}
+            value={typed ?? minutesInUse ?? ""}
+            aria-invalid={invalid}
             aria-describedby="find-extra-help"
             onChange={(e) => {
               setTyped(e.target.value);
+              setExtra(wholeMinutes(e.target.value) ?? extra);
             }}
           />
         </label>
         <p id="find-extra-help" className="muted">
-          {extra === null && answer
-            ? t("find.extra_invalid", { n: answer.extra_minutes })
+          {invalid && minutesInUse !== undefined
+            ? t("find.extra_invalid", { n: minutesInUse })
             : t("find.extra_help")}
         </p>
       </fieldset>

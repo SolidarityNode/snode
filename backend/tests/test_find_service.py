@@ -208,6 +208,13 @@ def test_the_less_burdened_facility_is_suggested_within_the_accepted_minutes(  #
     db.commit()
     assert _suggested(_find(as_viewer, **DESK_A6, extra_minutes="10")) == ("F2", False)
 
+    # A finished run of a model version without the table does not give the burden either.
+    db.execute(text("DELETE FROM run_tables WHERE table_name = 'facility_coverage'"))
+    db.commit()
+    older = _find(as_viewer, **DESK_A6, extra_minutes="10")
+    assert _suggested(older) == ("F2", False)
+    assert older.json()["burden_unavailable"] == "no_run"
+
 
 def test_only_a_run_of_the_current_situation_on_the_active_data_gives_the_burden(  # type: ignore[no-untyped-def]
     as_admin, as_analyst, worker

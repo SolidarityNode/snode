@@ -101,7 +101,7 @@ def facility_categories(
 
     Returns:
         The category per facility (``None`` when no demand reaches it), or ``None`` when there is
-        no such run.
+        no such run or it has no such table (a run of an earlier model version).
     """
     run = db.scalar(
         baseline_runs(data_version_id, BASELINE_MODEL_ID, BASELINE_WEIGHT_FORM).limit(1)
