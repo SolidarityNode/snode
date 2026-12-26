@@ -3292,7 +3292,7 @@
 <li><code>make db-shell</code> — <code>psql</code> in the database container with the credentials from <code>.env</code></li>
 <li><code>make seed</code> — import demo package 1.0.0 (no-op if present), create the demo users when <code>APP_ENV=development</code>, wait for queued runs</li>
 <li><code>make import-package PKG=&lt;dir or archive&gt;</code> — validate, preview and (after typing <code>yes</code>, or <code>YES=1</code>) import a data package</li>
-<li><code>make activate-version VERSION=&lt;x.y.z&gt;</code> — make an earlier imported data version active again (rollback; queues a baseline run, revalidates scenarios; asks for <code>yes</code> unless <code>YES=1</code>)</li>
+<li><code>make activate-version VERSION=&lt;x.y.z&gt;</code> — make an earlier imported data version active again (rollback; queues or reuses a baseline run, revalidates scenarios; asks for <code>yes</code> unless <code>YES=1</code>)</li>
 <li><code>make create-admin</code> — create the first administrator interactively</li>
 <li><code>make schemas</code> — export <code>docs/schemas/scenario.schema.json</code> and <code>openapi.json</code>, regenerate the frontend API types</li>
 <li><code>make reset</code> — <strong>delete the database and results volumes</strong>, start, migrate and seed; asks for <code>yes</code> unless <code>FORCE=1</code></li>

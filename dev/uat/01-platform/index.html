@@ -3781,7 +3781,31 @@ administrator or viewer, so both stay logged in.</p>
 <tr>
 <td>33h</td>
 <td><strong>Scenarios</strong> → open <strong>UAT new road A4-F1</strong>. Look at <strong>Save and run</strong>, then change the <strong>Description</strong> to <code>saved and run</code> and click <strong>Save and run</strong> once</td>
-<td>The button is greyed out until you change something. One click opens the run page of the new version: <strong>Status</strong> goes to <strong>succeeded</strong> and <strong>Reproducibility</strong> shows <code>UAT new road A4-F1 (v2)</code>.</td>
+<td>The button is greyed out until you change something. One click saves version 2 and opens the run of step 33g at once: "Same content as version 1; reused. Version 2 of the scenario was not computed again." <strong>Reproducibility</strong> shows <code>UAT new road A4-F1 (v1)</code>.</td>
+<td>☐</td>
+</tr>
+<tr>
+<td>33i</td>
+<td><strong>New scenario</strong> <code>UAT reuse</code>, visibility shared; select <strong>F1</strong>, add a capacity change S-HC staff, <strong>absolute amount</strong> <code>1</code>; <strong>Save</strong>, <strong>Run this version</strong> and wait for <strong>succeeded</strong>. Then change only the <strong>Name</strong> to <code>UAT reuse renamed</code> and click <strong>Save and run</strong></td>
+<td>The first run computes. After the new name, the same run opens at once, with "Same content as version 1; reused. …". Reload the page: the note stays. In Ελληνικά: «Ίδιο περιεχόμενο με την έκδοση 1· επαναχρησιμοποιήθηκε. …»</td>
+<td>☐</td>
+</tr>
+<tr>
+<td>33j</td>
+<td>Open the scenario, remove the capacity change and add it again with the amount <code>2</code>; <strong>Save and run</strong>. When it has succeeded, set the amount back to <code>1</code> in the same way and <strong>Save and run</strong></td>
+<td>With <code>2</code> a new run is computed (<code>(v3)</code>, without the note). With <code>1</code> again, the run of step 33i opens at once: "Same content as version 1; reused. Version 4 …". In <strong>Scenarios</strong>, the latest run of the scenario links to that run.</td>
+<td>☐</td>
+</tr>
+<tr>
+<td>33k</td>
+<td>On that run click <strong>Run with the plain cut-off</strong> and wait for <strong>succeeded</strong>; under <strong>Runs of this scenario</strong> click <strong>Compare with this run</strong> next to the run of version 1 (there are two: the comparison with the travel-times run is refused, because it is of another model; use the other one)</td>
+<td>The comparison opens, although the scenario has newer versions.</td>
+<td>☐</td>
+</tr>
+<tr>
+<td>33l</td>
+<td>In <strong>Scenarios</strong> click <strong>Duplicate</strong> next to <code>UAT reuse renamed</code>, then <strong>Run</strong> on the copy</td>
+<td>A new run is computed, listed under the copy.</td>
 <td>☐</td>
 </tr>
 </tbody>
@@ -4068,7 +4092,7 @@ administrator or viewer, so both stay logged in.</p>
 <tr>
 <td>52a</td>
 <td>In the <strong>admin</strong> window: <strong>Admin</strong> → <strong>Imported versions</strong>, next to 1.0.0 click <strong>Make 1.0.0 active again</strong></td>
-<td>A question: "Make demo-study-area-a 1.0.0 the active data again? A baseline run is queued on it and every scenario is revalidated; nothing is deleted." Nothing has changed yet.</td>
+<td>A question: "Make demo-study-area-a 1.0.0 the active data again? Its finished baseline run is used again, or a new one is queued, and every scenario is revalidated; nothing is deleted." Nothing has changed yet.</td>
 <td>☐</td>
 </tr>
 <tr>

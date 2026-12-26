@@ -999,6 +999,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#when-an-earlier-run-opens-instead" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        When an earlier run opens instead
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#run-with-the-plain-cut-off" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3082,6 +3093,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#when-an-earlier-run-opens-instead" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        When an earlier run opens instead
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#run-with-the-plain-cut-off" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3232,6 +3254,13 @@
 </ul>
 <p>Before it starts, the platform estimates the size of the results file and warns if it is large.</p>
 <p>The run page also warns when a T₀ of the run is above the time limit of the data package's buffer. The package then lacks neighbouring spatial units and facilities farther away, so results near the municipality's boundary may be biased. Ask the hub for a package with a larger limit.</p>
+<h3 id="when-an-earlier-run-opens-instead">When an earlier run opens instead<a class="headerlink" href="#when-an-earlier-run-opens-instead" title="Permanent link">&para;</a></h3>
+<p>If a finished run has the same inputs, it opens at once and nothing is computed again. For a scenario, what counts is its content, that is its changes:</p>
+<ul>
+<li><strong>Only the name or the description changed</strong>: the earlier run opens. Its page says "Same content as version 1; reused." and keeps the name and the version it was computed for.</li>
+<li><strong>A value changed</strong>: a new run is computed. If you change the value back, the earlier run opens again.</li>
+<li><strong>A duplicated scenario</strong> is computed again, even when nothing changed in it.</li>
+</ul>
 <h3 id="run-with-the-plain-cut-off">Run with the plain cut-off<a class="headerlink" href="#run-with-the-plain-cut-off" title="Permanent link">&para;</a></h3>
 <p>In a Paper 1 run, a facility counts less the longer the trip, down to zero at the time limit T₀. To see how much the results depend on this gradual decrease, open a finished run and click <strong>Run with the plain cut-off</strong>. The same scenario runs again on the same data, seed and number of draws, with the <a href="../parameters/">parameter set</a> now in use. This time a facility counts in full up to T₀ and not at all beyond it.</p>
 <p>Such a run is for comparison only, and its page says so:</p>

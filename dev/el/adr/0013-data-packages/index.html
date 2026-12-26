@@ -3053,7 +3053,8 @@ version. Each import creates a baseline run (empty scenario) on the new version.
 revalidated against it; references to closed or missing features are reported.</p>
 <p><strong>Rollback</strong>: an administrator can make an earlier imported version active again (Admin screen,
 <code>make activate-version VERSION=x.y.z</code>, <code>POST /data-versions/{id}/activate</code>). Like an import, it
-queues a baseline run on that version and revalidates every scenario; nothing is deleted.</p>
+queues a baseline run on that version, or reuses its finished one with the same inputs (ADR 0017),
+and revalidates every scenario; nothing is deleted.</p>
 <p><strong>Licences</strong>: every layer carries a licence and an attribution in the manifest (for example
 ODbL 1.0 with "© OpenStreetMap contributors" for OpenStreetMap-derived network layers). The
 Study area screen lists them. Distributing a package carries the obligations of each layer's

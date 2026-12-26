@@ -3124,7 +3124,7 @@
 
     U-&gt;&gt;FE: Run this version, or Save and run&lt;br/&gt;(saves a new version first; seed optional)
     FE-&gt;&gt;API: POST /runs {scenario, version, seed, config}
-    API-&gt;&gt;API: draw a seed if none, input hash of scenario version,&lt;br/&gt;data version, code, model, seed, configuration
+    API-&gt;&gt;API: draw a seed if none, input hash of scenario content&lt;br/&gt;(not its version, name or description), data version,&lt;br/&gt; code, model, seed, configuration
     alt a succeeded run has the same hash and its samples file passes SHA-256
         API--&gt;&gt;FE: existing run (reused, nothing computed)
     else no reusable run
@@ -3154,7 +3154,7 @@
     succeeded --&gt; [*]
     failed --&gt; [*]
     cancelled --&gt; [*]</code></pre>
-<p>Finished runs never change. Only a <strong>succeeded</strong> run is reused; after <strong>failed</strong> or <strong>cancelled</strong>, starting again creates a new run.</p>
+<p>Finished runs never change. Only a <strong>succeeded</strong> run is reused; after <strong>failed</strong> or <strong>cancelled</strong>, starting again creates a new run. The reused run may belong to another version of the same scenario with the same content; the answer then names the version that was asked for (<code>reused_for_version</code>, ADR 0017).</p>
 <h2 id="data-update-flow">Data update flow<a class="headerlink" href="#data-update-flow" title="Permanent link">&para;</a></h2>
 <pre class="mermaid"><code>sequenceDiagram
     actor A as Administrator
@@ -3171,7 +3171,7 @@
     API-&gt;&gt;DB: revalidate every scenario against the new version
     API--&gt;&gt;A: imported, scenarios that need attention
     W-&gt;&gt;DB: run the baseline (run lifecycle above)
-    Note over A,API: Rollback: "Make 1.0.0 active again" (or make activate-version)&lt;br/&gt;does the same three steps for an earlier version, nothing is deleted</code></pre>
+    Note over A,API: Rollback: "Make 1.0.0 active again" (or make activate-version)&lt;br/&gt;does the same three steps for an earlier version (its finished&lt;br/&gt;baseline run is reused), nothing is deleted</code></pre>
 <h2 id="data-version-states">Data version states<a class="headerlink" href="#data-version-states" title="Permanent link">&para;</a></h2>
 <pre class="mermaid"><code>stateDiagram-v2
     [*] --&gt; previewed: preview (nothing stored)
