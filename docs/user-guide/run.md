@@ -115,14 +115,18 @@ The **Reproducibility** section lists what is needed to repeat the run: scenario
 
 ## Export
 
-- **Export CSV**: a zip with `results.csv` (median, interval, mean), the model's tables (travel times and changes per spatial unit, or, for a Paper 1 run, the capacity of each facility and why the service gap is high, below) and `metadata.json` with every reproducibility field. For a Paper 1 run, `metadata.json` also holds the parameter set the run drew from.
-  A Paper 1 run explains the service gap by four causes: demand, access without a car, access with a car, and capacity in reach. Two tables give this, for each social group and service:
-    - `gap_explanations.csv`: how often each cause is low, medium or high in the draws with a low, medium or high service gap, for the spatial unit (`unit`) and for the whole area (`area`). `unit_all` and `area_all` give the same share over all draws, to compare.
-    - `gap_statements.csv`: two answers per spatial unit. `standing_difficulty` marks a cause that is unfavourable, compared with the other spatial units, in at least 90 % of the draws: it shows where to act. `depends_on` marks the cause whose values best tell the draws with a high service gap from the others: it shows what is worth measuring better. The table also has the measures behind both answers. The 90 % is provisional.
-
-    The explanation says what goes together with a high service gap, not what causes it. Runs made before `paper1-service-gap` 0.13.0 have the tables `bbn_cpts.csv` and `bbn_explanations.csv` instead.
+- **Export CSV**: a zip with `results.csv` (median, interval, mean), the model's tables (travel times and changes per spatial unit, or, for a Paper 1 run, the capacity of each facility and [why the service gap is high](#why-the-service-gap-is-high)) and `metadata.json` with every reproducibility field. For a Paper 1 run, `metadata.json` also holds the parameter set the run drew from.
 - **Export GeoPackage**: a `results` layer of spatial unit polygons, for QGIS or other GIS software.
 - **Download samples (Parquet)**: the same zip as Export CSV, plus `samples.parquet` with every Monte Carlo draw of the run, for your own analysis (other intervals, totals draw by draw). A Paper 1 run adds `inputs.parquet`: the value of every uncertain parameter in each draw, so each result can be traced back to the inputs that gave it.
+
+### Why the service gap is high
+
+A Paper 1 run explains the service gap by four causes: demand, access without a car, access with a car, and capacity in reach. Two tables give this, for each social group and service:
+
+- `gap_explanations.csv`: how often each cause is low, medium or high in the draws with a low, medium or high service gap, for the spatial unit (`unit`) and for the whole area (`area`). `unit_all` and `area_all` give the same share over all draws, to compare.
+- `gap_statements.csv`: two answers per spatial unit. `standing_difficulty` marks a cause that is unfavourable, compared with the other spatial units, in at least 90 % of the draws: it shows where to act. `depends_on` marks the cause whose values best tell the draws with a high service gap from the others: it shows what is worth measuring better. The table also has the measures behind both answers. The 90 % is provisional.
+
+The explanation says what goes together with a high service gap, not what causes it. Runs made before `paper1-service-gap` 0.13.0 have the tables `bbn_cpts.csv` and `bbn_explanations.csv` instead.
 
 ### Samples are kept 30 days
 
