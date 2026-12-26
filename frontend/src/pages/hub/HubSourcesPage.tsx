@@ -14,6 +14,7 @@ const LAYER_TYPES = [
   "spatial_units",
   "network",
   "population",
+  "settlements",
   "groups",
   "services",
   "dem",

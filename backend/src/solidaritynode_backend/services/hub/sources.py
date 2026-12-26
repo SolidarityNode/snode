@@ -15,7 +15,11 @@ Expected structure per layer type (docs/data-processing/DP-003):
   ``edge_code``, ``from_node``, ``to_node``, ``length_m``, ``travel_time_walk_min``,
   ``travel_time_car_min`` (and optionally ``closable``, and direction: times per direction or a
   direction field, see :mod:`.direction`);
-* ``population``: CSV ``unit_code``, ``group_id``, ``population``;
+* ``population``: CSV ``unit_code``, ``group_id``, ``population`` (and optionally
+  ``settlement_code`` and ``block_code``, for rows per settlement or building block);
+* ``settlements`` (optional, OQ-58): GeoPackage with a polygon table of residential parts with
+  ``settlement_code`` and ``name``, and optionally a second one of building blocks with
+  ``block_code`` (and ``settlement_code``, where settlements number their blocks alike);
 * ``groups``: CSV ``group_id``, ``name``, ``definition_rule``;
 * ``services``: CSV ``service_id``, ``name``, ``service_unit``, ``max_acceptable_wait``;
 * ``transit``: a GTFS feed (``.zip``) with ``stops.txt``, ``routes.txt``, ``trips.txt``,
@@ -46,6 +50,7 @@ from solidaritynode_backend.services.hub.transit import inspect_feed
 
 __all__ = [
     "LAYER_TYPES",
+    "OPTIONAL_TYPES",
     "PROCESSED_TYPES",
     "SourceMeta",
     "find_table",
@@ -61,6 +66,7 @@ LAYER_TYPES = (
     "spatial_units",
     "network",
     "population",
+    "settlements",
     "dem",
     "transit",
     "groups",
@@ -69,6 +75,8 @@ LAYER_TYPES = (
 )
 PROCESSED_TYPES = ("boundaries", "spatial_units", "network", "population", "groups", "services")
 """Layer types the base step reads (the latest registered version of each)."""
+OPTIONAL_TYPES = ("settlements",)
+"""Layer types the base step reads when one is registered."""
 
 GPKG_TABLES: dict[str, tuple[tuple[str, ...], ...]] = {
     "boundaries": (("municipality_code", "name"),),
@@ -84,7 +92,9 @@ GPKG_TABLES: dict[str, tuple[tuple[str, ...], ...]] = {
             "travel_time_car_min",
         ),
     ),
+    "settlements": (("settlement_code", "name"),),
 }
+OPTIONAL_GPKG_TABLES: dict[str, tuple[tuple[str, ...], ...]] = {"settlements": (("block_code",),)}
 CSV_HEADERS: dict[str, tuple[str, ...]] = {
     "population": ("unit_code", "group_id", "population"),
     "groups": ("group_id", "name", "definition_rule"),
@@ -145,6 +155,7 @@ def find_table(
 _GEOMETRY_KINDS = {
     "boundaries": ("POLYGON", "MULTIPOLYGON"),
     "spatial_units": ("POLYGON", "MULTIPOLYGON"),
+    "settlements": ("POLYGON", "MULTIPOLYGON"),
 }
 
 
@@ -156,12 +167,26 @@ def _inspect(layer_type: str, path: Path, file_name: str) -> dict[str, Any]:
         except GeoPackageError as exc:
             raise HubError("hub.source.not_gpkg", file=file_name, detail=str(exc)) from None
         found: dict[str, Any] = {"format": "gpkg", "tables": {}}
-        for i, columns in enumerate(GPKG_TABLES[layer_type]):
+        required = GPKG_TABLES[layer_type]
+        optional = OPTIONAL_GPKG_TABLES.get(layer_type, ())
+        # Building blocks may have the columns of the settlements too: a table with an optional
+        # table's columns is never taken for a required one.
+        extra = {
+            name: info
+            for name, info in tables.items()
+            if any(set(columns) <= {c for c, _ in info.columns} for columns in optional)
+        }
+        main = {name: info for name, info in tables.items() if name not in extra}
+        for i, columns in enumerate((*required, *optional)):
             if layer_type == "network":
                 kinds = ("POINT",) if i == 0 else ("LINESTRING", "MULTILINESTRING")
             else:
                 kinds = _GEOMETRY_KINDS[layer_type]
-            info = find_table(tables, columns, kinds)
+            info = find_table(extra if columns in optional else main, columns, kinds)
+            if info is None and columns in optional:
+                continue
+            if info is None and find_table(extra, columns, kinds):
+                raise HubError("hub.source.settlements_and_blocks", file=file_name)
             if info is None:
                 raise HubError(
                     "hub.source.missing_table",

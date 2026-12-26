@@ -3,7 +3,7 @@
 
 Writes ``data/synthetic/demo/hub/``:
 
-* ``sources/``: raw sources as a national provider would deliver them, covering **four**
+* ``sources/``: raw sources as a national provider would deliver them, covering **six**
   fictional municipalities, so onboarding only some of them can be tested:
 
   - ``boundaries.gpkg`` (table ``municipalities``: ``municipality_code``, ``name``);
@@ -11,20 +11,25 @@ Writes ``data/synthetic/demo/hub/``:
     ``municipality_code``). The unit is data, not an assumption: here square "communities";
   - ``network.gpkg`` (tables ``nodes``: ``node_code``; ``edges``: ``edge_code``, ``from_node``,
     ``to_node``, ``length_m``, ``travel_time_walk_min``, ``travel_time_car_min``, ``closable``);
-  - ``population.csv`` (``unit_code``, ``group_id``, ``population``);
+  - ``population.csv`` (``unit_code``, ``settlement_code``, ``block_code``, ``group_id``,
+    ``population``): per unit, or per settlement or building block near the boundary of E and F;
+  - ``settlements.gpkg`` (tables ``settlements``: ``settlement_code``, ``name``;
+    ``building_blocks``: ``block_code``, ``settlement_code``) of the postal codes of E and F;
   - ``groups.csv`` and ``services.csv`` (the catalogue of groups and services);
   - ``gtfs.zip``: a regional public transport feed (GTFS): the two lines of the demo (DP-001)
     and a regional line 3 from A3 through B to D1 in M-D, with a stop in an industrial area of
     B1 on a road the network lacks, plus exceptions by date (#195);
   - ``sources.json``: the metadata used to register each file (``make uat-hub``).
 
-* ``imports/``: facility files for the import screen: a valid file for each of M-A and M-B, a
+* ``imports/``: facility files for the import screen: a valid file for each of M-A, M-B and M-E, a
   file with deliberate errors, a file with personal-data columns, and an update of M-A.
 
 Municipalities A and B and their units, groups, services, population, facilities and network
 are those of the demo dataset (``generate_demo_data.py``), so hub packages use the same ids.
-C lies north of A (it touches A4 and A5 only) and D east of B. Everything is invented and lies
-in open sea; **no value is a research parameter**.
+C lies north of A (it touches A4 and A5 only) and D east of B. E and F lie 160 km east of A,
+beyond the candidate area of the others, and hold the postal codes that a municipal boundary
+crosses (OQ-58, #274). Everything is invented and lies in open sea; **no value is a research
+parameter**.
 
 Standard library only, deterministic::
 
@@ -51,7 +56,8 @@ from solidaritynode_backend.gpkg import write_geopackage  # noqa: E402  (standar
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "data" / "synthetic" / "demo" / "hub"
 GENERATED = "2026-11-26"
-SOURCE_VERSION = "2026-11"
+SOURCE_VERSION = "2026-12"
+UNCHANGED_VERSION = "2026-11"  # groups, services and timetable: the same files since then
 NOTE = "DP-005"
 
 MUNICIPALITIES = [
@@ -60,7 +66,60 @@ MUNICIPALITIES = [
     ("M-B", "Municipality B (fictional)", (6, 0, 8, 4)),
     ("M-C", "Municipality C (fictional)", (0, 4, 3, 6)),
     ("M-D", "Municipality D (fictional)", (8, 0, 10, 4)),
+    ("M-E", "Municipality E (fictional)", (160, 0, 164, 8)),
+    ("M-F", "Municipality F (fictional)", (164, 0, 168, 8)),
 ]
+# Postal codes around the boundary of M-E and M-F (x = 164 km; OQ-58, #274). The source gives a
+# postal code one municipality, that of its post office. No Greek postal code starts with 9.
+POSTAL_CODES = [
+    ("90001", "M-E", (160, 6, 165.5, 8)),  # crossed over fields only: stays whole
+    ("90002", "M-E", (160, 4, 168, 6)),  # a village on each side
+    ("90003", "M-E", (160, 2, 168, 4)),  # one settlement cut, with building blocks
+    ("90004", "M-F", (165.5, 6, 168, 8)),  # not crossed
+    ("90005", "M-E", (160, 0, 168, 2)),  # one settlement cut, without building blocks
+]
+SETTLEMENT_AREAS = [
+    # code, name, residential area (x0, y0, x1, y1) in km
+    ("OIK-1", "Village 1 (fictional)", (161.8, 6.9, 162.2, 7.1)),
+    ("OIK-2", "Village 2 (fictional)", (161.8, 4.9, 162.2, 5.1)),
+    ("OIK-3", "Village 3 (fictional)", (165.85, 4.9, 166.15, 5.1)),
+    ("OIK-4", "Settlement 4 (fictional)", (163.6, 2.9, 164.2, 3.1)),  # cut: 400 m | 200 m
+    ("OIK-5", "Village 5 (fictional)", (166.55, 6.9, 166.95, 7.1)),
+    ("OIK-6", "Settlement 6 (fictional)", (163.7, 0.9, 164.2, 1.1)),  # cut: 300 m | 200 m
+]
+# Building blocks of OIK-4, 180 x 80 m, with streets of 20 m between them; the boundary runs along
+# a street, so each block lies in one municipality: OT-1, 2, 4, 5 in M-E and OT-3, 6 in M-F.
+BLOCKS = [
+    (f"OT-{n}", "OIK-4", (x, y, x + 0.18, y + 0.08))
+    for n, (x, y) in enumerate(
+        ((x, y) for y in (2.91, 3.01) for x in (163.61, 163.81, 164.01)), start=1
+    )
+]
+# Residents per (postal code, settlement, building block) and group; invented.
+PLACE_POPULATION = {
+    ("90001", "OIK-1", ""): (240, 60, 150),
+    ("90002", "OIK-2", ""): (130, 35, 80),
+    ("90002", "OIK-3", ""): (90, 25, 60),
+    ("90003", "OIK-4", "OT-1"): (10, 3, 6),
+    ("90003", "OIK-4", "OT-2"): (12, 4, 7),
+    ("90003", "OIK-4", "OT-3"): (28, 8, 17),
+    ("90003", "OIK-4", "OT-4"): (9, 2, 5),
+    ("90003", "OIK-4", "OT-5"): (11, 3, 6),
+    ("90003", "OIK-4", "OT-6"): (30, 9, 19),
+    ("90004", "OIK-5", ""): (70, 18, 45),
+    ("90005", "OIK-6", ""): (101, 28, 55),
+}
+# One network node per village, one on each side of a cut settlement: (x, y) in km, elevation (m).
+POSTAL_NODES = {
+    "N-OIK-1": ((162, 7), 240),
+    "N-OIK-2": ((162, 5), 180),
+    "N-OIK-3": ((166, 5), 150),
+    "N-OIK-4E": ((163.8, 3), 120),
+    "N-OIK-4F": ((164.1, 3), 118),
+    "N-OIK-5": ((166.75, 7), 210),
+    "N-OIK-6E": ((163.85, 1), 90),
+    "N-OIK-6F": ((164.1, 1), 88),
+}
 UNITS = [
     *((uid, mun, box) for uid, mun, _, box in demo.UNITS),
     ("C1", "M-C", (0, 4, 1.5, 6)),
@@ -75,17 +134,44 @@ POPULATION = {
     "D1": (200, 55, 140),
     "D2": (180, 50, 110),
 }
+
+
+def _whole_edges() -> list[tuple[str, str, str, float, bool]]:
+    """The demo's edges, with the two parts of an edge split at a zone boundary joined again.
+
+    The national source has no zones (#208), so it gives E03, E06, E08 and E09 whole.
+    """
+    split_nodes = {node for node, _, _ in demo.ZONE_BOUNDARY_NODES}
+    out: list[tuple[str, str, str, float, bool]] = []
+    for eid, a, b, length, closable in demo.EDGES:
+        if a in split_nodes:  # the second part, listed right after the first
+            first = out.pop()
+            out.append((eid[:-1], first[1], b, first[3] + length, closable))
+        else:
+            out.append((eid, a, b, length, closable))
+    return out
+
+
 EDGES = [
-    *demo.EDGES,
+    *_whole_edges(),
     # Hub-only edges from E21, so they never collide with the demo's own edge codes.
     ("E21", "N-A4", "N-C1", 2000, False),  # crosses the boundary A/C
     ("E22", "N-C1", "N-C2", 1500, False),
     ("E23", "N-B1", "N-D1", 2000, False),  # crosses the boundary B/D
     ("E24", "N-D1", "N-D2", 2000, False),
     ("E25", "N-B2", "N-D2", 2000, False),
+    ("E26", "N-OIK-1", "N-OIK-2", 2200, False),
+    ("E27", "N-OIK-2", "N-OIK-3", 4200, False),  # crosses the boundary E/F
+    ("E28", "N-OIK-2", "N-OIK-4E", 2900, False),
+    ("E29", "N-OIK-4E", "N-OIK-4F", 300, False),  # crosses the boundary E/F
+    ("E30", "N-OIK-4F", "N-OIK-3", 2900, False),
+    ("E31", "N-OIK-3", "N-OIK-5", 2300, False),
+    ("E32", "N-OIK-4E", "N-OIK-6E", 2100, False),
+    ("E33", "N-OIK-6E", "N-OIK-6F", 250, False),  # crosses the boundary E/F
 ]
 # Elevation of the hub-only nodes (placeholders): M-C beyond the hill of A4, M-D east of B.
 ELEVATION_M = {**demo.ELEVATION_M, "N-C1": 210, "N-C2": 180, "N-D1": 85, "N-D2": 130}
+ELEVATION_M |= {node: elevation for node, (_, elevation) in POSTAL_NODES.items()}
 FACILITY_NODES = {node: (x, y) for _, _, _, _, _, node, (x, y) in demo.FACILITIES}
 
 # Facility files (import template columns, docs/data-processing/facility-import.md).
@@ -131,6 +217,7 @@ def _nodes() -> dict[str, tuple[float, float]]:
     out.update(FACILITY_NODES)
     for _, _, _, node, x, y, *_ in demo.SETTLEMENTS:  # the hamlet of A5 (#193)
         out.setdefault(node, (x, y))
+    out |= {node: xy for node, (xy, _) in POSTAL_NODES.items()}
     return out
 
 
@@ -229,6 +316,13 @@ def write_sources(out: Path) -> None:
         )
         for uid, mun, box in UNITS
     ]
+    unit_rows += [
+        (
+            {"type": "Polygon", "coordinates": [_ring(box)]},
+            [code, f"Postal code {code} (fictional)", mun],
+        )
+        for code, mun, box in POSTAL_CODES
+    ]
     write_geopackage(
         out / "spatial_units.gpkg",
         srs,
@@ -318,12 +412,50 @@ def write_sources(out: Path) -> None:
     )
     _write_csv(
         out / "population.csv",
-        ["unit_code", "group_id", "population"],
+        ["unit_code", "settlement_code", "block_code", "group_id", "population"],
         [
-            (uid, gid, POPULATION[uid][k])
-            for uid, _, _ in UNITS
+            (*place, gid, counts[k])
+            for place, counts in [
+                *(((uid, "", ""), POPULATION[uid]) for uid, _, _ in UNITS),
+                *PLACE_POPULATION.items(),
+            ]
             for k, (gid, *_) in enumerate(demo.GROUPS)
         ],
+    )
+    write_geopackage(
+        out / "settlements.gpkg",
+        srs,
+        [
+            (
+                table,
+                "POLYGON",
+                demo.SRID,
+                description,
+                ((code_column, "TEXT"), (other_column, "TEXT")),
+                [
+                    ({"type": "Polygon", "coordinates": [_ring(box)]}, [code, other])
+                    for code, other, box in rows
+                ],
+            )
+            for table, description, code_column, other_column, rows in (
+                (
+                    "settlements",
+                    "Synthetic settlements (residential areas)",
+                    "settlement_code",
+                    "name",
+                    SETTLEMENT_AREAS,
+                ),
+                (
+                    "building_blocks",
+                    "Synthetic building blocks",
+                    "block_code",
+                    "settlement_code",
+                    BLOCKS,
+                ),
+            )
+        ],
+        stamp,
+        reproducible=True,
     )
     _write_csv(out / "groups.csv", ["group_id", "name", "definition_rule"], demo.GROUPS)
     _write_csv(
@@ -366,6 +498,12 @@ def write_sources(out: Path) -> None:
             "layer_type": "population",
             **common,
         },
+        {
+            "file": "settlements.gpkg",
+            "name": "Synthetic national settlements",
+            "layer_type": "settlements",
+            **common,
+        },
         {"file": "groups.csv", "name": "Synthetic social groups", "layer_type": "groups", **common},
         {"file": "services.csv", "name": "Synthetic services", "layer_type": "services", **common},
         {
@@ -375,6 +513,9 @@ def write_sources(out: Path) -> None:
             **common,
         },
     ]
+    for entry in metadata:
+        if entry["layer_type"] in ("groups", "services", "transit"):
+            entry["version"] = UNCHANGED_VERSION
     (out / "sources.json").write_text(json.dumps(metadata, indent=1) + "\n", encoding="utf-8")
 
 
@@ -442,6 +583,13 @@ def write_imports(out: Path) -> None:
     out.mkdir(parents=True, exist_ok=True)
     _write_dicts(out / "facilities-M-A.csv", _facility_rows(_demo_facilities("M-A")))
     _write_dicts(out / "facilities-M-B.csv", _facility_rows(_demo_facilities("M-B")))
+
+    _write_dicts(  # so that study area E has a facility its neighbour M-F reaches (#274)
+        out / "facilities-M-E.csv",
+        _facility_rows(
+            [("REG-F6", "Service desk 6 (fictional)", "service_desk", "M-E", (163.8, 2.95))]
+        ),
+    )
 
     errors = _facility_rows(_demo_facilities("M-A"))
     errors[0]["name"] = ""  # required field missing
