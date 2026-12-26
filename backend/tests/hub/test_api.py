@@ -127,7 +127,7 @@ def test_whole_flow_over_http(hub_app: Any, hub_users: Any, hub_worker: Any) -> 
     analyst = hub_login(hub_app, "analyst")
     _register(admin)
     sources = admin.get("/hub/sources").json()
-    assert len(sources) == 7  # with the GTFS feed (#195)
+    assert len(sources) == 8  # with the GTFS feed (#195) and the settlements (#274)
     assert all(len(s["sha256"]) == 64 for s in sources)
     again = admin.post(
         "/hub/sources",
@@ -153,7 +153,7 @@ def test_whole_flow_over_http(hub_app: Any, hub_users: Any, hub_worker: Any) -> 
     assert again.json()["created"] is False
 
     matrix = admin.get("/hub/coverage").json()
-    assert [r["municipality_id"] for r in matrix] == ["M-A", "M-B", "M-C", "M-D"]
+    assert [r["municipality_id"] for r in matrix] == ["M-A", "M-B", "M-C", "M-D", "M-E", "M-F"]
     assert all(r["layers"]["boundaries"]["status"] == "missing" for r in matrix)
 
     started = admin.post("/hub/onboarding/M-A/base").json()
@@ -172,7 +172,7 @@ def test_whole_flow_over_http(hub_app: Any, hub_users: Any, hub_worker: Any) -> 
         "missing",
         "missing",
     )
-    assert a["network"]["version"] == "2026-11"
+    assert a["network"]["version"] == "2026-12"
 
     upload = analyst.post(
         "/hub/facility-imports",

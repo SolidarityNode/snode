@@ -1247,6 +1247,10 @@ def _manifest(
     ]
     if feed is not None and "transit_stops" in features:
         used.append(feed)
+    if "settlements" in latest and any(
+        u["properties"].get("_by_settlements") for u in features["spatial_units"]
+    ):  # they decided the municipality or the parts of a unit of this package (OQ-58)
+        used.append(latest["settlements"])
     records = [
         dict(r)
         for r in db.execute(

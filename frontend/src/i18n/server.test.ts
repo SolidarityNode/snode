@@ -44,6 +44,22 @@ describe("server message catalogue", () => {
     expect(serverText(greek, source)).toMatch(/^Υποβολή του δήμου M-A/);
   });
 
+  it("translates the report on spatial units across a municipal boundary (OQ-58)", () => {
+    const split =
+      "spatial unit 90002 has residents in more than one municipality and was split at the " +
+      "boundary: 90002-M-E (G-LOW 80, G-MOB 35); 90002-M-F (G-LOW 60, G-MOB 25)";
+    expect(serverText(english, split)).toMatch(/^Spatial unit 90002 has residents .*G-MOB 25\)\.$/);
+    expect(serverText(greek, split)).toMatch(/^Η χωρική μονάδα 90002 έχει .*G-MOB 25\)\.$/);
+    const area =
+      "spatial unit 90005: the boundary cuts settlement OIK-6; its residents were shared by " +
+      "residential area (M-E 60 %, M-F 40 %), an estimate";
+    expect(serverText(greek, area)).toMatch(/οικισμό OIK-6· .*\(M-E 60 %, M-F 40 %\)\.$/);
+    const whole =
+      "2 spatial unit(s) have residents on one side only of a municipal boundary that crosses " +
+      "them and stay whole: 90001, 90006";
+    expect(serverText(greek, whole)).toMatch(/Μένουν ολόκληρες: 90001, 90006\.$/);
+  });
+
   it("recovers the code and parameters of a server text", () => {
     expect(parseServerText("edge E02: closed or missing in data 1.1.0")).toEqual({
       code: "scenario.edge_missing_in",

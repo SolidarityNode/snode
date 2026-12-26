@@ -130,6 +130,57 @@ HUB_MESSAGES: Final[Mapping[str, str]] = MappingProxyType(
         "hub.base.population_mismatch": (
             "population of {municipality}: {stored} stored but {source} in the source"
         ),
+        "hub.base.no_settlements": (
+            "no settlements source is registered: a spatial unit across a municipal boundary "
+            "stays whole, in the municipality of its source (OQ-58)"
+        ),
+        "hub.base.settlement_without_code": "{layer}: a settlement or building block has no code",
+        "hub.base.unit_split": (
+            "spatial unit {id} has residents in more than one municipality and was split at the "
+            "boundary: {parts}"
+        ),
+        "hub.base.residents_by_settlement": (
+            "spatial unit {id}: every settlement lies in one municipality, so each part has the "
+            "residents of its own settlements"
+        ),
+        "hub.base.residents_by_block": (
+            "spatial unit {id}: the boundary cuts settlement {settlement}; each part has the "
+            "residents of the building blocks on its side"
+        ),
+        "hub.base.residents_by_area": (
+            "spatial unit {id}: the boundary cuts settlement {settlement}; its residents were "
+            "shared by residential area ({shares}), an estimate"
+        ),
+        "hub.base.residents_unit_by_area": (
+            "spatial unit {id}: its population is not given per settlement, so it was shared by "
+            "residential area ({shares}), an estimate"
+        ),
+        "hub.base.boundary_uninhabited": (
+            "{count} spatial unit(s) have residents on one side only of a municipal boundary that"
+            " crosses them and stay whole: {units}"
+        ),
+        "hub.base.boundary_no_settlements": (
+            "{count} spatial unit(s) are crossed by a municipal boundary and have no settlement "
+            "in the source; they stay whole, in the municipality of their source: {units}"
+        ),
+        "hub.base.unit_municipality": (
+            "spatial unit {id} belongs to {municipality}, where its settlements are; its source "
+            "says {source}"
+        ),
+        "hub.base.facilities_relinked": (
+            "{count} facility(ies) moved to the spatial unit that now contains them"
+        ),
+        "hub.base.population_unknown_place": (
+            "population of spatial unit {unit}: not found inside it in the settlements source: "
+            "{places}"
+        ),
+        "hub.base.population_block_alone": (
+            "population line {line}: building block {block} without a settlement_code"
+        ),
+        "hub.base.population_two_levels": (
+            "population of spatial unit {unit}: group {group} is given for {place} and also for "
+            "the whole that contains it"
+        ),
         "hub.base.source_unreadable": "a source could not be read: {detail}",
         "hub.base.cancelled": "cancelled; nothing was stored",
         "hub.base.crashed": "the base step failed and nothing was stored: {detail}",

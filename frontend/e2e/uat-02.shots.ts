@@ -175,7 +175,7 @@ test("UAT 02 screenshots", async ({ browser }) => {
 
   // B. Sources (UAT step 5).
   await hubAdmin.goto(`${HUB}/sources`);
-  await expect(hubAdmin.getByTestId("source-list").locator("tbody tr")).toHaveCount(7);
+  await expect(hubAdmin.getByTestId("source-list").locator("tbody tr")).toHaveCount(8);
   await shot(hubAdmin, "03-sources");
 
   // C. Onboard M-A: the municipality page with the report of the base step (steps 8-10).

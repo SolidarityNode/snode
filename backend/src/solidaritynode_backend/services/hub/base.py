@@ -22,6 +22,9 @@ transaction**:
   assumes a kind of unit (the choice for large
   municipalities is open for the Paper 1 spec, ADR 0013). Network nodes inside the selected
   units are kept, and edges whose two ends are kept.
+* **units across a boundary** (OQ-58, :mod:`.split`): with a registered ``settlements`` source, a
+  unit with residents in two municipalities is split at the boundary; one crossed only over
+  uninhabited land stays whole, in the municipality of its settlements.
 * **direction** (ADR 0024, :mod:`.direction`): times per direction, or a direction field per
   mode or for cars (OSM, ArcGIS, INSPIRE or QGIS values); without one, the same time both ways
   (reported).
@@ -48,7 +51,7 @@ import logging
 import math
 import re
 from collections import defaultdict
-from collections.abc import Iterator, Mapping
+from collections.abc import Collection, Iterator, Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
 from pathlib import Path
@@ -77,10 +80,19 @@ from solidaritynode_backend.services.hub.common import (
 )
 from solidaritynode_backend.services.hub.direction import MODES, direction_columns, edge_direction
 from solidaritynode_backend.services.hub.sources import (
+    OPTIONAL_TYPES,
     PROCESSED_TYPES,
     latest_sources,
     source_input,
     source_path,
+)
+from solidaritynode_backend.services.hub.split import (
+    WHOLE,
+    PlaceRows,
+    SplitResult,
+    set_aside_crossing,
+    split_units,
+    total,
 )
 
 __all__ = [
@@ -201,7 +213,9 @@ def start_base(
         "onboarding_base",
         note=BASE_NOTE,
         municipality_id=municipality_id,
-        inputs=[source_input(latest[t]) for t in PROCESSED_TYPES],
+        inputs=[
+            source_input(latest[t]) for t in (*PROCESSED_TYPES, *OPTIONAL_TYPES) if t in latest
+        ],
         parameters={
             "municipality_id": municipality_id,
             "buffer_rule": settings.hub_buffer_rule,
@@ -311,6 +325,7 @@ class _Sources:
     population: dict[str, Any]
     groups: dict[str, Any]
     services: dict[str, Any]
+    settlements: dict[str, Any] | None = None
 
 
 def _load_sources(db: Session, record_id: int) -> tuple[_Sources, dict[str, Any]]:
@@ -326,7 +341,12 @@ def _load_sources(db: Session, record_id: int) -> tuple[_Sources, dict[str, Any]
             .one()
         )
         by_type[str(source["layer_type"])] = dict(source)
-    return _Sources(**{t: by_type[t] for t in PROCESSED_TYPES}), dict(row.parameters)
+    return (
+        _Sources(
+            **{t: by_type[t] for t in PROCESSED_TYPES}, settlements=by_type.get("settlements")
+        ),
+        dict(row.parameters),
+    )
 
 
 def _geom_sql(src_srid: int, hub_srid: int, param: str = "g") -> str:
@@ -481,19 +501,21 @@ def _base(
         f"INSERT INTO hb_unit VALUES (:c, :k, :n, :m, :cn, {_geom_sql(u_srid, hub)})",
         rows,
     )
-    if rule == "distance":
-        db.execute(
-            text(
-                "DELETE FROM hb_unit u WHERE NOT (u.mun = :core OR (u.mun = ANY(:sel) AND "
-                "ST_DWithin(u.geom, (SELECT geom FROM hb_mun WHERE code = :core), :d)))"
-            ),
-            {"core": core, "sel": selected, "d": distance},
+    crossing = 0
+    if sources.settlements is None:
+        out.checks.append(check("hub.base.no_settlements", "info"))
+    else:  # 2a. Units a municipal boundary crosses are decided after their population (OQ-58).
+        _add_municipalities(db, b_path, b_table, b_srid, hub, out)
+        crossing = set_aside_crossing(db, selected)
+    _select_units(db, rule, core, selected, distance)
+    every = "hb_unit"
+    if crossing:
+        every = (
+            "(SELECT code, key, geom FROM hb_unit UNION ALL SELECT code, key, geom FROM hb_cross) u"
         )
-    else:
-        db.execute(text("DELETE FROM hb_unit WHERE NOT (mun = ANY(:sel))"), {"sel": selected})
     for code, n in db.execute(
         text(
-            "SELECT code, count(*) FROM hb_unit WHERE code IS NOT NULL "
+            f"SELECT code, count(*) FROM {every} WHERE code IS NOT NULL "
             "GROUP BY code HAVING count(*) > 1"
         )
     ):
@@ -501,18 +523,11 @@ def _base(
             check("hub.base.duplicate_code", "error", layer="spatial_units", id=code, count=n)
         )
     for (code,) in db.execute(
-        text("SELECT coalesce(code, key) FROM hb_unit WHERE NOT ST_IsValid(geom) ORDER BY 1")
+        text(f"SELECT coalesce(code, key) FROM {every} WHERE NOT ST_IsValid(geom) ORDER BY 1")
     ):
         out.checks.append(
             check("hub.base.invalid_geometry", "error", layer="spatial_units", id=code)
         )
-    unit_count = int(
-        db.execute(
-            text("SELECT count(*) FROM hb_unit WHERE mun = :core"), {"core": core}
-        ).scalar_one()
-    )
-    if unit_count == 0:
-        out.checks.append(check("hub.base.no_units", "error", municipality=core))
     if u_srid != hub:
         out.checks.append(
             check(
@@ -525,14 +540,45 @@ def _base(
         )
     ctx.progress(0.3)
 
-    # 3. Population (CSV, streamed): rows of the selected units only.
+    # 3. Population (CSV, streamed): rows of the selected and the crossed units only.
+    source_codes = {
+        str(r[0]) for r in db.execute(text(f"SELECT code FROM {every} WHERE code IS NOT NULL"))
+    }
+    groups = _catalogue(settings, sources.groups, "group_id")
+    rows_by_unit, pop_checks = _population(settings, sources.population, source_codes, groups)
+    out.checks.extend(pop_checks)
+    population = {unit: total(places) for unit, places in rows_by_unit.items()}
+
+    # 3a. Split the crossed units with residents in more than one municipality (OQ-58).
+    split = SplitResult()
+    if crossing and sources.settlements is not None:
+        if out.errors:
+            return out
+        has_blocks = _load_settlements(db, settings, sources.settlements, hub, out)
+        if out.errors:
+            return out
+        split = split_units(db, rows_by_unit, has_blocks)
+        out.checks.extend(split.checks)
+        if out.errors:
+            return out
+        for source_unit, parts in split.parts.items():
+            seen_units.discard(source_unit)
+            seen_units.update(parts)
+            population.pop(source_unit, None)
+        population |= split.population
+        _select_units(db, rule, core, selected, distance)
+    unit_count = int(
+        db.execute(
+            text("SELECT count(*) FROM hb_unit WHERE mun = :core"), {"core": core}
+        ).scalar_one()
+    )
+    if unit_count == 0:
+        out.checks.append(check("hub.base.no_units", "error", municipality=core))
     unit_codes = {
         str(r[0]): str(r[1])
         for r in db.execute(text("SELECT code, mun FROM hb_unit WHERE code IS NOT NULL"))
     }
-    groups = _catalogue(settings, sources.groups, "group_id")
-    population, pop_checks = _population(settings, sources.population, unit_codes, groups)
-    out.checks.extend(pop_checks)
+    out.checks.extend(_population_summary(population, unit_codes, groups))
     ctx.progress(0.45)
 
     # 4. Network: nodes inside the selected units, edges with both ends kept.
@@ -709,11 +755,13 @@ def _base(
             "unit_id": fid,
             "name": name,
             "centroid_node_id": centroid,
-            "population": population.get(code or "", {}),
+            "population": population.get(code or key, {}),
             "_source_key": key,
+            "_by_settlements": (code or key) in split.by_settlements,
         }
         unit_quality = quality["spatial_units"]
-        if quality["population"] == "estimated":
+        # Residents shared by residential area are an estimate (OQ-58, limitation).
+        if quality["population"] == "estimated" or (code or key) in split.estimated:
             unit_quality = "estimated"
         upsert.feature("spatial_units", fid, mun, props, bytes(geom), unit_quality)
     ctx.progress(0.8)
@@ -813,6 +861,8 @@ def _base(
                 )
                 out.layers[layer]["closed"].append(fid)
                 out.affected.add(str(mun))
+    if relinked := _relink_facilities(db, out):
+        out.checks.append(check("hub.base.facilities_relinked", "info", count=relinked))
     # 8. The stored population equals the source rows read for the same units.
     for mun, expected in sorted(population_totals(population, unit_codes).items()):
         stored = int(
@@ -838,6 +888,112 @@ def _base(
             )
     ctx.progress(0.98)
     return out
+
+
+def _select_units(db: Session, rule: str, core: str, selected: list[str], distance: float) -> None:
+    """Keep the units of the selected municipalities (or within ``distance`` of the core)."""
+    if rule == "distance":
+        db.execute(
+            text(
+                "DELETE FROM hb_unit u WHERE NOT (u.mun = :core OR (u.mun = ANY(:sel) AND "
+                "ST_DWithin(u.geom, (SELECT geom FROM hb_mun WHERE code = :core), :d)))"
+            ),
+            {"core": core, "sel": selected, "d": distance},
+        )
+    else:
+        db.execute(text("DELETE FROM hb_unit WHERE NOT (mun = ANY(:sel))"), {"sel": selected})
+
+
+def _add_municipalities(
+    db: Session, path: Path, table: str, srid: int, hub: int, out: BaseOutcome
+) -> None:
+    """Add to ``hb_mun`` the municipalities that the units of ``hb_unit`` touch.
+
+    They decide where a unit is split, also when they lie outside the selected area, so a
+    neighbour's onboarding finds the same parts.
+    """
+    if not db.execute(text("SELECT EXISTS (SELECT 1 FROM hb_unit)")).scalar_one():
+        return
+    known = {str(r[0]) for r in db.execute(text("SELECT code FROM hb_mun"))}
+    box = _bbox(db, "(SELECT ST_Collect(geom) FROM hb_unit)", srid, {})
+    rows = []
+    for attrs, wkb in _stream_gpkg(path, table, box):
+        code = str(attrs.get("municipality_code") or "").strip()
+        if code and code not in known and wkb is not None:
+            rows.append({"c": code, "n": str(attrs.get("name") or code), "g": wkb})
+    if rows:
+        _insert(db, f"INSERT INTO hb_mun VALUES (:c, :n, {_geom_sql(srid, hub)}, NULL)", rows)
+        db.execute(text("UPDATE hb_mun SET valid = ST_IsValid(geom) WHERE valid IS NULL"))
+        for (code,) in db.execute(
+            text("SELECT code FROM hb_mun WHERE NOT valid AND code = ANY(:c) ORDER BY code"),
+            {"c": [r["c"] for r in rows]},
+        ):
+            out.checks.append(
+                check("hub.base.invalid_geometry", "error", layer="municipalities", id=code)
+            )
+
+
+def _load_settlements(
+    db: Session, settings: Settings, source: Mapping[str, Any], hub: int, out: BaseOutcome
+) -> bool:
+    """Load the settlements and building blocks near the crossed units; say if there are blocks."""
+    path = source_path(settings, source)
+    tables = source["details"]["tables"]
+    names = list(tables)
+    has_blocks = False
+    for name in names:
+        column = "block_code" if "block_code" in tables[name]["columns"] else "settlement_code"
+        target = "hb_block" if column == "block_code" else "hb_settlement"
+        has_blocks = has_blocks or column == "block_code"
+        table, srid = _table(source, names.index(name))
+        db.execute(text(f"CREATE TEMP TABLE {target} (code text, geom geometry) ON COMMIT DROP"))
+        box = _bbox(db, "(SELECT ST_Collect(geom) FROM hb_cross)", srid, {})
+        rows = []
+        for attrs, wkb in _stream_gpkg(path, table, box):
+            code = str(attrs.get(column) or "").strip()
+            if wkb is None:
+                continue
+            if not code:
+                out.checks.append(check("hub.base.settlement_without_code", "error", layer=name))
+                continue
+            rows.append({"c": code, "g": wkb})
+        _insert(db, f"INSERT INTO {target} VALUES (:c, {_geom_sql(srid, hub)})", rows)
+        for (code,) in db.execute(
+            text(f"SELECT DISTINCT code FROM {target} WHERE NOT ST_IsValid(geom) ORDER BY code")
+        ):
+            out.checks.append(check("hub.base.invalid_geometry", "error", layer=name, id=code))
+        if srid != hub:
+            out.checks.append(
+                check(
+                    "hub.base.reprojected",
+                    "info",
+                    source=source["name"],
+                    source_crs=f"EPSG:{srid}",
+                    crs=f"EPSG:{hub}",
+                )
+            )
+    return has_blocks
+
+
+def _relink_facilities(db: Session, out: BaseOutcome) -> int:
+    """Move the open facilities of closed units to the open unit that now covers them."""
+    moved = db.execute(
+        text(
+            "UPDATE hub_features f SET updated_at = now(), "
+            "properties = f.properties || jsonb_build_object('unit_id', n.unit) "
+            "FROM (SELECT p.feature_id, (SELECT u.feature_id FROM hub_features u "
+            "WHERE u.layer = 'spatial_units' AND u.valid_to IS NULL "
+            "AND ST_Covers(u.geom, p.geom) "
+            "ORDER BY (u.municipality_id = p.municipality_id) DESC, u.feature_id LIMIT 1) AS unit "
+            "FROM hub_features p WHERE p.layer = 'facilities' AND p.valid_to IS NULL "
+            "AND p.properties->>'unit_id' = ANY(:closed)) n "
+            "WHERE f.layer = 'facilities' AND f.feature_id = n.feature_id AND n.unit IS NOT NULL "
+            "RETURNING f.municipality_id"
+        ),
+        {"closed": out.layers["spatial_units"]["closed"]},
+    ).all()
+    out.affected.update(str(m) for (m,) in moved)
+    return len(moved)
 
 
 def population_totals(
@@ -916,6 +1072,7 @@ class _Upsert:
             return
         same = (
             _public(row.properties) == _public(json.loads(jsonb(props)))
+            and bool(row.properties.get("_by_settlements")) == bool(props.get("_by_settlements"))
             and row.municipality_id == municipality
             and row.quality == quality
             and row.valid_to is None
@@ -1036,17 +1193,22 @@ _INT = re.compile(r"^\d+$")
 def _population(
     settings: Settings,
     source: dict[str, Any],
-    units: Mapping[str, str],
+    units: Collection[str],
     groups: set[str],
-) -> tuple[dict[str, dict[str, int]], list[Check]]:
-    """Read the population rows of ``units`` (streamed) and check them."""
+) -> tuple[dict[str, PlaceRows], list[Check]]:
+    """Read the population rows of ``units`` (streamed) and check them.
+
+    A row gives the residents of a unit, or of one of its settlements (``settlement_code``) or
+    building blocks (``block_code``): a group is given at one of these levels, never at two.
+    """
     checks: list[Check] = []
-    values: dict[str, dict[str, int]] = defaultdict(dict)
+    values: dict[str, PlaceRows] = defaultdict(lambda: defaultdict(dict))
     for line, row in _csv_rows(settings, source):
         unit = row.get("unit_code", "")
         if unit not in units:
             continue
         group, value = row.get("group_id", ""), row.get("population", "")
+        place = (row.get("settlement_code", ""), row.get("block_code", ""))
         if group not in groups:
             checks.append(
                 check("hub.base.population_unknown_group", "error", line=line, group=group)
@@ -1055,18 +1217,54 @@ def _population(
         if not _INT.match(value):
             checks.append(check("hub.base.population_not_count", "error", line=line, value=value))
             continue
-        if group in values[unit]:
-            checks.append(check("hub.base.population_duplicate", "error", unit=unit, group=group))
+        if place[1] and not place[0]:
+            checks.append(
+                check("hub.base.population_block_alone", "error", line=line, block=place[1])
+            )
             continue
-        values[unit][group] = int(value)
+        if group in values[unit][place]:
+            checks.append(
+                check(
+                    "hub.base.population_duplicate",
+                    "error",
+                    unit="/".join(p for p in (unit, *place) if p),
+                    group=group,
+                )
+            )
+            continue
+        values[unit][place][group] = int(value)
+    for unit, places in sorted(values.items()):
+        for (settlement, block), counts in sorted(places.items()):
+            above = [WHOLE] if settlement else []
+            if block:
+                above.append((settlement, ""))
+            for group in sorted(counts):
+                if any(group in places.get(p, {}) for p in above):
+                    checks.append(
+                        check(
+                            "hub.base.population_two_levels",
+                            "error",
+                            unit=unit,
+                            place=block or settlement,
+                            group=group,
+                        )
+                    )
+    return {u: {p: dict(v) for p, v in places.items()} for u, places in values.items()}, checks
+
+
+def _population_summary(
+    population: Mapping[str, Mapping[str, int]], units: Mapping[str, str], groups: set[str]
+) -> list[Check]:
+    """Report units missing a group and the total per municipality."""
+    checks: list[Check] = []
     for unit, _ in sorted(units.items()):
-        missing = sorted(groups - set(values.get(unit, {})))
+        missing = sorted(groups - set(population.get(unit, {})))
         if missing:
             checks.append(
                 check(
                     "hub.base.population_missing", "warning", unit=unit, groups=", ".join(missing)
                 )
             )
-    for mun, total in sorted(population_totals(values, units).items()):
-        checks.append(check("hub.base.population_total", "info", municipality=mun, total=total))
-    return dict(values), checks
+    for mun, people in sorted(population_totals(population, units).items()):
+        checks.append(check("hub.base.population_total", "info", municipality=mun, total=people))
+    return checks

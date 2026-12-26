@@ -60,6 +60,11 @@ const FREE_TEXT = new Set([
   "part",
   // public transport (#195): stop lists with distances, "ST-IND (700 m), …"
   "stops",
+  // spatial units across a municipal boundary (OQ-58): lists of units with residents, shares
+  "parts",
+  "shares",
+  "units",
+  "places",
   "example",
   // network changes (#79): "9 / 6" when the two directions differ
   "before_min",
