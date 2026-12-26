@@ -2380,6 +2380,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#preview-lifecycle" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Preview lifecycle
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#data-update-flow" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3036,6 +3047,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#preview-lifecycle" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Preview lifecycle
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#data-update-flow" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3155,6 +3177,18 @@
     failed --&gt; [*]
     cancelled --&gt; [*]</code></pre>
 <p>Finished runs never change. Only a <strong>succeeded</strong> run is reused; after <strong>failed</strong> or <strong>cancelled</strong>, starting again creates a new run. The reused run may belong to another version of the same scenario with the same content; the answer then names the version that was asked for (<code>reused_for_version</code>, ADR 0017).</p>
+<h2 id="preview-lifecycle">Preview lifecycle<a class="headerlink" href="#preview-lifecycle" title="Permanent link">&para;</a></h2>
+<p>A preview computes what a run would for changes that are not saved. It is one row of <code>jobs</code>, never a run, and is always deleted (ADR 0017, "Previews"). The API exists (<code>/previews</code>); the scenario editor does not use it yet.</p>
+<pre class="mermaid"><code>stateDiagram-v2
+    [*] --&gt; queued: POST /previews
+    queued --&gt; running: a worker claims the job
+    running --&gt; succeeded: summary values written into the job
+    running --&gt; failed: error, worker stopped, lease expired,&lt;br/&gt;maximum runtime, queued under other code
+    queued --&gt; deleted: replaced, deleted, not read for 15 minutes
+    running --&gt; deleted: replaced or deleted&lt;br/&gt;(stops at the next progress step)
+    succeeded --&gt; deleted: replaced, deleted, not read for 15 minutes
+    failed --&gt; deleted: replaced, deleted, not read for 15 minutes
+    deleted --&gt; [*]</code></pre>
 <h2 id="data-update-flow">Data update flow<a class="headerlink" href="#data-update-flow" title="Permanent link">&para;</a></h2>
 <pre class="mermaid"><code>sequenceDiagram
     actor A as Administrator
