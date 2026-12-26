@@ -135,7 +135,7 @@ quoted (`"Mo,We 08:00-12:00"`), as spreadsheet programs do when saving.
 | Source level that is not one of the four, or that has no value next to it | error |
 | `opening_hours` of a service not in the format | error |
 | Throughput unit not the unit of the service (for example `visit` for an appointment service) | error |
-| Point outside the municipality, or in no spatial unit of it | error |
+| Point outside the municipality, or in no spatial unit (the unit may belong to the neighbour, OQ-58) | error |
 | `facility_id` that does not exist or belongs to another municipality | error |
 | Rows of one facility that disagree | error |
 | Column or value that looks like personal data (dropped) | warning |

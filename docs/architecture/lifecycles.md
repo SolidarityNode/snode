@@ -18,7 +18,7 @@ sequenceDiagram
 
     U->>FE: Run this version, or Save and run<br/>(saves a new version first; seed optional)
     FE->>API: POST /runs {scenario, version, seed, config}
-    API->>API: draw a seed if none, input hash of scenario version,<br/>data version, code, model, seed, configuration
+    API->>API: draw a seed if none, input hash of scenario content<br/>(not its version, name or description), data version,<br/> code, model, seed, configuration
     alt a succeeded run has the same hash and its samples file passes SHA-256
         API-->>FE: existing run (reused, nothing computed)
     else no reusable run
@@ -54,7 +54,7 @@ stateDiagram-v2
     cancelled --> [*]
 ```
 
-Finished runs never change. Only a **succeeded** run is reused; after **failed** or **cancelled**, starting again creates a new run.
+Finished runs never change. Only a **succeeded** run is reused; after **failed** or **cancelled**, starting again creates a new run. The reused run may belong to another version of the same scenario with the same content; the answer then names the version that was asked for (`reused_for_version`, ADR 0017).
 
 ## Data update flow
 
@@ -74,7 +74,7 @@ sequenceDiagram
     API->>DB: revalidate every scenario against the new version
     API-->>A: imported, scenarios that need attention
     W->>DB: run the baseline (run lifecycle above)
-    Note over A,API: Rollback: "Make 1.0.0 active again" (or make activate-version)<br/>does the same three steps for an earlier version, nothing is deleted
+    Note over A,API: Rollback: "Make 1.0.0 active again" (or make activate-version)<br/>does the same three steps for an earlier version (its finished<br/>baseline run is reused), nothing is deleted
 ```
 
 ## Data version states

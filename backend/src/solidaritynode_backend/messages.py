@@ -45,6 +45,10 @@ HUB_MESSAGES: Final[Mapping[str, str]] = MappingProxyType(
         "hub.source.bad_quality": "unknown quality {quality}",
         "hub.source.not_gpkg": "{file} is not a GeoPackage: {detail}",
         "hub.source.missing_table": "{file} has no {kinds} table with the columns {columns}",
+        "hub.source.settlements_and_blocks": (
+            "{file}: settlements and building blocks need two tables; the only table with "
+            "settlements also has block_code"
+        ),
         "hub.source.not_utf8": "{file} is not UTF-8 text",
         "hub.source.missing_columns": "{file}: the header row lacks {columns}",
         "hub.source.too_large": "the file is larger than {limit} MB",
@@ -129,6 +133,57 @@ HUB_MESSAGES: Final[Mapping[str, str]] = MappingProxyType(
         "hub.base.population_total": "population of {municipality}: {total} (all groups summed)",
         "hub.base.population_mismatch": (
             "population of {municipality}: {stored} stored but {source} in the source"
+        ),
+        "hub.base.no_settlements": (
+            "no settlements source is registered: a spatial unit across a municipal boundary "
+            "stays whole, in the municipality of its source (OQ-58)"
+        ),
+        "hub.base.settlement_without_code": "{layer}: a settlement or building block has no code",
+        "hub.base.unit_split": (
+            "spatial unit {id} has residents in more than one municipality and was split at the "
+            "boundary: {parts}"
+        ),
+        "hub.base.residents_by_settlement": (
+            "spatial unit {id}: every settlement lies in one municipality, so each part has the "
+            "residents of its own settlements"
+        ),
+        "hub.base.residents_by_block": (
+            "spatial unit {id}: the boundary cuts settlement {settlement}; each part has the "
+            "residents of the building blocks on its side"
+        ),
+        "hub.base.residents_by_area": (
+            "spatial unit {id}: the boundary cuts settlement {settlement}; its residents were "
+            "shared by residential area ({shares}), an estimate"
+        ),
+        "hub.base.residents_unit_by_area": (
+            "spatial unit {id}: its population is not given per settlement, so it was shared by "
+            "residential area ({shares}), an estimate"
+        ),
+        "hub.base.boundary_uninhabited": (
+            "{count} spatial unit(s) have residents on one side only of a municipal boundary that"
+            " crosses them and stay whole: {units}"
+        ),
+        "hub.base.boundary_no_settlements": (
+            "{count} spatial unit(s) are crossed by a municipal boundary and have no settlement "
+            "in the source; they stay whole, in the municipality of their source: {units}"
+        ),
+        "hub.base.unit_municipality": (
+            "spatial unit {id} belongs to {municipality}, where its settlements are; its source "
+            "says {source}"
+        ),
+        "hub.base.facilities_relinked": (
+            "{count} facility(ies) moved to the spatial unit that now contains them"
+        ),
+        "hub.base.population_unknown_place": (
+            "population of spatial unit {unit}: not found inside it in the settlements source: "
+            "{places}"
+        ),
+        "hub.base.population_block_alone": (
+            "population line {line}: building block {block} without a settlement_code"
+        ),
+        "hub.base.population_two_levels": (
+            "population of spatial unit {unit}: group {group} is given for {place} and also for "
+            "the whole that contains it"
         ),
         "hub.base.source_unreadable": "a source could not be read: {detail}",
         "hub.base.cancelled": "cancelled; nothing was stored",
@@ -451,8 +506,8 @@ BACKEND_MESSAGES: Final[Mapping[str, str]] = MappingProxyType(
         ),
         "error.compare_weight_forms": (
             "the runs use different forms of the access weight (gradual decrease and "
-            "plain cut-off); "
-            "compare them only for the same scenario version on the same data version"
+            "plain cut-off); compare them only for the same scenario with the same content, "
+            "on the same data version"
         ),
         "error.compare_data_versions": (
             "the runs use different data versions ({a} and {b}); compare runs on the same "
@@ -497,6 +552,24 @@ BACKEND_MESSAGES: Final[Mapping[str, str]] = MappingProxyType(
             "as recorded. Start the run again."
         ),
         "params.invalid": "the override set has problems; nothing was saved",
+        "params.not_a_number": (
+            "{where}: '{value}' is not a number (write digits only, with a point for decimals)"
+        ),
+        # Service configuration (ADR 0021): ``where`` names the row that breaks the rule
+        "params.visit_length": (
+            "{where}: visit_length_min must be a number of minutes > 0 and at most 1440"
+        ),
+        "params.no_staff_t0": (
+            "{where}: staff travel needs a t0_staff row for {service} and mode {modes} "
+            "(the staff use the fastest mode)"
+        ),
+        "params.unused_staff_t0": (
+            "{where}: t0_staff rows only for staff-travel services, but {service} has one"
+        ),
+        "params.no_productivity": (
+            "{where}: {service} uses {component}, but no productivity row has it"
+        ),
+        "params.no_component": "{where}: {service} needs at least one capacity component",
         "run.no_parameter_set": (
             "data version {version} has no parameter set (parameters/ layer); the Paper 1 model "
             "needs one"

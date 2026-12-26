@@ -824,12 +824,16 @@ class HubFeatureSource:
         )
 
     def unit_at(self, municipality: str, x: float, y: float) -> str | None:
-        """Open unit covering the point."""
+        """Open unit covering the point, first one of the municipality.
+
+        A unit whose settlements lie in the neighbour stays whole across the boundary (OQ-58),
+        so the unit of a facility may belong to another municipality than the facility.
+        """
         found = self.db.execute(
             text(
                 "SELECT feature_id FROM hub_features WHERE layer = 'spatial_units' "
-                f"AND municipality_id = :m AND valid_to IS NULL AND ST_Covers(geom, {_POINT}) "
-                "ORDER BY feature_id LIMIT 1"
+                f"AND valid_to IS NULL AND ST_Covers(geom, {_POINT}) "
+                "ORDER BY (municipality_id = :m) DESC, feature_id LIMIT 1"
             ),
             self._params(municipality, x, y),
         ).scalar_one_or_none()
@@ -948,12 +952,16 @@ class DataVersionFeatureSource:
         )
 
     def unit_at(self, municipality: str, x: float, y: float) -> str | None:
-        """Open unit covering the point."""
+        """Open unit covering the point, first one of the municipality.
+
+        A unit whose settlements lie in the neighbour stays whole across the boundary (OQ-58),
+        so the unit of a facility may belong to another municipality than the facility.
+        """
         found = self.db.execute(
             text(
                 "SELECT feature_id FROM data_features f WHERE data_version_id = :d "
-                "AND layer = 'spatial_units' AND properties->>'municipality_id' = :m "
-                f"AND {self._open()} AND ST_Covers(geom, {_POINT}) ORDER BY feature_id LIMIT 1"
+                f"AND layer = 'spatial_units' AND {self._open()} AND ST_Covers(geom, {_POINT}) "
+                "ORDER BY (properties->>'municipality_id' = :m) DESC, feature_id LIMIT 1"
             ),
             self._params(municipality, x, y),
         ).scalar_one_or_none()

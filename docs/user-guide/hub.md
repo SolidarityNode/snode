@@ -24,7 +24,7 @@ flowchart LR
 
 ![Sources](../uat/screenshots/02-hub-onboarding/03-sources.png)
 
-A **raw source** is a versioned file: boundaries, spatial units, network, population, groups, services or public transport (DEM and other files are stored but not processed). Registering it **stores** it and checks its structure; nothing is processed. Give name, layer type, version, coverage, licence, attribution and the processing note (`DP-NNN`). The same name and version with other content is refused: register a new version.
+A **raw source** is a versioned file: boundaries, spatial units, network, population, settlements, groups, services or public transport (DEM and other files are stored but not processed). Registering it **stores** it and checks its structure; nothing is processed. Give name, layer type, version, coverage, licence, attribution and the processing note (`DP-NNN`). The same name and version with other content is refused: register a new version.
 
 A network may mark **one-way edges**, as times per direction or as a direction field ([Networks in QGIS](../data-processing/network-qgis.md)); without them, every edge has the same time both ways. Large files can be registered from the terminal:
 
@@ -49,6 +49,8 @@ make hub-register-source FILE=/path/boundaries.gpkg NAME="National boundaries" L
 ![Municipality page with the base-step report](../uat/screenshots/02-hub-onboarding/02-municipality-base-report.png)
 
 The municipality page shows the **validation report** (errors, warnings, information), the sources used, the status history and the buttons **ready for review** and back. The report lists, among others, one-way edges and network parts per mode, and spatial units that reach the network but cannot come back, or the reverse: check the one-way edges there.
+
+A **postal code that spans two municipalities** is split at the boundary when people live on both sides: each part is a spatial unit of its own municipality, with its own residents. When the boundary crosses only uninhabited land, the postal code stays whole, in the municipality of its settlements. This needs a **settlements** source, with building blocks where there are any. The report lists the postal codes that were split and how their residents were shared; a share by residential area is an estimate ([DP-003](../data-processing/DP-003-hub-base-step.md), step 3a).
 
 ## Facilities
 
@@ -84,6 +86,8 @@ The **coverage matrix** shows, per municipality and layer, **missing**, **estima
 A **study area** is registered for each municipal installation: an id (the package id, for example `study-area-a`), a name, the core municipalities and the buffer rule.
 
 The buffer rule **travel time** is the default. The package gets the facilities that the municipality's residents reach within the **time limit**, on foot or by car, and the spatial units of neighbouring municipalities that reach those facilities. Anything farther away does not change the municipality's results. The package also has the roads within the limit, so a neighbouring municipality may be listed in the buffer only for its roads. The limit is the largest upper value of the T₀ in the study area's **parameter set** (below), for residents and staff, on foot and by car. The hub setting (45 minutes unless changed) applies when there is no parameter set. When one of these T₀ is lognormal, it has no upper value: the limit is then the larger of the hub setting and the upper values of the other T₀. A limit given when the study area is created comes before both. The study area shows the limit and where it comes from, for example "limit 40 min (parameter set version 2)". It is written in the package, and the municipal installation warns when a T₀ exceeds it. The other two rules, whole neighbouring municipalities and spatial units within a distance, are alternatives.
+
+The base step loads the area around a municipality with the time limit of the hub setting. When the limit of a study area is larger than the one its municipalities' base step ran with, neighbours between the two may be missing from the hub. The study area then shows a **warning**, and so does the check of a parameter set. Set `SOLIDARITYNODE_HUB_BUFFER_TIME_LIMIT_MIN` to the larger limit, restart the hub and click **Run the base step again** on the page of each municipality the warning names.
 
 **Publish** assembles the next version in the background: `1.0.0` first, then a **minor** version (1.1.0) for additions, closures or updates, or a **patch** version (1.0.1) for corrections only. A package is checked with the installation's own import checks and never changes after publication. **Download** gives the `.zip` for the municipality, or from the terminal:
 

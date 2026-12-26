@@ -45,10 +45,12 @@ Spec 00 §3: a **run** is one **immutable** execution of a scenario and records 
   data version row), code version (`GIT_COMMIT` of the build), model id and version (from the core
   model registry), random seed and configuration. Lifecycle, progress and error live in its job
   (ADR 0006).
-- **Input hash**: SHA-256 of the canonical JSON of scenario id, version and body, package id,
+- **Input hash**: SHA-256 of the canonical JSON of scenario id and body, package id,
   version and manifest checksum, code version, model id and version, seed and configuration (no
   timestamps). Starting a run whose hash matches a **succeeded** run returns that run unless the
-  user forces a rerun; failed or cancelled runs are never reused.
+  user forces a rerun; failed or cancelled runs are never reused. The scenario's version number,
+  name and description are recorded on the run but are not in the hash (see "Reuse between
+  scenario versions").
 - **Code version.** With `APP_ENV=production`, backend and worker refuse to start when
   `GIT_COMMIT` is unknown or ends in `-dirty` (settings validation, so `make check-config` fails
   too). In development such runs are allowed and carry a visible warning on the run page
@@ -120,17 +122,37 @@ Spec 00 §3: a **run** is one **immutable** execution of a scenario and records 
 
 ### Open for later (from UAT, no code now)
 
-- **Hash the scenario's content, not its identity.** The input hash includes the scenario id
-  and version, so a duplicated scenario, or a new version that only changes the name or
-  description, runs again although its changes are identical. With slow research models,
-  consider hashing only the scenario's changes (the overlay body): identical changes would then
-  reuse an earlier result, while each run still records which scenario and version asked for
-  it (one result, several requesting runs). To decide with the first research model.
+- **Hash the scenario's content, not its identity.** Decided on 2026-12-25 (#118): see "Reuse
+  between scenario versions" below.
 - **Retention rule for large installations.** Decided on 2026-12-03 (#41): see "Retention of
   samples" below.
 - **A "New run" button.** Today a new run of unchanged inputs needs a different seed (or the
   API's `force`). A UI button that forces a new run with the same seed would make repeat runs
   explicit, without suggesting that the seed is a setting to tune.
+
+## Reuse between scenario versions (decided 2026-12-25, #118)
+
+Decided by the maintainer.
+
+- **Same scenario, same body: reused.** A run is reused between versions of one scenario when the
+  scenario body is the same. The version number, the name and the description do not count,
+  because they do not change the results. Taking a change back therefore reuses the earlier run.
+- **The run keeps its version.** A run still records the version it was started from, and is
+  reproduced from it. When it is reused for another version, `POST /runs` answers with that run
+  and `reused_for_version`, and the run page says "Same content as version N; reused."
+- **Lookups follow the same rule.** The comparison of two weight forms (Spec 01 R10) and the
+  travel-times run accept versions of the same scenario with the same body. The scenario list
+  shows the run of the present content before newer runs of other content.
+- **Current situation.** Its versions all have the same empty body, so making an earlier data
+  version active again (ADR 0013) reuses that data version's finished baseline run when its
+  other inputs are the same.
+- **A duplicated scenario is computed again.** A run belongs to one scenario, which gives it its
+  name, its place in the run list and who may see it. Reuse between scenarios would need a
+  separate design.
+- **Order counts.** The body is compared as stored, lists in their order, because changes apply
+  in the order they are listed.
+- Runs made before this change keep their stored hash, so each scenario is computed once more
+  and then reused.
 
 ## Retention of samples (decided 2026-12-03, #41)
 

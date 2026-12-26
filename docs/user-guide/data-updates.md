@@ -32,7 +32,7 @@ The preview before an import also warns where, at the most likely values of the 
 
 ## Going back
 
-An administrator can make an earlier version active again (**Admin** → **Imported versions** → **Make … active again**). The same things happen: a baseline run is queued, scenarios are checked again, nothing is deleted.
+An administrator can make an earlier version active again (**Admin** → **Imported versions** → **Make … active again**). The same things happen, except that a finished baseline run on that version is used again: scenarios are checked again, nothing is deleted.
 
 ## If the data is wrong
 

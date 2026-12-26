@@ -12,9 +12,9 @@ Results come from Monte Carlo simulation: many random draws. The **random seed**
 
 ## Why did my run open at once, without computing?
 
-The platform found a run with exactly the same inputs: the same scenario version, data version, code, model, seed and settings. A run never changes, so the existing one is the answer: it opens instead of computing again. A failed or cancelled run is never reused, and a run whose results file fails its integrity check is not reused either (the page says why).
+The platform found a run with exactly the same inputs: the same scenario content, data version, code, model, seed and settings. A run never changes, so the existing one is the answer: it opens instead of computing again. A failed or cancelled run is never reused, and a run whose results file fails its integrity check is not reused either (the page says why). A new name or description alone is not a new input ([Run](run.md#when-an-earlier-run-opens-instead)).
 
-To get a new run, change something that matters: a new scenario version, another seed, or new data.
+To get a new run, change something that matters: a value in the scenario, another seed, or new data.
 
 ## What is the edge effect?
 

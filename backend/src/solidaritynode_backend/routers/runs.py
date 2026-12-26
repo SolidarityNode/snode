@@ -55,6 +55,7 @@ from solidaritynode_backend.services.runs import (
     RunInputError,
     create_run,
     needs_companion,
+    same_content_versions,
     weight_form,
 )
 from solidaritynode_backend.services.samples import (
@@ -74,7 +75,8 @@ def _travel_times_run(db: Session, run: Run) -> uuid.UUID | None:
     """The ``diagnostic-v0`` companion of a Paper 1 run with the same scenario and data (#78).
 
     Its travel times to the nearest facility, before and after the scenario, explain the Paper 1
-    result; ``None`` for a diagnostic run or when there is none.
+    result; ``None`` for a diagnostic run or when there is none. It may have been computed for
+    another version of the scenario with the same content (ADR 0017).
     """
     if run.model_id == DEFAULT_MODEL_ID:
         return None
@@ -82,7 +84,7 @@ def _travel_times_run(db: Session, run: Run) -> uuid.UUID | None:
         select(Run.id)
         .where(
             Run.scenario_id == run.scenario_id,
-            Run.scenario_version == run.scenario_version,
+            Run.scenario_version.in_(same_content_versions(run.scenario_id, run.scenario_version)),
             Run.data_version_id == run.data_version_id,
             Run.model_id == DEFAULT_MODEL_ID,
         )
@@ -91,8 +93,15 @@ def _travel_times_run(db: Session, run: Run) -> uuid.UUID | None:
     )
 
 
-def run_out(db: Session, run: Run, user: Principal, *, reused: bool = False) -> RunOut:
-    """Build the API view of a run."""
+def run_out(
+    db: Session,
+    run: Run,
+    user: Principal,
+    *,
+    reused: bool = False,
+    requested_version: int | None = None,
+) -> RunOut:
+    """Build the API view of a run; ``requested_version`` is the version it was reused for."""
     job = db.get(Job, run.job_id)
     assert job is not None
     db.refresh(job)
@@ -140,6 +149,9 @@ def run_out(db: Session, run: Run, user: Principal, *, reused: bool = False) -> 
         finished_at=job.finished_at,
         created_by=creator.name if creator else None,
         reused=reused,
+        reused_for_version=requested_version
+        if reused and requested_version != run.scenario_version
+        else None,
         indicators=[_indicator(run.model_id, i) for i in run.indicators or []],
         diagnostics=run.diagnostics,
         edge_effect_units=warned,
@@ -234,7 +246,9 @@ def start_run(
 ) -> RunOut:
     """Queue a run of a scenario version on a data version (defaults: latest, active).
 
-    If a succeeded run has the same input hash it is returned (``reused``) unless ``force``.
+    If a succeeded run has the same input hash it is returned (``reused``) unless ``force``. It
+    may have been computed for another version of the scenario with the same content;
+    ``reused_for_version`` then names the version that was asked for.
     """
     scenario = get_visible(db, body.scenario_id, user)
     if not (can_edit(scenario, user) or (scenario.is_baseline and user.can_edit)):
@@ -289,7 +303,7 @@ def start_run(
     db.commit()
     if created.reused:
         response.status_code = status.HTTP_200_OK
-    return run_out(db, created.run, user, reused=created.reused)
+    return run_out(db, created.run, user, reused=created.reused, requested_version=version.version)
 
 
 @router.get("", response_model=list[RunOut])
@@ -388,6 +402,14 @@ def _other_differences(a: Run, b: Run) -> list[RunDifference]:
         != config_b.get("interval_quantiles"),
     }
     return [name for name, different in differs.items() if different]
+
+
+def _same_content(db: Session, a: Run, b: Run) -> bool:
+    """Whether two runs of one scenario are of versions with the same body (ADR 0017)."""
+    if a.is_baseline:  # every version of the current situation is the same empty overlay (ADR 0016)
+        return True
+    versions = db.scalars(same_content_versions(a.scenario_id, a.scenario_version))
+    return b.scenario_version in versions.all()
 
 
 def _difference(with_scenario: float | None, without: float | None) -> float | None:
@@ -681,9 +703,10 @@ def compare_runs(
     Only runs of the same model are compared: the baseline is the latest succeeded baseline run
     of the run's model (#72).
 
-    Runs with different forms of the access weight are compared only for the same scenario
-    version on the same data version (OQ-43). ``other_differences`` names what else differs, such
-    as the parameter set or the seed; the difference shows the form alone only when it is empty.
+    Runs with different forms of the access weight are compared only for the same scenario with
+    the same content on the same data version (OQ-43). ``other_differences`` names what else
+    differs, such as the parameter set or the seed; the difference shows the form alone only when
+    it is empty.
 
     Runs on different data versions are compared only if they belong to the same scenario; the
     result is then labelled as a cross-data-version comparison.
@@ -716,10 +739,7 @@ def compare_runs(
             msg("error.compare_data_versions", a=a.package_version, b=b.package_version),
         )
     if weight_form(a) != weight_form(b) and (
-        cross
-        or a.scenario_id != b.scenario_id
-        # Every version of the current situation is the same empty overlay (ADR 0016).
-        or (a.scenario_version != b.scenario_version and not a.is_baseline)
+        cross or a.scenario_id != b.scenario_id or not _same_content(db, a, b)
     ):
         raise HTTPException(status.HTTP_409_CONFLICT, msg("error.compare_weight_forms"))
     rows_b = {(r.unit_id, r.group_id, r.service_id, r.indicator): r for r in _results(db, b)}
@@ -798,7 +818,9 @@ def export_run(
                 verify_samples(inputs, run.inputs_sha256, str(run.id))
         except SamplesIntegrityError as exc:
             raise HTTPException(status.HTTP_409_CONFLICT, str(exc)) from exc
-    meta = run_out(db, run, user).model_dump(mode="json", exclude={"can_cancel", "reused"})
+    meta = run_out(db, run, user).model_dump(
+        mode="json", exclude={"can_cancel", "reused", "reused_for_version"}
+    )
     if run.parameter_set_version:
         # The effective rows, so the run can be reproduced without this database (ADR 0021).
         dv = db.get(DataVersion, run.data_version_id)

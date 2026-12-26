@@ -5,13 +5,13 @@
 | Status | done |
 | Author | SolidarityNode contributors |
 | Date | 2026-11-26 |
-| Municipality / study area | four fictional municipalities M-A, M-B, M-C, M-D |
+| Municipality / study area | six fictional municipalities M-A to M-F |
 | Used in | hub tests (`backend/tests/hub/`), `make uat-hub`, `make test-e2e`, UAT 02; no paper |
 | QGIS version | not used (built by script); the GeoPackages open in QGIS 3.x |
 | Reproducible file | `scripts/generate_hub_sources.py` (deterministic, standard library only) |
 
 ## Purpose
-Raw sources as a national provider would deliver them, but covering **four** municipalities, so
+Raw sources as a national provider would deliver them, but covering **six** municipalities, so
 that onboarding only some of them, reusing ids across onboardings and propagating updates can be
 tested; plus facility files for the import screen.
 
@@ -27,6 +27,27 @@ EPSG:2100, as DP-001 (fictional grid in open sea).
 1. Municipalities A (0–6 × 0–4 km) and B (6–8 × 0–4 km) with their units, population, groups,
    services, facilities and network are those of DP-001. **C** (0–3 × 4–6 km, units C1, C2)
    touches A4 and A5 only; **D** (8–10 × 0–4 km, units D1, D2) touches B only.
+1a. **Postal codes across a municipal boundary** (OQ-58, #274). **E** (160–164 × 0–8 km) and **F**
+   (164–168 × 0–8 km) lie 160 km east of A, outside the candidate area of the others, and share the
+   boundary x = 164 km. Their units are five postal codes (no Greek code starts with 9; the
+   source names the municipality of the post office):
+
+   | Postal code | Box (km) | Settlements | Case | Units | G-OLD, G-MOB, G-LOW |
+   | --- | --- | --- | --- | --- | --- |
+   | 90001 | 160–165.5 × 6–8 | OIK-1 in E | boundary over fields only | `90001` (E) | 240, 60, 150 |
+   | 90002 | 160–168 × 4–6 | OIK-2 in E, OIK-3 in F | a village on each side | `90002-M-E` | 130, 35, 80 |
+   | | | | | `90002-M-F` | 90, 25, 60 |
+   | 90003 | 160–168 × 2–4 | OIK-4, cut (400 m, 200 m), six building blocks | by building block | `90003-M-E` | 42, 12, 24 |
+   | | | | | `90003-M-F` | 58, 17, 36 |
+   | 90004 | 165.5–168 × 6–8 | OIK-5 in F | not crossed | `90004` (F) | 70, 18, 45 |
+   | 90005 | 160–168 × 0–2 | OIK-6, cut (300 m, 200 m), no blocks | by area, 60 % and 40 % | `90005-M-E` | 61, 17, 33 |
+   | | | | | `90005-M-F` | 40, 11, 22 |
+
+   `settlements.gpkg` holds the six settlements and the six blocks of OIK-4 (180 × 80 m, streets of
+   20 m, the boundary along a street). `population.csv` has columns `settlement_code` and
+   `block_code`, empty for A–D. By area, 90003-M-F would have 33 older people of the 100; its blocks
+   are denser and give 58. In 90005, 101 older people make 60.6 and 40.4, so 61 and 40. Eight
+   nodes, one per village and one on each side of a cut settlement, and edges E26–E33 join them.
 2. Five edges are added, numbered from E21 so that they never collide with the edges of DP-001:
    E21 (A4–C1), E22 (C1–C2), E23 (B1–D1), E24 (D1–D2), E25 (B2–D2). The node of the hamlet of
    A5 (`N-A5-H`, DP-001) is in the network. Every node has `elevation_m` (DP-001's, and invented
@@ -37,7 +58,9 @@ EPSG:2100, as DP-001 (fictional grid in open sea).
    walking as times per direction (`travel_time_walk_tf_min`; E04 9 min F4 → B1, 6 back) and
    cars as an OSM-style field `oneway_car` (`-1` on E11: only B2 → B1; `no` elsewhere).
    Facility access nodes N-F1 … N-F4 stay in the network.
-3. Population of C1, C2, D1, D2 is invented.
+   DP-001 splits E03, E06, E08 and E09 at zone boundaries (#208); a national source has no zones,
+   so the script joins their parts again.
+3. Population of C1, C2, D1, D2 and of the postal codes of E and F is invented.
 3a. **Public transport** (#195): `sources/gtfs.zip`, a regional GTFS feed: the two lines of
    DP-001 (town bus, village bus) and a regional **line 3** on weekdays, A3 – community centre F4
    – industrial area of B1 – D1 (two trips each way; riding minutes along the roads, 4 + 3 + 6).
@@ -45,9 +68,11 @@ EPSG:2100, as DP-001 (fictional grid in open sea).
    source lacks; D1 lies in M-D. Exceptions by date (`calendar_dates.txt`): no weekday service
    on 25 December, and a Christmas Eve bus on line 1 (service `XMAS`) on 24 December only. The
    zip has fixed file dates and no compression, so its bytes are stable.
-4. `sources/sources.json` holds the registration metadata (version `2026-11`, `DP-005`,
+4. `sources/sources.json` holds the registration metadata (version `2026-12`; `2026-11` for
+   the groups, services and timetable, unchanged since; `DP-005`,
    quality `open_data`, `synthetic: true`).
 5. `imports/`: `facilities-M-A.csv` (F1–F3 of DP-001, verified), `facilities-M-B.csv` (F4),
+   `facilities-M-E.csv` (a service desk in settlement OIK-4, reached from F by car),
    `facilities-M-A-errors.csv` (row 2 without name, row 3 unknown service `S-XX`, row 4 unit
    `visit` for an appointment service and unknown source level `survey`, row 5 point inside M-B), `facilities-M-A-personal.csv`
    (columns `contact_person`, `mobile`, and a mobile number in `public_phone` of row 2),
@@ -58,12 +83,16 @@ EPSG:2100, as DP-001 (fictional grid in open sea).
    level `expert` for every value. All are placeholders.
 
 ## Output
-`data/synthetic/demo/hub/sources/` (3 GeoPackages, 3 CSV, a GTFS zip, `sources.json`) and
-`data/synthetic/demo/hub/imports/` (5 CSV).
+`data/synthetic/demo/hub/sources/` (4 GeoPackages, 3 CSV, a GTFS zip, `sources.json`) and
+`data/synthetic/demo/hub/imports/` (6 CSV).
 
 ## Checks
 - [x] Running the script twice gives identical files (GeoPackages written with
       `reproducible=True`)
+- [x] The committed sources are those the script writes, byte for byte
+      (`test_the_committed_sources_are_those_the_script_writes`)
+- [x] Onboarding E or F gives the units and residents of step 1a, computed by hand
+      (`backend/tests/hub/test_split_units.py`)
 - [x] Onboarding A selects A, B, C; onboarding B selects A, B, D (tests)
 
 ## Assumptions and limitations

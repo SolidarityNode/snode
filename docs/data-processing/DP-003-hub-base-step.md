@@ -25,7 +25,8 @@ The **latest registered source** of each type at the time the step is queued (se
 | `boundaries` | GeoPackage, polygon table | `municipality_code`, `name` |
 | `spatial_units` | GeoPackage, polygon table | `unit_code`, `name`, `municipality_code` (optional `centroid_node_code`) |
 | `network` | GeoPackage, point table and line table | nodes: `node_code` (optional `kind`); edges: `edge_code`, `from_node`, `to_node`, `length_m`, `travel_time_walk_min`, `travel_time_car_min` (optional `closable`; optional direction, step 5a) |
-| `population` | CSV (UTF-8, comma) | `unit_code`, `group_id`, `population` |
+| `population` | CSV (UTF-8, comma) | `unit_code`, `group_id`, `population` (optional `settlement_code`, `block_code`: the row is then for a settlement or building block of the unit, step 4) |
+| `settlements` (optional, step 3a) | GeoPackage, polygon table, and optionally a second one of building blocks | settlements (residential areas): `settlement_code`, `name`; building blocks: `block_code` (optional `settlement_code`, needed where settlements number their blocks alike). A table with `block_code` is read as building blocks, never as settlements; a file with only such a table is refused |
 | `groups`, `services` | CSV | as the package tables of ADR 0013 |
 
 The spatial unit is **data, not an assumption**: whatever polygons the registered source holds
@@ -45,14 +46,56 @@ reprojected with PostGIS `ST_Transform` while it is read; the report lists it
    `SOLIDARITYNODE_HUB_BUFFER_TIME_LIMIT_MIN` (default 45) at 130 km/h, the motorway limit
    (45 min: 97.5 km). No car route reaches farther within the limit, so the candidate area
    holds the whole buffer of every study area whose limit is not above this setting (DP-006,
-   limitations); the buffer itself (what interacts through the network) is selected
+   limitations; the hub warns when it is, #368); the buffer itself (what interacts through the network) is selected
    when a package is published (DP-006). The alternatives: `whole_neighbouring_municipalities`
    keeps every municipality whose boundary intersects it; `distance` keeps the units within
    `SOLIDARITYNODE_HUB_BUFFER_DISTANCE_M` of it. Only rows whose bounding box meets the area are decoded
    (bounding-box prefilter on the GeoPackage blob header), so national files are never loaded
    whole.
 3. **Spatial units** of the selected municipalities (or within the distance).
-4. **Population** rows of those units (CSV streamed).
+3a. **Units that a municipal boundary crosses** (OQ-58), when a `settlements` source is registered.
+   A unit is crossed when more than 1 m² of it lies in a second municipality (less comes from the
+   precision of the coordinates). Its settlements are the residential areas inside it, and they
+   decide, not its area:
+   1. **Residents per municipality.** A population row is given for a building block, a
+      settlement or the whole unit. A block is found by its settlement and its code, inside
+      the unit; if the source gives it no settlement, by its code alone. Its residents go to its
+      municipality (the one with most of the block's area inside the unit). A settlement's residents go to its municipality or, if the boundary
+      cuts it, are shared by its residential area on each side. Residents known only for the
+      whole unit are shared by the residential area of all its settlements (the assumption of
+      OQ-51, decision 5). People are shared whole: each side gets the whole part of its share and
+      those left over go to the largest remainders, so the parts always sum to the source.
+   2. **Residents in one municipality only** → the unit stays whole and belongs to that
+      municipality, also when the source names another (`hub.base.unit_municipality`).
+   3. **Residents in more than one** → one unit per municipality, cut at the boundary, with id
+      `<unit_code>-<municipality_code>` and the name of the unit and the municipality ("ΤΚ 15125,
+      τμήμα του δήμου Χ", or "…, part of …" when the municipality's name in the source is not in
+      Greek letters). Land of the unit in a municipality where none of its residents live goes to
+      the nearest part. A part's node is found by step 6, also when the source gives the unit one.
+      Parts whose residents were shared by area get quality `estimated`.
+   4. A side where the source counts no resident of any group makes no unit. If the population of
+      the unit is missing, every municipality with some of its residential area counts as
+      inhabited.
+
+   A crossed unit with no settlement in the source stays whole in the municipality of its source
+   (`hub.base.boundary_no_settlements`, warning). The rule is the same whichever of the
+   municipalities is onboarded, so a neighbour finds the same ids. When the step splits a unit
+   stored earlier, the old unit is closed, and its facilities move to the part that contains them
+   (`hub.base.facilities_relinked`).
+
+```mermaid
+flowchart TD
+    A["Unit crossed by a<br/>municipal boundary"] --> B{"Settlements<br/>in the source?"}
+    B -- no --> W["Whole, municipality of the source<br/>(warning)"]
+    B -- yes --> C["Residents per municipality:<br/>blocks, else settlements,<br/>cut ones by residential area"]
+    C --> D{"Residents in how<br/>many municipalities?"}
+    D -- one --> E["Whole, in that municipality"]
+    D -- more --> F["One unit per municipality,<br/>cut at the boundary"]
+```
+
+4. **Population** rows of those units (CSV streamed). A unit's population is the sum of its rows.
+   A group is given at one level: for the unit, or for its settlements, or for the blocks of a
+   settlement.
 5. **Network**: nodes inside the selected units; edges whose two ends are kept (edges leaving
    the area are counted and left out).
 5a. **Direction** (ADR 0024). An edge is drawn from `from_node` to `to_node`; the package gets
@@ -104,7 +147,8 @@ reprojected with PostGIS `ST_Transform` while it is read; the report lists it
 
 ## Checks
 - [x] CRS of every source table is an EPSG code (error otherwise); reprojection reported
-- [x] Geometry validity of municipalities and units (`ST_IsValid`; error)
+- [x] Geometry validity of municipalities, units, settlements and building blocks (`ST_IsValid`;
+      error), before any unit is split
 - [x] Duplicate unit codes (error); nodes without code (error); edges with missing or negative
       length or negative travel times, or no mode with a time in either direction (error)
 - [x] Direction values not recognised (warning, taken as both directions); no direction
@@ -119,6 +163,14 @@ reprojected with PostGIS `ST_Transform` while it is read; the report lists it
       but has no way out (`hub.base.unit_no_exit`) or neither (`hub.base.unit_disconnected`)
       (warnings, not errors: data near the edge of an area has such cases). The package import
       preview repeats the check for units and facilities.
+- [x] Units split at a municipal boundary, with the residents of each part and how they were
+      shared (`hub.base.unit_split`, `residents_by_settlement`, `residents_by_block`,
+      `residents_by_area`, `residents_unit_by_area`; info); units a boundary crosses only over
+      uninhabited land (`boundary_uninhabited`, info); no settlements source (`no_settlements`,
+      info). Known answers by hand: `backend/tests/hub/test_split_units.py`, on the example of DP-005
+- [x] Population rows of a crossed unit that name a settlement or block not found in it, a block
+      that the source has more than once in it (`duplicate_code`), a block without its settlement,
+      or a group given at two levels (errors)
 - [x] Population: unknown group, non-integer value, duplicate unit and group (errors); units
       missing a group (warning); total per municipality (info) and the stored total equals the
       source rows read for the same units (error if not)
@@ -126,7 +178,10 @@ reprojected with PostGIS `ST_Transform` while it is read; the report lists it
 - [x] The `travel_time` rule loads the candidate area: on the demo, 45 min at 130 km/h covers M-A to M-D (test `test_base_step_loads_the_candidate_area`)
 
 ## Assumptions and limitations
-- The spatial units of a real municipality are postal codes (ΤΚ, #201). The census is not published per postal code, so the population source must already be aggregated to the postal-code polygons (from building blocks or settlements), with its own processing note and quality label. A postal code with residents in two municipalities is split at the boundary (OQ-58); the step that does it is #274.
+- The spatial units of a real municipality are postal codes (ΤΚ, #201). The census is not published per postal code, so the population source must already be aggregated to the postal-code polygons (from building blocks or settlements), with its own processing note and quality label.
+- Sharing by residential area (step 3a) assumes the same density on both sides of the boundary; building blocks avoid it where they exist (OQ-58, limitation).
+- Where the boundary and the settlements come from sources that do not fit exactly, a sliver of a settlement can fall on the other side. It makes a unit only if at least one resident is counted there; the report gives the share of each side, so check small ones.
+- The residents are those of the groups in the population source: a side with residents but none in any group makes no unit.
 - Unit nodes by nearest node (step 6) when the source gives none.
 - Transit, DEM and susceptibility sources can be registered but are not processed yet; the slope comes from the elevation of the nodes (#91), a DEM along the edges with #105.
 - A changed source is detected only when the base step is run again for a municipality.

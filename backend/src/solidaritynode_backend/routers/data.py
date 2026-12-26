@@ -390,7 +390,8 @@ def activate_data_version(
 ) -> ImportOut:
     """Make an earlier imported data version active again (rollback).
 
-    Like an import, this queues a baseline run on that data and revalidates every scenario.
+    Like an import, this gives that data a baseline run (a finished one with the same inputs is
+    reused, else one is queued) and revalidates every scenario.
     """
     try:
         outcome = activate_version(db, settings, data_version_id, admin.id)

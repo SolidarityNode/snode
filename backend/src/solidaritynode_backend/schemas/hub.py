@@ -402,6 +402,16 @@ class BufferLimitOut(BaseModel):
     )
 
 
+class BaseStepLimitOut(BaseModel):
+    """A core municipality whose base step ran with a smaller limit than the buffer's (#368)."""
+
+    municipality_id: str
+    limit_min: float | None = Field(
+        description="Time limit of its latest base step in minutes; null when that ran with "
+        "another buffer rule, without a time limit"
+    )
+
+
 class PendingOut(BaseModel):
     """What the next version would change (the propagation list's draft)."""
 
@@ -441,6 +451,11 @@ class StudyAreaOut(BaseModel):
     )
     buffer_limit: BufferLimitOut | None = Field(
         default=None, description="The time limit in use and its source (travel_time rule)"
+    )
+    base_steps_below: list[BaseStepLimitOut] = Field(
+        default_factory=list,
+        description="Core municipalities whose base step ran with a smaller limit than "
+        "buffer_limit: neighbours between the two may be missing from the hub",
     )
     buffer_municipalities: list[str]
     last_version: str | None
@@ -490,6 +505,11 @@ class ParameterCheckOut(BaseModel):
     latest_version: int | None
     buffer_limit: BufferLimitOut | None = Field(
         default=None, description="Buffer time limit with this set (travel_time rule)"
+    )
+    base_steps_below: list[BaseStepLimitOut] = Field(
+        default_factory=list,
+        description="Core municipalities whose base step ran with a smaller limit than "
+        "buffer_limit: neighbours between the two may be missing from the hub",
     )
 
 

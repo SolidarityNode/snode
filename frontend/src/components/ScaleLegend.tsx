@@ -27,7 +27,9 @@ interface Props {
   context?: boolean;
   /** Add the entry for roads closed by the scenario (when the map shows some). */
   closedRoads?: boolean;
-  /** Entries for the selected unit, its quickest route and nearest facility (#254). */
+  /** Add the entry for the outline of the selected spatial unit (#267). */
+  selected?: boolean;
+  /** Entries for the selected unit's quickest route and nearest facility (#254). */
   route?: boolean;
 }
 
@@ -42,6 +44,7 @@ export function ScaleLegend({
   ends,
   context = false,
   closedRoads = false,
+  selected = false,
   route = false,
 }: Props) {
   const { t, lang } = useT();
@@ -100,9 +103,11 @@ export function ScaleLegend({
                 },
               ]
             : []),
+          ...(selected
+            ? [{ colour: "#ffffff", outline: COLOURS.dark, label: t("legend.route_unit") }]
+            : []),
           ...(route
             ? [
-                { colour: "#ffffff", outline: COLOURS.dark, label: t("legend.route_unit") },
                 {
                   colour: ROUTE_STYLE.color,
                   casing: ROUTE_CASING.color,

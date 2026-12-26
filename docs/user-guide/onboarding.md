@@ -73,7 +73,7 @@ The earlier version stays under **Imported versions**, marked "kept", with all i
 If the new data turns out to be wrong, go back to the version you had:
 
 1. Under **Imported versions**, press **Make … active again** on that version.
-2. The platform asks: "Make … the active data again? A baseline run is queued on it and every scenario is revalidated; nothing is deleted."
+2. The platform asks: "Make … the active data again? Its finished baseline run is used again, or a new one is queued, and every scenario is revalidated; nothing is deleted."
 3. Press **Yes, make it active**. The message "Data version … is active again." confirms it.
 
 ![The rollback question](../uat/screenshots/01-platform/18-admin-rollback.png)

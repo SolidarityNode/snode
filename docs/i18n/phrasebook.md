@@ -2,7 +2,7 @@
 
 The [glossary](glossary.md) fixes **terms** (one Greek word per concept). This page fixes **how the platform says what a result means**, so every screen, export and News post uses the same words. It applies to the run page, the compare page and anything new that shows results.
 
-The texts themselves live in the UI catalogues (`frontend/src/i18n/en.json`, `el.json`). The backend test `backend/tests/test_phrases.py` fails when an indicator of any registered model lacks its label or one of its three phrases, in either language.
+The texts themselves live in the UI catalogues (`frontend/src/i18n/en.json`, `el.json`). The backend test `backend/tests/test_phrases.py` fails when an indicator of any registered model lacks its label or one of its three phrases, or an indicator of a research model its value in words, in either language.
 
 ## Rules
 
@@ -50,6 +50,27 @@ Each indicator has three phrases: **increase**, **decrease** and **same**. Keys:
 
 **Example for a future Paper 1 indicator** (probability of a high service gap, not implemented yet): increase «η πιθανότητα αδυναμίας εξυπηρέτησης αυξάνεται κατά {amount}», decrease «… μειώνεται κατά {amount}», same «η πιθανότητα αδυναμίας εξυπηρέτησης δεν αλλάζει». The ticket that adds the indicator adds its phrases; the test above enforces it.
 
+## Values in words
+
+Next to the number, a sentence says **whose** result it is and **what** is counted (#267): in the **Notes** of every row of the results and comparison tables, and in the box **Selected spatial unit** under the maps. Keys: `meaning.<indicator id>`, with `.zero`, `.one` and `.other` for the amounts per week. The value with its range always stands next to the sentence.
+
+- **Numbers are rounded** to whole hours, appointments or visits; between 0 and 0.5 it says «λιγότερο από 1 ραντεβού». When the most likely value is 0, the sentence says «το πιθανότερο είναι ότι…», because the range may go higher. Shares keep two decimals.
+- **{who}, {whom}**: «οι κάτοικοι της χωρικής μονάδας A5», with «στην ομάδα «Ηλικιωμένοι»» when a group is chosen; the car class follows it («χωρίς αυτοκίνητο»).
+- **{reach}**: «τις δομές που μπορούν να φτάσουν» when people travel, «τις δομές με προσωπικό που μπορεί να πάει σε αυτούς» when the staff do.
+- After an amount per week, one more line says what is counted: «Είναι ραντεβού για όλη τη χωρική μονάδα, όχι για κάθε άνθρωπο. Ένα ραντεβού είναι μία επίσκεψη στη δομή.» (hours and visits: the same, in their own words; keys `meaning.unit.*`).
+- A comparison says it for A and for B, or once («Α και Β») when both read the same.
+- The diagnostic indicators have no such sentence: they keep their phrases for the change.
+
+| Indicator | English | Ελληνικά |
+| --- | --- | --- |
+| `estimated_demand` | In a typical week, {who} would ask for {amount} for “{service}” (an estimate). | Σε μια συνηθισμένη εβδομάδα, {who} θα ζητούσαν {amount} για «{service}» (εκτίμηση). |
+| `supply` | In a typical week, {amount} for “{service}” for {whom} can be covered by {reach}. | Σε μια συνηθισμένη εβδομάδα, {amount} για «{service}» μπορούν να καλυφθούν για {whom} από {reach}. |
+| `service_gap` | In a typical week, {amount} for “{service}” that {who} would ask for are not covered by {reach}. | Σε μια συνηθισμένη εβδομάδα, {amount} για «{service}» που θα ζητούσαν {who} δεν καλύπτονται από {reach}. |
+| `service_gap_car`, `service_gap_no_car` | … that {who} with (without) a car would ask for … | … που θα ζητούσαν {who} με (χωρίς) αυτοκίνητο … |
+| `service_gap_ratio` | In a typical week, about {amount} of the demand of {who} for “{service}” is not covered by {reach} (0 is none of it, 1 is all of it). | Σε μια συνηθισμένη εβδομάδα, περίπου το {amount} της ζήτησης για «{service}» που έχουν {who} δεν καλύπτεται από {reach} (0 είναι καθόλου, 1 είναι όλη). |
+| `accessibility_walk`, `accessibility_car` | If everyone walked (went by car), the facilities could cover about {amount} of the demand of {who} for “{service}” (1 is all of it; above 1 there is spare capacity). | Αν όλοι πήγαιναν με τα πόδια (με αυτοκίνητο), οι δομές θα μπορούσαν να καλύψουν περίπου το {amount} της ζήτησης για «{service}» που έχουν {who} (1 είναι όλη· πάνω από 1 περισσεύουν θέσεις). |
+| `accessibility_staff` | With the staff travelling the fastest way, the facilities could cover … | Όταν το προσωπικό μετακινείται με τον γρηγορότερο τρόπο, οι δομές θα μπορούσαν να καλύψουν … |
+
 ## Reading a map (ADR 0026)
 
 Above every value map the legend says **what the colour shows and which way is better**, and names the two ends of the scale in words. Keys per indicator: `read.<indicator id>` (the sentence; placeholder `{service}`), `scale.<indicator id>.low` and `scale.<indicator id>.high` (the ends: «μικρότερος χρόνος», «μεγαλύτερος χρόνος»). The code adds «(καλύτερα)» or «(χειρότερα)» to an end when the indicator has a direction. «Πιο προσβάσιμη» and «λιγότερο προσβάσιμη» are used only for an indicator that measures accessibility; a travel time says «μικρότερος / μεγαλύτερος χρόνος».
@@ -73,5 +94,5 @@ Above every value map the legend says **what the colour shows and which way is b
 ## Adding an indicator
 
 1. Give it a direction (`better`: `lower`, `higher` or none) in its `IndicatorSpec`.
-2. Add its label, three phrases, its reading sentence and the two ends of its scale to `en.json` and `el.json`, following the rules above and the glossary's terms.
-3. Add a row to the table above.
+2. Add its label, three phrases, its value in words (`meaning.<id>`, not for a diagnostic indicator), its reading sentence and the two ends of its scale to `en.json` and `el.json`, following the rules above and the glossary's terms.
+3. Add a row to the tables above.
