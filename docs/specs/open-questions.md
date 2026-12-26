@@ -11,7 +11,7 @@
 | OQ-1 | indices, §5–8 | decided (2026-11-23) |
 | OQ-2 | capacity allocation, §7 | decided (2026-11-23) |
 | OQ-3 | access weight, §5 | decided (2026-12-01) |
-| OQ-4 | service gap vs BBN, §8–9 | decided (2026-12-01) |
+| OQ-4 | service gap and its explanation, §8–9 | decided (2026-12-01; amended 2026-12-26) |
 | OQ-5 | modes, §3.4–5 | decided (2026-12-01) |
 | OQ-6 | groups, §4 | partly decided (2026-12-01) |
 | OQ-7 | BN engine and discretisation, §9–10 | partly decided (2026-12-09) |
@@ -57,7 +57,7 @@
 | OQ-47 | maximum waiting time in the static weekly gap, §8 | decided (2026-12-11) |
 | OQ-48 | population change of a group in a scenario, §13, §15.7 | decided (2026-12-11) |
 | OQ-49 | group gap from the two car-access classes, §8 | decided (2026-12-02) |
-| OQ-50 | structure of the Paper 1 BBN, §2, §9 | decided, provisionally (2026-12-10) |
+| OQ-50 | causes of the Paper 1 service gap and how they relate, §2, §9 | decided, provisionally (2026-12-10; amended 2026-12-26) |
 | OQ-51 | origin points of a spatial unit for travel times, §5 | decided (2026-12-09) |
 | OQ-52 | public transport access: timetables, outward and return, §5 | decided (2026-12-09) |
 | OQ-53 | traffic and parking in car travel times, §5 | decided (2026-12-09) |
@@ -68,7 +68,7 @@
 | OQ-58 | a postal code that spans two municipalities | decided (2026-12-13) |
 | OQ-59 | public transport stops: link to the walking network, stops a trip may use, changes, §5 | decided (2026-12-14) |
 | OQ-60 | why a scenario changes the service gap, in words: the trip to the facilities and hours per person, §9, §12 | decided (2026-12-15) |
-| OQ-61 | what-if queries on the Paper 1 BBN, as a guide to scenarios, §9, §10 | decided (2026-12-15) |
+| OQ-61 | what-if guide of the area to scenarios, Paper 1 §9, §10 | decided (2026-12-15; amended 2026-12-26) |
 
 Future-work notes (`N-…`): N-2a 3SFCA, N-2b constrained allocation for sensitivity, N-2c constrained allocation in Paper 4, N-8a intensity of hidden need, N-8b small area estimation, N-8c direct validation of hidden need, N-24a severity weighting, N-24b breadth as BN parent.
 
@@ -138,6 +138,13 @@ Future-work notes (`N-…`): N-2a 3SFCA, N-2b constrained allocation for sensiti
 - **Rejected.** The BBN computes the gap from expert CPTs (risks invariant 3; 81 rows to elicit); two parallel computations shown to users (two numbers, confusing when they disagree).
 - **Limitations.** The BBN adds no information to the computation, only explanation and the basis for Paper 4; discretisation loses detail (maps also show continuous intervals); the probability is **conditional on the input distributions** (hence sensitivity analysis); inputs are drawn independently unless a dependence is known (for example demand rate and `k`); with data (Paper 4) the distributions narrow.
 - **Spec impact.** Paper 1 §9–11, §10 (experts give input distributions and check CPTs; CPTs learned from simulation), closing paragraph and final diagram. Platform: Monte Carlo stores, per draw, the states of the inputs so that CPTs can be learned; known-answer test with a fixed seed and a small number of draws.
+- **Amendment (2026-12-26, maintainer): Paper 1 explains the gap from the draws, without a Bayesian network.** Replaces points 2 and 4 of the decision; points 1, 3 and 5 stay.
+  1. **The simulation computes and the draws explain.** Every explanation is counted in the Monte Carlo draws: how often each cause is low, medium or high where the gap is in a given state (OQ-50 amendment). The what-if guide is computed from the same draws (OQ-61 amendment).
+  2. **No CPTs are learned in Paper 1**, so there are none for experts to check. Experts give the input distributions, and check the counted explanations and the assumed relations between the causes.
+  3. **How observations enter is not decided here.** It is decided with Paper 4; Paper 1 no longer prepares a network for it.
+  4. **Papers 2 to 4 do not change.** They take the computed results of Paper 1 (capacity, accessibility, demand, supply), not its network. Their target quantities (non-take-up, vulnerability, functional state) have no formula and are not observed directly, which is what their Bayesian networks are for.
+- **Rationale of the amendment.** The gap and its causes are known in every draw, so counting them is exact for the run, while a network with assumed independences approximates the same counts. On the demo (package 1.0.0, 10,000 draws, seed 1, model 0.12.0), 27 of 86 network answers about a High gap differ from the draws by more than 5 points, the largest by 16. One of the reasons is that the structure takes demand as independent of access, while in an area of few units each unit has its own demand and its own access.
+- **Rejected in the amendment.** The network next to the counts (two numbers for one question); another structure, tested again (it would still approximate what can be counted).
 
 **OQ-5 (modes, §3.4–5).** Accessibility is computed per mode, but supply and gap are per group. How modes combine for a group (mode shares, best mode, weighting) is not specified. **Status: decided (2026-12-01).**
 
@@ -448,6 +455,27 @@ Future-work notes (`N-…`): N-2a 3SFCA, N-2b constrained allocation for sensiti
   The cause whose adverse state (high demand; low access or capacity in reach) is most frequent in the unit's draws is marked as the most likely cause.
 - **Rationale of the amendment.** The unit's own frequencies say why this unit's gap is high; the network says what goes with a high gap across the municipality, and is the structure that experts check and Paper 4 updates. Side by side they show whether the unit follows the area's rule.
 - **Rejected in the amendment.** The network's answer alone (the same sentence for every unit in a state); the unit's frequencies alone (leaves the network out of what users see).
+- **Amendment (2026-12-26, maintainer): causes and their relations without a network (OQ-4 amendment).**
+  1. **The four causes and their states stay**: demand, access without a car, access with a car, capacity in reach, in terciles of their draws (OQ-7). Supply stays an explicit result, not a cause.
+  2. **The unit's explanation does not change**: the frequencies in its own draws.
+  3. **The area's explanation is counted too**: how often each cause is in each state among the draws of all core units in a gap state. It replaces the network's `P(cause state | gap state)`. Both explanations are then the same measure, for one unit and for all.
+  4. **The diagram stays as a stated assumption**, not as a network with probability tables. It says which cause comes before which, and only the what-if guide (OQ-61) uses it. One relation is added, because each unit has its own demand and its own access:
+
+     ```mermaid
+     flowchart LR
+         AN["Access without a car"] --> AC["Access with a car"]
+         AN -. "same unit" .-> D["Demand of the group"]
+         AC -. "same unit" .-> D
+         AN --> C["Capacity in reach"]
+         AC --> C
+         AN --> G["Service gap state<br/>Low / Medium / High"]
+         AC --> G
+         D --> G
+         C --> G
+     ```
+
+     The dotted lines do not say that access produces demand. They say that the two go together across units, so a question about demand compares draws with the same access.
+- **Limitation of the amendment.** An explanation says what goes together with a high gap, not what causes it. The relations are an assumption to be discussed with the domain expert, and remain provisional.
 
 **OQ-51 (origin points of a spatial unit for travel times, §5; raised 2026-12-04).** Travel time `T_if^{g,m}` is measured from unit `i` to facility `f`, but the paper does not say from which place inside the unit. Today one network node per unit is used (the node given by the source, otherwise the node nearest to a point on the unit's surface; DP-003 step 6, `hub.base.centroid_rule`). A single point hides differences inside the unit (OQ-37) and can lie where nobody lives. **Status: decided (2026-12-09).** (#192)
 
@@ -553,6 +581,13 @@ Future-work notes (`N-…`): N-2a 3SFCA, N-2b constrained allocation for sensiti
 - **Test for the amendment (synthetic, 2026-12-26; demo 1.0.0, model 0.12.0).** Of 96 answers (4 groups including all residents, 2 services, 4 causes, 3 states; 1,000 draws, seed 1), 17 have more than 5 % of their weight on combinations never drawn: 12 are point 3 (up to 67 % for home care), 5 are capacity in reach at the desk for single groups. For all residents at the desk, setting capacity in reach high gives a High gap in 9–21 % over 11 seeds with 1,000 draws, and in 14–16 % over 4 seeds with 10,000, so the known answer of #322 uses 10,000 draws.
 - **Rationale of the amendment.** Showing the answers with a mark lets the network be checked, and keeps an inaccurate number from being read as a finding. Made-up draws would change the probabilities of the area that the network learns.
 - **Rejected in the amendment.** Leaving out every answer with any such combination (loses 46 of 96, most for less than 1 % of their weight); leaving out those above 5 % (hides what is needed for checking); showing all without a mark.
+- **Amendment (2026-12-26, maintainer)): the guide is computed from the draws.** Paper 1 has no network (OQ-4 amendment), so the same question, "what if only this cause were set?", is answered by comparing draws of all core units:
+  1. **Rule.** Take the draws where the cause is in the chosen state, and group them by the state of the causes to be held equal. Average `P(gap state)` over the groups, each with its share among **all** draws: `P(gap state | do(cause = state)) = Σ_z P(z) · P(gap state | cause = state, z)`.
+  2. **Causes held equal**, from the relations of OQ-50: for **demand** and for **capacity in reach**, both accesses; for **access with a car**, access without a car; for **access without a car**, none.
+  3. **Combinations never drawn.** Groups without any draw in the chosen state are left out and the shares of the rest are scaled to 1. The run stores the share left out. The mark above 5 % (provisional) stays.
+  4. **The rest of the decision stays**: for the area only, probabilities only, a guide that points to a scenario, only states seen in the draws; where the staff travel, access with a car is not set alone.
+- **Test for this amendment (synthetic; demo 1.0.0, model 0.12.0, all residents, desk, 10,000 draws, seed 1).** The gap is High in 34 % of draws. With capacity in reach **set** high it is High in 16 %, and set low in 50 %; where capacity **is** high, in 11 %. With demand set low it is High in 19 % (28 % where demand is low). Of 96 answers 13 are marked, 12 of them access with a car where the staff travel. Over seeds 1 to 3, capacity set high gives 16 to 17 %; with 1,000 draws and seed 1, 13 %.
+- **Rejected in this amendment.** No guide (loses the pointer to a scenario); demand compared without holding access equal (mixes demand with the unit's access: 28 % instead of 19 %); a value of 1/3 for combinations never drawn (says nothing about the area).
 
 **OQ-60 (why a scenario changes the service gap, in words, §9, §12; raised 2026-12-15).** A run says **what** a scenario changes in each spatial unit ("the service gap for Home care grows by 1 hour a week"), not **why**. In 2SFCA the supply of a unit is `S_i = Σ_f R_f d_i w_if`: it changes through the unit's access weights `w_if` (the trip to the facilities) and through the ratios `R_f = C_f / L_f` of the facilities it reaches (capacity `C_f` and the weighted demand `L_f` that competes for it). Both often change together, so a rule must say how the change is shared. **Status: decided (2026-12-15).** (#312)
 

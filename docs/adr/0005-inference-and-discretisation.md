@@ -40,3 +40,7 @@ Not decided here: the inference engine (ADR 0004); CPT size, intermediate or ran
 - `P(SG)` and the BBN can be computed once the engine is chosen (#86, #89).
 - Runs record the threshold version; results with different thresholds are never compared without saying so.
 - The sensitivity analysis gains a threshold factor (#87).
+
+## Amendment (2026-12-26): states without a network in Paper 1
+
+Points 1, 2, 3 and 5 of the decision stay for Paper 1: the states now serve the explanations counted in the draws, not a Bayesian network (OQ-4, amended 2026-12-26). Point 4 (hard evidence) applies when a network is learned from draws.
