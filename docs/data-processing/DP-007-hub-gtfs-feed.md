@@ -4,9 +4,9 @@
 | --- | --- |
 | Status | done |
 | Author | SolidarityNode contributors |
-| Date | 2026-12-13 |
+| Date | 2026-12-13 (stops by position: 2026-12-26, #292) |
 | Municipality / study area | any study area registered in a hub |
-| Used in | every package published by a hub when a `transit` source is registered (#195); Paper 1 §5.6 (OQ-52) |
+| Used in | every package published by a hub when a `transit` source is registered (#195); Paper 1 §5.6 (OQ-52, OQ-59) |
 | QGIS version | not used |
 | Reproducible file | `backend/src/solidaritynode_backend/services/hub/transit.py` (called by the job `hub_publish`, DP-006) |
 
@@ -33,11 +33,13 @@ GTFS stops are WGS 84 (`stop_lat`, `stop_lon`); PostGIS projects them to the hub
    is refused: dates only give no typical week, and OQ-52 averages over a typical week.
 2. **Stops** (at publish, DP-006): every stop a trip calls at is projected; a stop outside the
    spatial units of the package (core and buffer municipalities) is left out and listed.
-3. **Link to the walking network**: the nearest node of the package on at least one walkable
-   edge. `walk_min` is the straight distance at 12 min per km (5 km/h, about the flat-ground
-   speed of [Tobler 1993](../specs/references.md#tobler1993)), rounded to 0.1 min. A stop
-   farther than `SOLIDARITYNODE_HUB_TRANSIT_MAX_LINK_M` (default 400 m, a placeholder) is
-   left out and reported as a warning: the road to it is likely missing from the network data.
+3. **Place on the walking network** (OQ-59, #292): a stop is kept when an edge of the package
+   that is open and can be walked at least one way lies within
+   `SOLIDARITYNODE_HUB_TRANSIT_MAX_LINK_M` (default 400 m, a placeholder) of it, in a straight
+   line, whatever the distance to the edge's nodes. A stop with no such edge is left out and
+   reported as a warning with its distance: the road to it is likely missing from the network
+   data. The package carries the stop's position only; the model splits the edge at the stop and
+   computes the walk from the position, by the rules of each group (#94).
 4. **Trips**: a trip keeps its calls at the kept stops, with their times and `stop_sequence`;
    a trip with fewer than two kept calls is left out. A trip whose service is not in
    `calendar.txt` (it runs only on the dates of `calendar_dates.txt`) is left out and reported.
@@ -56,26 +58,27 @@ GTFS stops are WGS 84 (`stop_lat`, `stop_lon`); PostGIS projects them to the hub
 ## Output
 | File in the package | Layers / tables | Feature count | Key fields |
 | --- | --- | --- | --- |
-| `layers.gpkg` | `transit_stops` (point) | kept stops plus closed earlier ones | `stop_id`, `node_id`, `walk_min` |
+| `layers.gpkg` | `transit_stops` (point) | kept stops plus closed earlier ones | `stop_id` |
 | `transit/*.txt` | GTFS subset (ADR 0013) | as the feed, cut to the study area | `route_id`, `trip_id`, `stop_id`, `service_id` |
 
 Synthetic feed for study area A (core M-A, buffer M-B and M-C): 11 stops in the feed, 9 kept
-(ST-D1 outside, ST-IND 700 m from the network), 3 lines, 70 trips kept of 71 (the Christmas Eve
+(ST-D1 outside, ST-IND 700 m from the nearest walking edge), 3 lines, 70 trips kept of 71 (the Christmas Eve
 bus runs on one date only).
 
 ## Checks
 - [x] Departure times, both directions and service days survive the conversion; the
-      round trips of the package equal the hand-checked ones of DP-001 (backend tests
-      `tests/hub/test_transit.py`)
+      round trips of the package, with the stop links of the hand checks, equal those of DP-001
+      (backend tests `tests/hub/test_transit.py`)
+- [x] A stop 83 m from a 2 km road and 1,003 m from both its nodes is kept; the same stop
+      without that road, 1 km from the nearest walking edge, is reported and left out
 - [x] Stops outside and too far are left out and reported; a stop the next feed lacks stays,
       closed; without a feed the package has no public transport
 - [x] A feed without a file, a column or a weekly calendar is refused on registration
 - [x] The package imports into an installation (DP-006 step 4)
 
 ## Assumptions and limitations
-- One straight link per stop to its nearest walking node. OQ-59 (decided 2026-12-14) places
-  each stop on the nearest walking edge instead and lets a trip use every stop within a walking
-  limit; the link changes with #94.
+- The check measures the straight distance from the stop to the edge as drawn; it does not see a
+  wall, a river or a slope between them.
 - `stop_times` without times (GTFS allows interpolated times) are refused by the package check;
   a feed needs a time at every call.
 - Stations (`location_type` 1) and stops no trip calls at are not used.

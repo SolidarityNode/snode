@@ -227,7 +227,7 @@ def _nodes() -> dict[str, tuple[float, float]]:
 
 
 # Regional line 3 (#195; placeholders): A3 – community centre F4 – industrial area of B1 – D1,
-# on weekdays. The industrial area lies 700 m from the nearest network node, on a road the
+# on weekdays. The industrial area lies 700 m from the nearest walking edge, on a road the
 # network source lacks, so the hub reports it and leaves it out; D1 lies in M-D, outside study
 # area A, so it is left out too. Exceptions by date: no weekday service on 25 December, and a
 # Christmas Eve bus on line 1 that runs on that date only (not in a typical week).

@@ -106,6 +106,9 @@ FEATURE_LAYERS: dict[str, str] = {
     # R13a, OQ-51; #194).
     "origins": "origin_id",
 }
+IGNORED_PROPERTIES: dict[str, tuple[str, ...]] = {"transit_stops": ("node_id", "walk_min")}
+"""Properties of earlier packages that are accepted and not stored, per layer: the fixed link of
+a stop to a walking node, which the model computes from the stop's position (OQ-59, #94, #292)."""
 ORIGIN_SHARE_TOLERANCE = 1e-6
 """How far from 1 the shares of a unit's origins may add up (rounding)."""
 REQUIRED_LAYERS = ("municipalities", "spatial_units", "network_nodes", "network_edges")
@@ -240,30 +243,14 @@ def _gtfs_seconds(where: str, value: str) -> int:
 def _check_transit(
     tables: dict[str, list[dict[str, Any]]],
     stops: dict[str, tuple[dict[str, Any], bytes]],
-    nodes: dict[str, tuple[dict[str, Any], bytes]],
 ) -> None:
     """Check the public transport timetable and stops (schema 2.1, #64; OQ-52).
 
     The four GTFS tables come together, with the ``transit_stops`` layer; every reference
     resolves; a trip calls at its stops in ``stop_sequence`` order with times that never go
-    back; the calendar has 0 or 1 per weekday and dates ``YYYYMMDD``. A stop links to a network
-    node with the walking minutes between them.
+    back; the calendar has 0 or 1 per weekday and dates ``YYYYMMDD``. A stop needs only its
+    position: the model places it on the nearest walking edge (OQ-59, #94).
     """
-    for sid, (props, _) in stops.items():
-        if props.get("node_id") not in nodes:
-            raise PackageError(
-                f"transit_stops/{sid}: node {props.get('node_id')} not in the network"
-            )
-        minutes = props.get("walk_min")
-        if (
-            isinstance(minutes, bool)
-            or not isinstance(minutes, int | float)
-            or not math.isfinite(minutes)
-            or minutes < 0
-        ):
-            raise PackageError(
-                f"transit_stops/{sid}: walk_min must be a number of minutes >= 0, got {minutes!r}"
-            )
     present = [t for t in TRANSIT_TABLES if tables.get(t)]
     if not present:
         return
@@ -749,6 +736,8 @@ def read_package(directory: Path) -> PackageContent:
                         date.fromisoformat(str(props[d]))
                     except ValueError:
                         raise PackageError(f"{layer}/{fid}: {d} is not a date") from None
+            for ignored in IGNORED_PROPERTIES.get(layer, ()):
+                props.pop(ignored, None)
             props[_GEOM_HASH] = hashlib.sha256(wkb).hexdigest()
             out[fid] = (props, wkb)
         features[layer] = out
@@ -809,7 +798,7 @@ def read_package(directory: Path) -> PackageContent:
         _check_edge_times(eid, props)
         _check_steps(eid, props)
         _check_slope(eid, props, nodes)
-    _check_transit(tables, features["transit_stops"], nodes)
+    _check_transit(tables, features["transit_stops"])
     _check_zones(features)
     _check_origins(features)
     for n, row in enumerate(tables.get("hand_checks", []), start=2):
@@ -1134,7 +1123,8 @@ def preview_package(db: Session, content: PackageContent) -> dict[str, Any]:
             ),
             {"dv": active.id},
         ):
-            old.setdefault(layer, {})[fid] = props
+            ignored = IGNORED_PROPERTIES.get(layer, ())  # stored by an import before #292
+            old.setdefault(layer, {})[fid] = {k: v for k, v in props.items() if k not in ignored}
         for mun, layer, cov in db.execute(
             text(
                 "SELECT municipality_id, layer, status FROM data_coverage "

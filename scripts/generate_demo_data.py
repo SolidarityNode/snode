@@ -587,7 +587,7 @@ STEPS_AVOIDED = "steps_avoided"
 
 # --- Public transport (OQ-52, R11; #64) -------------------------------------------------------
 # A GTFS subset (stops, routes, trips, stop_times, calendar) for two fictional bus lines, and the
-# link of every stop to the walking network. All times are placeholders.
+# link of every stop to the walking network used by the hand checks. All times are placeholders.
 #
 # Line 1, the town bus: A1 – A2 – community centre F1, every 30 minutes on weekdays and every
 # hour on Saturday mornings. Line 2, the village bus (like a rural KTEL line): from the hill
@@ -595,7 +595,9 @@ STEPS_AVOIDED = "steps_avoided"
 # Wednesday and Friday only: down at 07:30 and 10:00, back up at 11:00 and 13:30.
 GTFS_AGENCY = ("DEMO-BUS", "Demo bus operator (fictional)", "https://example.org/", "Europe/Athens")
 # stop id, name, linked walking node, walking minutes between stop and node, offset in km from
-# the node (the stop lies walk_min / 12 km away, so the link fits the walking speed).
+# the node (the stop lies walk_min / 12 km away, so the link fits the walking speed). The node and
+# the minutes are the convention of the hand-checked round trips only (transit_stop_links.csv,
+# DP-001); packages carry the position, from which the model computes the walk (OQ-59, #94).
 TRANSIT_STOPS = [
     ("ST-A1", "A1 square (fictional)", "N-A1", 1, (0.0, -1 / 12)),
     ("ST-A2", "A2 (fictional)", "N-A2", 1, (0.0, -1 / 12)),

@@ -1,8 +1,9 @@
 """The public transport of the demo dataset and its hand-checked round trips (#64; OQ-52, R11).
 
 The demo carries a GTFS subset (``gtfs/``: stops, routes, trips, stop times, calendar), the
-link of every stop to the walking network (``transit_stop_links.csv``) and hand-checked round
-trips at every examined time (``hand_check_transit.csv``). The search below is test code that
+link of every stop to the walking network for the hand checks (``transit_stop_links.csv``;
+packages carry the position only, OQ-59) and hand-checked round trips at every examined time
+(``hand_check_transit.csv``). The search below is test code that
 re-derives the table from the GTFS files with the conventions of DP-001; it is not a method of
 ``core`` (the model reads timetables in #94).
 """
