@@ -64,7 +64,7 @@ EPSG:2100, as DP-001 (fictional grid in open sea).
 3a. **Public transport** (#195): `sources/gtfs.zip`, a regional GTFS feed: the two lines of
    DP-001 (town bus, village bus) and a regional **line 3** on weekdays, A3 – community centre F4
    – industrial area of B1 – D1 (two trips each way; riding minutes along the roads, 4 + 3 + 6).
-   The industrial area (`ST-IND`) lies 700 m from the nearest node, on a road the network
+   The industrial area (`ST-IND`) lies 700 m from the nearest walking edge, on a road the network
    source lacks; D1 lies in M-D. Exceptions by date (`calendar_dates.txt`): no weekday service
    on 25 December, and a Christmas Eve bus on line 1 (service `XMAS`) on 24 December only. The
    zip has fixed file dates and no compression, so its bytes are stable.

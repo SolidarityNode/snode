@@ -150,15 +150,19 @@ transport timetable as a GTFS subset in `transit/`, with the GTFS file names and
 `stop_times.txt` (`trip_id`, `arrival_time`, `departure_time`, `stop_id`, `stop_sequence`) and
 `calendar.txt` (`service_id`, one 0/1 column per weekday, `start_date`, `end_date` as
 `YYYYMMDD`). The stops are the layer `transit_stops` of `layers.gpkg` (points in the package
-CRS, `stop_id`, `name`, `node_id`, `walk_min`): each stop is linked to a walking network node
-with the walking minutes between them, computed by the processing that converts a GTFS feed
-(#195). The four tables come together, with the layer; every reference must resolve, times are
-`H:MM:SS` (past 24:00 for trips after midnight) and never go back along a trip. Optional: a
-package without them keeps its meaning (the class without a car walks, R11). The hand-check
+CRS, `stop_id`, `name`; until #292 also a walking node and minutes, see below). The four tables
+come together, with the layer; every reference must resolve, times are `H:MM:SS` (past 24:00 for
+trips after midnight) and never go back along a trip. Optional: a package without them keeps its
+meaning (the class without a car walks, R11). The hand-check
 table `checks/hand_check_transit.csv` may give expected round trips. A package may also carry
 `transit/calendar_dates.txt` (`service_id`, `date` as `YYYYMMDD`, `exception_type` 1 or 2), the
 exceptions by date of services in the calendar, copied from the feed by the hub (DP-007, #195);
 the model does not read them yet.
+
+**Schema 2.1 (2026-12-26, #292; OQ-59): stops by position.** The position of a stop is all the
+model needs: it will place the stop on the nearest walking edge and compute the walk from there
+(#94). `transit_stops` no longer carries `node_id` and `walk_min`; a package that has them still
+imports, and the two columns are ignored and not stored. No released version checked them.
 
 **Schema 2.1 (2026-12-15, #208; OQ-53, OQ-54): zones for traffic and parking.** A package may
 carry the layer `zones` of `layers.gpkg`: polygons in the package CRS, each with `zone_id` and

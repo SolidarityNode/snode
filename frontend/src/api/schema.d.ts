@@ -919,10 +919,12 @@ export interface paths {
      *     ``capacity``, ``facility_coverage``, ``nearest_facility`` and ``coverage_categories`` of
      *     ``paper1-service-gap`` (Spec 01 R14, R15–R18; OQ-46); ``change_causes`` of its scenario runs
      *     (why the supply changes: the trip, hours per person and each new facility, Spec 01 §8.4;
-     *     OQ-60); ``bbn_cpts``
-     *     (the BBN's CPTs learned from the draws, for expert checking) and ``bbn_explanations`` (per
-     *     core unit and gap state, how often each cause is in each state in the unit's draws and in the
-     *     network over all core units; Spec 01 §4.4, R26; OQ-50); ``edge_effect_test`` (the current
+     *     OQ-60); ``gap_explanations`` (per core unit and gap state, how often each cause is in each
+     *     state in the unit's draws and in the draws of all core units) and ``gap_statements`` (per core
+     *     unit and cause, whether it is a standing difficulty and whether a high gap depends on it, with
+     *     the measures; Spec 01 §4.4, R26; OQ-50); ``bbn_cpts`` and ``bbn_explanations`` only of runs
+     *     before ``paper1-service-gap`` 0.13.0, which learned a network (OQ-4, amended 2026-12-26);
+     *     ``edge_effect_test`` (the current
      *     situation again with 3/4 of the buffer limit, per service; Spec 01 R3a; OQ-28 decision 3);
      *     ``origin_gaps`` (per origin of a unit with several: its gap and its share of the unit's gap,
      *     and whether that share is disproportionate; Spec 01 R13a; OQ-51).
@@ -5060,6 +5062,8 @@ export interface operations {
           | "nearest_facility"
           | "coverage_categories"
           | "change_causes"
+          | "gap_explanations"
+          | "gap_statements"
           | "bbn_cpts"
           | "bbn_explanations"
           | "edge_effect_test"

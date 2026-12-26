@@ -141,7 +141,7 @@ class Settings(BaseSettings):
             the same name in the same municipality) is reported as a likely duplicate.
         hub_max_source_mb: Hub only: largest raw source file accepted by the upload screen.
         hub_transit_max_link_m: Hub only: a public transport stop farther than this from every
-            walking network node is reported and left out of the package (DP-007; #195). A
+            walking edge is reported and left out of the package (DP-007; OQ-59, #292). A
             placeholder: the stop is likely on a road missing from the network data.
         hub_max_facility_file_mb: Hub only: largest facility import file.
         hub_max_facility_rows: Hub only: most rows in one facility import file.
