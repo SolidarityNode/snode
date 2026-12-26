@@ -1359,6 +1359,7 @@
   "server.hub.source.missing_table": "Το {file} δεν έχει πίνακα {kinds} με τις στήλες {columns}.",
   "server.hub.source.not_gpkg": "Το {file} δεν είναι GeoPackage: {detail}",
   "server.hub.source.not_utf8": "Το {file} δεν είναι κείμενο UTF-8.",
+  "server.hub.source.settlements_and_blocks": "{file}: οι οικισμοί και τα οικοδομικά τετράγωνα χρειάζονται δύο πίνακες· ο μόνος πίνακας με οικισμούς έχει και block_code.",
   "server.hub.source.too_large": "Το αρχείο ξεπερνά τα {limit} MB.",
   "server.hub.source.unknown_layer_type": "Άγνωστο είδος επιπέδου {layer_type} (επιτρέπονται: {allowed}).",
   "server.hub.source.version_conflict": "Η πηγή {name} έκδοση {version} έχει ήδη καταχωριστεί με άλλο περιεχόμενο· καταχωρίστε τη ως νέα έκδοση.",

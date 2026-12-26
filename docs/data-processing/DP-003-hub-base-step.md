@@ -26,7 +26,7 @@ The **latest registered source** of each type at the time the step is queued (se
 | `spatial_units` | GeoPackage, polygon table | `unit_code`, `name`, `municipality_code` (optional `centroid_node_code`) |
 | `network` | GeoPackage, point table and line table | nodes: `node_code` (optional `kind`); edges: `edge_code`, `from_node`, `to_node`, `length_m`, `travel_time_walk_min`, `travel_time_car_min` (optional `closable`; optional direction, step 5a) |
 | `population` | CSV (UTF-8, comma) | `unit_code`, `group_id`, `population` (optional `settlement_code`, `block_code`: the row is then for a settlement or building block of the unit, step 4) |
-| `settlements` (optional, step 3a) | GeoPackage, polygon table, and optionally a second one of building blocks | settlements (residential areas): `settlement_code`, `name`; building blocks: `block_code` |
+| `settlements` (optional, step 3a) | GeoPackage, polygon table, and optionally a second one of building blocks | settlements (residential areas): `settlement_code`, `name`; building blocks: `block_code` (optional `settlement_code`, needed where settlements number their blocks alike). A table with `block_code` is read as building blocks, never as settlements; a file with only such a table is refused |
 | `groups`, `services` | CSV | as the package tables of ADR 0013 |
 
 The spatial unit is **data, not an assumption**: whatever polygons the registered source holds
@@ -58,8 +58,9 @@ reprojected with PostGIS `ST_Transform` while it is read; the report lists it
    precision of the coordinates). Its settlements are the residential areas inside it, and they
    decide, not its area:
    1. **Residents per municipality.** A population row is given for a building block, a
-      settlement or the whole unit. A block's residents go to its municipality (the one with most
-      of the block's area). A settlement's residents go to its municipality or, if the boundary
+      settlement or the whole unit. A block is found by its settlement and its code, inside
+      the unit; if the source gives it no settlement, by its code alone. Its residents go to its
+      municipality (the one with most of the block's area inside the unit). A settlement's residents go to its municipality or, if the boundary
       cuts it, are shared by its residential area on each side. Residents known only for the
       whole unit are shared by the residential area of all its settlements (the assumption of
       OQ-51, decision 5). People are shared whole: each side gets the whole part of its share and
@@ -146,7 +147,8 @@ flowchart TD
 
 ## Checks
 - [x] CRS of every source table is an EPSG code (error otherwise); reprojection reported
-- [x] Geometry validity of municipalities and units (`ST_IsValid`; error)
+- [x] Geometry validity of municipalities, units, settlements and building blocks (`ST_IsValid`;
+      error), before any unit is split
 - [x] Duplicate unit codes (error); nodes without code (error); edges with missing or negative
       length or negative travel times, or no mode with a time in either direction (error)
 - [x] Direction values not recognised (warning, taken as both directions); no direction
@@ -167,7 +169,8 @@ flowchart TD
       uninhabited land (`boundary_uninhabited`, info); no settlements source (`no_settlements`,
       info). Known answers by hand: `backend/tests/hub/test_split_units.py`, on the example of DP-005
 - [x] Population rows of a crossed unit that name a settlement or block not found in it, a block
-      without its settlement, or a group given at two levels (errors)
+      that the source has more than once in it (`duplicate_code`), a block without its settlement,
+      or a group given at two levels (errors)
 - [x] Population: unknown group, non-integer value, duplicate unit and group (errors); units
       missing a group (warning); total per municipality (info) and the stored total equals the
       source rows read for the same units (error if not)

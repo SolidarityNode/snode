@@ -45,6 +45,10 @@ HUB_MESSAGES: Final[Mapping[str, str]] = MappingProxyType(
         "hub.source.bad_quality": "unknown quality {quality}",
         "hub.source.not_gpkg": "{file} is not a GeoPackage: {detail}",
         "hub.source.missing_table": "{file} has no {kinds} table with the columns {columns}",
+        "hub.source.settlements_and_blocks": (
+            "{file}: settlements and building blocks need two tables; the only table with "
+            "settlements also has block_code"
+        ),
         "hub.source.not_utf8": "{file} is not UTF-8 text",
         "hub.source.missing_columns": "{file}: the header row lacks {columns}",
         "hub.source.too_large": "the file is larger than {limit} MB",

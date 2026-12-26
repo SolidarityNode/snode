@@ -506,7 +506,8 @@ def _base(
         out.checks.append(check("hub.base.no_settlements", "info"))
     else:  # 2a. Units a municipal boundary crosses are decided after their population (OQ-58).
         _add_municipalities(db, b_path, b_table, b_srid, hub, out)
-        crossing = set_aside_crossing(db, selected)
+        if not out.errors:  # an invalid municipality stops the step; do not cut units with it
+            crossing = set_aside_crossing(db, selected)
     _select_units(db, rule, core, selected, distance)
     every = "hb_unit"
     if crossing:
@@ -946,7 +947,12 @@ def _load_settlements(
         target = "hb_block" if column == "block_code" else "hb_settlement"
         has_blocks = has_blocks or column == "block_code"
         table, srid = _table(source, names.index(name))
-        db.execute(text(f"CREATE TEMP TABLE {target} (code text, geom geometry) ON COMMIT DROP"))
+        db.execute(
+            text(
+                f"CREATE TEMP TABLE {target} (code text, settlement text, geom geometry) "
+                "ON COMMIT DROP"
+            )
+        )
         box = _bbox(db, "(SELECT ST_Collect(geom) FROM hb_cross)", srid, {})
         rows = []
         for attrs, wkb in _stream_gpkg(path, table, box):
@@ -956,8 +962,9 @@ def _load_settlements(
             if not code:
                 out.checks.append(check("hub.base.settlement_without_code", "error", layer=name))
                 continue
-            rows.append({"c": code, "g": wkb})
-        _insert(db, f"INSERT INTO {target} VALUES (:c, {_geom_sql(srid, hub)})", rows)
+            settlement = str(attrs.get("settlement_code") or "").strip()
+            rows.append({"c": code, "s": settlement, "g": wkb})
+        _insert(db, f"INSERT INTO {target} VALUES (:c, :s, {_geom_sql(srid, hub)})", rows)
         for (code,) in db.execute(
             text(f"SELECT DISTINCT code FROM {target} WHERE NOT ST_IsValid(geom) ORDER BY code")
         ):

@@ -79,7 +79,9 @@ def test_people_are_shared_whole_and_none_is_lost() -> None:
 
 def test_the_blocks_decide_before_the_area() -> None:
     rows = {("S", "1"): {"G": 10}, ("S", "2"): {"G": 30}}
-    shares = share_residents(rows, {"S": {"X": 900.0, "Y": 100.0}}, {"1": "X", "2": "Y"})
+    shares = share_residents(
+        rows, {"S": {"X": 900.0, "Y": 100.0}}, {("S", "1"): "X", ("S", "2"): "Y"}
+    )
     assert shares.population == {"X": {"G": 10}, "Y": {"G": 30}}
     assert (shares.by_block, dict(shares.by_area)) == (("S",), {})
 
@@ -379,3 +381,193 @@ def test_population_rows_that_do_not_fit_stop_the_step(
     assert record["status"] == "failed"
     assert set(_codes(record, "error")) == {code}
     assert _units(hub_db) == {}
+
+
+# --- Untidy settlements sources ------------------------------------------------------------
+
+BLOCK_1 = (163.62, 2.91, 163.8, 2.99)
+"""Inside OT-1 of the example, in M-E."""
+
+
+def _failure(hub_db: Session, settings: Any, worker: Any) -> list[tuple[str, dict[str, Any]]]:
+    """The errors that stopped the onboarding of M-E, which stored nothing."""
+    record = onboard(hub_db, settings, worker, "M-E")
+    assert record["status"] == "failed"
+    assert _units(hub_db) == {}
+    return [(c["code"], c["params"]) for c in record["checks"] if c["severity"] == "error"]
+
+
+def test_blocks_of_two_settlements_may_have_the_same_number(
+    hub_db: Session, hub_settings: Any, hub_worker: Any, generator: Any, register: Register
+) -> None:
+    # Village 3 (90002, M-F) numbers its blocks from OT-1 too; one more lies in 90003 itself.
+    generator.SETTLEMENT_AREAS.append(("OIK-7", "Village 7", (166.0, 2.9, 166.4, 3.1)))
+    generator.BLOCKS.append(("OT-1", "OIK-3", (165.86, 4.91, 166.14, 5.09)))
+    generator.BLOCKS.append(("OT-1", "OIK-7", (166.01, 2.91, 166.39, 3.09)))
+    generator.PLACE_POPULATION[("90003", "OIK-7", "OT-1")] = (5, 2, 3)
+    register("numbers")
+    record = onboard(hub_db, hub_settings, hub_worker, "M-E")
+    assert record["status"] == "succeeded", record["checks"]
+    # M-F: 58, 17, 36 of OIK-4 and 5, 2, 3 of OIK-7.
+    assert _units(hub_db) == KNOWN | {"90003-M-F": ("M-F", 63, 19, 39, 8.0)}
+
+
+def test_a_block_found_twice_stops_the_step(
+    hub_db: Session, hub_settings: Any, hub_worker: Any, generator: Any, register: Register
+) -> None:
+    generator.BLOCKS.append(("OT-1", "OIK-4", (164.13, 2.91, 164.19, 2.99)))
+    register("twice")
+    assert _failure(hub_db, hub_settings, hub_worker) == [
+        ("hub.base.duplicate_code", {"layer": "building_blocks", "id": "OIK-4/OT-1", "count": 2})
+    ]
+
+
+def test_blocks_without_a_settlement_are_found_by_their_code(
+    hub_db: Session, hub_settings: Any, hub_worker: Any, generator: Any, register: Register
+) -> None:
+    generator.BLOCKS[:] = [(code, "", box) for code, _, box in generator.BLOCKS]
+    # The same number in another postal code is another block.
+    generator.BLOCKS.append(("OT-1", "", (165.86, 4.91, 166.14, 5.09)))
+    register("codes")
+    assert onboard(hub_db, hub_settings, hub_worker, "M-E")["status"] == "succeeded"
+    assert _units(hub_db) == KNOWN
+    # Twice in the same postal code, nothing says which one the population row means.
+    generator.BLOCKS.append(("OT-1", "", (166.01, 2.91, 166.39, 3.09)))
+    register("codes twice")
+    record = onboard(hub_db, hub_settings, hub_worker, "M-E")
+    assert _codes(record, "error") == ["hub.base.duplicate_code"]
+
+
+def test_a_block_without_a_settlement_is_not_shared_by_two(
+    hub_db: Session, hub_settings: Any, hub_worker: Any, generator: Any, register: Register
+) -> None:
+    generator.SETTLEMENT_AREAS.append(("OIK-7", "Village 7", (166.0, 2.9, 166.4, 3.1)))
+    generator.BLOCKS[:] = [(code, "", box) for code, _, box in generator.BLOCKS]
+    generator.PLACE_POPULATION[("90003", "OIK-7", "OT-1")] = (5, 2, 3)
+    register("claimed twice")
+    assert _failure(hub_db, hub_settings, hub_worker) == [
+        ("hub.base.population_unknown_place", {"unit": "90003", "places": "OIK-4/OT-1, OIK-7/OT-1"})
+    ]
+
+
+@pytest.mark.parametrize(
+    "block",
+    [
+        ("OT-7", "OIK-4", (166.6, 6.92, 166.9, 7.08)),  # in OIK-5, postal code 90004
+        ("OT-7", "OIK-6", BLOCK_1),  # inside 90003, but of another settlement
+    ],
+)
+def test_a_block_that_is_not_of_the_place_of_its_residents_stops_the_step(
+    hub_db: Session,
+    hub_settings: Any,
+    hub_worker: Any,
+    generator: Any,
+    register: Register,
+    block: tuple[Any, ...],
+) -> None:
+    generator.BLOCKS.append(block)
+    generator.PLACE_POPULATION[("90003", "OIK-4", "OT-7")] = (500, 500, 500)
+    register("elsewhere")
+    assert _failure(hub_db, hub_settings, hub_worker) == [
+        ("hub.base.population_unknown_place", {"unit": "90003", "places": "OIK-4/OT-7"})
+    ]
+
+
+def _cross_itself(monkeypatch: pytest.MonkeyPatch, generator: Any, box: tuple[Any, ...]) -> None:
+    """Write ``box`` as a polygon whose sides cross (a bow tie)."""
+    ring = generator._ring
+
+    def crossed(b: Any) -> Any:
+        a, c, d, e, end = ring(b)
+        return [a, d, c, e, end] if tuple(b) == box else [a, c, d, e, end]
+
+    monkeypatch.setattr(generator, "_ring", crossed)
+
+
+@pytest.mark.parametrize("without", ["", "settlements"])
+@pytest.mark.parametrize(
+    ("box", "layer", "code"),
+    [
+        ((160, 4, 168, 6), "spatial_units", "90002"),
+        ((164, 0, 168, 8), "municipalities", "M-F"),
+        ((160, 0, 164, 8), "municipalities", "M-E"),
+    ],
+)
+def test_an_invalid_geometry_is_named(
+    hub_db: Session,
+    hub_settings: Any,
+    hub_worker: Any,
+    generator: Any,
+    register: Register,
+    monkeypatch: pytest.MonkeyPatch,
+    box: tuple[Any, ...],
+    layer: str,
+    code: str,
+    without: str,
+) -> None:
+    _cross_itself(monkeypatch, generator, box)
+    register("bow tie", without=without)
+    errors = _failure(hub_db, hub_settings, hub_worker)
+    assert ("hub.base.invalid_geometry", {"layer": layer, "id": code}) in errors
+    assert {c for c, _ in errors} == {"hub.base.invalid_geometry"}
+
+
+def test_an_invalid_unit_of_a_neighbour_outside_the_area_is_named_if_it_has_land_in_it(
+    hub_db: Session,
+    hub_settings: Any,
+    hub_worker: Any,
+    generator: Any,
+    register: Register,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # The source gives 90002 to M-G, which is not selected: left out by its municipality alone,
+    # its residents in M-E and M-F would be missing without a message.
+    generator.POSTAL_CODES[:] = [
+        (c, "M-G" if c == "90002" else m, b) for c, m, b in generator.POSTAL_CODES
+    ]
+    _cross_itself(monkeypatch, generator, (160, 4, 168, 6))
+    register("far")
+    assert _failure(hub_db, hub_settings, hub_worker) == [
+        ("hub.base.invalid_geometry", {"layer": "spatial_units", "id": "90002"})
+    ]
+
+
+@pytest.fixture
+def blocks_first(monkeypatch: pytest.MonkeyPatch, generator: Any) -> Callable[[bool], None]:
+    """Write the blocks table before the settlements, with a ``name``; or only that table."""
+    write = generator.write_geopackage
+
+    def vary(alone: bool) -> None:
+        def changed(path: Path, srs: Any, layers: Any, *args: Any, **kwargs: Any) -> Any:
+            if path.name == "settlements.gpkg":
+                settlements, (name, kind, srid, title, columns, rows) = layers
+                named = [(g, [*values, "Block"]) for g, values in rows]
+                blocks = (name, kind, srid, title, (*columns, ("name", "TEXT")), named)
+                layers = [blocks] if alone else [blocks, settlements]
+            return write(path, srs, layers, *args, **kwargs)
+
+        monkeypatch.setattr(generator, "write_geopackage", changed)
+
+    return vary
+
+
+def test_a_blocks_table_with_names_is_not_taken_for_the_settlements(
+    hub_db: Session, hub_settings: Any, hub_worker: Any, register: Register, blocks_first: Any
+) -> None:
+    blocks_first(alone=False)
+    register("named")
+    record = onboard(hub_db, hub_settings, hub_worker, "M-E")
+    assert record["status"] == "succeeded", record["checks"]
+    assert _units(hub_db) == KNOWN
+
+
+@pytest.mark.usefixtures("hub_db")
+def test_one_table_for_settlements_and_blocks_is_refused(
+    register: Register, blocks_first: Any
+) -> None:
+    from solidaritynode_backend.services.hub.common import HubError
+
+    blocks_first(alone=True)
+    with pytest.raises(HubError, match="two tables") as refused:
+        register("one table")
+    assert refused.value.code == "hub.source.settlements_and_blocks"

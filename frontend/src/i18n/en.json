@@ -1359,6 +1359,7 @@
   "server.hub.source.missing_table": "{file} has no {kinds} table with the columns {columns}.",
   "server.hub.source.not_gpkg": "{file} is not a GeoPackage: {detail}",
   "server.hub.source.not_utf8": "{file} is not UTF-8 text.",
+  "server.hub.source.settlements_and_blocks": "{file}: settlements and building blocks need two tables; the only table with settlements also has block_code.",
   "server.hub.source.too_large": "The file is larger than {limit} MB.",
   "server.hub.source.unknown_layer_type": "Unknown layer type {layer_type} (allowed: {allowed})",
   "server.hub.source.version_conflict": "Source {name} version {version} is already registered with different content; register it as a new version.",

@@ -18,7 +18,8 @@ Expected structure per layer type (docs/data-processing/DP-003):
 * ``population``: CSV ``unit_code``, ``group_id``, ``population`` (and optionally
   ``settlement_code`` and ``block_code``, for rows per settlement or building block);
 * ``settlements`` (optional, OQ-58): GeoPackage with a polygon table of residential parts with
-  ``settlement_code`` and ``name``, and optionally one of building blocks with ``block_code``;
+  ``settlement_code`` and ``name``, and optionally a second one of building blocks with
+  ``block_code`` (and ``settlement_code``, where settlements number their blocks alike);
 * ``groups``: CSV ``group_id``, ``name``, ``definition_rule``;
 * ``services``: CSV ``service_id``, ``name``, ``service_unit``, ``max_acceptable_wait``;
 * ``transit``: a GTFS feed (``.zip``) with ``stops.txt``, ``routes.txt``, ``trips.txt``,
@@ -168,14 +169,24 @@ def _inspect(layer_type: str, path: Path, file_name: str) -> dict[str, Any]:
         found: dict[str, Any] = {"format": "gpkg", "tables": {}}
         required = GPKG_TABLES[layer_type]
         optional = OPTIONAL_GPKG_TABLES.get(layer_type, ())
+        # Building blocks may have the columns of the settlements too: a table with an optional
+        # table's columns is never taken for a required one.
+        extra = {
+            name: info
+            for name, info in tables.items()
+            if any(set(columns) <= {c for c, _ in info.columns} for columns in optional)
+        }
+        main = {name: info for name, info in tables.items() if name not in extra}
         for i, columns in enumerate((*required, *optional)):
             if layer_type == "network":
                 kinds = ("POINT",) if i == 0 else ("LINESTRING", "MULTILINESTRING")
             else:
                 kinds = _GEOMETRY_KINDS[layer_type]
-            info = find_table(tables, columns, kinds)
+            info = find_table(extra if columns in optional else main, columns, kinds)
             if info is None and columns in optional:
                 continue
+            if info is None and find_table(extra, columns, kinds):
+                raise HubError("hub.source.settlements_and_blocks", file=file_name)
             if info is None:
                 raise HubError(
                     "hub.source.missing_table",

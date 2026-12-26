@@ -20,7 +20,7 @@ from __future__ import annotations
 
 import math
 import re
-from collections import defaultdict
+from collections import Counter, defaultdict
 from collections.abc import Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
 
@@ -99,7 +99,7 @@ def _fractions(areas: Mapping[str, float]) -> dict[str, float]:
 def share_residents(
     rows: PlaceRows,
     areas: Mapping[str, Mapping[str, float]],
-    block_side: Mapping[str, str],
+    block_side: Mapping[Place, str],
 ) -> Shares:
     """Share the residents of a spatial unit among the municipalities it lies in (OQ-58).
 
@@ -129,7 +129,7 @@ def share_residents(
     whole: dict[str, float] = {}
     for (settlement, block), values in sorted(rows.items()):
         if block:
-            sides: Mapping[str, float] = {block_side[block]: 1.0}
+            sides: Mapping[str, float] = {block_side[settlement, block]: 1.0}
             if len(areas.get(settlement, {})) > 1:
                 by_block.add(settlement)
         elif settlement:
@@ -172,7 +172,9 @@ def set_aside_crossing(db: Session, selected: Sequence[str]) -> int:
     """Move the units that a municipal boundary crosses from ``hb_unit`` to ``hb_cross``.
 
     ``hb_mun`` must hold every municipality the units of ``hb_unit`` touch. A unit is moved when
-    it has land in more than one municipality and at least one of them is in ``selected``.
+    it has land in more than one municipality and at least one of them is in ``selected``. The
+    municipalities must be valid; an invalid unit is compared as ``ST_MakeValid`` repairs it
+    and moved as it is, so that the step can name it.
 
     Returns:
         How many units were moved.
@@ -184,7 +186,9 @@ def set_aside_crossing(db: Session, selected: Sequence[str]) -> int:
         "CREATE TEMP TABLE hb_side ON COMMIT DROP AS "
         "SELECT coalesce(u.code, u.key) AS id, m.code AS mun, "
         "sum(ST_Area(ST_Intersection(u.geom, m.geom))) AS area "
-        "FROM hb_unit u JOIN hb_mun m ON ST_Intersects(u.geom, m.geom) "
+        "FROM (SELECT code, key, CASE WHEN ST_IsValid(geom) THEN geom "
+        "ELSE ST_CollectionExtract(ST_MakeValid(geom), 3) END AS geom FROM hb_unit) u "
+        "JOIN hb_mun m ON ST_Intersects(u.geom, m.geom) "
         "WHERE NOT EXISTS (SELECT 1 FROM hb_mun c WHERE ST_Covers(c.geom, u.geom)) GROUP BY 1, 2",
     ):
         db.execute(text(sql))
@@ -234,19 +238,59 @@ def _areas(db: Session) -> dict[str, dict[str, dict[str, float]]]:
     return out
 
 
-def _block_sides(db: Session) -> dict[str, str]:
-    """Municipality of every building block: the one that holds most of its area."""
-    return {
-        str(block): str(mun)
-        for block, mun in db.execute(
-            text(
-                "SELECT DISTINCT ON (b.code) b.code, m.code "
-                "FROM hb_block b JOIN hb_mun m ON ST_Intersects(b.geom, m.geom) "
-                "GROUP BY b.code, m.code "
-                "ORDER BY b.code, sum(ST_Area(ST_Intersection(b.geom, m.geom))) DESC, m.code"
-            )
-        )
-    }
+def _block_sides(db: Session) -> dict[str, dict[Place, list[str]]]:
+    """Municipality of the building blocks inside each crossed unit, by settlement and code.
+
+    A block is inside a unit under the same condition as a settlement (:func:`_areas`), and its
+    municipality is the one that holds most of its area there. The list has one entry per block:
+    more than one means that the source uses the same code twice.
+    """
+    out: dict[str, dict[Place, list[str]]] = defaultdict(lambda: defaultdict(list))
+    for unit, settlement, block, mun in db.execute(
+        text(
+            "WITH s AS (SELECT c.id, b.ctid AS row, b.settlement, b.code, m.code AS mun, "
+            "ST_Area(ST_Intersection(ST_Intersection(b.geom, c.geom), m.geom)) AS area "
+            "FROM hb_cross c JOIN hb_block b ON ST_Intersects(b.geom, c.geom) "
+            "JOIN hb_mun m ON ST_Intersects(m.geom, b.geom)) "
+            "SELECT DISTINCT ON (id, row) id, settlement, code, mun FROM s WHERE area > :a "
+            "ORDER BY id, row, area DESC, mun"
+        ),
+        {"a": MIN_AREA_M2},
+    ):
+        out[str(unit)][(str(settlement), str(block))].append(str(mun))
+    return out
+
+
+def _find_blocks(
+    rows: PlaceRows, blocks: Mapping[Place, Sequence[str]]
+) -> tuple[dict[Place, str], list[Place], dict[Place, int]]:
+    """Find the building blocks that the population rows of a unit name.
+
+    Settlements may number their blocks alike, so a block is found by settlement and code; one
+    whose settlement the source does not give, by its code alone. Such a block cannot be the one
+    of two settlements: then it is found for neither.
+
+    Args:
+        rows: The unit's population rows per place.
+        blocks: Municipality of each block inside the unit, from :func:`_block_sides`.
+
+    Returns:
+        The municipality per block, the blocks not found, and how often each block with an
+        ambiguous code was found.
+    """
+    side: dict[Place, str] = {}
+    missing: list[Place] = []
+    repeated: dict[Place, int] = {}
+    by_code = Counter(p[1] for p in rows if p[1] and p not in blocks)
+    for place in sorted(p for p in rows if p[1]):
+        found = [*blocks.get(place, ()), *blocks.get(("", place[1]), ())]
+        if not found or (len(found) == 1 and by_code[place[1]] > 1 and place not in blocks):
+            missing.append(place)
+        elif len(found) > 1:
+            repeated[place] = len(found)
+        else:
+            side[place] = found[0]
+    return side, missing, repeated
 
 
 def _part_geometries(db: Session, unit: str, muns: Sequence[str]) -> Iterator[tuple[str, bytes]]:
@@ -293,7 +337,7 @@ def split_units(db: Session, population: Mapping[str, PlaceRows], has_blocks: bo
     """
     out = SplitResult()
     areas = _areas(db)
-    block_side = _block_sides(db) if has_blocks else {}
+    blocks = _block_sides(db) if has_blocks else {}
     names = {str(c): str(n) for c, n in db.execute(text("SELECT code, name FROM hb_mun"))}
     whole: list[str] = []
     unknown: list[str] = []
@@ -301,9 +345,20 @@ def split_units(db: Session, population: Mapping[str, PlaceRows], has_blocks: bo
         text("SELECT id, code, key, name, mun FROM hb_cross ORDER BY id")
     ).all():
         rows = population.get(str(code or ""), {})
+        block_side, no_block, repeated = _find_blocks(rows, blocks.get(unit, {}))
+        for (settlement, block), count in repeated.items():
+            out.checks.append(
+                check(
+                    "hub.base.duplicate_code",
+                    "error",
+                    layer="building_blocks",
+                    id=f"{settlement}/{block}",
+                    count=count,
+                )
+            )
         missing = sorted(
             {s for s, _ in rows if s and s not in areas[unit]}
-            | {b for _, b in rows if b and b not in block_side}
+            | {f"{s}/{b}" for s, b in no_block if s in areas[unit]}
         )
         if missing:
             out.checks.append(
@@ -314,6 +369,7 @@ def split_units(db: Session, population: Mapping[str, PlaceRows], has_blocks: bo
                     places=", ".join(missing),
                 )
             )
+        if missing or repeated:
             continue
         if not areas[unit]:
             unknown.append(unit)
