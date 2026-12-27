@@ -61,6 +61,11 @@ The hub CRS, declared in every table of `layers.gpkg` and in the manifest.
    entries plus a generated entry), file checksums. `tables/facility_services.csv` has the OQ-42
    columns of the import template (DP-004, #76), as given. A service without hours of its own gets
    the facility's as `opening_hours` when its `hours_source` is given.
+   `tables/total_population.csv` has all residents of every unit of the package, core and buffer
+   (OQ-6; #309), from the base step (DP-003 step 4a). Units without a value are left out of the
+   table and listed as a warning (`hub.publish.no_total_population`) in the preview of the study
+   area and in the build report; when no unit has one, the package has no such table. The package
+   is published, but the Paper 1 model refuses to run on it.
 3a. **Public transport** (#195): when a `transit` source is registered, its latest GTFS feed is
    converted for the study area (DP-007): the layer `transit_stops` (each stop by its position), the tables of `transit/`,
    the coverage `transit` and a build report.
@@ -92,6 +97,9 @@ The hub CRS, declared in every table of `layers.gpkg` and in the manifest.
       `parameters/` layer (test `test_the_assembled_package_is_reproducible_byte_for_byte`)
 - [x] Published packages import into a municipal installation (test
       `test_onboarding_b_marks_a_for_update_and_b_arrives_as_verified_buffer`, e2e test)
+- [x] `tables/total_population.csv` has the totals of DP-001 and DP-005, and a baseline run of
+      `paper1-service-gap` on the package succeeds; units without a value are in the preview and the
+      report (`backend/tests/hub/test_total_population.py`)
 - [x] Shared features have identical ids, geometry and attributes in every package (test
       `test_shared_features_have_the_same_ids_in_every_package`)
 - [x] `travel_time` known answers on the demo: limit 45 keeps B1, B2 and F4 (and C, D, which

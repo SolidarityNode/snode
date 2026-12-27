@@ -596,6 +596,31 @@ describe("parameter set of a study area (#121)", () => {
     );
   });
 
+  it("says which spatial units of the next package lack all residents (#309)", async () => {
+    const checks = [
+      {
+        code: "hub.publish.no_total_population",
+        severity: "warning",
+        message:
+          "the package does not give the number of all residents for 2 spatial unit(s), so the Paper 1 model cannot run on it: A2, C1",
+        params: { count: 2, units: "A2, C1" },
+      },
+    ];
+    stubApi({
+      "GET /hub/study-areas": () => [
+        { ...PENDING_AREA, pending: { ...PENDING_AREA.pending, checks } },
+        { ...PENDING_AREA, id: "study-area-b" },
+      ],
+      "GET /hub/coverage": () => [],
+      "GET /hub/study-areas/[^/]+/parameter-sets": () => [SET_V2],
+    });
+    renderWithSession(<HubStudyAreasPage />, { session: { config: HUB_CONFIG, user: ADMIN } });
+    expect(await screen.findByTestId("next-checks-study-area-a")).toHaveTextContent(
+      "The package does not give the number of all residents for 2 spatial unit(s), so the Paper 1 model cannot run on it: A2, C1.",
+    );
+    expect(screen.queryByTestId("next-checks-study-area-b")).toBeNull();
+  });
+
   it("warns when the limit is larger than that of the base step, and says what to do (#368)", async () => {
     const area = { ...PENDING_AREA, buffer_limit: { ...FROM_SET, limit_min: 60 } };
     stubApi({

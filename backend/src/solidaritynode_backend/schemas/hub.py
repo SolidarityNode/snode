@@ -74,6 +74,9 @@ class SourceOut(BaseModel):
     bytes: int
     details: dict[str, Any]
     registered_at: datetime
+    checks: list[CheckOut] = Field(
+        default_factory=list, description="What an accepted source lacks (warnings)"
+    )
     created: bool = Field(
         default=True, description="False when the same name, version and content existed"
     )
@@ -427,6 +430,9 @@ class PendingOut(BaseModel):
         default=None, description="Parameter set version the next package carries"
     )
     parameters_left_out: list[LeftOutRowOut] = Field(default_factory=list)
+    checks: list[CheckOut] = Field(
+        default_factory=list, description="What the next package lacks (warnings)"
+    )
     buffer_limit: BufferLimitOut | None = Field(
         default=None, description="Buffer time limit of the next package (travel_time rule)"
     )

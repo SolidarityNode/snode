@@ -3071,6 +3071,11 @@ export interface components {
       changed: boolean;
       /** Changelog */
       changelog: string;
+      /**
+       * Checks
+       * @description What the next package lacks (warnings)
+       */
+      checks?: components["schemas"]["CheckOut"][];
       /** Coverage */
       coverage: {
         [key: string]: unknown;
@@ -4083,6 +4088,11 @@ export interface components {
       attribution: string;
       /** Bytes */
       bytes: number;
+      /**
+       * Checks
+       * @description What an accepted source lacks (warnings)
+       */
+      checks?: components["schemas"]["CheckOut"][];
       /** Coverage */
       coverage: string;
       /**

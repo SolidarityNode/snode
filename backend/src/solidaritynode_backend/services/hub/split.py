@@ -35,6 +35,7 @@ __all__ = [
     "PlaceRows",
     "Shares",
     "SplitResult",
+    "groups_above",
     "part_name",
     "set_aside_crossing",
     "share_count",
@@ -213,6 +214,8 @@ class SplitResult:
     """Ids of the parts of each unit that was split."""
     population: dict[str, dict[str, int]] = field(default_factory=dict)
     """Residents per group of every part and of every unit kept whole."""
+    totals: dict[str, int] = field(default_factory=dict)
+    """All residents of every part, where the source gives them for the unit (OQ-6)."""
     estimated: set[str] = field(default_factory=set)
     """Parts whose residents were shared by residential area."""
     by_settlements: set[str] = field(default_factory=set)
@@ -326,7 +329,24 @@ def _people(values: Mapping[str, int]) -> str:
     return ", ".join(f"{g} {n}" for g, n in values.items()) or "-"
 
 
-def split_units(db: Session, population: Mapping[str, PlaceRows], has_blocks: bool) -> SplitResult:
+def _share_total(
+    count: int, areas: Mapping[str, Mapping[str, float]], muns: Sequence[str]
+) -> dict[str, int]:
+    """Share all residents of a split unit among its parts, by residential area (DP-003 step 3a).
+
+    The source gives them for the whole unit only, and residents known only for the whole unit
+    are shared like that. Nothing without residential area in any of ``muns``.
+    """
+    weights = {m: sum(by_mun.get(m, 0.0) for by_mun in areas.values()) for m in muns}
+    return share_count(count, weights) if sum(weights.values()) > 0 else {}
+
+
+def split_units(
+    db: Session,
+    population: Mapping[str, PlaceRows],
+    has_blocks: bool,
+    totals: Mapping[str, int] | None = None,
+) -> SplitResult:
     """Apply OQ-58 to the units in ``hb_cross`` and put them, whole or as parts, in ``hb_unit``.
 
     Args:
@@ -334,6 +354,7 @@ def split_units(db: Session, population: Mapping[str, PlaceRows], has_blocks: bo
             ``hb_settlement`` and, if ``has_blocks``, ``hb_block``.
         population: Population rows per unit code.
         has_blocks: Whether the settlements source has building blocks.
+        totals: All residents per unit (code or geometry key), where the source gives them.
     """
     out = SplitResult()
     areas = _areas(db)
@@ -416,6 +437,9 @@ def split_units(db: Session, population: Mapping[str, PlaceRows], has_blocks: bo
         if shares.by_area or shares.whole_by_area:
             out.estimated.update(parts)
         out.checks.extend(_report(unit, parts, out.population, shares))
+        if (everyone := (totals or {}).get(unit)) is not None:
+            by_part = _share_total(everyone, areas[unit], muns)
+            out.checks.extend(_add_totals(out, unit, dict(zip(muns, parts, strict=True)), by_part))
     if whole:
         out.checks.append(
             check("hub.base.boundary_uninhabited", "info", count=len(whole), units=", ".join(whole))
@@ -461,6 +485,44 @@ def _report(
         )
     if not (shares.by_block or shares.by_area or shares.whole_by_area):
         yield check("hub.base.residents_by_settlement", "info", id=unit)
+
+
+def _add_totals(
+    out: SplitResult, unit: str, parts: Mapping[str, str], shared: Mapping[str, int]
+) -> Iterator[Check]:
+    """Store the shared total of each part; leave out one smaller than a group (Spec 01 R5).
+
+    Args:
+        out: The result to fill.
+        unit: Id of the source unit.
+        parts: Id of the part per municipality.
+        shared: All residents per municipality, from :func:`_share_total`.
+    """
+    given = {parts[m]: n for m, n in shared.items()}
+    if given:
+        out.estimated.update(given)
+        yield check(
+            "hub.base.total_population_by_area",
+            "info",
+            id=unit,
+            parts="; ".join(f"{p} ({n})" for p, n in given.items()),
+        )
+    for part, count in given.items():
+        if larger := groups_above(count, out.population[part]):
+            yield check(
+                "hub.base.total_population_part_small",
+                "warning",
+                id=part,
+                total=count,
+                groups=", ".join(larger),
+            )
+        else:
+            out.totals[part] = count
+
+
+def groups_above(total: int, population: Mapping[str, int]) -> list[str]:
+    """Groups of a unit larger than all its residents, which cannot be (Spec 01 R5)."""
+    return sorted(g for g, n in population.items() if n > total)
 
 
 def _keep(db: Session, unit: str, municipality: str) -> None:

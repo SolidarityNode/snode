@@ -28,6 +28,8 @@ transaction**:
 * **units across a boundary** (OQ-58, :mod:`.split`): with a registered ``settlements`` source, a
   unit with residents in two municipalities is split at the boundary; one crossed only over
   uninhabited land stays whole, in the municipality of its settlements.
+* **all residents** (OQ-6): the optional column ``total_population`` of the spatial units goes
+  with each unit; the parts of a split unit share it by residential area.
 * **direction** (ADR 0024, :mod:`.direction`): times per direction, or a direction field per
   mode or for cars (OSM, ArcGIS, INSPIRE or QGIS values); without one, the same time both ways
   (reported).
@@ -87,6 +89,8 @@ from solidaritynode_backend.services.hub.direction import MODES, direction_colum
 from solidaritynode_backend.services.hub.sources import (
     OPTIONAL_TYPES,
     PROCESSED_TYPES,
+    TOTAL_POPULATION,
+    has_total_population,
     latest_sources,
     source_input,
     source_path,
@@ -95,6 +99,7 @@ from solidaritynode_backend.services.hub.split import (
     WHOLE,
     PlaceRows,
     SplitResult,
+    groups_above,
     set_aside_crossing,
     split_units,
     total,
@@ -490,12 +495,14 @@ def _base(
     )
     rows = []
     seen_units: set[str] = set()
+    all_residents: dict[str, object] = {}  # as the source has it, per unit code or geometry key
     for attrs, wkb in _stream_gpkg(u_path, u_table, box):
         if wkb is None:
             continue
         code = str(attrs.get("unit_code") or "").strip()
         key = "geom:" + hashlib.sha256(wkb).hexdigest()
         seen_units.add(code or key)
+        all_residents[code or key] = attrs.get(TOTAL_POPULATION)
         rows.append(
             {
                 "c": code or None,
@@ -559,6 +566,8 @@ def _base(
     rows_by_unit, pop_checks = _population(settings, sources.population, source_codes, groups)
     out.checks.extend(pop_checks)
     population = {unit: total(places) for unit, places in rows_by_unit.items()}
+    source_ids = [str(r[0]) for r in db.execute(text(f"SELECT coalesce(code, key) FROM {every}"))]
+    totals, total_checks = _total_population(all_residents, source_ids, population)
 
     # 3a. Split the crossed units with residents in more than one municipality (OQ-58).
     split = SplitResult()
@@ -568,7 +577,7 @@ def _base(
         has_blocks = _load_settlements(db, settings, sources.settlements, hub, out)
         if out.errors:
             return out
-        split = split_units(db, rows_by_unit, has_blocks)
+        split = split_units(db, rows_by_unit, has_blocks, totals)
         out.checks.extend(split.checks)
         if out.errors:
             return out
@@ -577,6 +586,7 @@ def _base(
             seen_units.update(parts)
             population.pop(source_unit, None)
         population |= split.population
+        totals |= split.totals
         _select_units(db, rule, core, selected, distance)
     unit_count = int(
         db.execute(
@@ -590,6 +600,21 @@ def _base(
         for r in db.execute(text("SELECT code, mun FROM hb_unit WHERE code IS NOT NULL"))
     }
     out.checks.extend(_population_summary(population, unit_codes, groups))
+    out.checks.extend(total_checks)
+    kept = [
+        str(r[0]) for r in db.execute(text("SELECT coalesce(code, key) FROM hb_unit ORDER BY 1"))
+    ]
+    if not has_total_population(sources.spatial_units):
+        out.checks.append(check("hub.source.no_total_population", "warning"))
+    elif without := [u for u in kept if u not in totals]:
+        out.checks.append(
+            check(
+                "hub.base.total_population_missing",
+                "warning",
+                count=len(without),
+                units=", ".join(without),
+            )
+        )
     ctx.progress(0.45)
 
     # 4. Network: nodes inside the selected units, edges with both ends kept.
@@ -770,6 +795,8 @@ def _base(
             "_source_key": key,
             "_by_settlements": (code or key) in split.by_settlements,
         }
+        if (code or key) in totals:  # all residents (OQ-6); absent when the source lacks them
+            props[TOTAL_POPULATION] = totals[code or key]
         unit_quality = quality["spatial_units"]
         # Residents shared by residential area are an estimate (OQ-58, limitation).
         if quality["population"] == "estimated" or (code or key) in split.estimated:
@@ -1318,6 +1345,49 @@ def _population(
                         )
                     )
     return {u: {p: dict(v) for p, v in places.items()} for u, places in values.items()}, checks
+
+
+def _total_population(
+    values: Mapping[str, object],
+    units: Collection[str],
+    population: Mapping[str, Mapping[str, int]],
+) -> tuple[dict[str, int], list[Check]]:
+    """Read all residents of ``units`` as the spatial units source gives them (OQ-6; Spec 01 R5).
+
+    Args:
+        values: The source's value per unit code or geometry key; ``None`` or empty: not given.
+        units: The units of the area.
+        population: Residents per group of each unit.
+
+    Returns:
+        The number per unit that has one, and an error for each that is not a whole number or is
+        smaller than one of the unit's groups.
+    """
+    totals: dict[str, int] = {}
+    checks: list[Check] = []
+    for unit in sorted(units):
+        value = values.get(unit)
+        try:
+            number = _optional_float(value)
+        except (TypeError, ValueError):
+            number = -1.0
+        if number is None:
+            continue
+        if number < 0 or not number.is_integer():
+            checks.append(check("hub.base.total_population_value", "error", id=unit, value=value))
+        elif larger := groups_above(int(number), population.get(unit, {})):
+            checks.append(
+                check(
+                    "hub.base.total_population_small",
+                    "error",
+                    id=unit,
+                    total=int(number),
+                    groups=", ".join(larger),
+                )
+            )
+        else:
+            totals[unit] = int(number)
+    return totals, checks
 
 
 def _population_summary(

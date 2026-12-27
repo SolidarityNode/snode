@@ -121,7 +121,9 @@ files is refused.
 of each unit, whom every group competes with for capacity (OQ-6). Each unit appears at most
 once, and a package where a group of a unit is larger than its total is refused (Spec 01 R5).
 Additive like the parameter set layer: a package without the table imports as before, with no
-total population.
+total population. The Paper 1 model needs the number for every unit, and refuses a run on a package
+that lacks one. The hub takes it from the column `total_population` of the spatial units source
+(DP-003, DP-006; #309).
 
 **Schema 2.1 (2026-12-06, ADR 0024, #168): direction.** `network_edges` may carry
 `travel_time_walk_tf_min` and `travel_time_car_tf_min`, the time from `to_node_id` back to

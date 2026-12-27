@@ -116,6 +116,9 @@ export function HubStudyAreasPage() {
               })}
             </p>
           )}
+          {(a.pending.changed || !a.last_version) && (a.pending.checks ?? []).length > 0 && (
+            <ChecksList checks={a.pending.checks ?? []} testId={`next-checks-${a.id}`} />
+          )}
           {isAdmin && (a.pending.changed || !a.last_version) && !jobs[a.id] && (
             <div className="subform">
               <label>

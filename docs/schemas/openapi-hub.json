@@ -3287,6 +3287,14 @@
             "title": "Changelog",
             "type": "string"
           },
+          "checks": {
+            "description": "What the next package lacks (warnings)",
+            "items": {
+              "$ref": "#/components/schemas/CheckOut"
+            },
+            "title": "Checks",
+            "type": "array"
+          },
           "coverage": {
             "items": {
               "additionalProperties": true,
@@ -5858,6 +5866,14 @@
           "bytes": {
             "title": "Bytes",
             "type": "integer"
+          },
+          "checks": {
+            "description": "What an accepted source lacks (warnings)",
+            "items": {
+              "$ref": "#/components/schemas/CheckOut"
+            },
+            "title": "Checks",
+            "type": "array"
           },
           "coverage": {
             "title": "Coverage",

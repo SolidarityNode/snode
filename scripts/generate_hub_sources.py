@@ -8,7 +8,8 @@ Writes ``data/synthetic/demo/hub/``:
 
   - ``boundaries.gpkg`` (table ``municipalities``: ``municipality_code``, ``name``);
   - ``spatial_units.gpkg`` (table ``spatial_units``: ``unit_code``, ``name``,
-    ``municipality_code``). The unit is data, not an assumption: here square "communities";
+    ``municipality_code``, ``total_population``: all residents). The unit is data, not an
+    assumption: here square "communities";
   - ``network.gpkg`` (tables ``nodes``: ``node_code``; ``edges``: ``edge_code``, ``from_node``,
     ``to_node``, ``length_m``, ``travel_time_walk_min``, ``travel_time_car_min``, ``closable``);
   - ``population.csv`` (``unit_code``, ``settlement_code``, ``block_code``, ``group_id``,
@@ -133,6 +134,19 @@ POPULATION = {
     "C2": (120, 30, 70),
     "D1": (200, 55, 140),
     "D2": (180, 50, 110),
+}
+# All residents per unit (OQ-6), each at least every group of its unit; invented beyond the demo.
+TOTAL_POPULATION = {
+    **demo.TOTAL_POPULATION,
+    "C1": 690,
+    "C2": 540,
+    "D1": 920,
+    "D2": 830,
+    "90001": 1110,
+    "90002": 1015,
+    "90003": 460,
+    "90004": 320,
+    "90005": 465,
 }
 
 
@@ -317,14 +331,14 @@ def write_sources(out: Path) -> None:
     unit_rows = [
         (
             {"type": "Polygon", "coordinates": [_ring(box)]},
-            [uid, f"Unit {uid} (fictional)", mun],
+            [uid, f"Unit {uid} (fictional)", mun, TOTAL_POPULATION[uid]],
         )
         for uid, mun, box in UNITS
     ]
     unit_rows += [
         (
             {"type": "Polygon", "coordinates": [_ring(box)]},
-            [code, f"Postal code {code} (fictional)", mun],
+            [code, f"Postal code {code} (fictional)", mun, TOTAL_POPULATION[code]],
         )
         for code, mun, box in POSTAL_CODES
     ]
@@ -337,7 +351,12 @@ def write_sources(out: Path) -> None:
                 "POLYGON",
                 demo.SRID,
                 "Synthetic spatial units (national source)",
-                (("unit_code", "TEXT"), ("name", "TEXT"), ("municipality_code", "TEXT")),
+                (
+                    ("unit_code", "TEXT"),
+                    ("name", "TEXT"),
+                    ("municipality_code", "TEXT"),
+                    ("total_population", "INTEGER"),
+                ),
                 unit_rows,
             )
         ],
