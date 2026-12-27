@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import csv
 import logging
+import math
 import sys
 from pathlib import Path
 from typing import Any
@@ -36,9 +37,10 @@ def test_times_equal_the_baseline_run_and_the_hand_check(  # type: ignore[no-unt
     import_version(as_admin, "1.0.0")
     worker.run_until_idle()
     found = _by_id(_find(as_analyst))
-    # By hand (checks/hand_check_travel_times.csv): A3 walks 30 min to F1 and 54 min to F3.
-    assert found["F1"]["travel_time_min"] == 30.0
-    assert found["F3"]["travel_time_min"] == 54.0
+    # By hand (checks/hand_check_travel_times.csv): A3 walks 30.28 min to F1 and 52.97 min to F3,
+    # with the slope of the way there (OQ-36).
+    assert found["F1"]["travel_time_min"] == pytest.approx(30.27984)
+    assert found["F3"]["travel_time_min"] == pytest.approx(52.970112)
     assert set(found) == {"F1", "F3"}  # the facilities that offer home care
     # The run's baseline: the shortest of these is the run's travel time for unit A3.
     sid = as_analyst.post("/scenarios", json=CLOSE_E02).json()["id"]
@@ -50,14 +52,21 @@ def test_times_equal_the_baseline_run_and_the_hand_check(  # type: ignore[no-unt
     ).json()
     a3 = next(r for r in rows if r["unit_id"] == "A3")
     assert a3["baseline"] == min(f["travel_time_min"] for f in found.values())
-    # The route to the suggested facility takes the minutes shown (edge times of the package).
+    # The route to the suggested facility takes the minutes shown: the flat minutes of its edges
+    # in the package, times the slope factor of the direction walked (Spec 01 R13).
     route = _find(as_analyst).json()["route_edge_ids"]
-    assert route
+    assert route == ["E02", "E07"]  # A3 to A2 against the drawing of E02, A2 to F1 along E07
     edges = {
         e["properties"]["edge_id"]: e["properties"]
         for e in as_analyst.get("/data-versions/1/layers/network_edges").json()["features"]
     }
-    assert sum(edges[e]["travel_time_walk_min"] for e in route) == found["F1"]["travel_time_min"]
+    down = -edges["E02"]["slope_pct"] / 100
+    up = edges["E07"]["slope_pct"] / 100
+    walked = sum(
+        edges[e]["travel_time_walk_min"] * math.exp(3.5 * (abs(slope + 0.05) - 0.05))
+        for e, slope in (("E02", down), ("E07", up))
+    )
+    assert walked == pytest.approx(found["F1"]["travel_time_min"])
     car = _by_id(_find(as_analyst, mode="car"))
     assert car["F1"]["travel_time_min"] < found["F1"]["travel_time_min"]
 
