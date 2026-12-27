@@ -101,6 +101,7 @@ from solidaritynode_core.model import (
     UnitId,
     parse_opening_hours,
 )
+from solidaritynode_core.model.messages import InputDataError
 from solidaritynode_core.model.notation import Dim
 from solidaritynode_core.model.opening_hours import WEEKDAYS
 from solidaritynode_core.model.study_area import NodeId
@@ -206,6 +207,24 @@ the unit cells, so they are declared by the model but not by its results."""
 
 def _municipality(inputs: Paper1Inputs, unit: Hashable) -> str | None:
     return inputs.unit_municipality.get(UnitId(str(unit)))
+
+
+_UNITS_NAMED = 10
+"""Spatial units named in the message of a missing total; the rest are counted."""
+
+
+def _check_total_population(area: StudyArea, inputs: Paper1Inputs) -> None:
+    """Refuse an area with a unit whose number of all residents is not given (OQ-6).
+
+    All residents of every unit, core and buffer, compete for capacity, so none can be left out.
+    """
+    missing = [str(u.id) for u in area.units if u.id not in inputs.total_population]
+    if missing:
+        named = ", ".join(sorted(missing)[:_UNITS_NAMED])
+        more = ", …" if len(missing) > _UNITS_NAMED else ""
+        raise InputDataError(
+            "input.no_total_population", count=len(missing), units=f"{named}{more}"
+        )
 
 
 def _times(
@@ -1450,6 +1469,7 @@ def run_paper1_service_gap(
     Raises:
         ValueError: Without Paper 1 inputs, with ``n_samples`` out of range, an unknown
             ``w_form``, or with a new facility input without a source level.
+        InputDataError: When the number of all residents is missing for a unit (OQ-6).
         ScenarioReferenceError: When the scenario names features that are not in the area.
         MissingParameterError: When all residents lack a parameter row they need (OQ-6).
 
@@ -1461,6 +1481,7 @@ def run_paper1_service_gap(
         raise ValueError(
             f"{PAPER1_MODEL_ID} needs the parameter set of the package (parameters/ layer)"
         )
+    _check_total_population(area, inputs)
     if scenario is not None and not (
         scenario.interventions or scenario.facility_severities or scenario.network_disruption
     ):
