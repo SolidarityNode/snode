@@ -1,9 +1,10 @@
 import type { Feature, FeatureCollection, Point } from "geojson";
 import { useEffect, useMemo, useState } from "react";
 
-import { getLayer, getTransit, type Schemas } from "../api/client";
+import { getCatalog, getLayer, getTransit, type Schemas } from "../api/client";
 import { useSession } from "../app/session";
 import { ErrorMessage } from "../components/ErrorMessage";
+import { CurrentCapacity } from "../components/FacilityCapacity";
 import { Legend } from "../components/Legend";
 import { label } from "../components/labels";
 import { useT } from "../i18n/context";
@@ -86,6 +87,7 @@ export function StudyAreaPage() {
   const [selected, setSelected] = useState<{ layer: LayerName; feature: Feature } | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [lines, setLines] = useState<Schemas["TransitLineOut"][]>([]);
+  const [services, setServices] = useState<Schemas["CatalogOut"]["services"]>([]);
 
   useEffect(() => {
     if (!dv) return;
@@ -95,6 +97,11 @@ export function StudyAreaPage() {
       })
       .catch(setError);
     getTransit(dv.id).then(setLines).catch(setError);
+    getCatalog(dv.id)
+      .then((c) => {
+        setServices(c.services);
+      })
+      .catch(setError);
   }, [dv]);
 
   const mapLayers = useMemo<MapLayer[]>(() => {
@@ -268,7 +275,17 @@ export function StudyAreaPage() {
         <aside aria-live="polite" className="panel">
           <h3>{t("study.selected")}</h3>
           {selected ? (
-            <FeatureAttributes layer={selected.layer} feature={selected.feature} />
+            <>
+              <FeatureAttributes layer={selected.layer} feature={selected.feature} />
+              {selected.layer === "facilities" && (
+                <CurrentCapacity
+                  key={dv.id}
+                  dataVersionId={dv.id}
+                  facilityId={String(selected.feature.id)}
+                  services={services}
+                />
+              )}
+            </>
           ) : (
             <p>{t("study.select_hint")}</p>
           )}

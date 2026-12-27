@@ -1,4 +1,4 @@
-import { act, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -547,6 +547,7 @@ describe("RunPage Paper 1 results (#73)", () => {
           { parameter: "parking_min", zone_type: "rural" },
           { parameter: "traffic_factor", zone_type: null },
         ],
+        public_transport: "no public transport data",
       },
     },
   );
@@ -602,6 +603,18 @@ describe("RunPage Paper 1 results (#73)", () => {
       "No value for time to park the car (urban, rural); traffic factor on car travel times " +
         "(whole study area): car times leave it out (traffic factor 1, parking 0 minutes).",
     );
+  });
+
+  it("says that public transport is not counted, only on runs that record it (#77)", async () => {
+    renderWithSession(<RunPage />, { path: "/runs/r1", route: "/runs/:runId" });
+    expect(await screen.findByTestId("no-public-transport")).toHaveTextContent(
+      "This run does not count public transport: residents without a car walk to the facilities.",
+    );
+    cleanup();
+    stubApi({ "GET /runs/r1": () => ({ ...PAPER1, status: "queued", diagnostics: {} }) });
+    renderWithSession(<RunPage />, { path: "/runs/r1", route: "/runs/:runId" });
+    await screen.findByTestId("run-model");
+    expect(screen.queryByTestId("no-public-transport")).not.toBeInTheDocument();
   });
 
   it("keeps a group the run could not compute in the list, disabled, with the reason", async () => {
