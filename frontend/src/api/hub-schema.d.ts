@@ -1822,7 +1822,7 @@ export interface components {
     };
     /**
      * BaseStepLimitOut
-     * @description A core municipality whose base step ran with a smaller limit than the buffer's (#368).
+     * @description A municipality whose base step ran with a smaller limit than the buffer's (#368, #399).
      */
     BaseStepLimitOut: {
       /**
@@ -2942,7 +2942,7 @@ export interface components {
     ParameterCheckOut: {
       /**
        * Base Steps Below
-       * @description Core municipalities whose base step ran with a smaller limit than buffer_limit: neighbours between the two may be missing from the hub
+       * @description Core municipalities, and municipalities with a facility in the buffer, whose base step ran with a smaller limit than buffer_limit: neighbours between the two may be missing from the hub
        */
       base_steps_below?: components["schemas"]["BaseStepLimitOut"][];
       /** @description Buffer time limit with this set (travel_time rule) */
@@ -4231,7 +4231,7 @@ export interface components {
     StudyAreaOut: {
       /**
        * Base Steps Below
-       * @description Core municipalities whose base step ran with a smaller limit than buffer_limit: neighbours between the two may be missing from the hub
+       * @description Core municipalities, and municipalities with a facility in the buffer, whose base step ran with a smaller limit than buffer_limit: neighbours between the two may be missing from the hub
        */
       base_steps_below?: components["schemas"]["BaseStepLimitOut"][];
       /** Buffer Distance M */

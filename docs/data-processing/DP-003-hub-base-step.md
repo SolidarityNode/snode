@@ -4,7 +4,7 @@
 | --- | --- |
 | Status | done (v0.2; to be revisited with real sources) |
 | Author | SolidarityNode contributors |
-| Date | 2026-11-26 (area of both legs, closing: 2026-12-26) |
+| Date | 2026-11-26 (area of both legs, closing, facilities linked to a far node: 2026-12-26) |
 | Municipality / study area | any municipality onboarded in a hub, plus its buffer |
 | Used in | every package published by a hub (`processing_notes`, `provenance` of the manifest) |
 | QGIS version | not used: PostGIS in the hub database. A manual QGIS alternative may live in `data-processing/qgis/` |
@@ -145,6 +145,11 @@ flowchart TD
    network is read around the units of the area only, so nodes and edges of the same
    municipalities beyond those units are left as they are (#385): the base step of another
    municipality loaded them, and closes them if they disappear.
+7a. **Facilities linked to a far node** (#399). An import links a facility to the nearest open node
+   of that day (DP-004). When nodes were opened, added or closed since then, another open node may
+   be nearer. The step lists such facilities, of any municipality, inside the area it read, with
+   the distance to each of the two nodes in a straight line. It does not change them: import the
+   facility again.
 8. **Checks** (below). Any error stops the step and nothing is stored (one transaction).
 9. **Status**: the municipality goes from `not_started` to `base_ready`; buffer municipalities
    get an onboarding row (status `not_started`).
@@ -184,6 +189,11 @@ flowchart TD
 - [x] Population: unknown group, non-integer value, duplicate unit and group (errors); units
       missing a group (warning); total per municipality (info) and the stored total equals the
       source rows read for the same units (error if not)
+- [x] Open facilities whose node is not their nearest open node any more (warning,
+      `hub.base.facility_far_node`, with both distances). A node farther by at most 1 cm counts as
+      equally near, since stored coordinates are rounded to the millimetre. Known answers by hand,
+      on a facility imported while its road was closed: 25,097 m to its node, 2,200 m to the
+      nearest (`backend/tests/hub/test_base_area.py`)
 - [x] Rerun with the same sources changes nothing (test `test_rerun_is_idempotent_and_neighbours_reuse_ids`)
 - [x] The `travel_time` rule loads the candidate area: on the demo, 45 min at 130 km/h covers M-A to M-D (test `test_base_step_loads_the_candidate_area`)
 - [x] Both legs are in the package (#385), by hand on five units along a motorway: units 62.5 and
@@ -205,7 +215,7 @@ flowchart TD
 - Both legs of a buffer are in the hub only when the municipalities of its facilities, not only
   its core municipalities, ran their base step with the rule `travel_time` and a limit at least as
   large as the buffer's. After raising the setting, run the base step again for all of them. The
-  hub's warning compares the core municipalities only (#368, DP-006).
+  hub's warning names those that still need it (#368, #399, DP-006).
 - The candidate area of `travel_time` is wide (about 100 km for 45 min). The hub holds it; packages carry only what the network selection keeps (DP-006).
 
 ## Open issues

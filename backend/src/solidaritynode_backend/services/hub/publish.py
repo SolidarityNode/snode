@@ -46,6 +46,7 @@ import re
 import shutil
 import tempfile
 from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any
@@ -108,7 +109,7 @@ __all__ = [
     "last_package",
     "list_study_areas",
     "package_archive",
-    "package_features",
+    "package_selection",
     "pending_changes",
     "run_publish",
     "start_publish",
@@ -275,7 +276,9 @@ def travel_buffer(
     Returns:
         ``spatial_units`` (core units and the kept neighbouring ones), ``facilities`` (core
         facilities and the kept neighbouring ones), ``network_nodes`` (nodes on routes within
-        the limit) and ``municipalities`` (the neighbouring municipalities of those features).
+        the limit), ``municipalities`` (the neighbouring municipalities of those features) and
+        ``facility_municipalities`` (the neighbouring municipalities with a facility within the
+        limit; one kept only because an earlier version has it does not count).
     """
     core = list(area["core_municipalities"])
     prev = {layer: set(ids) for layer, ids in (previous or {}).items()}
@@ -342,7 +345,8 @@ def travel_buffer(
         | set(chosen.origins)
         | {facilities[f][2] for f in kept_facilities if facilities[f][2] in units}
     )
-    municipalities = {units[u][0] for u in kept_units} | {facilities[f][0] for f in kept_facilities}
+    with_facilities = {facilities[f][0] for f in kept_facilities}
+    municipalities = {units[u][0] for u in kept_units} | with_facilities
     earlier = sorted(prev.get("spatial_units", set()) | prev.get("facilities", set()))
     if earlier:  # features of an earlier version stay, closed or not
         rows = db.execute(
@@ -361,6 +365,7 @@ def travel_buffer(
         "facilities": sorted(kept_facilities),
         "network_nodes": sorted(chosen.nodes),
         "municipalities": sorted(municipalities - set(core)),
+        "facility_municipalities": sorted(with_facilities - set(core)),
     }
 
 
@@ -401,12 +406,12 @@ def _rule_municipalities(
     return core, sorted(found - set(core))
 
 
-def package_features(
+def package_selection(
     db: Session, area: Mapping[str, Any], previous: Mapping[str, Sequence[str]]
-) -> dict[str, list[dict[str, Any]]]:
-    """Return the features a package of ``area`` would hold if published today."""
+) -> Selection:
+    """Return what a package of ``area`` would hold if published today."""
     prev = {k: list(v) for k, v in previous.items()}
-    return _selection(db, area, datetime.now(UTC).date(), prev)[2]
+    return _selection(db, area, datetime.now(UTC).date(), prev)
 
 
 def study_area(db: Session, settings: Settings, study_area_id: str) -> dict[str, Any]:
@@ -476,14 +481,16 @@ def pending_changes(
         (changed statuses), ``records`` (base steps and approved changesets behind them),
         ``changelog`` (a draft), ``bump`` (``initial``, ``minor`` or ``patch``),
         ``next_version``, ``last`` (the last published version), ``buffer_limit`` (with its
-        source), ``buffer_limit_previous_min`` (of the last package) and ``changed``.
+        source), ``buffer_limit_previous_min`` (of the last package), ``base_steps_below``
+        (:func:`base_steps_below`) and ``changed``.
     """
     area = _study_area(db, settings, study_area_id)
     last = _last_package(db, study_area_id)
     since = int(last["manifest"]["provenance_until_record"]) if last else 0
     before: dict[str, dict[str, str]] = dict(last["feature_ids"]) if last else {}
     today = datetime.now(UTC).date()
-    core, buffer, now = _selection(db, area, today, {k: list(v) for k, v in before.items()})
+    selection = _selection(db, area, today, {k: list(v) for k, v in before.items()})
+    core, buffer, now = selection.core, selection.buffer, selection.features
     features: dict[str, dict[str, list[str]]] = {}
     for layer, rows in now.items():
         old = before.get(layer, {})
@@ -633,6 +640,9 @@ def pending_changes(
         "parameters_left_out": next_layer.left_out if next_layer else [],
         "buffer_limit": limit,
         "buffer_limit_previous_min": limit_before,
+        "base_steps_below": base_steps_below(
+            db, [*core, *selection.facility_municipalities], limit
+        ),
         "bump": bump,
         "next_version": version,
         "until_record": max((int(r["id"]) for r in records), default=since),
@@ -664,7 +674,7 @@ def list_study_areas(db: Session, settings: Settings) -> list[dict[str, Any]]:
             {
                 **area,
                 "buffer_limit": changes["buffer_limit"],
-                "base_steps_below": base_steps_below(db, area, changes["buffer_limit"]),
+                "base_steps_below": changes["base_steps_below"],
                 "buffer_municipalities": changes["buffer"],
                 "packages": packages,
                 "last_version": changes["last"]["version"] if changes["last"] else None,
@@ -824,19 +834,29 @@ def _manifest_buffer(area: Mapping[str, Any]) -> dict[str, Any]:
     }
 
 
+@dataclass(frozen=True)
+class Selection:
+    """What a package of a study area holds.
+
+    ``core`` and ``buffer`` are municipality ids; the buffer has those of the buffer rule and
+    those of every kept node and edge (#366). ``features`` are the rows per layer.
+    ``facility_municipalities`` are the neighbours with a facility within the time limit
+    (``travel_time`` rule; :func:`travel_buffer`), whose base steps the buffer needs (#399).
+    """
+
+    core: list[str]
+    buffer: list[str]
+    features: dict[str, list[dict[str, Any]]]
+    facility_municipalities: list[str]
+
+
 def _selection(
     db: Session,
     area: Mapping[str, Any],
     publish_date: date,
     previous: Mapping[str, list[str]],
-) -> tuple[list[str], list[str], dict[str, list[dict[str, Any]]]]:
-    """Select the package's municipalities and features (see the module docstring).
-
-    Returns:
-        ``(core, buffer, features)``: the core municipalities, the buffer municipalities (those
-        of the buffer rule and those of every kept node and edge, #366) and the features per
-        layer.
-    """
+) -> Selection:
+    """Select the package's municipalities and features (see the module docstring)."""
     core, rule_buffer = _rule_municipalities(db, area, previous)
     municipalities = [*core, *rule_buffer]
     keep = {layer: set(ids) for layer, ids in previous.items()}
@@ -934,7 +954,7 @@ def _selection(
     out["municipalities"] = select(
         "municipalities", f"f.feature_id = ANY(:kept) AND {valid()}", {"kept": [*core, *buffer]}
     )
-    return core, buffer, out
+    return Selection(core, buffer, out, chosen["facility_municipalities"] if chosen else [])
 
 
 def _csv(header: Sequence[str], rows: Sequence[Sequence[object]]) -> bytes:
@@ -981,7 +1001,8 @@ def _publish(
     publish_date: date = pkg["created"]
     previous = {k: list(v) for k, v in (last or {}).get("feature_ids", {}).items()} if last else {}
     ctx.progress(0.1)
-    core, buffer, features = _selection(db, area, publish_date, previous)
+    selection = _selection(db, area, publish_date, previous)
+    core, buffer, features = selection.core, selection.buffer, selection.features
     ctx.progress(0.4)
 
     latest = latest_sources(db)

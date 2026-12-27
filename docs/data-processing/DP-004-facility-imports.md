@@ -34,7 +34,8 @@ only.
 2. **Validate** every row (required fields, known service, numbers with a dot, no negative
    values, throughput unit equal to the service unit, source levels, quality and status values) and every
    facility (consistent rows, coordinates inside the municipality, a spatial unit containing
-   the point; nearest network node).
+   the point; nearest open network node: when a later base step finds a nearer one, it lists the
+   facility and only a new import links it again, DP-003 step 7a).
 3. **Match**: `facility_id`, then `external_id` among the municipality's facilities; otherwise
    new. Likely duplicates (same normalised name in the municipality, or within
    `SOLIDARITYNODE_HUB_DUPLICATE_DISTANCE_M`) are warnings.

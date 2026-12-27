@@ -84,6 +84,7 @@
   "hub.base.edges_outside": "{count} edge(s) with an end outside the area were left out",
   "hub.base.elevation_value": "network node {id}: elevation_m is not a number of metres",
   "hub.base.facilities_relinked": "{count} facility(ies) moved to the spatial unit that now contains them",
+  "hub.base.facility_far_node": "facility {id} ({municipality}) is linked to network node {node}, {distance_m} m away, but its nearest open node is {nearest}, {nearest_m} m away; import the facility again to link it to that node",
   "hub.base.invalid_geometry": "{layer} {id}: invalid geometry",
   "hub.base.missing_sources": "register these source types first: {layers}",
   "hub.base.municipality_without_code": "a boundary without municipality_code was skipped",
