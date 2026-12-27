@@ -709,6 +709,31 @@ describe("parameter set of a study area (#121)", () => {
     );
   });
 
+  it("says which spatial units of the next package lack all residents (#309)", async () => {
+    const checks = [
+      {
+        code: "hub.publish.no_total_population",
+        severity: "warning",
+        message:
+          "spatial units without the number of all residents: 2 (A2, C1). The accessibility model cannot run on this package",
+        params: { count: 2, units: "A2, C1" },
+      },
+    ];
+    stubApi({
+      "GET /hub/study-areas": () => [
+        { ...PENDING_AREA, pending: { ...PENDING_AREA.pending, checks } },
+        { ...PENDING_AREA, id: "study-area-b" },
+      ],
+      "GET /hub/coverage": () => [],
+      "GET /hub/study-areas/[^/]+/parameter-sets": () => [SET_V2],
+    });
+    renderWithSession(<HubStudyAreasPage />, { session: { config: HUB_CONFIG, user: ADMIN } });
+    expect(await screen.findByTestId("next-checks-study-area-a")).toHaveTextContent(
+      "Spatial units without the number of all residents: 2 (A2, C1). The accessibility model cannot run on this package.",
+    );
+    expect(screen.queryByTestId("next-checks-study-area-b")).toBeNull();
+  });
+
   it("warns when the limit is larger than that of the base step, and says what to do (#368)", async () => {
     const area = { ...PENDING_AREA, buffer_limit: { ...FROM_SET, limit_min: 60 } };
     stubApi({

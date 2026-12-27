@@ -19,7 +19,8 @@ alternatives. Publishing a package for it is a background job that:
    municipality of the package, also when none of its units or facilities is kept (#366);
 2. writes the package in the format of ADR 0013 (one GeoPackage ``layers.gpkg`` in the hub CRS,
    CSV tables, ``manifest.json`` with checksums, coverage of every municipality and layer,
-   licences, sources, provenance and changelog), schema ``2.1``;
+   licences, sources, provenance and changelog), schema ``2.1``. All residents per unit (OQ-6,
+   #309) go in ``tables/total_population.csv``; units without a value are reported;
 3. reads the result back with the installation's own validator
    (:func:`solidaritynode_backend.services.packages.read_package`), so a published package
    always imports;
@@ -68,6 +69,7 @@ from solidaritynode_backend.services.hub.common import (
     FACILITY_NOTE,
     PUBLISH_NOTE,
     TRANSIT_NOTE,
+    Check,
     HubError,
     add_record,
     check,
@@ -89,7 +91,12 @@ from solidaritynode_backend.services.hub.parameters import (
     package_changes,
     package_parameters,
 )
-from solidaritynode_backend.services.hub.sources import latest_sources, source_input, source_path
+from solidaritynode_backend.services.hub.sources import (
+    TOTAL_POPULATION,
+    latest_sources,
+    source_input,
+    source_path,
+)
 from solidaritynode_backend.services.hub.transit import (
     TransitResult,
     convert_feed,
@@ -479,7 +486,8 @@ def pending_changes(
     Returns:
         ``features`` (per layer: ``added``, ``changed``, ``closed`` ids), ``coverage``
         (changed statuses), ``records`` (base steps and approved changesets behind them),
-        ``changelog`` (a draft), ``bump`` (``initial``, ``minor`` or ``patch``),
+        ``checks`` (what the next package lacks), ``changelog`` (a draft), ``bump``
+        (``initial``, ``minor`` or ``patch``),
         ``next_version``, ``last`` (the last published version), ``buffer_limit`` (with its
         source), ``buffer_limit_previous_min`` (of the last package), ``base_steps_below``
         (:func:`base_steps_below`) and ``changed``.
@@ -634,6 +642,7 @@ def pending_changes(
         "coverage": coverage,
         "records": records,
         "changed": changed,
+        "checks": _package_checks(now["spatial_units"], today),
         "changelog": "; ".join(lines),
         "parameters": parameters,
         "parameters_version": next_layer.version if next_layer else None,
@@ -957,6 +966,26 @@ def _selection(
     return Selection(core, buffer, out, chosen["facility_municipalities"] if chosen else [])
 
 
+def _package_checks(units: Sequence[Mapping[str, Any]], on: date) -> list[Check]:
+    """What a package lacks: spatial units open on ``on`` without all residents (OQ-6; #309)."""
+    without = [
+        str(u["feature_id"])
+        for u in units
+        if u["properties"].get(TOTAL_POPULATION) is None
+        and (u["valid_to"] is None or u["valid_to"] > on)
+    ]
+    if not without:
+        return []
+    return [
+        check(
+            "hub.publish.no_total_population",
+            "warning",
+            count=len(without),
+            units=", ".join(without),
+        )
+    ]
+
+
 def _csv(header: Sequence[str], rows: Sequence[Sequence[object]]) -> bytes:
     buffer = io.StringIO()
     writer = csv.writer(buffer, lineterminator="\n")
@@ -1087,6 +1116,13 @@ def _publish(
                 for g, n in sorted((u["properties"].get("population") or {}).items())
             ],
         )
+        all_residents = [
+            (u["feature_id"], u["properties"][TOTAL_POPULATION])
+            for u in features["spatial_units"]
+            if u["properties"].get(TOTAL_POPULATION) is not None
+        ]
+        if all_residents:  # optional table (ADR 0013); units without a value are in the report
+            files["tables/total_population.csv"] = _csv(("unit_id", "population"), all_residents)
         files["tables/facility_services.csv"] = _csv(
             (
                 "facility_id",
@@ -1209,7 +1245,10 @@ def _publish(
                 else {}
             ),
         },
-        checks=transit.checks if transit is not None else (),
+        checks=[
+            *_package_checks(features["spatial_units"], publish_date),
+            *(transit.checks if transit is not None else ()),
+        ],
         summary=msg("hub.publish.summary", id=area["id"], version=pkg["version"]),
         job_id=ctx.job_id,
     )

@@ -10,7 +10,7 @@ Expected structure per layer type (docs/data-processing/DP-003):
 * ``boundaries``: GeoPackage, a polygon table with ``municipality_code`` and ``name``;
 * ``spatial_units``: GeoPackage, a polygon table with ``unit_code``, ``name`` and
   ``municipality_code`` (any unit: communities, census blocks, grid cells; the choice of unit is
-  data, see ADR 0013);
+  data, see ADR 0013), and optionally ``total_population``, all residents of the unit (OQ-6);
 * ``network``: GeoPackage with a point table with ``node_code`` and a line table with
   ``edge_code``, ``from_node``, ``to_node``, ``length_m``, ``travel_time_walk_min``,
   ``travel_time_car_min`` (and optionally ``closable``, and direction: times per direction or a
@@ -45,7 +45,7 @@ from sqlalchemy.orm import Session
 
 from solidaritynode_backend.config import Settings
 from solidaritynode_backend.gpkg import GeoPackageError, LayerInfo, layer_info
-from solidaritynode_backend.services.hub.common import QUALITY, HubError, jsonb
+from solidaritynode_backend.services.hub.common import QUALITY, Check, HubError, check, jsonb
 from solidaritynode_backend.services.hub.transit import inspect_feed
 
 __all__ = [
@@ -54,6 +54,7 @@ __all__ = [
     "PROCESSED_TYPES",
     "SourceMeta",
     "find_table",
+    "has_total_population",
     "latest_sources",
     "list_sources",
     "register_from_metadata",
@@ -100,6 +101,8 @@ CSV_HEADERS: dict[str, tuple[str, ...]] = {
     "groups": ("group_id", "name", "definition_rule"),
     "services": ("service_id", "name", "service_unit", "max_acceptable_wait"),
 }
+TOTAL_POPULATION = "total_population"
+"""Optional column of ``spatial_units``: all residents of the unit, not only the groups."""
 CHUNK = 1024 * 1024
 _NOTE = re.compile(r"^DP-\d{3}$")
 _SAFE_NAME = re.compile(r"[^A-Za-z0-9._-]+")
@@ -322,6 +325,20 @@ def register_source(
         tmp_path.unlink(missing_ok=True)
 
 
+def has_total_population(source: Mapping[str, Any]) -> bool:
+    """Whether a ``spatial_units`` source has the column of all residents (OQ-6; ADR 0013)."""
+    tables = source["details"].get("tables", {})
+    return any(TOTAL_POPULATION in table["columns"] for table in tables.values())
+
+
+def _with_checks(row: dict[str, Any]) -> dict[str, Any]:
+    """Add ``checks`` to a source: what an accepted source lacks."""
+    checks: list[Check] = []
+    if row["layer_type"] == "spatial_units" and not has_total_population(row):
+        checks.append(check("hub.source.no_total_population", "warning"))
+    return {**row, "checks": checks}
+
+
 _COLUMNS = (
     "id, name, layer_type, coverage, version, licence, attribution, processing_note, quality, "
     "synthetic, "
@@ -330,7 +347,7 @@ _COLUMNS = (
 
 
 def get_source(db: Session, source_id: int) -> dict[str, Any]:
-    """Return one source row as a dict.
+    """Return one source row as a dict, with its ``checks`` (warnings).
 
     Raises:
         HubError: If it does not exist.
@@ -342,13 +359,13 @@ def get_source(db: Session, source_id: int) -> dict[str, Any]:
     )
     if row is None:
         raise HubError("hub.error.source_not_found", status=404, id=source_id)
-    return dict(row)
+    return _with_checks(dict(row))
 
 
 def list_sources(db: Session) -> list[dict[str, Any]]:
-    """Return every registered source, newest first."""
+    """Return every registered source with its ``checks`` (warnings), newest first."""
     return [
-        dict(r)
+        _with_checks(dict(r))
         for r in db.execute(
             text(f"SELECT {_COLUMNS} FROM hub_sources ORDER BY registered_at DESC, id DESC")
         ).mappings()

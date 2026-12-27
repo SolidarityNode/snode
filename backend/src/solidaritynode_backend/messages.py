@@ -49,6 +49,10 @@ HUB_MESSAGES: Final[Mapping[str, str]] = MappingProxyType(
             "{file}: settlements and building blocks need two tables; the only table with "
             "settlements also has block_code"
         ),
+        "hub.source.no_total_population": (
+            "the spatial units have no column total_population: data packages will not give the "
+            "number of all residents, which the accessibility model needs"
+        ),
         "hub.source.not_utf8": "{file} is not UTF-8 text",
         "hub.source.missing_columns": "{file}: the header row lacks {columns}",
         "hub.source.too_large": "the file is larger than {limit} MB",
@@ -131,6 +135,24 @@ HUB_MESSAGES: Final[Mapping[str, str]] = MappingProxyType(
         "hub.base.population_duplicate": "population: spatial unit {unit} has group {group} twice",
         "hub.base.population_missing": "population: spatial unit {unit} has no value for {groups}",
         "hub.base.population_total": "population of {municipality}: {total} (all groups summed)",
+        "hub.base.total_population_value": (
+            "spatial unit {id}: total_population {value} is not a whole number of residents"
+        ),
+        "hub.base.total_population_small": (
+            "spatial unit {id}: total_population {total} is smaller than the population of {groups}"
+        ),
+        "hub.base.total_population_missing": (
+            "spatial units without the number of all residents (total_population): "
+            "{count} ({units})"
+        ),
+        "hub.base.total_population_by_area": (
+            "spatial unit {id}: all its residents were shared among its parts by residential "
+            "area, an estimate: {parts}"
+        ),
+        "hub.base.total_population_part_small": (
+            "spatial unit {id}: its share of all residents by residential area, {total}, is "
+            "smaller than the population of {groups}, so it was left out"
+        ),
         "hub.base.population_mismatch": (
             "population of {municipality}: {stored} stored but {source} in the source"
         ),
@@ -316,6 +338,10 @@ HUB_MESSAGES: Final[Mapping[str, str]] = MappingProxyType(
         "hub.publish.building": "version {version} of {id} is being built; wait for it to finish",
         "hub.publish.no_changes": (
             "nothing changed for {id} since version {version}; there is nothing to publish"
+        ),
+        "hub.publish.no_total_population": (
+            "spatial units without the number of all residents: {count} ({units}). The "
+            "accessibility model cannot run on this package"
         ),
         "hub.publish.failed": "publishing failed; nothing was published: {detail}",
         "hub.publish.invalid": "the assembled package does not pass the import checks: {detail}",

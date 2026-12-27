@@ -9,18 +9,20 @@ from __future__ import annotations
 
 import io
 import json
+import shutil
 import zipfile
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import numpy as np
 import pyarrow.parquet as pq
+from solidaritynode_core.model.messages import message
 from solidaritynode_core.uncertainty import ParameterSetSampler
 from solidaritynode_core.uncertainty.sampling import KEY_COLUMNS
 from sqlalchemy import text
 
 from solidaritynode_backend.services import runs as runs_service
-from solidaritynode_backend.services.packages import read_package
+from solidaritynode_backend.services.packages import import_package, read_package
 from solidaritynode_backend.services.parameter_set import parameter_set_sha256
 from solidaritynode_backend.services.retention import expire_samples
 from solidaritynode_backend.services.samples import file_sha256
@@ -574,3 +576,24 @@ def test_the_plain_cutoff_needs_a_model_with_access_weights(
     plain = as_analyst.post("/runs", json={"scenario_id": sid, "config": {"w_form": "gaussian"}})
     assert plain.status_code == 201
     assert "w_form" not in plain.json()["config"]
+
+
+def test_a_package_without_the_residents_of_a_unit_fails_in_words(  # type: ignore[no-untyped-def]
+    as_analyst, db, settings, worker, tmp_path
+) -> None:
+    """#309: the baseline run names the unit and the table, without an exception name."""
+    pkg = tmp_path / "package"
+    shutil.copytree(PACKAGES / "demo-1.0.0", pkg)
+    table = pkg / "tables" / "total_population.csv"
+    table.write_text(table.read_text().replace("A1,1450\n", ""))
+    manifest = json.loads((pkg / "manifest.json").read_text())
+    for entry in manifest["files"]:
+        if entry["path"] == "tables/total_population.csv":
+            entry["sha256"] = file_sha256(table)
+    (pkg / "manifest.json").write_text(json.dumps(manifest))
+    outcome = import_package(db, settings, read_package(pkg), None)
+    db.commit()
+    worker.run_until_idle()
+    run = as_analyst.get(f"/runs/{outcome.baseline_run_id}").json()
+    assert (run["model_id"], run["status"]) == ("paper1-service-gap", "failed")
+    assert run["error"] == message("input.no_total_population", count=1, units="A1")

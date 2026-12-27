@@ -38,6 +38,7 @@ from threading import Event, Thread
 from types import FrameType
 from typing import Any
 
+from solidaritynode_core.model.messages import InputDataError
 from sqlalchemy import Engine, create_engine, text
 from sqlalchemy.exc import DBAPIError, OperationalError
 
@@ -318,6 +319,9 @@ class Worker:
             self._finish(job_id, JobStatus.FAILED, _interrupted(kind, self.name, _utc()))
             log.warning("job %s interrupted by worker stop", job_id)
             raise
+        except InputDataError as exc:  # already a text for people: no exception name before it
+            self._finish(job_id, JobStatus.FAILED, str(exc))
+            log.warning("job %s failed: %s", job_id, exc)
         except Exception as exc:
             if _connection_lost(exc):
                 # Nothing can be recorded without the database: the job stays running and the

@@ -23,7 +23,7 @@ The **latest registered source** of each type at the time the step is queued (se
 | Layer type | Format | Required columns |
 | --- | --- | --- |
 | `boundaries` | GeoPackage, polygon table | `municipality_code`, `name` |
-| `spatial_units` | GeoPackage, polygon table | `unit_code`, `name`, `municipality_code` (optional `centroid_node_code`) |
+| `spatial_units` | GeoPackage, polygon table | `unit_code`, `name`, `municipality_code` (optional `centroid_node_code`; optional `total_population`, all residents of the unit, step 4a) |
 | `network` | GeoPackage, point table and line table | nodes: `node_code` (optional `kind`); edges: `edge_code`, `from_node`, `to_node`, `length_m`, `travel_time_walk_min`, `travel_time_car_min` (optional `closable`; optional direction, step 5a) |
 | `population` | CSV (UTF-8, comma) | `unit_code`, `group_id`, `population` (optional `settlement_code`, `block_code`: the row is then for a settlement or building block of the unit, step 4) |
 | `settlements` (optional, step 3a) | GeoPackage, polygon table, and optionally a second one of building blocks | settlements (residential areas): `settlement_code`, `name`; building blocks: `block_code` (optional `settlement_code`, needed where settlements number their blocks alike). A table with `block_code` is read as building blocks, never as settlements; a file with only such a table is refused |
@@ -103,6 +103,13 @@ flowchart TD
 4. **Population** rows of those units (CSV streamed). A unit's population is the sum of its rows.
    A group is given at one level: for the unit, or for its settlements, or for the blocks of a
    settlement.
+4a. **All residents** (OQ-6; #309), when the units have the column `total_population`: the number of
+   all residents of the unit, whom every group competes with for capacity. It is stored with the
+   unit. The source gives it for the whole unit, so the parts of a split unit (step 3a) share it as
+   residents known only for the whole unit: by the residential area of the parts, as whole people.
+   Those parts get quality `estimated`. A share smaller than one of the part's groups (Spec 01 R5)
+   is left out, with a warning. Without the column, or for a unit without a value, the step goes on
+   with a warning and the packages lack the number (DP-006).
 5. **Network**: nodes inside the selected units; edges whose two ends are kept (edges leaving
    the area are counted and left out).
 5a. **Direction** (ADR 0024). An edge is drawn from `from_node` to `to_node`; the package gets
@@ -157,7 +164,7 @@ flowchart TD
 ## Output
 | Table | Content |
 | --- | --- |
-| `hub_features` | `municipalities`, `spatial_units` (with `population` and `centroid_node_id`), `network_nodes`, `network_edges`; `quality` from the source, `processing_note` `DP-003` |
+| `hub_features` | `municipalities`, `spatial_units` (with `population`, `total_population` where known, and `centroid_node_id`), `network_nodes`, `network_edges`; `quality` from the source, `processing_note` `DP-003` |
 | `hub_processing_records` | one record per run (kind `onboarding_base`) |
 
 ## Checks
@@ -186,6 +193,11 @@ flowchart TD
 - [x] Population rows of a crossed unit that name a settlement or block not found in it, a block
       that the source has more than once in it (`duplicate_code`), a block without its settlement,
       or a group given at two levels (errors)
+- [x] All residents per unit: a value that is not a whole number, or smaller than one of the unit's
+      groups (errors); no column (`hub.source.no_total_population`, also shown when the source is
+      registered) or units without a value (`hub.base.total_population_missing`; warnings); the
+      shares of a split unit (info). Known answers by hand: 460 people of 90003 on 400 m and 200 m
+      give 307 and 153 (`backend/tests/hub/test_split_units.py`, `test_total_population.py`)
 - [x] Population: unknown group, non-integer value, duplicate unit and group (errors); units
       missing a group (warning); total per municipality (info) and the stored total equals the
       source rows read for the same units (error if not)
@@ -207,6 +219,8 @@ flowchart TD
 ## Assumptions and limitations
 - The spatial units of a real municipality are postal codes (ΤΚ, #201). The census is not published per postal code, so the population source must already be aggregated to the postal-code polygons (from building blocks or settlements), with its own processing note and quality label.
 - Sharing by residential area (step 3a) assumes the same density on both sides of the boundary; building blocks avoid it where they exist (OQ-58, limitation).
+- All residents of a split unit are shared by area also where the groups are known per settlement or
+  block, because the source gives the total for the whole unit only. The two can differ.
 - Where the boundary and the settlements come from sources that do not fit exactly, a sliver of a settlement can fall on the other side. It makes a unit only if at least one resident is counted there; the report gives the share of each side, so check small ones.
 - The residents are those of the groups in the population source: a side with residents but none in any group makes no unit.
 - Unit nodes by nearest node (step 6) when the source gives none.

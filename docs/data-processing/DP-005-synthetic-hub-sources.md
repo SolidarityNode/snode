@@ -48,6 +48,12 @@ EPSG:2100, as DP-001 (fictional grid in open sea).
    `block_code`, empty for A–D. By area, 90003-M-F would have 33 older people of the 100; its blocks
    are denser and give 58. In 90005, 101 older people make 60.6 and 40.4, so 61 and 40. Eight
    nodes, one per village and one on each side of a cut settlement, and edges E26–E33 join them.
+1b. **All residents** (OQ-6; #309): `spatial_units.gpkg` has the column `total_population`. A1 to B2
+   have the totals of DP-001; the others are invented, each at least every group of its unit: C1
+   690, C2 540, D1 920, D2 830, 90001 1110, 90002 1015, 90003 460, 90004 320, 90005 465. The
+   parts of the split postal codes share them by residential area (DP-003 step 4a): 90002 580 and
+   435 (400 m and 300 m), 90003 307 and 153 (400 m and 200 m), 90005 279 and 186 (300 m and
+   200 m).
 2. Five edges are added, numbered from E21 so that they never collide with the edges of DP-001:
    E21 (A4–C1), E22 (C1–C2), E23 (B1–D1), E24 (D1–D2), E25 (B2–D2). The node of the hamlet of
    A5 (`N-A5-H`, DP-001) is in the network. Every node has `elevation_m` (DP-001's, and invented
@@ -93,6 +99,8 @@ EPSG:2100, as DP-001 (fictional grid in open sea).
       (`test_the_committed_sources_are_those_the_script_writes`)
 - [x] Onboarding E or F gives the units and residents of step 1a, computed by hand
       (`backend/tests/hub/test_split_units.py`)
+- [x] The totals of M-A and M-B in a hub package are those of DP-001
+      (`backend/tests/hub/test_total_population.py`)
 - [x] Onboarding A selects A, B, C; onboarding B selects A, B, D (tests)
 
 ## Assumptions and limitations

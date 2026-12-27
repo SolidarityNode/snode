@@ -32,10 +32,13 @@ from solidaritynode_core.model import (
     Scenario,
     ScenarioId,
     ScenarioKind,
+    SpatialUnit,
     StudyArea,
     TransportMode,
+    UnitId,
     get_registry,
 )
+from solidaritynode_core.model.messages import InputDataError
 from solidaritynode_core.service_gap.paper1 import (
     INDICATORS,
     PAPER1_MODEL_ID,
@@ -458,6 +461,42 @@ def test_refuses_what_the_first_slice_does_not_do(area: StudyArea) -> None:
         _run(dataclasses.replace(area, paper1=None))
     with pytest.raises(ValueError, match="n_samples"):
         run_paper1_service_gap(area, None, {"n_samples": 0}, 1, lambda _: None)
+
+
+def test_a_missing_number_of_all_residents_is_refused_in_words(area: StudyArea) -> None:
+    """#309: the message names the units and the table, also for a unit of the buffer."""
+    assert area.paper1 is not None
+
+    def lacking(*units: str) -> StudyArea:
+        assert area.paper1 is not None
+        totals = {u: n for u, n in area.paper1.total_population.items() if str(u) not in units}
+        return dataclasses.replace(
+            area, paper1=dataclasses.replace(area.paper1, total_population=totals)
+        )
+
+    with pytest.raises(InputDataError) as one:
+        _run(lacking("A1"))
+    assert str(one.value) == (
+        "spatial units without the number of all residents: 1 (A1). The accessibility model "
+        "needs it for every spatial unit of the data package (tables/total_population.csv)"
+    )
+    assert one.value.code == "input.no_total_population"
+    with pytest.raises(InputDataError, match=r"residents: 2 \(A3, B2\)\. "):
+        _run(lacking("B2", "A3"))
+
+
+def test_a_long_list_of_units_without_all_residents_is_cut(area: StudyArea) -> None:
+    assert area.paper1 is not None
+    more = tuple(SpatialUnit(UnitId(f"X{n:02d}")) for n in range(12))
+    larger = dataclasses.replace(
+        area,
+        units=(*area.units, *more),
+        unit_roles={**area.unit_roles, **{u.id: "buffer" for u in more}},
+        unit_nodes={**area.unit_nodes, **{u.id: "N-A1" for u in more}},
+        origins=(),
+    )
+    with pytest.raises(InputDataError, match=r"residents: 12 \(X00, .*X09, …\)\. The"):
+        _run(larger)
 
 
 def test_a_scenario_without_changes_is_the_baseline(area: StudyArea) -> None:

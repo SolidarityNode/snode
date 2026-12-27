@@ -18,7 +18,7 @@ from collections.abc import Mapping
 from types import MappingProxyType
 from typing import Final
 
-__all__ = ["CORE_MESSAGES", "message", "render"]
+__all__ = ["CORE_MESSAGES", "InputDataError", "message", "render"]
 
 CORE_MESSAGES: Final[Mapping[str, str]] = MappingProxyType(
     {
@@ -89,6 +89,12 @@ CORE_MESSAGES: Final[Mapping[str, str]] = MappingProxyType(
             "so no net effect (OQ-30)"
         ),
         "change.edge_closed_one_way": "edge {edge} closed from {start} to {end}",
+        # Input data a model needs and the data package lacks (InputDataError)
+        "input.no_total_population": (
+            "spatial units without the number of all residents: {count} ({units}). The "
+            "accessibility model needs it for every spatial unit of the data package "
+            "(tables/total_population.csv)"
+        ),
         # Names of scenarios the platform creates (stored; the UI translates them by template)
         "scenario.baseline_name": "Baseline (no changes)",
     }
@@ -113,3 +119,16 @@ def render(catalogue: Mapping[str, str], code: str, /, **params: object) -> str:
 def message(code: str, /, **params: object) -> str:
     """Return core message ``code`` rendered with ``params`` (see :func:`render`)."""
     return render(CORE_MESSAGES, code, **params)
+
+
+class InputDataError(ValueError):
+    """The input data of a run lack something its model needs.
+
+    The text is a message of the catalogue, written for people: the platform shows it as the
+    reason of the failed run, translated by its code.
+    """
+
+    def __init__(self, code: str, /, **params: object) -> None:
+        """Render core message ``code`` with ``params`` (see :func:`message`)."""
+        super().__init__(message(code, **params))
+        self.code = code

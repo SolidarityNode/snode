@@ -12,6 +12,11 @@ at x = 164 km; groups G-OLD, G-MOB, G-LOW):
 * **90005**, one settlement cut, without blocks: 300 m of its 500 m lie in M-E, so 60 % and
   40 %. Older people 101: 60.6 and 40.4, so 61 and 40 (the person left over goes to the larger
   remainder). Mobility 28: 16.8 and 11.2, so 17 and 11. Low income 55: 33 and 22.
+
+All residents (OQ-6; #309) are given per postal code only, so a split one shares them by
+residential area (:data:`TOTALS`): 90002, 1015 people in villages of 400 and 300 m, 580 and 435;
+90003, 460 people in 400 and 200 m, 306.67 and 153.33, so 307 and 153; 90005, 465 people in 300
+and 200 m, 279 and 186.
 """
 
 from __future__ import annotations
@@ -42,6 +47,27 @@ KNOWN = {
     "90005-M-E": ("M-E", 61, 17, 33, 8.0),
     "90005-M-F": ("M-F", 40, 11, 22, 8.0),
 }
+
+TOTALS = {
+    "90001": 1110,
+    "90002-M-E": 580,
+    "90002-M-F": 435,
+    "90003-M-E": 307,
+    "90003-M-F": 153,
+    "90004": 320,
+    "90005-M-E": 279,
+    "90005-M-F": 186,
+}
+
+
+def _totals(db: Session) -> dict[str, int]:
+    rows = db.execute(
+        text(
+            "SELECT feature_id, properties->'total_population' FROM hub_features "
+            "WHERE layer = 'spatial_units' AND valid_to IS NULL ORDER BY 1"
+        )
+    )
+    return {str(unit): n for unit, n in rows if n is not None}
 
 
 def _units(db: Session) -> dict[str, tuple[Any, ...]]:
@@ -128,8 +154,66 @@ def test_the_three_cases_known_answer(hub_db: Session, hub_settings: Any, hub_wo
     )
     assert nodes["90003-M-E"] == "N-OIK-4E"
     assert nodes["90003-M-F"] == "N-OIK-4F"
-    # Residents shared by area are an estimate; counted per village or block they are not.
-    assert {u for u, q in quality.items() if q == "estimated"} == {"90005-M-E", "90005-M-F"}
+    # Residents shared by area are an estimate: all residents (#309) in every split unit.
+    assert {u for u, q in quality.items() if q == "estimated"} == {u for u in KNOWN if "-" in u}
+    assert _totals(hub_db) == TOTALS
+    assert _params(record, "hub.base.total_population_by_area")[1] == {
+        "id": "90003",
+        "parts": "90003-M-E (307); 90003-M-F (153)",
+    }
+
+
+def test_without_all_residents_only_the_shared_groups_are_an_estimate(
+    hub_db: Session, hub_settings: Any, hub_worker: Any, generator: Any, register: Register
+) -> None:
+    for code, *_ in generator.POSTAL_CODES:
+        generator.TOTAL_POPULATION[code] = None
+    register("without")
+    record = onboard(hub_db, hub_settings, hub_worker, "M-E")
+    assert _totals(hub_db) == {}
+    assert _units(hub_db) == KNOWN
+    estimated = hub_db.execute(
+        text(
+            "SELECT feature_id FROM hub_features WHERE layer = 'spatial_units' "
+            "AND quality = 'estimated' ORDER BY 1"
+        )
+    )
+    assert list(estimated.scalars()) == ["90005-M-E", "90005-M-F"]
+    [missing] = _params(record, "hub.base.total_population_missing")
+    assert missing == {"count": 8, "units": ", ".join(KNOWN)}
+
+
+@pytest.mark.usefixtures("demo_sources")
+def test_each_part_gets_its_own_total_whatever_the_order_of_the_database(
+    hub_db: Session, hub_settings: Any, hub_worker: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The database orders the municipalities by its collation, which can differ from Python's."""
+    from solidaritynode_backend.services.hub import split
+
+    in_order = split._part_geometries
+    monkeypatch.setattr(split, "_part_geometries", lambda *args: reversed(list(in_order(*args))))
+    record = onboard(hub_db, hub_settings, hub_worker, "M-E")
+    assert record["status"] == "succeeded", record["checks"]
+    assert _units(hub_db) == KNOWN
+    assert _totals(hub_db) == TOTALS
+
+
+def test_a_share_smaller_than_a_group_is_left_out(
+    hub_db: Session, hub_settings: Any, hub_worker: Any, generator: Any, register: Register
+) -> None:
+    # 150 people of 90003: 100 and 50, but the blocks of M-F alone hold 58 older people.
+    generator.TOTAL_POPULATION["90003"] = 150
+    register("small")
+    record = onboard(hub_db, hub_settings, hub_worker, "M-E")
+    assert record["status"] == "succeeded", record["checks"]
+    assert _totals(hub_db)["90003-M-E"] == 100
+    assert "90003-M-F" not in _totals(hub_db)
+    assert _params(record, "hub.base.total_population_part_small") == [
+        {"id": "90003-M-F", "total": 50, "groups": "G-OLD"}
+    ]
+    assert _params(record, "hub.base.total_population_missing") == [
+        {"count": 1, "units": "90003-M-F"}
+    ]
 
 
 @pytest.mark.usefixtures("demo_sources")

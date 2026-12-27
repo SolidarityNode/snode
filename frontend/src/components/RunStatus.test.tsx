@@ -49,6 +49,19 @@ describe("RunStatus", () => {
     expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
   });
 
+  it("says in words that the data lack the residents of a unit (#309)", () => {
+    renderStatus({
+      status: "failed",
+      progress: 0,
+      error:
+        "spatial units without the number of all residents: 1 (A1). The accessibility model needs it for every spatial unit of the data package (tables/total_population.csv)",
+      can_cancel: false,
+    });
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "The run failed: Spatial units without the number of all residents: 1 (A1). The accessibility model needs it",
+    );
+  });
+
   it("shows succeeded without progress or cancel", () => {
     renderStatus({ status: "succeeded", progress: 100, error: null, can_cancel: false });
     expect(screen.getByTestId("run-status")).toHaveTextContent("succeeded");

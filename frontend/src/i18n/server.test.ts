@@ -60,6 +60,19 @@ describe("server message catalogue", () => {
     expect(serverText(greek, whole)).toMatch(/Μένουν ολόκληρες: 90001, 90006\.$/);
   });
 
+  it("translates the messages on the number of all residents (#309)", () => {
+    const failed =
+      "spatial units without the number of all residents: 2 (A1, B2). The accessibility model " +
+      "needs it for every spatial unit of the data package (tables/total_population.csv)";
+    expect(serverText(greek, failed)).toMatch(
+      /^Χωρικές μονάδες χωρίς σύνολο κατοίκων: 2 \(A1, B2\)\. Το μοντέλο προσβασιμότητας/,
+    );
+    const source =
+      "the spatial units have no column total_population: data packages will not give the " +
+      "number of all residents, which the accessibility model needs";
+    expect(serverText(greek, source)).toMatch(/^Οι χωρικές μονάδες δεν έχουν στήλη/);
+  });
+
   it("recovers the code and parameters of a server text", () => {
     expect(parseServerText("edge E02: closed or missing in data 1.1.0")).toEqual({
       code: "scenario.edge_missing_in",

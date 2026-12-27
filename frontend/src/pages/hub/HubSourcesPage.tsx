@@ -7,6 +7,7 @@ import { ErrorMessage } from "../../components/ErrorMessage";
 import { label } from "../../components/labels";
 import { useT } from "../../i18n/context";
 import { FileInput } from "../../components/FileInput";
+import { ChecksList } from "./ChecksList";
 
 type Source = HubSchemas["SourceOut"];
 const LAYER_TYPES = [
@@ -180,6 +181,9 @@ export function HubSourcesPage() {
             ? t("hub.sources.registered", { name: done.name, version: done.version })
             : t("hub.sources.already", { name: done.name, version: done.version })}
         </p>
+      )}
+      {done && (done.checks ?? []).length > 0 && (
+        <ChecksList checks={done.checks ?? []} testId="source-checks" />
       )}
     </section>
   );

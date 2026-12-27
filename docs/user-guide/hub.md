@@ -26,6 +26,8 @@ flowchart LR
 
 A **raw source** is a versioned file: boundaries, spatial units, network, population, settlements, groups, services or public transport (DEM and other files are stored but not processed). Registering it **stores** it and checks its structure; nothing is processed. Give name, layer type, version, coverage, licence, attribution and the processing note (`DP-NNN`). The same name and version with other content is refused: register a new version.
 
+The spatial units may have a column `total_population` with **all residents** of each unit, not only those of the groups. The accessibility model needs it, because all residents compete for the same places. A source without the column is accepted with a warning.
+
 A network may mark **one-way edges**, as times per direction or as a direction field ([Networks in QGIS](../data-processing/network-qgis.md)); without them, every edge has the same time both ways. Large files can be registered from the terminal:
 
 ```bash
@@ -96,6 +98,8 @@ The base step loads the area around a municipality with the time limit of the hu
 ```bash
 make hub-export-package STUDY_AREA=study-area-a VERSION=1.1.0 OUT=exports
 ```
+
+**All residents.** Under the next version, the study area lists the spatial units without a number of all residents. The package can still be published, and its **Build report** lists them too, but a run with the accessibility model on it stops with a message. To add them, register a new version of the spatial units with the column `total_population` and run the base step again.
 
 **Public transport.** Register a public transport feed in GTFS (a `.zip`) as a source of type **public transport**. It needs `stops.txt`, `routes.txt`, `trips.txt`, `stop_times.txt` and `calendar.txt`; a feed with dates only (`calendar_dates.txt` without `calendar.txt`) is refused, because it gives no typical week. When you publish, the latest feed is cut to the study area: stops outside the area are left out, and so are stops more than 400 m from the nearest road or path that can be walked. **Build report** under the package lists what was left out. A new feed version makes the study area **Update available**.
 

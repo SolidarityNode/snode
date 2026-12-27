@@ -410,6 +410,8 @@ def hub_register_source(settings: Settings, args: argparse.Namespace) -> int:
     state = "registered" if created else "already registered (same content): nothing changed"
     print(f"Source {row['id']} {row['name']} {row['version']} ({row['layer_type']}) {state}.")
     print(f"  SHA-256 {row['sha256']}, {row['bytes']} bytes. Nothing was processed.")
+    for entry in row["checks"]:
+        print(f"  {entry['severity']}: {entry['message']}")
     return 0
 
 
