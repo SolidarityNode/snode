@@ -251,7 +251,8 @@ caption {
 
 @media (max-width: 50rem) {
   .map-grid {
-    grid-template-columns: 1fr;
+    /* Not 1fr: a long option of a select would make the column wider than the screen. */
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
