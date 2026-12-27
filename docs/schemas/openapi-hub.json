@@ -1188,6 +1188,18 @@
               }
             ],
             "title": "Resolution"
+          },
+          "row_no": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Of parameter overrides: the row's number, from 1",
+            "title": "Row No"
           }
         },
         "required": [
@@ -1685,6 +1697,25 @@
           "fields"
         ],
         "title": "FieldChange",
+        "type": "object"
+      },
+      "GroupNameOut": {
+        "description": "Name of a group, to say what a row applies to.",
+        "properties": {
+          "group_id": {
+            "title": "Group Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "group_id",
+          "name"
+        ],
+        "title": "GroupNameOut",
         "type": "object"
       },
       "GroupOut": {
@@ -2189,6 +2220,14 @@
             "format": "date",
             "title": "Created",
             "type": "string"
+          },
+          "parameter_submission_ids": {
+            "description": "The installation's parameter submissions whose values the package holds",
+            "items": {
+              "type": "integer"
+            },
+            "title": "Parameter Submission Ids",
+            "type": "array"
           },
           "published_at": {
             "anyOf": [
@@ -2936,6 +2975,30 @@
         "title": "PackageOut",
         "type": "object"
       },
+      "ParameterApproveIn": {
+        "description": "Approval of a submission of parameter overrides.",
+        "properties": {
+          "comment": {
+            "default": "",
+            "title": "Comment",
+            "type": "string"
+          },
+          "resolutions": {
+            "additionalProperties": {
+              "enum": [
+                "municipality",
+                "hub"
+              ],
+              "type": "string"
+            },
+            "description": "Per conflicting row number: adopt the municipality's value or keep the hub's (ADR 0014 A8)",
+            "title": "Resolutions",
+            "type": "object"
+          }
+        },
+        "title": "ParameterApproveIn",
+        "type": "object"
+      },
       "ParameterChangesOut": {
         "description": "Rows a parameter set version adds, removes or changes against an earlier one.",
         "properties": {
@@ -3038,6 +3101,59 @@
         "title": "ParameterCheckOut",
         "type": "object"
       },
+      "ParameterInfoOut": {
+        "description": "What the schema allows for one parameter code (ADR 0021), for the entry form.",
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "families": {
+            "description": "Distribution families allowed for this parameter",
+            "items": {
+              "type": "string"
+            },
+            "title": "Families",
+            "type": "array"
+          },
+          "optional": {
+            "description": "Key columns a row may fill to apply to fewer cells (ADR 0021)",
+            "items": {
+              "type": "string"
+            },
+            "title": "Optional",
+            "type": "array"
+          },
+          "required": {
+            "description": "Key columns a row of this parameter must fill",
+            "items": {
+              "type": "string"
+            },
+            "title": "Required",
+            "type": "array"
+          },
+          "share": {
+            "description": "A share in [0, 1]: shown as a percentage",
+            "title": "Share",
+            "type": "boolean"
+          },
+          "unit": {
+            "description": "Unit; empty for productivity, whose unit depends on the component",
+            "title": "Unit",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "required",
+          "optional",
+          "families",
+          "share",
+          "unit"
+        ],
+        "title": "ParameterInfoOut",
+        "type": "object"
+      },
       "ParameterSetIn": {
         "description": "An upload of a study area's parameter set (ADR 0021): both files and their source.",
         "properties": {
@@ -3081,6 +3197,14 @@
       "ParameterSetOut": {
         "description": "A stored version of a study area's parameter set.",
         "properties": {
+          "adopted_sources": {
+            "description": "Sources of values adopted from municipal installations (ADR 0014 A10)",
+            "items": {
+              "$ref": "#/components/schemas/ParameterSourceIn"
+            },
+            "title": "Adopted Sources",
+            "type": "array"
+          },
           "changes": {
             "anyOf": [
               {
@@ -3215,6 +3339,277 @@
           "attribution"
         ],
         "title": "ParameterSourceIn",
+        "type": "object"
+      },
+      "ParameterSubmissionIn": {
+        "additionalProperties": false,
+        "description": "Parameter overrides sent by a municipal installation (ADR 0014 A10).\n\nNothing else is accepted: an override computed from operation data has no field here,\nbecause it never leaves its installation.",
+        "properties": {
+          "base_package_version": {
+            "title": "Base Package Version",
+            "type": "string"
+          },
+          "comment": {
+            "default": "",
+            "maxLength": 500,
+            "title": "Comment",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "const": "parameters",
+            "title": "Kind",
+            "type": "string"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/ProposedRowIn"
+            },
+            "maxItems": 2000,
+            "minItems": 1,
+            "title": "Rows",
+            "type": "array"
+          },
+          "study_area_id": {
+            "title": "Study Area Id",
+            "type": "string"
+          },
+          "submitted_by": {
+            "description": "Pseudonymous user id",
+            "pattern": "^u-[0-9a-f]{8}$",
+            "title": "Submitted By",
+            "type": "string"
+          },
+          "submitter_role": {
+            "enum": [
+              "analyst",
+              "admin"
+            ],
+            "title": "Submitter Role",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "study_area_id",
+          "base_package_version",
+          "submitted_by",
+          "submitter_role",
+          "rows"
+        ],
+        "title": "ParameterSubmissionIn",
+        "type": "object"
+      },
+      "ParameterSubmissionOut": {
+        "description": "A submission of parameter overrides with its rows next to the package's values.",
+        "properties": {
+          "adopted_version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Version of the study area's parameter set that adopted the values",
+            "title": "Adopted Version"
+          },
+          "base_package_version": {
+            "title": "Base Package Version",
+            "type": "string"
+          },
+          "comment": {
+            "title": "Comment",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "decided_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided At"
+          },
+          "decided_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided By Name"
+          },
+          "decision_comment": {
+            "title": "Decision Comment",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "installation_name": {
+            "title": "Installation Name",
+            "type": "string"
+          },
+          "kind": {
+            "const": "parameters",
+            "default": "parameters",
+            "title": "Kind",
+            "type": "string"
+          },
+          "offline": {
+            "title": "Offline",
+            "type": "boolean"
+          },
+          "proposals": {
+            "$ref": "#/components/schemas/ProposalsOut"
+          },
+          "review_started_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Review Started At"
+          },
+          "review_started_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Review Started By Name"
+          },
+          "row_count": {
+            "title": "Row Count",
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "pending",
+              "approved",
+              "rejected",
+              "withdrawn"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "study_area_id": {
+            "title": "Study Area Id",
+            "type": "string"
+          },
+          "submission_uuid": {
+            "format": "uuid",
+            "title": "Submission Uuid",
+            "type": "string"
+          },
+          "submitted_by": {
+            "title": "Submitted By",
+            "type": "string"
+          },
+          "submitter_role": {
+            "title": "Submitter Role",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "study_area_id",
+          "installation_name",
+          "status",
+          "row_count",
+          "created_at",
+          "submission_uuid",
+          "base_package_version",
+          "comment",
+          "submitted_by",
+          "submitter_role",
+          "offline",
+          "review_started_at",
+          "review_started_by_name",
+          "decided_at",
+          "decided_by_name",
+          "decision_comment",
+          "adopted_version",
+          "proposals"
+        ],
+        "title": "ParameterSubmissionOut",
+        "type": "object"
+      },
+      "ParameterSubmissionSummaryOut": {
+        "description": "A submission of parameter overrides in the list of those received.",
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "installation_name": {
+            "title": "Installation Name",
+            "type": "string"
+          },
+          "kind": {
+            "const": "parameters",
+            "default": "parameters",
+            "title": "Kind",
+            "type": "string"
+          },
+          "row_count": {
+            "title": "Row Count",
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "pending",
+              "approved",
+              "rejected",
+              "withdrawn"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "study_area_id": {
+            "title": "Study Area Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "study_area_id",
+          "installation_name",
+          "status",
+          "row_count",
+          "created_at"
+        ],
+        "title": "ParameterSubmissionSummaryOut",
         "type": "object"
       },
       "ParameterSummaryOut": {
@@ -3644,6 +4039,206 @@
         "title": "ProfilePatch",
         "type": "object"
       },
+      "ProposalRowOut": {
+        "description": "One changed row proposed to the hub, next to the package's value (ADR 0014 A10).",
+        "properties": {
+          "conflict": {
+            "default": false,
+            "description": "The hub changed this row since the municipality's package",
+            "title": "Conflict",
+            "type": "boolean"
+          },
+          "hub_range": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RangeOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "hub_row": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Of a conflict: the hub's row since then (empty: none any more)",
+            "title": "Hub Row"
+          },
+          "kind": {
+            "enum": [
+              "values",
+              "services"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "package_range": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RangeOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "package_row": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The row of the municipality's package it replaces; empty when it adds one",
+            "title": "Package Row"
+          },
+          "range": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RangeOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Empty for a service row, which has no range"
+          },
+          "resolution": {
+            "anyOf": [
+              {
+                "enum": [
+                  "municipality",
+                  "hub"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolution"
+          },
+          "row": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Row",
+            "type": "object"
+          },
+          "row_no": {
+            "title": "Row No",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "row_no",
+          "kind",
+          "row",
+          "range",
+          "package_row",
+          "package_range"
+        ],
+        "title": "ProposalRowOut",
+        "type": "object"
+      },
+      "ProposalsOut": {
+        "description": "The rows of a submission of parameter overrides, with the words to show them.",
+        "properties": {
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/GroupNameOut"
+            },
+            "title": "Groups",
+            "type": "array"
+          },
+          "parameters": {
+            "items": {
+              "$ref": "#/components/schemas/ParameterInfoOut"
+            },
+            "title": "Parameters",
+            "type": "array"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/ProposalRowOut"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "services": {
+            "items": {
+              "$ref": "#/components/schemas/ServiceNameOut"
+            },
+            "title": "Services",
+            "type": "array"
+          }
+        },
+        "required": [
+          "rows",
+          "groups",
+          "services",
+          "parameters"
+        ],
+        "title": "ProposalsOut",
+        "type": "object"
+      },
+      "ProposedRowIn": {
+        "additionalProperties": false,
+        "description": "One changed row of the installation's parameter set, in the columns of its file.",
+        "properties": {
+          "based_on": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The package row it replaces; empty when it adds a key",
+            "title": "Based On"
+          },
+          "kind": {
+            "enum": [
+              "values",
+              "services"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "row": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Row",
+            "type": "object"
+          }
+        },
+        "required": [
+          "kind",
+          "row",
+          "based_on"
+        ],
+        "title": "ProposedRowIn",
+        "type": "object"
+      },
       "PublishIn": {
         "description": "A request to publish the next version (an optional line added to the changelog).",
         "properties": {
@@ -3678,6 +4273,30 @@
           "job_id"
         ],
         "title": "PublishOut",
+        "type": "object"
+      },
+      "RangeOut": {
+        "description": "Median and 90 % interval of a values row as it is drawn, in its unit (Spec 01 R30).",
+        "properties": {
+          "high": {
+            "title": "High",
+            "type": "number"
+          },
+          "low": {
+            "title": "Low",
+            "type": "number"
+          },
+          "median": {
+            "title": "Median",
+            "type": "number"
+          }
+        },
+        "required": [
+          "median",
+          "low",
+          "high"
+        ],
+        "title": "RangeOut",
         "type": "object"
       },
       "RecordOut": {
@@ -5690,6 +6309,25 @@
         "title": "ServiceInputs",
         "type": "object"
       },
+      "ServiceNameOut": {
+        "description": "Name of a service, to say what a row applies to.",
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "service_id": {
+            "title": "Service Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "service_id",
+          "name"
+        ],
+        "title": "ServiceNameOut",
+        "type": "object"
+      },
       "ServiceOut": {
         "description": "A service of a data version with its service unit (OQ-24).",
         "properties": {
@@ -6319,7 +6957,7 @@
         "type": "object"
       },
       "SubmissionIn": {
-        "description": "A submission sent by a municipal installation (personal data already dropped there).",
+        "description": "Facility corrections sent by a municipal installation (personal data dropped there).",
         "properties": {
           "base_package_version": {
             "title": "Base Package Version",
@@ -6358,6 +6996,12 @@
             "default": false,
             "title": "Is Correction",
             "type": "boolean"
+          },
+          "kind": {
+            "const": "facilities",
+            "default": "facilities",
+            "title": "Kind",
+            "type": "string"
           },
           "municipality_id": {
             "title": "Municipality Id",
@@ -6423,6 +7067,7 @@
         "description": "The hub's view of one of the installation's submissions.",
         "properties": {
           "changeset_id": {
+            "description": "The hub's number: of the changeset, or of the parameter submission",
             "title": "Changeset Id",
             "type": "integer"
           },
@@ -6474,6 +7119,15 @@
           "id": {
             "format": "uuid",
             "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "default": "facilities",
+            "enum": [
+              "facilities",
+              "parameters"
+            ],
+            "title": "Kind",
             "type": "string"
           },
           "review_started": {
@@ -8556,7 +9210,15 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/SubmissionIn"
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/SubmissionIn"
+                  },
+                  {
+                    "$ref": "#/components/schemas/ParameterSubmissionIn"
+                  }
+                ],
+                "title": "Body"
               }
             }
           },
@@ -9010,6 +9672,224 @@
           }
         },
         "summary": "Change Status",
+        "tags": [
+          "hub"
+        ]
+      }
+    },
+    "/hub/parameter-submissions": {
+      "get": {
+        "description": "Submissions of parameter overrides received, newest first.",
+        "operationId": "list_parameter_submissions_hub_parameter_submissions_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ParameterSubmissionSummaryOut"
+                  },
+                  "title": "Response List Parameter Submissions Hub Parameter Submissions Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Parameter Submissions",
+        "tags": [
+          "hub"
+        ]
+      }
+    },
+    "/hub/parameter-submissions/{parameter_submission_id}": {
+      "get": {
+        "description": "One submission: each proposed value next to the package's, both with their intervals.",
+        "operationId": "parameter_submission_hub_parameter_submissions__parameter_submission_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "parameter_submission_id",
+            "required": true,
+            "schema": {
+              "title": "Parameter Submission Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParameterSubmissionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Parameter Submission",
+        "tags": [
+          "hub"
+        ]
+      }
+    },
+    "/hub/parameter-submissions/{parameter_submission_id}/approve": {
+      "post": {
+        "description": "Adopt the proposed values as defaults of the study area's next package.",
+        "operationId": "approve_parameters_hub_parameter_submissions__parameter_submission_id__approve_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "parameter_submission_id",
+            "required": true,
+            "schema": {
+              "title": "Parameter Submission Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ParameterApproveIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParameterSubmissionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Approve Parameters",
+        "tags": [
+          "hub"
+        ]
+      }
+    },
+    "/hub/parameter-submissions/{parameter_submission_id}/reject": {
+      "post": {
+        "description": "Reject the proposed values (the submission stays in the history).",
+        "operationId": "reject_parameters_hub_parameter_submissions__parameter_submission_id__reject_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "parameter_submission_id",
+            "required": true,
+            "schema": {
+              "title": "Parameter Submission Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RejectIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParameterSubmissionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Reject Parameters",
+        "tags": [
+          "hub"
+        ]
+      }
+    },
+    "/hub/parameter-submissions/{parameter_submission_id}/review": {
+      "post": {
+        "description": "Start the review: the municipality can no longer withdraw it (ADR 0014 A4).",
+        "operationId": "start_parameter_review_hub_parameter_submissions__parameter_submission_id__review_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "parameter_submission_id",
+            "required": true,
+            "schema": {
+              "title": "Parameter Submission Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParameterSubmissionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Start Parameter Review",
         "tags": [
           "hub"
         ]
@@ -9585,7 +10465,15 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ChangesetOut"
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ChangesetOut"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ParameterSubmissionOut"
+                    }
+                  ],
+                  "title": "Response Upload Submission File Hub Submission Files Post"
                 }
               }
             },

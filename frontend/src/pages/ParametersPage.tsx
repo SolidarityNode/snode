@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { Link } from "react-router";
 
 import { ApiError, api, getCatalog, unwrap, type Schemas } from "../api/client";
 import { ErrorMessage } from "../components/ErrorMessage";
@@ -40,7 +41,7 @@ export function ParametersPage() {
   const [error, setError] = useState<unknown>(null);
   const [open, setOpen] = useState<Open | null>(null);
   const [problems, setProblems] = useState<string[]>([]);
-  const [saved, setSaved] = useState<string | null>(null);
+  const [saved, setSaved] = useState<Schemas["SavedOut"] | null>(null);
 
   const load = useCallback(() => {
     unwrap(api.GET("/parameter-set"))
@@ -70,7 +71,7 @@ export function ParametersPage() {
   const save = async (overrides: Override[], note = ""): Promise<string[]> => {
     try {
       const out = await unwrap(api.POST("/parameter-set/overrides", { body: { overrides, note } }));
-      setSaved(out.version);
+      setSaved(out);
       setProblems([]);
       setOpen(null);
       load();
@@ -111,9 +112,17 @@ export function ParametersPage() {
       <p>{t("params.intro")}</p>
       <p data-testid="params-version">{t("params.version", { version: state.version })}</p>
       {saved && (
-        <p className="banner" role="status">
-          {t("params.saved", { version: saved })}
-        </p>
+        <div className="banner" role="status">
+          <p>{t("params.saved", { version: saved.version })}</p>
+          {saved.submission ? (
+            <p>
+              {t(saved.submission.status === "draft" ? "params.saved_draft" : "params.saved_sent")}{" "}
+              <Link to={`/submissions/${saved.submission.id}`}>{t("params.see_submission")}</Link>
+            </p>
+          ) : (
+            <p>{t("params.saved_nothing_sent")}</p>
+          )}
+        </div>
       )}
 
       {problems.length > 0 && (
@@ -188,6 +197,7 @@ export function ParametersPage() {
           key={JSON.stringify(open.row.effective)}
           cells={open.row.effective}
           info={info.get(open.row.parameter)}
+          localOnly={open.row.local_only}
           title={t("params.form_title", {
             what: `${label(t, "parameter", open.row.parameter)}: ${places(open.row.key)}`,
           })}
@@ -216,15 +226,15 @@ export function ParametersPage() {
           name={serviceName(open.service.service_id)}
           state={state}
           onCancel={close}
-          onSave={(row, staffLimits, note) =>
+          onSave={(row, staffLimits, note, fromOperation) =>
             save(
               [
                 ...withoutService(open.service.service_id, row.who_travels),
-                { kind: "services", row, from_operation_data: false },
+                { kind: "services", row, from_operation_data: fromOperation },
                 ...staffLimits.map((r) => ({
                   kind: "values" as const,
                   row: r,
-                  from_operation_data: false,
+                  from_operation_data: fromOperation,
                 })),
               ],
               note,
@@ -269,7 +279,8 @@ export function ParametersPage() {
                     {r.overridden && (
                       <>
                         {" "}
-                        <span className="badge">{t("params.local")}</span>
+                        <span className="badge">{t("params.local")}</span>{" "}
+                        {r.local_only && <LocalOnly />}
                         <br />
                         <span className="muted">
                           {rowText(t, lang, r.effective, i)} · {r.effective.source}
@@ -339,7 +350,8 @@ export function ParametersPage() {
                   {s.overridden && (
                     <>
                       {" "}
-                      <span className="badge">{t("params.local")}</span>
+                      <span className="badge">{t("params.local")}</span>{" "}
+                      {s.local_only && <LocalOnly />}
                     </>
                   )}
                 </td>
@@ -386,6 +398,18 @@ export function ParametersPage() {
                 rows: s.rows,
               })}
               {s.note && ` — ${s.note}`}
+              {s.submission && (
+                <>
+                  {" · "}
+                  <Link to={`/submissions/${s.submission.id}`}>{t("params.submission")}</Link>:{" "}
+                  <span className={`badge badge--sub-${s.submission.status}`}>
+                    {label(t, "sub.status", s.submission.status)}
+                  </span>
+                  {s.submission.published_in &&
+                    ` (${t("sub.published_in", { version: s.submission.published_in })})`}
+                </>
+              )}
+              {s.local_only > 0 && <> · {t("params.local_only_count", { count: s.local_only })}</>}
             </li>
           ))}
         </ul>
@@ -393,5 +417,15 @@ export function ParametersPage() {
 
       <ServiceSearchDefault />
     </section>
+  );
+}
+
+/** A value computed from the installation's operation data: it is never sent to the hub. */
+function LocalOnly() {
+  const { t } = useT();
+  return (
+    <span className="badge" data-testid="local-only">
+      {t("params.local_only")}
+    </span>
   );
 }

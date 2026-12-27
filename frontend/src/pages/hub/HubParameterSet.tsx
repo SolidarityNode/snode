@@ -6,6 +6,7 @@ import { ErrorMessage } from "../../components/ErrorMessage";
 import { FileInput } from "../../components/FileInput";
 import { formatDateTime } from "../../components/dates";
 import { useT } from "../../i18n/context";
+import { serverText } from "../../i18n/server";
 import { BaseStepWarning } from "./BaseStepWarning";
 import { limitFallback, limitText } from "./bufferLimit";
 
@@ -221,7 +222,8 @@ export function HubParameterSet({
                 {formatDateTime(lang, s.uploaded_at)}
                 {s.uploaded_by_name ? ` · ${s.uploaded_by_name}` : ""} · {s.source.name}{" "}
                 {s.source.version}
-                {s.comment && <> · {s.comment}</>}
+                {(s.adopted_sources ?? []).map((a) => ` + ${a.name} ${a.version}`).join("")}
+                {s.comment && <> · {serverText(t, s.comment)}</>}
                 {s.changes && <ChangeList changes={s.changes} />}
               </li>
             ))}

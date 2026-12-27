@@ -190,6 +190,8 @@ concept's term the same everywhere; do not translate one concept two ways.
 | offline submission file | αρχείο υποβολής εκτός σύνδεσης | proposed | Submissions screen, hub Installations screen |
 | pseudonymous id (of a municipal user) | ψευδώνυμο αναγνωριστικό | proposed | Admin, submission page |
 | conflict (between a submission and the hub) | σύγκρουση αλλαγών | proposed | hub review, submission page |
+| parameter values proposed to the hub / adopted by it (ADR 0014 A10) | τιμές παραμέτρων που προτείνονται / υιοθετούνται (μπαίνουν στο σύνολο παραμέτρων) | proposed (#122) | Parameters page, Submissions, hub Installations screen |
+| local only (a value computed from operation data) | μόνο τοπικά | proposed (#122) | Parameters page |
 | new version available | διαθέσιμη νέα έκδοση | proposed | Admin (connection to the hub) |
 
 ## Documentation

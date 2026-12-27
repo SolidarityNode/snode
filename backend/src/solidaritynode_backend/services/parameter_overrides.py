@@ -42,9 +42,11 @@ __all__ = [
     "OverrideRow",
     "Reconciled",
     "effective_set",
+    "known_ids",
     "latest_set",
     "override_rows",
     "reconcile",
+    "resolves",
     "row_sha256",
     "save_override_set",
     "validate_overrides",
@@ -181,7 +183,7 @@ def override_rows(db: Session, package_id: str, version: int) -> list[OverrideRo
     ]
 
 
-def _known(db: Session, dv: DataVersion) -> dict[str, set[str]]:
+def known_ids(db: Session, dv: DataVersion) -> dict[str, set[str]]:
     """Ids a key column may name in this data version (as the package check, ADR 0021)."""
     groups = {
         as_text(p.get("group_id"))
@@ -227,7 +229,7 @@ def _known(db: Session, dv: DataVersion) -> dict[str, set[str]]:
     }
 
 
-def _resolves(override: OverrideRow, known: Mapping[str, set[str]]) -> bool:
+def resolves(override: OverrideRow, known: Mapping[str, set[str]]) -> bool:
     """Whether every id an override names exists in the data version (its key resolves)."""
     row = override.row
     if override.kind == "services":
@@ -249,7 +251,7 @@ def _merge(
     overridden: set[tuple[str, ...]] = set()
     unresolved: list[OverrideRow] = []
     for o in overrides:
-        if not _resolves(o, known):
+        if not resolves(o, known):
             unresolved.append(o)
             continue
         key = key_of(o.kind, o.row)
@@ -266,7 +268,7 @@ def effective_set(db: Session, dv: DataVersion, version: int | None = None) -> E
     n = latest_set(db, dv.package_id) if version is None else version
     values, services = package_rows(db, dv)
     merged_values, merged_services, overridden, unresolved = _merge(
-        values, services, override_rows(db, dv.package_id, n), _known(db, dv)
+        values, services, override_rows(db, dv.package_id, n), known_ids(db, dv)
     )
     return Effective(
         values=merged_values,
@@ -303,7 +305,7 @@ def _kept_unresolved(
 ) -> dict[tuple[str, ...], OverrideRow]:
     """The rows of the newest set whose key does not resolve in ``dv``, by key (ADR 0021)."""
     rows = override_rows(db, dv.package_id, latest_set(db, dv.package_id))
-    return {key_of(o.kind, o.row): o for o in rows if not _resolves(o, known)}
+    return {key_of(o.kind, o.row): o for o in rows if not resolves(o, known)}
 
 
 def validate_overrides(db: Session, dv: DataVersion, overrides: Sequence[OverrideRow]) -> list[str]:
@@ -317,7 +319,7 @@ def validate_overrides(db: Session, dv: DataVersion, overrides: Sequence[Overrid
 
     Spec: ADR 0021 "Schema", "Local overrides in an installation".
     """
-    known = _known(db, dv)
+    known = known_ids(db, dv)
     kept = _kept_unresolved(db, dv, known)
     problems = []
     seen: dict[tuple[str, ...], int] = {}
@@ -326,7 +328,7 @@ def validate_overrides(db: Session, dv: DataVersion, overrides: Sequence[Overrid
         if key in seen:
             problems.append(f"override row {n}: the same key as override row {seen[key]}")
         seen.setdefault(key, n)
-        if not _resolves(o, known) and (key not in kept or kept[key].row != o.row):
+        if not resolves(o, known) and (key not in kept or kept[key].row != o.row):
             problems.append(f"override row {n}: a key column names an id not in data {dv.version}")
     if problems:
         return problems
@@ -381,7 +383,7 @@ def save_override_set(
     values, services = package_rows(db, dv)
     current = {key_of("values", r): row_sha256("values", r) for r in values}
     current |= {key_of("services", r): row_sha256("services", r) for r in services}
-    kept = _kept_unresolved(db, dv, _known(db, dv))
+    kept = _kept_unresolved(db, dv, known_ids(db, dv))
     replaced = current | {key: o.replaces_sha256 for key, o in kept.items()}
     version = latest_set(db, dv.package_id) + 1
     saved = ParameterOverrideSet(
@@ -411,15 +413,16 @@ class Reconciled:
         row_no: Its row in the override set (from 1).
         override: The override.
         status: ``changed`` (the package row it replaced differs now, or the package now has a
-            row with a key the override added), ``removed`` (the package row it replaced is
-            gone), ``unresolved`` (its key names an id the data version does not have: it does
-            not apply).
+            row with a key the override added), ``matches`` (likewise, and the package's row now
+            draws what the override does: it is the default, ADR 0014 A10), ``removed`` (the
+            package row it replaced is gone), ``unresolved`` (its key names an id the data
+            version does not have: it does not apply).
         package_row: The package row with its key now, if any.
     """
 
     row_no: int
     override: OverrideRow
-    status: Literal["changed", "removed", "unresolved"]
+    status: Literal["changed", "matches", "removed", "unresolved"]
     package_row: dict[str, str] | None
 
 
@@ -432,7 +435,7 @@ def reconcile(db: Session, dv: DataVersion) -> list[Reconciled]:
     overrides = override_rows(db, dv.package_id, n)
     if not overrides:
         return []
-    known = _known(db, dv)
+    known = known_ids(db, dv)
     values, services = package_rows(db, dv)
     package = {key_of("values", r): r for r in values} | {
         key_of("services", r): r for r in services
@@ -440,13 +443,12 @@ def reconcile(db: Session, dv: DataVersion) -> list[Reconciled]:
     out = []
     for i, o in enumerate(overrides, start=1):
         now = package.get(key_of(o.kind, o.row))
-        if not _resolves(o, known):
+        if not resolves(o, known):
             out.append(Reconciled(i, o, "unresolved", now))
-        elif o.replaces_sha256 is None:
-            if now is not None:
-                out.append(Reconciled(i, o, "changed", now))
         elif now is None:
-            out.append(Reconciled(i, o, "removed", None))
-        elif row_sha256(o.kind, now) != o.replaces_sha256:
-            out.append(Reconciled(i, o, "changed", now))
+            if o.replaces_sha256 is not None:
+                out.append(Reconciled(i, o, "removed", None))
+        elif (current := row_sha256(o.kind, now)) != o.replaces_sha256:
+            same = current == row_sha256(o.kind, o.row)
+            out.append(Reconciled(i, o, "matches" if same else "changed", now))
     return out

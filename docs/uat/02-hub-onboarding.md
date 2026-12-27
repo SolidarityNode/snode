@@ -14,7 +14,8 @@ the study area (#121, ADR 0021): upload, refusal of a broken row, rows the packa
 (#368). Step 59e publishes a study area without facilities (#366) on a fresh hub. **Synthetic data only**; no scientific
 method is involved.
 
-Steps 59f–59h check postal codes that span two municipalities (OQ-58, #274).
+Steps 59f–59h check postal codes that span two municipalities (OQ-58, #274). Steps 59i–59n check
+values of the parameter set proposed by the municipality (#122, ADR 0014 A10).
 
 Before you start, complete the one-time setup in [`README.md`](README.md#1-one-time-setup-on-a-fresh-machine-windows-with-wsl2-and-podman).
 Tick each step when the result matches. If a step does not match, stop and report it (step
@@ -758,6 +759,51 @@ boundary), 90002-M-E, 90003-M-E and 90005-M-E; those of the neighbouring municip
 90002-M-F, 90003-M-F, 90004 and 90005-M-F. Each shows its own municipality and the residents of step 59f.
 90003-M-F is named "Postal code 90003 (fictional), part of Municipality F (fictional)". The two parts of
 90005 have the hatching of an estimate.
+
+**59i.** Values proposed by the municipality (#122), on the hub of step 59e. In the hub, upload the
+parameter set of step 57 for study-area-a (source as in step 56, tick the box of line 41), **Save as
+version 1** and **Publish 1.1.0**. In the municipal installation as `demo-admin`: **Admin** →
+**New version available** → **Download** 1.1.0 → **Confirm import**. ☐
+
+*Expected:* study-area-a 1.1.0 is active; **Parameters** says "Version in use: study-area-a
+1.1.0+local.0".
+
+**59j.** As `demo-analyst`: **Parameters** → row "Time limit of the trip (T₀), walking" (for
+everyone) → **Change** → lowest `10`, most likely `15`, highest `20`, source `Municipal walking
+survey (fictional)`. ☐
+
+*Expected:* above the buttons, "When you save, the value is also proposed to the hub, with its
+source." After **Save as a new version**: "Saved: study-area-a 1.1.0+local.1." and "The change is
+on its way to the hub as a proposal." The row shows 15 min and **local change** at once. **History
+of changes** has "submission to the hub: sent", and within a minute (reload) "pending review".
+
+**59k.** Change the demand rate of all residents for the social services desk: **Counted**, `41` of
+`1200`, source `Own request log (fictional)`, tick **Computed from our own operation data**. ☐
+
+*Expected:* the note becomes "This value stays in your installation: it is not sent to the hub."
+After saving: "Nothing is sent to the hub.", the row has **local only**, and version 2 in the
+history says "1 value(s) from operation data, local only". **Submissions** still lists one
+submission of parameter values.
+
+**59l.** In the hub as `demo-admin`: **Installations** → **Parameter values received** → `1`. ☐
+
+*Expected:* one row, "Time limit of the trip (T₀)", walking: in the data package "30 min (most
+likely 23.8 min–36.3 min)", proposed "15 min (most likely 11.9 min–18.2 min)" with the source. The
+demand rate is nowhere. Click **Start review**, then **Approve**: "Adopted in version 2 of the
+parameter set of study-area-a. The next package carries it."
+
+**59m.** **Study areas and packages** → **Publish 1.2.0**. ☐
+
+*Expected:* before publishing, the card of study-area-a says that the next package carries version 2
+of the parameter set, "Rows changed (1)": `t0 mode=walk`. In the municipal installation the
+submission becomes **published** in 1.2.0 within a minute.
+
+**59n.** In the municipal installation as `demo-admin`, download and import 1.2.0 as in step 59i,
+then open **Parameters**. ☐
+
+*Expected:* "After the data update": "Time limit of the trip (T₀) (walking): the package now has your
+value as its default." The history shows the submission **imported**. The demand rate is still a local
+change, **local only**.
 
 ## K. Finish
 

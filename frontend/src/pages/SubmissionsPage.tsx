@@ -12,6 +12,7 @@ import { label } from "../components/labels";
 import { useT } from "../i18n/context";
 import { serverText } from "../i18n/server";
 import { ChecksList } from "./hub/ChecksList";
+import { ProposalsTable } from "./parameters/ProposalsTable";
 import { formatDateTime } from "../components/dates";
 import { FileInput } from "../components/FileInput";
 
@@ -51,8 +52,8 @@ function useCore(): string[] {
 }
 
 /**
- * Submissions to the hub (analysts and administrators). A submission proposes facility changes
- * to the hub and never changes the active data here (ADR 0014 Part A).
+ * Submissions to the hub (analysts and administrators). A submission proposes facility changes,
+ * or values of the parameter set (A10), and never changes the active data here (ADR 0014 Part A).
  */
 export function SubmissionsPage() {
   const { user } = useSession();
@@ -222,9 +223,14 @@ function SubmissionsList() {
                   <br />
                   <span className="muted">{s.created_by_name ?? ""}</span>
                 </td>
-                <td>{s.municipality_id}</td>
+                <td>{s.municipality_id ?? t("sub.whole_area")}</td>
                 <td>
-                  {s.file_name ?? label(t, "hub.changeset_kind", s.kind)}
+                  {s.kind === "parameters"
+                    ? t("sub.parameters", {
+                        set: s.override_set ?? 0,
+                        count: s.parameter_rows ?? 0,
+                      })
+                    : (s.file_name ?? label(t, "hub.changeset_kind", s.kind))}
                   {s.summary && (
                     <>
                       <br />
@@ -316,7 +322,8 @@ export function SubmissionPage() {
   const entries = (sub.report.entries ?? []) as Check[];
   const errors = sub.errors ?? 0;
   const closing = sub.summary?.close ?? 0;
-  const empty = sub.items.length === 0;
+  const proposals = sub.proposals;
+  const empty = sub.items.length === 0 && !proposals;
   const withdrawn = sub.status === "withdrawn";
   const mine = user?.role === "admin" || (user !== null && sub.created_by === user.id);
   const canWithdraw =
@@ -330,13 +337,24 @@ export function SubmissionPage() {
       c.resolution,
     ]),
   );
+  const byRow = new Map(
+    (sub.hub_conflicts as { row_no?: number | null; resolution: string | null }[]).map((c) => [
+      c.row_no,
+      c.resolution,
+    ]),
+  );
   return (
     <section aria-labelledby="submission-title">
       <p>
         <Link to="/submissions">{t("sub.back")}</Link>
       </p>
       <h2 id="submission-title">
-        {t("sub.one_title", { municipality: sub.municipality_id, file: sub.file_name ?? "" })}
+        {proposals
+          ? t("sub.parameters_title", { set: sub.override_set ?? 0 })
+          : t("sub.one_title", {
+              municipality: sub.municipality_id ?? "",
+              file: sub.file_name ?? "",
+            })}
       </h2>
       <p data-testid="submission-status">
         <span className={`badge badge--sub-${sub.status}`}>
@@ -361,37 +379,58 @@ export function SubmissionPage() {
       )}
       <ErrorMessage error={error} />
 
-      <h3>{t("sub.local_report")}</h3>
-      <p className="muted">{t("sub.local_note")}</p>
-      <p data-testid="changeset-summary">
-        {t("hub.changeset.summary", {
-          add: sub.summary?.add ?? 0,
-          update: sub.summary?.update ?? 0,
-          close: closing,
-          errors,
-        })}
-      </p>
-      <ChecksList checks={entries} testId="validation-report" />
-      <h3>{t("hub.preview.title")}</h3>
-      <ChangesetPreview
-        items={sub.items as unknown as PreviewItem[]}
-        extra={(item) =>
-          !withdrawn && item.facility_id && resolution.has(item.facility_id) ? (
-            <p className="conflict" data-testid="conflict-resolution">
-              {t("sub.conflict_resolved", {
-                how: label(t, "hub.resolution", resolution.get(item.facility_id) ?? "pending"),
-              })}
-            </p>
-          ) : null
-        }
-      />
+      {proposals ? (
+        <>
+          <p>{t("sub.parameters_note")}</p>
+          {sub.comment && <p>{t("proposals.comment", { comment: sub.comment })}</p>}
+          <ProposalsTable
+            proposals={proposals}
+            extra={(row) =>
+              !withdrawn && byRow.has(row.row_no) ? (
+                <p className="conflict" data-testid="conflict-resolution">
+                  {t("sub.conflict_resolved", {
+                    how: label(t, "hub.resolution", byRow.get(row.row_no) ?? "pending"),
+                  })}
+                </p>
+              ) : null
+            }
+          />
+        </>
+      ) : (
+        <>
+          <h3>{t("sub.local_report")}</h3>
+          <p className="muted">{t("sub.local_note")}</p>
+          <p data-testid="changeset-summary">
+            {t("hub.changeset.summary", {
+              add: sub.summary?.add ?? 0,
+              update: sub.summary?.update ?? 0,
+              close: closing,
+              errors,
+            })}
+          </p>
+          <ChecksList checks={entries} testId="validation-report" />
+          <h3>{t("hub.preview.title")}</h3>
+          <ChangesetPreview
+            items={sub.items as unknown as PreviewItem[]}
+            extra={(item) =>
+              !withdrawn && item.facility_id && resolution.has(item.facility_id) ? (
+                <p className="conflict" data-testid="conflict-resolution">
+                  {t("sub.conflict_resolved", {
+                    how: label(t, "hub.resolution", resolution.get(item.facility_id) ?? "pending"),
+                  })}
+                </p>
+              ) : null
+            }
+          />
+        </>
+      )}
 
       <div className="subform">
         {sub.status === "draft" && sub.complete_list && (
           <label>
             {t("hub.changeset.confirm_close", {
               count: closing,
-              municipality: sub.municipality_id,
+              municipality: sub.municipality_id ?? "",
             })}{" "}
             <input
               inputMode="numeric"

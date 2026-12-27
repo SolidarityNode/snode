@@ -201,6 +201,27 @@ draft | sent | received | pending_review (before review starts) → withdrawn
   from the request log) are aggregated indicators: they are marked as such and do **not**
   leave the installation until Part B and ADR 0010 are decided.
 
+Implementation (#122, 2026-12-27):
+
+- **When.** Saving an override set queues its submission; without a hub connection, or with sync
+  switched off, it is a `draft`, to send later or to export (A3).
+- **Which rows.** Those the hub was not told about yet: new or changed since the last submission
+  that had the key. Removing an override proposes nothing. Rows equal to the package's and rows
+  whose key does not resolve are left out.
+- **Values from operation data.** They are never in a submission. The set's note, which says
+  where a service configuration comes from, goes along only when no row of the set is marked. When
+  a value already submitted is marked later, its submission is withdrawn (at once if the hub has
+  not received it, else with the next check, as long as its review has not started) and its other
+  rows are proposed again. The one function that builds what leaves, online or as a file, refuses
+  a marked value again, and the hub accepts no such field.
+- **Review.** The hub checks the rows inside the study area's latest parameter set with the rules
+  of an upload. Conflicts follow A8, row by row.
+- **Adoption.** Approval saves the next version of the study area's parameter set (ADR 0021), with
+  each row's source. A source the package does not cite yet enters the manifest with the date of
+  the submission as its version, the licence of municipal submissions (CC-BY-4.0, as for facility
+  corrections) and the installation as attribution.
+- **`published_in`** is the first package whose parameter set still holds the adopted rows.
+
 ### Consequences (Part A)
 
 - New settings in the municipal installation: `SOLIDARITYNODE_HUB_URL`,

@@ -27,6 +27,7 @@ import { HubInstallationsPage } from "./pages/hub/HubInstallationsPage";
 import { HubMunicipalityPage } from "./pages/hub/HubMunicipalityPage";
 import { HubOnboardingPage } from "./pages/hub/HubOnboardingPage";
 import { HubSourcesPage } from "./pages/hub/HubSourcesPage";
+import { HubParameterSubmissionPage } from "./pages/hub/HubParameterSubmissionPage";
 import { HubStudyAreasPage } from "./pages/hub/HubStudyAreasPage";
 
 const auth = (element: ReactNode) => <RequireAuth>{element}</RequireAuth>;
@@ -42,6 +43,10 @@ function hubRoutes() {
       <Route path="facilities" element={auth(<HubFacilitiesPage />)} />
       <Route path="facilities/:facilityId" element={auth(<HubFacilityPage />)} />
       <Route path="changesets/:changesetId" element={auth(<HubChangesetPage />)} />
+      <Route
+        path="parameter-submissions/:submissionId"
+        element={auth(<HubParameterSubmissionPage />)}
+      />
       <Route path="study-areas" element={auth(<HubStudyAreasPage />)} />
       <Route path="installations" element={auth(<HubInstallationsPage />)} />
     </>

@@ -10,11 +10,12 @@ from __future__ import annotations
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from solidaritynode_core.uncertainty import EXPERT_WIDENING, describe_row
+from solidaritynode_core.uncertainty import describe_row
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from solidaritynode_backend.auth import CurrentUser, Principal, require_role
+from solidaritynode_backend.config import Settings, get_settings
 from solidaritynode_backend.db import get_session
 from solidaritynode_backend.messages import msg
 from solidaritynode_backend.orm import (
@@ -48,15 +49,18 @@ from solidaritynode_backend.services.parameter_overrides import (
     save_override_set,
     validate_overrides,
 )
+from solidaritynode_backend.services.parameter_proposals import describe as describe_values
+from solidaritynode_backend.services.parameter_proposals import parameter_info, widening_of
 from solidaritynode_backend.services.parameter_set import (
     KEY_COLUMNS,
-    PARAMETERS,
     ParameterSetError,
     check_numbers,
 )
+from solidaritynode_backend.services.submissions import propose_overrides, submissions_of_sets
 
 router = APIRouter(prefix="/parameter-set", tags=["parameters"])
 Db = Annotated[Session, Depends(get_session)]
+Config = Annotated[Settings, Depends(get_settings)]
 Editor = Annotated[Principal, Depends(require_role("admin", "analyst"))]
 
 
@@ -78,23 +82,6 @@ def _rows(body: OverrideSetIn) -> list[OverrideRow]:
     ]
 
 
-def _widening(values: list[dict[str, str]]) -> float:
-    """The set's factor for expert ranges (OQ-45 point 4): 1 when it has no row."""
-    for r in values:
-        if r["parameter"] == EXPERT_WIDENING and r.get("family") == "fixed":
-            return float(r["value"])
-    return 1.0
-
-
-def _describe(
-    row: dict[str, str], widening: float = 1.0
-) -> tuple[float | None, float | None, float | None]:
-    try:
-        return describe_row(row, widening=widening)
-    except (ValueError, KeyError):
-        return None, None, None
-
-
 @router.get("", response_model=ParameterSetOut)
 def get_parameter_set(user: CurrentUser, db: Db) -> ParameterSetOut:
     """Return the effective parameter set of the active data version, with its overrides.
@@ -109,12 +96,17 @@ def get_parameter_set(user: CurrentUser, db: Db) -> ParameterSetOut:
     package = {key_of("values", r): r for r in values} | {
         key_of("services", r): r for r in services
     }
+    local_only = {
+        key_of(o.kind, o.row)
+        for o in override_rows(db, dv.package_id, effective.override_set)
+        if o.from_operation_data
+    }
     value_rows = []
-    widening = _widening(effective.values)
+    widening = widening_of(effective.values)
     for r in effective.values:
         key = key_of("values", r)
         # An expert's range is described as it is drawn, widened (OQ-45 point 4).
-        median, low, high = _describe(r, widening)
+        median, low, high = describe_values(r, widening)
         value_rows.append(
             ValueRowOut(
                 parameter=r["parameter"],
@@ -122,6 +114,7 @@ def get_parameter_set(user: CurrentUser, db: Db) -> ParameterSetOut:
                 effective=r,
                 package=package.get(key),
                 overridden=key in effective.overridden,
+                local_only=key in local_only,
                 median=median,
                 low=low,
                 high=high,
@@ -138,21 +131,31 @@ def get_parameter_set(user: CurrentUser, db: Db) -> ParameterSetOut:
             effective=r,
             package=package.get(key_of("services", r)),
             overridden=key_of("services", r) in effective.overridden,
+            local_only=key_of("services", r) in local_only,
         )
         for r in effective.services
     ]
-    counts = dict(
-        db.execute(
-            select(ParameterOverrideRow.set_id, func.count()).group_by(ParameterOverrideRow.set_id)
-        ).all()
-    )
+    counts = {
+        set_id: (rows, marked)
+        for set_id, rows, marked in db.execute(
+            select(
+                ParameterOverrideRow.set_id,
+                func.count(),
+                func.count().filter(ParameterOverrideRow.from_operation_data),
+            ).group_by(ParameterOverrideRow.set_id)
+        )
+    }
+    # Submissions are for analysts and administrators (ADR 0014): viewers do not see them.
+    submissions = submissions_of_sets(db, dv.package_id) if user.can_edit else {}
     sets = [
         OverrideSetOut(
             version=s.version,
             created_at=s.created_at,
             created_by=name,
             note=s.note,
-            rows=int(counts.get(s.id, 0)),
+            rows=counts.get(s.id, (0, 0))[0],
+            local_only=counts.get(s.id, (0, 0))[1],
+            submission=submissions.get(s.version),
         )
         for s, name in db.execute(
             select(ParameterOverrideSet, User.name)
@@ -186,17 +189,7 @@ def get_parameter_set(user: CurrentUser, db: Db) -> ParameterSetOut:
             )
             for r in reconcile(db, dv)
         ],
-        parameters=[
-            ParameterInfoOut(
-                code=code,
-                required=list(spec.required),
-                optional=list(spec.optional),
-                families=sorted(spec.families),
-                share=spec.share,
-                unit=spec.unit,
-            )
-            for code, spec in PARAMETERS.items()
-        ],
+        parameters=[ParameterInfoOut(**p) for p in parameter_info()],
     )
 
 
@@ -212,8 +205,12 @@ def validate(body: OverrideSetIn, _: Editor, db: Db) -> ProblemsOut:
     status_code=status.HTTP_201_CREATED,
     responses={422: {"description": "The override set has problems; each names its row"}},
 )
-def save(body: OverrideSetIn, user: Editor, db: Db) -> SavedOut:
-    """Save the whole override set as the next immutable version ``N`` (ADR 0021)."""
+def save(body: OverrideSetIn, user: Editor, db: Db, settings: Config) -> SavedOut:
+    """Save the whole override set as the next immutable version ``N`` (ADR 0021).
+
+    What changed becomes a submission to the hub in the same transaction (ADR 0014 A10), except
+    the rows computed from the installation's own operation data, which stay here.
+    """
     dv = _active(db)
     try:
         n = save_override_set(db, dv, _rows(body), note=body.note, created_by=user.id)
@@ -222,8 +219,13 @@ def save(body: OverrideSetIn, user: Editor, db: Db) -> SavedOut:
             status.HTTP_422_UNPROCESSABLE_CONTENT,
             {"message": msg("params.invalid"), "problems": str(exc).split("\n")},
         ) from exc
+    submission = propose_overrides(db, settings, dv, n, user.id)
     db.commit()
-    return SavedOut(override_set=n, version=f"{dv.package_id} {dv.version}+local.{n}")
+    return SavedOut(
+        override_set=n,
+        version=f"{dv.package_id} {dv.version}+local.{n}",
+        submission=submission,
+    )
 
 
 @router.post("/describe", response_model=DescribeOut)
@@ -235,7 +237,7 @@ def describe(body: DescribeIn, _: CurrentUser, db: Db) -> DescribeOut:
     """
     row: dict[str, Any] = normalise("values", body.row)
     try:
-        widening = _widening(effective_set(db, _active(db)).values)
+        widening = widening_of(effective_set(db, _active(db)).values)
     except HTTPException:  # no active data version: the row as written
         widening = 1.0
     try:

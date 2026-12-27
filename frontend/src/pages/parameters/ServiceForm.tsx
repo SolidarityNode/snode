@@ -36,12 +36,19 @@ export function ServiceForm({
   name: string;
   state: State;
   onCancel: () => void;
-  onSave: (row: Cells, staffLimits: Cells[], note: string) => Promise<string[]>;
+  onSave: (
+    row: Cells,
+    staffLimits: Cells[],
+    note: string,
+    fromOperation: boolean,
+  ) => Promise<string[]>;
 }) {
   const { t, lang } = useT();
   const [row, setRow] = useState<Cells>(service.effective);
   const [limits, setLimits] = useState<Record<string, Cells>>({});
   const [source, setSource] = useState("");
+  // A setting marked as computed from operation data keeps its mark until a person removes it.
+  const [fromOperation, setFromOperation] = useState(service.local_only);
   const [problems, setProblems] = useState<string[]>([]);
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
@@ -86,6 +93,7 @@ export function ServiceForm({
           { ...row, visit_length_min: (row.visit_length_min ?? "").trim().replace(",", ".") },
           staffLimits,
           `${name}: ${source}`,
+          fromOperation,
         ).then(setProblems);
       }}
     >
@@ -172,6 +180,19 @@ export function ServiceForm({
           }}
         />
       </label>
+      <label>
+        <input
+          type="checkbox"
+          checked={fromOperation}
+          onChange={(e) => {
+            setFromOperation(e.target.checked);
+          }}
+        />{" "}
+        {t("params.from_operation")}
+      </label>
+      <p className="muted" data-testid="params-hub-note">
+        {t(fromOperation ? "params.stays_here" : "params.goes_to_hub")}
+      </p>
       {problems.length > 0 && (
         <div className="banner banner--warning" role="alert">
           <ul>

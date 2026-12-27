@@ -8,6 +8,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
+from solidaritynode_backend.schemas.parameters import ProposalsOut, SubmissionStatus
 from solidaritynode_backend.schemas.scenario import SourceLevelIn
 
 __all__ = [
@@ -22,27 +23,16 @@ __all__ = [
     "SyncStateOut",
 ]
 
-Status = Literal[
-    "draft",
-    "sent",
-    "received",
-    "rejected_by_validation",
-    "pending_review",
-    "approved",
-    "rejected",
-    "published",
-    "imported",
-    "withdrawn",
-]
-
 
 class SubmissionSummaryOut(BaseModel):
     """A submission in the list."""
 
     id: uuid.UUID
-    municipality_id: str
-    kind: Literal["import", "manual"]
-    status: Status
+    municipality_id: str | None = Field(
+        description="Empty for parameter overrides: they belong to the study area"
+    )
+    kind: Literal["import", "manual", "parameters"]
+    status: SubmissionStatus
     file_name: str | None
     comment: str
     complete_list: bool
@@ -59,6 +49,12 @@ class SubmissionSummaryOut(BaseModel):
     """The hub refused a withdrawal (it started reviewing): it cannot be withdrawn any more."""
     summary: dict[str, int] | None
     errors: int | None
+    override_set: int | None = Field(
+        default=None, description="Of parameter overrides: the override set ``N`` they come from"
+    )
+    parameter_rows: int | None = Field(
+        default=None, description="Of parameter overrides: how many rows are proposed"
+    )
     created_by: int | None = None
     """Id of the local user who made the submission (who may withdraw it)."""
     created_by_name: str | None
@@ -67,8 +63,8 @@ class SubmissionSummaryOut(BaseModel):
 class SubmissionEventOut(BaseModel):
     """A status transition: from, to, who (a local user or the hub) and when."""
 
-    from_status: Status | None
-    to_status: Status
+    from_status: SubmissionStatus | None
+    to_status: SubmissionStatus
     by_user: str | None
     by_hub: str | None
     at: datetime
@@ -82,6 +78,9 @@ class SubmissionOut(SubmissionSummaryOut):
     is_correction: bool
     report: dict[str, Any]
     items: list[dict[str, Any]]
+    proposals: ProposalsOut | None = Field(
+        default=None, description="Of parameter overrides: the proposed rows, instead of items"
+    )
     attempts: int
     hub_changeset_id: int | None
     hub_decided_at: datetime | None

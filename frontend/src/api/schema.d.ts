@@ -620,6 +620,9 @@ export interface paths {
     /**
      * Save
      * @description Save the whole override set as the next immutable version ``N`` (ADR 0021).
+     *
+     *     What changed becomes a submission to the hub in the same transaction (ADR 0014 A10), except
+     *     the rows computed from the installation's own operation data, which stay here.
      */
     post: operations["save_parameter_set_overrides_post"];
     delete?: never;
@@ -1891,6 +1894,16 @@ export interface components {
       travel_time_min: number | null;
     };
     /**
+     * GroupNameOut
+     * @description Name of a group, to say what a row applies to.
+     */
+    GroupNameOut: {
+      /** Group Id */
+      group_id: string;
+      /** Name */
+      name: string;
+    };
+    /**
      * GroupOut
      * @description A population group of a data version (never a measure of need; OQ-6).
      */
@@ -2211,10 +2224,18 @@ export interface components {
       created_at: string;
       /** Created By */
       created_by: string | null;
+      /**
+       * Local Only
+       * @description Rows computed from operation data, which stay in the installation
+       * @default 0
+       */
+      local_only: number;
       /** Note */
       note: string;
       /** Rows */
       rows: number;
+      /** @description Its submission to the hub; empty for viewers and when nothing was sent */
+      submission?: components["schemas"]["SetSubmissionOut"] | null;
       /** Version */
       version: number;
     };
@@ -2397,6 +2418,63 @@ export interface components {
       name?: string | null;
     };
     /**
+     * ProposalRowOut
+     * @description One changed row proposed to the hub, next to the package's value (ADR 0014 A10).
+     */
+    ProposalRowOut: {
+      /**
+       * Conflict
+       * @description The hub changed this row since the municipality's package
+       * @default false
+       */
+      conflict: boolean;
+      hub_range?: components["schemas"]["RangeOut"] | null;
+      /**
+       * Hub Row
+       * @description Of a conflict: the hub's row since then (empty: none any more)
+       */
+      hub_row?: {
+        [key: string]: string;
+      } | null;
+      /**
+       * Kind
+       * @enum {string}
+       */
+      kind: "values" | "services";
+      package_range: components["schemas"]["RangeOut"] | null;
+      /**
+       * Package Row
+       * @description The row of the municipality's package it replaces; empty when it adds one
+       */
+      package_row: {
+        [key: string]: string;
+      } | null;
+      /** @description Empty for a service row, which has no range */
+      range: components["schemas"]["RangeOut"] | null;
+      /** Resolution */
+      resolution?: ("municipality" | "hub") | null;
+      /** Row */
+      row: {
+        [key: string]: string;
+      };
+      /** Row No */
+      row_no: number;
+    };
+    /**
+     * ProposalsOut
+     * @description The rows of a submission of parameter overrides, with the words to show them.
+     */
+    ProposalsOut: {
+      /** Groups */
+      groups: components["schemas"]["GroupNameOut"][];
+      /** Parameters */
+      parameters: components["schemas"]["ParameterInfoOut"][];
+      /** Rows */
+      rows: components["schemas"]["ProposalRowOut"][];
+      /** Services */
+      services: components["schemas"]["ServiceNameOut"][];
+    };
+    /**
      * PseudonymOut
      * @description Which user a pseudonymous id stands for (administrators only).
      */
@@ -2407,6 +2485,18 @@ export interface components {
       pseudonym: string;
       /** Role */
       role: string;
+    };
+    /**
+     * RangeOut
+     * @description Median and 90 % interval of a values row as it is drawn, in its unit (Spec 01 R30).
+     */
+    RangeOut: {
+      /** High */
+      high: number;
+      /** Low */
+      low: number;
+      /** Median */
+      median: number;
     };
     /**
      * ReconciledOut
@@ -2432,7 +2522,7 @@ export interface components {
        * Status
        * @enum {string}
        */
-      status: "changed" | "removed" | "unresolved";
+      status: "changed" | "matches" | "removed" | "unresolved";
     };
     /**
      * ResultRow
@@ -2813,6 +2903,8 @@ export interface components {
     SavedOut: {
       /** Override Set */
       override_set: number;
+      /** @description The submission it became; empty when nothing goes to the hub */
+      submission?: components["schemas"]["SetSubmissionOut"] | null;
       /** Version */
       version: string;
     };
@@ -3171,6 +3263,16 @@ export interface components {
       throughput_unit?: string | null;
     };
     /**
+     * ServiceNameOut
+     * @description Name of a service, to say what a row applies to.
+     */
+    ServiceNameOut: {
+      /** Name */
+      name: string;
+      /** Service Id */
+      service_id: string;
+    };
+    /**
      * ServiceOut
      * @description A service of a data version with its service unit (OQ-24).
      */
@@ -3193,6 +3295,12 @@ export interface components {
       effective: {
         [key: string]: string;
       };
+      /**
+       * Local Only
+       * @description A local value computed from operation data: never sent to the hub
+       * @default false
+       */
+      local_only: boolean;
       /** Overridden */
       overridden: boolean;
       /** Package */
@@ -3223,6 +3331,34 @@ export interface components {
       set_at: string | null;
       /** Set By */
       set_by: string | null;
+    };
+    /**
+     * SetSubmissionOut
+     * @description The submission an override set became (ADR 0014 A10).
+     */
+    SetSubmissionOut: {
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /** Published In */
+      published_in: string | null;
+      /**
+       * Status
+       * @enum {string}
+       */
+      status:
+        | "draft"
+        | "sent"
+        | "received"
+        | "rejected_by_validation"
+        | "pending_review"
+        | "approved"
+        | "rejected"
+        | "published"
+        | "imported"
+        | "withdrawn";
     };
     /**
      * SeverityIn
@@ -3466,15 +3602,30 @@ export interface components {
        * Kind
        * @enum {string}
        */
-      kind: "import" | "manual";
+      kind: "import" | "manual" | "parameters";
       /** Last Error */
       last_error: string | null;
-      /** Municipality Id */
-      municipality_id: string;
+      /**
+       * Municipality Id
+       * @description Empty for parameter overrides: they belong to the study area
+       */
+      municipality_id: string | null;
       /** Next Attempt At */
       next_attempt_at: string | null;
       /** Offline */
       offline: boolean;
+      /**
+       * Override Set
+       * @description Of parameter overrides: the override set ``N`` they come from
+       */
+      override_set?: number | null;
+      /**
+       * Parameter Rows
+       * @description Of parameter overrides: how many rows are proposed
+       */
+      parameter_rows?: number | null;
+      /** @description Of parameter overrides: the proposed rows, instead of items */
+      proposals?: components["schemas"]["ProposalsOut"] | null;
       /** Published In */
       published_in: string | null;
       /** Report */
@@ -3550,15 +3701,28 @@ export interface components {
        * Kind
        * @enum {string}
        */
-      kind: "import" | "manual";
+      kind: "import" | "manual" | "parameters";
       /** Last Error */
       last_error: string | null;
-      /** Municipality Id */
-      municipality_id: string;
+      /**
+       * Municipality Id
+       * @description Empty for parameter overrides: they belong to the study area
+       */
+      municipality_id: string | null;
       /** Next Attempt At */
       next_attempt_at: string | null;
       /** Offline */
       offline: boolean;
+      /**
+       * Override Set
+       * @description Of parameter overrides: the override set ``N`` they come from
+       */
+      override_set?: number | null;
+      /**
+       * Parameter Rows
+       * @description Of parameter overrides: how many rows are proposed
+       */
+      parameter_rows?: number | null;
       /** Published In */
       published_in: string | null;
       /** Sent At */
@@ -3828,6 +3992,12 @@ export interface components {
       key: {
         [key: string]: string;
       };
+      /**
+       * Local Only
+       * @description A local value computed from operation data: never sent to the hub
+       * @default false
+       */
+      local_only: boolean;
       /** Low */
       low: number | null;
       /** Median */

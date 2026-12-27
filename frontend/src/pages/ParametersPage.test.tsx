@@ -119,13 +119,19 @@ const DESK = {
   uses_staff_hours: "true",
   uses_opening_hours: "true",
 };
-const DESK_ROW = { service_id: "S-SD", effective: DESK, package: DESK, overridden: false };
+const DESK_ROW = {
+  service_id: "S-SD",
+  effective: DESK,
+  package: DESK,
+  overridden: false,
+  local_only: false,
+};
 
 const SEARCH_UNSET = { extra_minutes: 0, set_by: null, set_at: null, can_edit: true };
 
 interface SavedBody {
   note: string;
-  overrides: { kind: string; row: Record<string, string> }[];
+  overrides: { kind: string; row: Record<string, string>; from_operation_data: boolean }[];
 }
 
 function stub(s = state(), extra: Parameters<typeof stubApi>[0] = {}) {
@@ -588,5 +594,115 @@ describe("ParametersPage", () => {
     expect(await part.findByTestId("service-search-current")).toHaveTextContent("10 min");
     expect(part.queryByRole("spinbutton")).toBeNull();
     expect(part.queryByRole("button")).toBeNull();
+  });
+
+  describe("and the hub (#122)", () => {
+    const LOCAL = { ...T0, source: "Request log" };
+    const marked = state({
+      values: [{ ...state().values[0], effective: LOCAL, overridden: true, local_only: true }],
+      overrides: [{ kind: "values", row: LOCAL, from_operation_data: true }],
+      sets: [
+        {
+          version: 2,
+          created_at: "2026-12-27T10:00:00Z",
+          created_by: "analyst",
+          note: "",
+          rows: 1,
+          local_only: 1,
+          submission: null,
+        },
+        {
+          version: 1,
+          created_at: "2026-12-27T09:00:00Z",
+          created_by: "analyst",
+          note: "",
+          rows: 1,
+          local_only: 0,
+          submission: { id: "s-1", status: "published", published_in: "1.1.0" },
+        },
+      ],
+    });
+
+    it("shows which values are local only and the status of each submission", async () => {
+      stub(marked);
+      render();
+      const row = await screen.findByRole("row", { name: /time limit of the trip/ });
+      expect(within(row).getByTestId("local-only")).toHaveTextContent("local only");
+      const [second, first] = within(screen.getByTestId("params-history")).getAllByRole("listitem");
+      expect(second).toHaveTextContent("1 value(s) from operation data, local only");
+      expect(within(second as HTMLElement).queryByRole("link")).toBeNull();
+      expect(first).toHaveTextContent("published (published in 1.1.0)");
+      expect(within(first as HTMLElement).getByRole("link")).toHaveAttribute(
+        "href",
+        "/submissions/s-1",
+      );
+    });
+
+    it("keeps the mark of a value from operation data when it is changed", async () => {
+      const { calls } = stub(marked);
+      render();
+      const row = await screen.findByRole("row", { name: /time limit of the trip/ });
+      await userEvent.click(within(row).getByRole("button", { name: "Change" }));
+      const form = screen.getByTestId("params-form");
+      expect(within(form).getByLabelText("Computed from our own operation data")).toBeChecked();
+      expect(within(form).getByTestId("params-hub-note")).toHaveTextContent(
+        "it is not sent to the hub",
+      );
+      await userEvent.click(within(form).getByLabelText("I know the exact value"));
+      await userEvent.type(within(form).getByLabelText("Value"), "18");
+      await userEvent.type(
+        within(form).getByLabelText(/Where the value comes from/),
+        "Request log",
+      );
+      await userEvent.click(within(form).getByRole("button", { name: "Save as a new version" }));
+      expect(await screen.findByText("Nothing is sent to the hub.")).toBeVisible();
+      const body = calls.find((c) => c.path === "/parameter-set/overrides")?.body as SavedBody;
+      expect(body.overrides.map((o) => o.from_operation_data)).toEqual([true]);
+    });
+
+    it("marks a service's setting as computed from operation data", async () => {
+      const { calls } = stub(state({ services: [DESK_ROW] }));
+      render();
+      const table = await screen.findByTestId("params-services");
+      await userEvent.click(within(table).getByRole("button", { name: "Change" }));
+      const form = screen.getByTestId("params-service-form");
+      expect(within(form).getByTestId("params-hub-note")).toHaveTextContent("proposed to the hub");
+      await userEvent.click(within(form).getByLabelText("Computed from our own operation data"));
+      await userEvent.type(within(form).getByLabelText(/Where the change comes from/), "Log");
+      await userEvent.click(within(form).getByRole("button", { name: "Save as a new version" }));
+      await waitFor(() => {
+        const body = calls.find((c) => c.path === "/parameter-set/overrides")?.body as SavedBody;
+        expect(body.overrides.map((o) => o.from_operation_data)).toEqual([true]);
+      });
+    });
+
+    it("links to the submission after saving", async () => {
+      stub(marked, {
+        "POST /parameter-set/overrides": () => ({
+          override_set: 3,
+          version: "demo-study-area-a 1.0.0+local.3",
+          submission: { id: "s-3", status: "sent", published_in: null },
+        }),
+      });
+      render();
+      const row = await screen.findByRole("row", { name: /time limit of the trip/ });
+      await userEvent.click(within(row).getByRole("button", { name: "Undo my change" }));
+      expect(await screen.findByText(/on its way to the hub as a proposal/)).toBeVisible();
+      expect(screen.getByRole("link", { name: "See the submission" })).toHaveAttribute(
+        "href",
+        "/submissions/s-3",
+      );
+    });
+
+    it("says that the package now has the installation's value", async () => {
+      const reconcile = [
+        { row_no: 1, kind: "values", row: T0, status: "matches", package_row: T0 },
+      ];
+      stub(state({ reconcile }));
+      render();
+      expect(await screen.findByTestId("params-reconcile")).toHaveTextContent(
+        "the package now has your value as its default",
+      );
+    });
   });
 });

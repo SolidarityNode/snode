@@ -105,6 +105,7 @@ export function AddRowForm({
 
   return (
     <OverrideForm
+      localOnly={from.local_only}
       cells={cells}
       info={info}
       title={t("params.add_title", { what: label(t, "parameter", from.parameter) })}

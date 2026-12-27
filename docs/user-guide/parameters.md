@@ -21,7 +21,9 @@ Analysts and administrators click **Change** on a row. The form asks **how you k
 - **Counted: how many of how many**: for shares only, for example 150 of 400 residents. Type whole numbers without separators: 1200, not 1,200.
 - **Measured: typical value and how much it varies**: for measured quantities only, such as times.
 
-Shares are typed as percentages. As you type, a sentence says what the numbers mean, for example "Most likely about 20 min; 9 times in 10 between 16.9 min and 23.2 min". Give the **source** of the value; tick **Computed from our own operation data** when it comes from your installation's records.
+Shares are typed as percentages. As you type, a sentence says what the numbers mean, for example "Most likely about 20 min; 9 times in 10 between 16.9 min and 23.2 min". Give the **source** of the value; tick **Computed from our own operation data** when it comes from your installation's records. That box stays ticked when you change the value again.
+
+Saving also proposes the change to the hub, as a [submission](hub-updates.md#parameter-values). A value computed from your operation data stays in your installation: it is marked **local only** and is never sent.
 
 **Save as a new version** keeps every earlier version: the list **History of changes** shows them. **Undo my change** goes back to the package's value, as a new version too. Nothing in the data package ever changes.
 
@@ -43,7 +45,7 @@ The new value appears after the package's values of the same kind, marked **adde
 - **How long is a visit, in minutes?** Only trips by public transport depend on it, and the model does not compute them.
 - **What limits how many can be served?** Places, staff hours, opening hours. Each needs a **productivity** value for the service: if it is missing, add it first from a productivity row.
 
-When a rule is broken, nothing is saved and a message names the row and says what is missing. A service whose time limits of the staff's trip come from the data package cannot be changed to one where the residents travel. The source you give appears in **History of changes**. **Undo my change** goes back to the package's configuration.
+When a rule is broken, nothing is saved and a message names the row and says what is missing. A service whose time limits of the staff's trip come from the data package cannot be changed to one where the residents travel. The source you give appears in **History of changes**. A setting that comes from your installation's records also has the box **Computed from our own operation data**. **Undo my change** goes back to the package's configuration.
 
 ## Service search { #service-search }
 
@@ -55,4 +57,4 @@ This is not a parameter of the model: saving it changes neither **Version in use
 
 ## After a data update
 
-Your changes stay when a new data package version is activated. If the package's value of a row you changed is now different, or gone, or the row names something the new data no longer have, a box **After the data update** lists it with the package's value now. **Remove my change** drops it; **Keep my changes as they are** keeps them all. A change that names something the data no longer have does not apply until you remove it.
+Your changes stay when a new data package version is activated. If the package's value of a row you changed is now different, or gone, or the row names something the new data no longer have, a box **After the data update** lists it with the package's value now. If the package now has your own value as its default, the box says so. **Remove my change** drops it; **Keep my changes as they are** keeps them all. A change that names something the data no longer have does not apply until you remove it.
