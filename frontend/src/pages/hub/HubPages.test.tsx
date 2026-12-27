@@ -715,7 +715,7 @@ describe("parameter set of a study area (#121)", () => {
         code: "hub.publish.no_total_population",
         severity: "warning",
         message:
-          "the package does not give the number of all residents for 2 spatial unit(s), so the Paper 1 model cannot run on it: A2, C1",
+          "spatial units without the number of all residents: 2 (A2, C1). The accessibility model cannot run on this package",
         params: { count: 2, units: "A2, C1" },
       },
     ];
@@ -729,7 +729,7 @@ describe("parameter set of a study area (#121)", () => {
     });
     renderWithSession(<HubStudyAreasPage />, { session: { config: HUB_CONFIG, user: ADMIN } });
     expect(await screen.findByTestId("next-checks-study-area-a")).toHaveTextContent(
-      "The package does not give the number of all residents for 2 spatial unit(s), so the Paper 1 model cannot run on it: A2, C1.",
+      "Spatial units without the number of all residents: 2 (A2, C1). The accessibility model cannot run on this package.",
     );
     expect(screen.queryByTestId("next-checks-study-area-b")).toBeNull();
   });

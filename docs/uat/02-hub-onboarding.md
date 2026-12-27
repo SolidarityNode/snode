@@ -723,24 +723,24 @@ In the hub, **Sources** → **Register a source**: the file `/tmp/units-no-colum
 
 *Expected:* "Source Synthetic national spatial units no-column registered." and under
 **Warnings (1)**: "The spatial units have no column total_population: data packages will not give
-the number of all residents, which the Paper 1 model needs."
+the number of all residents, which the accessibility model needs."
 
 **59c-2.** Register `/tmp/units-no-a2.gpkg` the same way as version `no-a2`: no warning. Then
 **Onboarding** → **M-A** → **Run the base step again**, wait for **succeeded**, and open **Study
 areas and packages**. ☐
 
-*Expected:* the validation report warns "No number of all residents (total_population) for 1
-spatial unit(s): A2." The card of study-area-a warns "The package does not give the number of all
-residents for 1 spatial unit(s), so the Paper 1 model cannot run on it: A2." Click **Publish
+*Expected:* the validation report warns "Spatial units without the number of all
+residents (total_population): 1 (A2)." The card of study-area-a warns "Spatial units without the number of all
+residents: 1 (A2). The accessibility model cannot run on this package." Click **Publish
 1.5.0**: it succeeds, and its **Build report** has the same warning.
 
 **59c-3.** Export 1.5.0 as in step 58 and import it in the municipal installation as in step 59.
 Open its baseline run in **Runs**. ☐
 
-*Expected:* the import succeeds and the run is **failed**: "The run failed: The number of all
-residents is missing for 1 spatial unit(s): A2. The Paper 1 model needs it for every spatial unit of
-the data package (tables/total_population.csv)." With the UI in Greek: "Λείπει το σύνολο κατοίκων για
-1 χωρικές μονάδες: A2. …".
+*Expected:* the import succeeds and the run is **failed**: "The run failed: Spatial units without the
+number of all residents: 1 (A2). The accessibility model needs it for every spatial unit of the data
+package (tables/total_population.csv)." With the UI in Greek: "Χωρικές μονάδες χωρίς σύνολο
+κατοίκων: 1 (A2). …".
 
 **59d.** Make a copy whose staff T₀ by car goes up to 60 minutes, and click **Check** without saving:
 

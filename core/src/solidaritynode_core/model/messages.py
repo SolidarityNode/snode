@@ -91,8 +91,8 @@ CORE_MESSAGES: Final[Mapping[str, str]] = MappingProxyType(
         "change.edge_closed_one_way": "edge {edge} closed from {start} to {end}",
         # Input data a model needs and the data package lacks (InputDataError)
         "input.no_total_population": (
-            "the number of all residents is missing for {count} spatial unit(s): {units}. The "
-            "Paper 1 model needs it for every spatial unit of the data package "
+            "spatial units without the number of all residents: {count} ({units}). The "
+            "accessibility model needs it for every spatial unit of the data package "
             "(tables/total_population.csv)"
         ),
         # Names of scenarios the platform creates (stored; the UI translates them by template)

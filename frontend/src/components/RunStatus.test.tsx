@@ -54,11 +54,11 @@ describe("RunStatus", () => {
       status: "failed",
       progress: 0,
       error:
-        "the number of all residents is missing for 1 spatial unit(s): A1. The Paper 1 model needs it for every spatial unit of the data package (tables/total_population.csv)",
+        "spatial units without the number of all residents: 1 (A1). The accessibility model needs it for every spatial unit of the data package (tables/total_population.csv)",
       can_cancel: false,
     });
     expect(screen.getByRole("alert")).toHaveTextContent(
-      "The run failed: The number of all residents is missing for 1 spatial unit(s): A1. The Paper 1 model needs it",
+      "The run failed: Spatial units without the number of all residents: 1 (A1). The accessibility model needs it",
     );
   });
 

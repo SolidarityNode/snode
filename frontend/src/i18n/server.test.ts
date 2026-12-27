@@ -62,14 +62,14 @@ describe("server message catalogue", () => {
 
   it("translates the messages on the number of all residents (#309)", () => {
     const failed =
-      "the number of all residents is missing for 2 spatial unit(s): A1, B2. The Paper 1 model " +
+      "spatial units without the number of all residents: 2 (A1, B2). The accessibility model " +
       "needs it for every spatial unit of the data package (tables/total_population.csv)";
     expect(serverText(greek, failed)).toMatch(
-      /^Λείπει το σύνολο κατοίκων για 2 χωρικές μονάδες: A1, B2\. Το μοντέλο του Paper 1/,
+      /^Χωρικές μονάδες χωρίς σύνολο κατοίκων: 2 \(A1, B2\)\. Το μοντέλο προσβασιμότητας/,
     );
     const source =
       "the spatial units have no column total_population: data packages will not give the " +
-      "number of all residents, which the Paper 1 model needs";
+      "number of all residents, which the accessibility model needs";
     expect(serverText(greek, source)).toMatch(/^Οι χωρικές μονάδες δεν έχουν στήλη/);
   });
 

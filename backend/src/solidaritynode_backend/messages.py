@@ -51,7 +51,7 @@ HUB_MESSAGES: Final[Mapping[str, str]] = MappingProxyType(
         ),
         "hub.source.no_total_population": (
             "the spatial units have no column total_population: data packages will not give the "
-            "number of all residents, which the Paper 1 model needs"
+            "number of all residents, which the accessibility model needs"
         ),
         "hub.source.not_utf8": "{file} is not UTF-8 text",
         "hub.source.missing_columns": "{file}: the header row lacks {columns}",
@@ -142,7 +142,8 @@ HUB_MESSAGES: Final[Mapping[str, str]] = MappingProxyType(
             "spatial unit {id}: total_population {total} is smaller than the population of {groups}"
         ),
         "hub.base.total_population_missing": (
-            "no number of all residents (total_population) for {count} spatial unit(s): {units}"
+            "spatial units without the number of all residents (total_population): "
+            "{count} ({units})"
         ),
         "hub.base.total_population_by_area": (
             "spatial unit {id}: all its residents were shared among its parts by residential "
@@ -339,8 +340,8 @@ HUB_MESSAGES: Final[Mapping[str, str]] = MappingProxyType(
             "nothing changed for {id} since version {version}; there is nothing to publish"
         ),
         "hub.publish.no_total_population": (
-            "the package does not give the number of all residents for {count} spatial unit(s), "
-            "so the Paper 1 model cannot run on it: {units}"
+            "spatial units without the number of all residents: {count} ({units}). The "
+            "accessibility model cannot run on this package"
         ),
         "hub.publish.failed": "publishing failed; nothing was published: {detail}",
         "hub.publish.invalid": "the assembled package does not pass the import checks: {detail}",

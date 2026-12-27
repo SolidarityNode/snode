@@ -477,11 +477,11 @@ def test_a_missing_number_of_all_residents_is_refused_in_words(area: StudyArea) 
     with pytest.raises(InputDataError) as one:
         _run(lacking("A1"))
     assert str(one.value) == (
-        "the number of all residents is missing for 1 spatial unit(s): A1. The Paper 1 model "
+        "spatial units without the number of all residents: 1 (A1). The accessibility model "
         "needs it for every spatial unit of the data package (tables/total_population.csv)"
     )
     assert one.value.code == "input.no_total_population"
-    with pytest.raises(InputDataError, match=r"for 2 spatial unit\(s\): A3, B2\. "):
+    with pytest.raises(InputDataError, match=r"residents: 2 \(A3, B2\)\. "):
         _run(lacking("B2", "A3"))
 
 
@@ -495,7 +495,7 @@ def test_a_long_list_of_units_without_all_residents_is_cut(area: StudyArea) -> N
         unit_nodes={**area.unit_nodes, **{u.id: "N-A1" for u in more}},
         origins=(),
     )
-    with pytest.raises(InputDataError, match=r"for 12 spatial unit\(s\): X00, .*X09, …\. The"):
+    with pytest.raises(InputDataError, match=r"residents: 12 \(X00, .*X09, …\)\. The"):
         _run(larger)
 
 

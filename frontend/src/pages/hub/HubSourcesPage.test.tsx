@@ -26,7 +26,7 @@ describe("sources of the hub", () => {
           code: "hub.source.no_total_population",
           severity: "warning",
           message:
-            "the spatial units have no column total_population: data packages will not give the number of all residents, which the Paper 1 model needs",
+            "the spatial units have no column total_population: data packages will not give the number of all residents, which the accessibility model needs",
           params: {},
         },
       ],
