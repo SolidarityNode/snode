@@ -3850,7 +3850,7 @@ make<span class="w"> </span>local-down
 <td><code>SOLIDARITYNODE_JOB_MAX_RUNTIME_SECONDS</code></td>
 <td>worker</td>
 <td>empty (no limit)</td>
-<td>Optional maximum runtime per job kind, as <code>kind=seconds</code> pairs (for example <code>run=3600</code>); a job over it is stopped at its next progress step and marked failed</td>
+<td>Optional maximum runtime per job kind, as <code>kind=seconds</code> pairs (for example <code>run=3600,preview=600</code>; a limit for <code>run</code> does not cover the previews of the scenario editor); a job over it is stopped at its next progress step and marked failed</td>
 </tr>
 <tr>
 <td><code>SOLIDARITYNODE_DOCS_BASE_URL</code></td>

@@ -3341,8 +3341,8 @@ own.</p>
   preview of a scenario follows the rule too: see "Previews" below.</li>
 </ul>
 <h2 id="previews-decided-2026-12-26-157">Previews (decided 2026-12-26, #157)<a class="headerlink" href="#previews-decided-2026-12-26-157" title="Permanent link">&para;</a></h2>
-<p>The scope was decided by the maintainer (OQ-61). The first part, the job and the API, is
-implemented; the button in the scenario editor follows.</p>
+<p>The scope was decided by the maintainer (OQ-61). Implemented: the job and the API, and the
+<strong>Preview</strong> button of the scenario editor.</p>
 <ul>
 <li><strong>What a preview is.</strong> The calculation of a run for the changes on the screen of the scenario
   editor, saved or not. It uses the active data version, the parameter set in use, and the
@@ -3361,6 +3361,11 @@ implemented; the button in the scenario editor follows.</p>
     its status or results starts the time again. From then on it answers 404, and the worker
     deletes the row at its next check, every minute between jobs. A preview whose worker died is
     marked failed like any job and deleted by the same rule.</li>
+<li><strong>Out of date.</strong> The editor marks a preview when a run started now could give other numbers:
+  the changes or the seed on the screen are no longer those of the preview, or the active data
+  version or the parameter set changed. It compares the data version and the SHA-256 of the
+  parameter set at every reading of a finished preview, once a minute and when the user returns
+  to the tab.</li>
 <li><strong>Who.</strong> Analysts and administrators can start one. Only who started it can read or delete
   it; for everyone else, administrators included, it does not exist.</li>
 <li><strong>Refusals.</strong> Changes that do not resolve against the active data are refused with the answer
