@@ -7,7 +7,9 @@ import { canEdit, useSession } from "../app/session";
 import { ErrorMessage } from "../components/ErrorMessage";
 import { LatestRun } from "../components/LatestRun";
 import { label } from "../components/labels";
+import { PreviewPanel } from "../components/PreviewPanel";
 import { reuseState } from "../components/reuse";
+import { useScenarioPreview } from "../components/useScenarioPreview";
 import { useT } from "../i18n/context";
 import { platformText, serverText } from "../i18n/server";
 import { MapView, type MapLayer } from "../map/MapView";
@@ -103,6 +105,10 @@ export function ScenarioEditorPage() {
   const [delay, setDelay] = useState("");
   // Saving or starting a run: the buttons wait, so a double click never saves or runs twice.
   const [busy, setBusy] = useState(false);
+
+  // The settings of a run, and of a preview, started from this screen.
+  const runConfig: Schemas["RunConfigIn"] = delay === "" ? {} : { step_delay_s: Number(delay) };
+  const preview = useScenarioPreview(draft.body, seed, runConfig);
 
   const editable = scenario ? scenario.can_edit : canEdit(user);
 
@@ -264,7 +270,7 @@ export function ScenarioEditorPage() {
             scenario_id: id,
             seed,
             force: false,
-            config: delay === "" ? {} : { step_delay_s: Number(delay) },
+            config: runConfig,
           },
         }),
       );
@@ -295,6 +301,11 @@ export function ScenarioEditorPage() {
   );
   const severity = draft.body.severities.find((s) => s.facility_id === selected);
   const valid = validation?.valid === true;
+  // A preview needs only valid changes: a scenario without a name yet can have one (#157).
+  const validChanges =
+    validation !== null &&
+    validation.problems.length === 0 &&
+    validation.errors.every((e) => e.loc[0] !== "body");
 
   return (
     <section aria-labelledby="editor-title">
@@ -621,6 +632,14 @@ export function ScenarioEditorPage() {
           >
             {t("editor.save_run")}
           </button>
+          <button
+            type="button"
+            onClick={() => void preview.start()}
+            disabled={!validChanges || busy || preview.starting}
+            title={t("preview.button_title")}
+          >
+            {t("editor.preview")}
+          </button>
           {scenario && (
             <>
               {dv && dv.id !== scenario.current.data_version.id && (
@@ -667,6 +686,7 @@ export function ScenarioEditorPage() {
           )}
         </p>
       )}
+      {editable && <PreviewPanel state={preview} />}
     </section>
   );
 }
