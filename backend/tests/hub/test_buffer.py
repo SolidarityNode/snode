@@ -442,11 +442,12 @@ STAFF_60 = VALUES.replace(
     "t0_staff,,S-HC,car,,,,,pert,20,30,40,", "t0_staff,,S-HC,car,,,,,pert,20,30,60,"
 )
 SHORT_45 = [{"municipality_id": "M-A", "limit_min": 45}]
+SHORT_B = [{"municipality_id": "M-B", "limit_min": 45}]  # its facility F4 is in the buffer (#399)
 
 
 @pytest.mark.parametrize(
     ("values", "limit", "below"),
-    [(STAFF_60, 60, SHORT_45), (VALUES, 45, []), (HIGH_40, 40, [])],
+    [(STAFF_60, 60, SHORT_45 + SHORT_B), (VALUES, 45, []), (HIGH_40, 40, [])],
     ids=["above", "equal", "below"],
 )
 def test_the_check_and_the_card_compare_the_limit_with_the_base_step(
@@ -457,7 +458,7 @@ def test_the_check_and_the_card_compare_the_limit_with_the_base_step(
     limit: float,
     below: list[dict[str, Any]],
 ) -> None:
-    """#368, UAT 1 and 2: the base step of M-A ran with 45."""
+    """#368, UAT 1 and 2, and #399: the base steps of M-A and M-B ran with 45."""
     _area(hub_db, travel_settings, None)
     checked = travel_admin.post(f"{BASE}/check", json=_body(values)).json()
     assert (checked["buffer_limit"]["limit_min"], checked["base_steps_below"]) == (limit, below)
@@ -479,12 +480,14 @@ def test_only_a_new_base_step_with_the_larger_limit_ends_the_warning(
 ) -> None:
     """#368: raising the setting is not enough, and lowering it later changes nothing."""
     _area(hub_db, travel_settings, 60)
-    assert _below(hub_db, travel_settings) == SHORT_45
+    assert _below(hub_db, travel_settings) == SHORT_45 + SHORT_B
     raised = travel_settings.model_copy(update={"hub_buffer_time_limit_min": 60.0})
-    assert _below(hub_db, raised) == SHORT_45
-    onboard(hub_db, raised, hub_worker, "M-B")  # a neighbour's base step does not count
-    assert _below(hub_db, raised) == SHORT_45
+    assert _below(hub_db, raised) == SHORT_45 + SHORT_B
+    onboard(hub_db, raised, hub_worker, "M-C")  # it has no facility: its base step does not count
+    assert _below(hub_db, raised) == SHORT_45 + SHORT_B
     onboard(hub_db, raised, hub_worker, "M-A")
+    assert _below(hub_db, raised) == SHORT_B  # UAT 2 of #399: the core alone is not enough
+    onboard(hub_db, raised, hub_worker, "M-B")
     assert _below(hub_db, raised) == _below(hub_db, travel_settings) == []
     # A failed run loads nothing, so it does not count; the latest succeeded one does.
     hub_db.execute(

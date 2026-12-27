@@ -174,6 +174,11 @@ HUB_MESSAGES: Final[Mapping[str, str]] = MappingProxyType(
         "hub.base.facilities_relinked": (
             "{count} facility(ies) moved to the spatial unit that now contains them"
         ),
+        "hub.base.facility_far_node": (
+            "facility {id} ({municipality}) is linked to network node {node}, {distance_m} m away, "
+            "but its nearest open node is {nearest}, {nearest_m} m away; import the facility again "
+            "to link it to that node"
+        ),
         "hub.base.population_unknown_place": (
             "population of spatial unit {unit}: not found inside it in the settlements source: "
             "{places}"

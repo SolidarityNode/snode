@@ -11,7 +11,7 @@ rejects one and approves the other after resolving a conflict, publishes, and th
 installation downloads and imports the new version. Steps 55–59 check the **parameter set** of
 the study area (#121, ADR 0021): upload, refusal of a broken row, rows the package lacks, the
 `parameters/` layer and its import. Step 59d checks the warning for a limit above that of the base step
-(#368). Step 59e publishes a study area without facilities (#366) on a fresh hub. **Synthetic data only**; no scientific
+(#368), and steps 59d-1 and 59d-2 the same warning for a neighbour's base step (#399). Step 59e publishes a study area without facilities (#366) on a fresh hub. **Synthetic data only**; no scientific
 method is involved.
 
 Steps 59f–59h check postal codes that span two municipalities (OQ-58, #274). Steps 59i–59o check
@@ -705,13 +705,26 @@ sed 's/^t0_staff,,S-HC,car,,,,,pert,20,30,40,/t0_staff,,S-HC,car,,,,,pert,20,30,
 ```
 
 ☐ *Expected:* "Buffer with these files: limit 60 min (parameter set version 4)." and, in a yellow
-box, "The limit of 60 min is larger than the limit of the base step (M-A: 45 min). Neighbours
-between the two limits may be missing from the hub. Set SOLIDARITYNODE_HUB_BUFFER_TIME_LIMIT_MIN
-to 60 or more, restart the hub and run the base step again: M-A." (#368)
+box, "The limit of 60 min is larger than the limit of the base step (M-A: 45 min, M-B:
+45 min). Neighbours between the two limits may be missing from the hub. Set
+SOLIDARITYNODE_HUB_BUFFER_TIME_LIMIT_MIN to 60 or more, restart the hub and run the base step again:
+M-A, M-B." M-B is named because its facility F4 is in the buffer (#368, #399).
 
 Choose the demo's `data/synthetic/demo/parameters/values.csv` instead and click **Check**. ☐
 
 *Expected:* "limit 45 min (parameter set version 4)" and no yellow box.
+
+**59d-1.** The base step of a neighbour (#399). Set `SOLIDARITYNODE_HUB_BUFFER_TIME_LIMIT_MIN=60` in
+`.env` and restart the hub with `make hub-up`. **Onboarding** → **M-A** → **Run the base step again**,
+wait for **succeeded** and read the validation report. Then open **Study areas and packages**. ☐
+
+*Expected:* the report has no warning about facilities. The card says "limit 60 min (hub setting)"
+and, in a yellow box, "The limit of 60 min is larger than the limit of the base step (M-B: 45 min)."
+In Greek the box says the same.
+
+**59d-2.** Run the base step of **M-B** again in the same way. ☐
+
+*Expected:* the yellow box is gone. Set the limit back to 45 in `.env` and run `make hub-up`.
 
 **59e.** A study area without facilities (#366). It needs an empty hub: run `make uat-hub` again
 (type `yes`). As `demo-admin`, click **Start onboarding of M-A**, wait for **succeeded**, and do

@@ -34,7 +34,7 @@ import contextlib
 import csv
 import hashlib
 import io
-from collections.abc import Iterable, Mapping, Sequence, Set
+from collections.abc import Collection, Iterable, Mapping, Sequence, Set
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -185,8 +185,11 @@ def _catalogue_ids(settings: Settings, source: Mapping[str, Any] | None, column:
 
 def _package_ids(
     db: Session, settings: Settings, study_area_id: str, values: Sequence[Mapping[str, Any]]
-) -> tuple[_Ids, dict[str, Any]]:
-    """Return the ids a package with the uploaded ``values`` would hold if published today."""
+) -> tuple[_Ids, dict[str, Any] | None, list[dict[str, Any]]]:
+    """Return the ids a package with the uploaded ``values`` would hold if published today.
+
+    Also its time limit (:func:`buffer_limit`) and :func:`base_steps_below` for that limit.
+    """
     # Imported here: publish imports this module to write the layer.
     from solidaritynode_backend.services.hub import publish
 
@@ -196,7 +199,8 @@ def _package_ids(
         area["buffer_limit"] = buffer_limit(db, settings, area, values)
     last = publish.last_package(db, study_area_id)
     previous = {k: list(v) for k, v in (last or {}).get("feature_ids", {}).items()}
-    features = publish.package_features(db, area, previous)
+    selection = publish.package_selection(db, area, previous)
+    features = selection.features
     latest = latest_sources(db)
     ids = _Ids(
         groups=frozenset(_catalogue_ids(settings, latest.get("groups"), "group_id")),
@@ -209,7 +213,9 @@ def _package_ids(
         facilities=frozenset(str(f["feature_id"]) for f in features.get("facilities", [])),
         sources=frozenset(str(latest[t]["name"]) for t in CITED_SOURCE_TYPES if t in latest),
     )
-    return ids, area
+    limit: dict[str, Any] | None = area["buffer_limit"]
+    needed = [*selection.core, *selection.facility_municipalities]
+    return ids, limit, base_steps_below(db, needed, limit)
 
 
 def _unmatched(values: Sequence[Mapping[str, Any]], ids: _Ids) -> list[dict[str, Any]]:
@@ -281,7 +287,7 @@ def check_upload(
     """
     source.check()
     values, services = _read(values_csv, services_csv)
-    ids, area = _package_ids(db, settings, study_area_id, values)
+    ids, limit, below = _package_ids(db, settings, study_area_id, values)
     unmatched = _unmatched(values, ids)
     loose = {
         c: {m["id"] for u in unmatched for m in u["missing"] if m["column"] == c}
@@ -302,8 +308,8 @@ def check_upload(
         "unmatched": unmatched,
         "changes": diff_sets(latest, values, services) if latest else None,
         "latest_version": latest["version"] if latest else None,
-        "buffer_limit": area["buffer_limit"],
-        "base_steps_below": base_steps_below(db, area, area["buffer_limit"]),
+        "buffer_limit": limit,
+        "base_steps_below": below,
     }
 
 
@@ -747,18 +753,21 @@ def buffer_limit(
 
 
 def base_steps_below(
-    db: Session, area: Mapping[str, Any], limit: Mapping[str, Any] | None
+    db: Session, municipalities: Collection[str], limit: Mapping[str, Any] | None
 ) -> list[dict[str, Any]]:
-    """Core municipalities whose base step ran with a smaller time limit than the buffer's.
+    """Municipalities whose base step ran with a smaller time limit than the buffer's.
 
     The base step loads the area around a municipality for the hub setting of its day (DP-003).
     When the buffer's limit is larger, neighbours between the two may be missing from the hub
-    (OQ-28 decision 1; #368). The limit compared is that of the municipality's **latest**
-    succeeded base step, read from its processing record, so the setting can change meanwhile.
+    (OQ-28 decision 1; #368). That holds for the core municipalities, whose base step brings the
+    facilities, and for those of the buffer's facilities, whose base step brings the units that
+    compete for them (DP-003 step 2; #399). The limit compared is that of the municipality's
+    **latest** succeeded base step, read from its processing record, so the setting can change
+    meanwhile.
 
     Args:
         db: Hub database session.
-        area: The study area's row.
+        municipalities: The core municipalities and those with a facility in the buffer.
         limit: The limit in use (:func:`buffer_limit`); ``None`` for the other buffer rules.
 
     Returns:
@@ -775,14 +784,14 @@ def base_steps_below(
                 "SELECT DISTINCT ON (municipality_id) municipality_id, "
                 "parameters->>'buffer_time_limit_min' FROM hub_processing_records "
                 "WHERE kind = 'onboarding_base' AND status = 'succeeded' "
-                "AND municipality_id = ANY(:core) "
+                "AND municipality_id = ANY(:m) "
                 "ORDER BY municipality_id, finished_at DESC, id DESC"
             ),
-            {"core": list(area["core_municipalities"])},
+            {"m": list(municipalities)},
         )
     }
     out = []
-    for municipality in sorted(area["core_municipalities"]):
+    for municipality in sorted(municipalities):
         minutes = ran.get(municipality)
         if minutes is None or minutes < limit["limit_min"]:
             out.append({"municipality_id": municipality, "limit_min": minutes})
