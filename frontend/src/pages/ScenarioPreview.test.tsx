@@ -334,6 +334,71 @@ describe("Preview in the scenario editor", () => {
     });
   });
 
+  /** Two previews of which the second is answered when `answer` is called. */
+  function slowSecond(routes: Parameters<typeof open>[0] = {}) {
+    let answer = () => {};
+    let created = 0;
+    const view = open({
+      ...routes,
+      "POST /previews": () =>
+        ++created === 1
+          ? preview("p1")
+          : new Promise<Response>((resolve) => {
+              answer = () => {
+                resolve(jsonResponse(preview("p2")));
+              };
+            }),
+    });
+    return {
+      ...view,
+      answer: async () => {
+        await act(async () => {
+          answer();
+          await Promise.resolve();
+        });
+      },
+    };
+  }
+
+  it("does not call the replaced preview an error while the new one is on its way", async () => {
+    let replaced = false;
+    const { answer, sent } = slowSecond({
+      "GET /previews/[^/]+": (path) =>
+        replaced && path.endsWith("/p1")
+          ? jsonResponse({ detail: "preview not found: it was replaced or deleted" }, 404)
+          : preview(path.split("/")[2] ?? ""),
+    });
+    await press();
+    await screen.findByTestId("preview-draws");
+    await press();
+    replaced = true;
+    const before = sent("GET", "/previews/p1").length;
+    comeBack();
+    await waitFor(() => {
+      expect(sent("GET", "/previews/p1").length).toBeGreaterThan(before);
+    });
+    expect(await screen.findByText("Starting the preview…")).toBeVisible();
+    expect(screen.queryByRole("alert")).toBeNull();
+    await answer();
+    expect(await screen.findByTestId("preview-draws")).toBeVisible();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("stays closed when it is closed while a new one is on its way", async () => {
+    const { answer, sent } = slowSecond();
+    await press();
+    await screen.findByTestId("preview-draws");
+    await press();
+    await userEvent.click(screen.getByRole("button", { name: "Close preview" }));
+    expect(screen.queryByText("Starting the preview…")).toBeNull();
+    await answer();
+    await waitFor(() => {
+      expect(sent("DELETE").map((c) => c.path)).toEqual(["/previews/p1", "/previews/p2"]);
+    });
+    expect(screen.queryByTestId("scenario-preview")).toBeNull();
+    expect(await button()).toBeEnabled();
+  });
+
   it("is deleted when the browser leaves the page", async () => {
     const { sent } = open();
     await press();

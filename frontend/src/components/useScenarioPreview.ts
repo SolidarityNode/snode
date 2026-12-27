@@ -89,6 +89,9 @@ export function useScenarioPreview(
   const [error, setError] = useState<unknown>(null);
   const open = useRef(false);
   const current = useRef<string | null>(null);
+  /** The latest request for a preview; closing the preview gives it up. */
+  const request = useRef(0);
+  const asking = useRef(false);
 
   // Leaving the editor, or the whole page, deletes the preview.
   useEffect(() => {
@@ -113,26 +116,34 @@ export function useScenarioPreview(
   }
 
   async function start() {
+    const mine = ++request.current;
+    asking.current = true;
     setStarting(true);
     setError(null);
     try {
       const created = await unwrap(
         api.POST("/previews", { body: { editor_id: editorId, body, seed, config } }),
       );
-      if (open.current) {
+      if (open.current && mine === request.current) {
         show(created);
         setAsked({ body, seed });
       } else {
-        remove(created.id);
+        remove(created.id); // closed in the meantime
       }
     } catch (e) {
-      setError(e); // refused: the earlier preview stays
+      if (mine === request.current) setError(e); // refused: the earlier preview stays
     } finally {
-      setStarting(false);
+      if (mine === request.current) {
+        asking.current = false;
+        setStarting(false);
+      }
     }
   }
 
   function discard() {
+    request.current += 1;
+    asking.current = false;
+    setStarting(false);
     if (current.current) remove(current.current);
     show(null);
     setError(null);
@@ -177,7 +188,8 @@ export function useScenarioPreview(
         if (e instanceof ApiError && e.status < 500) {
           // 404: replaced, or not read for too long; its numbers go with it.
           if (e.status === 404) show(null);
-          setError(e);
+          // The one that replaces it is on its way: its disappearance is not an error.
+          if (e.status !== 404 || !asking.current) setError(e);
           return;
         }
         // The server does not answer: try again.
