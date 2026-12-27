@@ -68,6 +68,7 @@ concept's term the same everywhere; do not translate one concept two ways.
 | physical / functional capacity (OQ-42) | φυσική / λειτουργική δυναμικότητα | decided (Paper 1) | Paper 1 Greek text; Spec 01 |
 | availability (share of capacity in a typical week, OQ-42) | διαθεσιμότητα | decided (Paper 1) | Paper 1 Greek text; Spec 01 |
 | source ladder (OQ-42) | σειρά πηγών | decided (Paper 1) | Paper 1 Greek text; Spec 01 |
+| bottleneck: what limits the capacity (places, staff hours or opening hours; OQ-42) | τι περιορίζει τη δυναμικότητα (οι θέσεις, οι ώρες προσωπικού ή οι ώρες λειτουργίας) | proposed (#77) | study area, accessibility maps |
 | access weight w(T) (OQ-3) | βάρος πρόσβασης | decided (Paper 1) | Paper 1 Greek text; Spec 01 |
 | cut-off T₀ (OQ-3) | όριο χρόνου | decided (Paper 1) | Paper 1 Greek text; Spec 01 |
 | plain cut-off, form of the access weight (OQ-3, R10; run option `w_form`) | απλό όριο χρόνου· μορφή του βάρους πρόσβασης | proposed (#81) | run page, comparison, accessibility maps |
