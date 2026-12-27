@@ -1,4 +1,4 @@
-import type { Feature, FeatureCollection } from "geojson";
+import type { FeatureCollection } from "geojson";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 
@@ -17,30 +17,25 @@ import { reuseState } from "../components/reuse";
 import { ReusedNote } from "../components/ReusedNote";
 import { SamplesPanel } from "../components/SamplesPanel";
 import { ErrorMessage } from "../components/ErrorMessage";
-import { IntervalValue } from "../components/IntervalValue";
 import { MapOptions, type MapOptionsValue } from "../components/MapOptions";
 import { RunStatus } from "../components/RunStatus";
+import { ResultMaps } from "../components/ResultMaps";
+import { ResultsTable } from "../components/ResultsTable";
 import { ResultSelectors } from "../components/ResultSelectors";
 import { ALL_RESIDENTS, defaultSelection, type Selection } from "../components/selection";
-import { ScaleLegend } from "../components/ScaleLegend";
 import {
-  legendUnit,
   displayUnit,
   differenceText,
   intervalLabel,
   phraseText,
   intervalText,
-  isProbability,
   label,
   num,
-  readText,
-  scaleEnds,
 } from "../components/labels";
 import { useT, type Translate } from "../i18n/context";
 import { platformText, serverText } from "../i18n/server";
 import { closedRoads } from "../components/closedRoads";
-import { ColourMark } from "../components/ColourMark";
-import { contextLayers, routeLayers } from "../map/contextLayers";
+import { carTimeDefaults, notComputedGroups } from "../components/diagnostics";
 import { meaningOf, whoTravels, type MeaningContext } from "../components/meaning";
 import { ResultWords, type WordsItem } from "../components/ResultWords";
 import { SelectedUnit } from "../components/SelectedUnit";
@@ -50,15 +45,7 @@ import { UnitDetails } from "../components/UnitDetails";
 import { ChangeCauses } from "../components/ChangeCauses";
 import { WeightFormNote } from "../components/WeightFormNote";
 import { routeMode, usePlace, useUnitRoutes } from "../components/routes";
-import { MapView, type MapLayer } from "../map/MapView";
-import {
-  intervalWidth,
-  qualityOverlay,
-  resultStyle,
-  scaleColour,
-  valueScale,
-  widthScale,
-} from "../map/styles";
+import { useValueScale } from "../components/useValueScale";
 import { formatDateTime } from "../components/dates";
 
 type Run = Schemas["RunOut"];
@@ -77,7 +64,7 @@ function RunView() {
   const { t, lang } = useT();
   const { runId = "" } = useParams();
   const navigate = useNavigate();
-  const { config, activeDataVersion: dv, user } = useSession();
+  const { activeDataVersion: dv, user } = useSession();
   const [run, setRun] = useState<Run | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [cancelling, setCancelling] = useState(false);
@@ -220,21 +207,7 @@ function RunView() {
     catalog?.services.find((s) => s.service_id === selection?.service)?.service_unit,
   );
   const interval = intervalLabel(t, lang, run?.interval_quantiles);
-  const probability = isProbability(indicator);
-  const scale = useMemo(
-    () =>
-      valueScale(
-        visible.map((r) => r.median).filter((v): v is number => v !== null),
-        probability,
-        indicator?.better,
-      ),
-    [visible, probability, indicator?.better],
-  );
-  const widths = useMemo(
-    () => visible.map((r) => intervalWidth(r.low, r.high)).filter((w): w is number => w !== null),
-    [visible],
-  );
-  const wScale = useMemo(() => widthScale(widths), [widths]);
+  const scale = useValueScale(visible, indicator);
   const quality = useMemo(
     () =>
       new Map(
@@ -246,148 +219,17 @@ function RunView() {
     ["estimated", "open_data"].includes(quality.get(r.unit_id) ?? ""),
   ).length;
 
-  // Cells the run could not compute (ADR 0021): a group without a value it needs for a service.
-  const notComputed = useMemo(
-    () =>
-      (run?.diagnostics?.not_computed as
-        | { unit_id: string; group_id: string; service_id: string; parameter: string }[]
-        | undefined) ?? [],
-    [run?.diagnostics],
+  // Groups the run could not compute for the chosen service (ADR 0021), with the reason.
+  const disabledGroups = useMemo(
+    () => notComputedGroups(t, run?.diagnostics, catalog, units, selection?.service),
+    [run?.diagnostics, catalog, units, selection?.service, t],
   );
-  const disabledGroups = useMemo(() => {
-    const out = new Map<string, string>();
-    const core = (units?.features ?? []).filter(
-      (f) => (f.properties as { role?: string } | null)?.role !== "buffer",
-    );
-    const municipality = new Map(
-      core.map((f) => [
-        String(f.id),
-        (f.properties as { municipality_id?: string } | null)?.municipality_id ?? "",
-      ]),
-    );
-    for (const g of catalog?.groups ?? []) {
-      const cells = notComputed.filter(
-        (c) => c.group_id === g.group_id && c.service_id === selection?.service,
-      );
-      if (core.length === 0 || new Set(cells.map((c) => c.unit_id)).size < core.length) continue;
-      out.set(
-        g.group_id,
-        t("results.not_computed_reason", {
-          parameters: [...new Set(cells.map((c) => label(t, "parameter", c.parameter)))].join(", "),
-          places: [...new Set(cells.map((c) => municipality.get(c.unit_id) ?? c.unit_id))]
-            .sort()
-            .join(", "),
-        }),
-      );
-    }
-    return out;
-  }, [notComputed, catalog, units, selection?.service, t]);
   const paper1 = run?.indicators.some((i) => i.id === "service_gap_car") ?? false;
-  // Traffic and parking without a value: factor 1 and 0 minutes were used (OQ-53).
-  const carDefaults = useMemo(() => {
-    const rows =
-      (run?.diagnostics?.car_time_defaults as
-        { parameter: string; zone_type: string | null }[] | undefined) ?? [];
-    const byParameter = new Map<string, string[]>();
-    for (const r of rows) {
-      const zone = r.zone_type ? label(t, "zone_type", r.zone_type) : t("results.whole_area");
-      byParameter.set(r.parameter, [...(byParameter.get(r.parameter) ?? []), zone]);
-    }
-    return [...byParameter]
-      .map(([p, zones]) => `${label(t, "parameter", p)} (${zones.join(", ")})`)
-      .join("; ");
-  }, [run?.diagnostics, t]);
+  const carDefaults = useMemo(() => carTimeDefaults(t, run?.diagnostics), [run?.diagnostics, t]);
 
   const mode = routeMode(selection?.indicator ?? "");
   const routes = useUnitRoutes(succeeded ? run.id : undefined, selection?.service ?? "", mode);
   const place = usePlace();
-
-  const mapLayers = useMemo(() => {
-    if (!units) return { values: [] as MapLayer[], widths: [] as MapLayer[] };
-    const byUnit = new Map(visible.map((r) => [r.unit_id, r]));
-    const tooltip = (f: Feature) => {
-      const row = byUnit.get(String(f.id));
-      if (!row) return `${String(f.id)}: ${t("results.not_reported")}`;
-      const text = intervalText(t, lang, row.median, row.low, row.high, unitOfMeasure);
-      const warn = row.edge_effect_warning ? ` ⚠ ${t("results.edge_effect")}` : "";
-      return `${row.unit_name}: ${text}${warn}`;
-    };
-    const layer = (id: string, fill: (r: Row) => string, tip = tooltip): MapLayer => ({
-      id,
-      data: units,
-      style: (f: Feature) => {
-        const row = byUnit.get(String(f.id));
-        return resultStyle(!!row, row?.edge_effect_warning === true, row ? fill(row) : "");
-      },
-      tooltip: tip,
-      onSelect: (f: Feature) => {
-        if (byUnit.has(String(f.id))) selectOnMap(String(f.id));
-      },
-    });
-    const qualityLayer: MapLayer[] = options.quality
-      ? [{ id: "quality", data: units, style: qualityOverlay, interactive: false }]
-      : [];
-    const context = contextLayers(
-      edges,
-      facilities,
-      selection?.service ?? "",
-      options.context,
-      closed,
-      nodes,
-    );
-    // The selected unit's outline; for a travel time also its route, with the scenario, as the
-    // map shows the run with its scenario (#254). There are no routes for other indicators.
-    const route = routeLayers(
-      units,
-      edges,
-      facilities,
-      selectedUnit,
-      routes?.get(selectedUnit)?.scenario ?? null,
-    );
-    return {
-      values: [
-        layer("results", (r) => scaleColour(scale, r.median)),
-        ...qualityLayer,
-        ...context,
-        ...route,
-      ],
-      widths: [
-        layer(
-          "widths",
-          (r) => scaleColour(wScale, intervalWidth(r.low, r.high)),
-          (f) => {
-            const row = byUnit.get(String(f.id));
-            const width = row ? intervalWidth(row.low, row.high) : null;
-            return width === null
-              ? tooltip(f)
-              : `${tooltip(f)} · ${t("results.width", { interval, value: num(width, lang) })}`;
-          },
-        ),
-        ...qualityLayer,
-        ...context,
-        ...route,
-      ],
-    };
-  }, [
-    units,
-    visible,
-    scale,
-    wScale,
-    options.quality,
-    options.context,
-    edges,
-    closed,
-    nodes,
-    facilities,
-    selection?.service,
-    unitOfMeasure,
-    interval,
-    lang,
-    t,
-    routes,
-    selectedUnit,
-    selectOnMap,
-  ]);
 
   if (!run && error instanceof ApiError && error.status === 404) {
     return (
@@ -639,67 +481,22 @@ function RunView() {
             </p>
           )}
           <MapOptions value={options} onChange={setOptions} />
-          <div className={options.uncertainty ? "compare-grid" : ""}>
-            <div>
-              <MapView
-                label={t("run.map_label")}
-                layers={mapLayers.values}
-                basemap={config?.basemap ?? "blank"}
-              />
-              <ScaleLegend
-                testId="value-legend"
-                title={
-                  probability
-                    ? t("legend.probability_title", {
-                        indicator: label(t, "indicator", selection.indicator),
-                      })
-                    : t("legend.value_title", {
-                        indicator: label(t, "indicator", selection.indicator),
-                        unit: legendUnit(t, unitOfMeasure),
-                      })
-                }
-                scale={scale}
-                quality={options.quality}
-                context={options.context}
-                closedRoads={options.context && closed.size > 0}
-                route={mode !== null && selectedUnit !== ""}
-                selected={selectedUnit !== ""}
-                read={readText(
-                  t,
-                  selection.indicator,
-                  indicator?.better,
-                  serviceName ?? selection.service,
-                )}
-                ends={scaleEnds(t, selection.indicator, indicator?.better)}
-              />
-            </div>
-            {options.uncertainty && (
-              <div data-testid="uncertainty-map">
-                <h3>{t("results.uncertainty_title", { interval })}</h3>
-                <MapView
-                  label={t("results.uncertainty_map_label")}
-                  layers={mapLayers.widths}
-                  basemap={config?.basemap ?? "blank"}
-                />
-                <ScaleLegend
-                  testId="uncertainty-legend"
-                  title={t("legend.uncertainty_title", {
-                    interval,
-                    indicator: label(t, "indicator", selection.indicator),
-                    unit: legendUnit(t, unitOfMeasure),
-                  })}
-                  scale={wScale}
-                  quality={options.quality}
-                  context={options.context}
-                  route={mode !== null && selectedUnit !== ""}
-                  selected={selectedUnit !== ""}
-                />
-                {widths.every((w) => w === 0) && (
-                  <p className="muted">{t("results.no_uncertainty")}</p>
-                )}
-              </div>
-            )}
-          </div>
+          <ResultMaps
+            mapLabel={t("run.map_label")}
+            rows={visible}
+            selection={selection}
+            serviceName={serviceName ?? selection.service}
+            indicator={indicator}
+            unitOfMeasure={unitOfMeasure}
+            interval={interval}
+            scale={scale}
+            places={{ units, facilities, edges, nodes }}
+            closed={closed}
+            options={options}
+            selectedUnit={selectedUnit}
+            onSelect={selectOnMap}
+            route={mode ? (routes?.get(selectedUnit)?.scenario ?? null) : undefined}
+          />
           <p className="muted">{t("legend.central_value_note", { interval })}</p>
           <SelectedUnit
             unitName={selectedRow?.unit_name ?? null}
@@ -792,53 +589,23 @@ function RunView() {
             </p>
           )}
           <p className="muted">{t("selected.table_hint")}</p>
-          <div className="table-scroll" tabIndex={0}>
-            <table data-testid="results-table" ref={tableRef}>
-              <caption>
-                {t("results.table_caption", {
-                  indicator: label(t, "indicator", selection.indicator),
-                  group: groupName ?? selection.group,
-                  service: serviceName ?? selection.service,
-                  unit_plural: label(t, "unit_type", `${run.unit_type}_plural`),
-                })}
-              </caption>
-              <thead>
-                <tr>
-                  <th scope="col">{label(t, "unit_type", run.unit_type)}</th>
-                  {run.is_baseline ? (
-                    // The current situation has no scenario to compare with (#72).
-                    <th scope="col">{t("results.value_current")}</th>
-                  ) : (
-                    <>
-                      <th scope="col">{t("results.value")}</th>
-                      <th scope="col">{t("results.before")}</th>
-                      <th scope="col">{t("results.changed")}</th>
-                    </>
-                  )}
-                  <th scope="col">{t("results.warnings")}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {visible.map((r) => (
-                  <ResultTableRow
-                    key={r.unit_id}
-                    row={r}
-                    rowProps={rowProps(r.unit_id)}
-                    words={wordsOf(r)}
-                    quality={quality.get(r.unit_id) ?? ""}
-                    unit={unitOfMeasure}
-                    interval={interval}
-                    better={indicator?.better}
-                    indicator={selection.indicator}
-                    service={serviceName ?? selection.service}
-                    colour={scaleColour(scale, r.median)}
-                    closedNote={[...closed].sort().join(", ")}
-                    withScenario={!run.is_baseline}
-                  />
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <ResultsTable
+            rows={visible}
+            selection={selection}
+            groupName={groupName ?? selection.group}
+            serviceName={serviceName ?? selection.service}
+            unitType={run.unit_type}
+            unit={unitOfMeasure}
+            interval={interval}
+            better={indicator?.better}
+            quality={quality}
+            scale={scale}
+            closed={closed}
+            withScenario={!run.is_baseline}
+            wordsOf={wordsOf}
+            tableRef={tableRef}
+            rowProps={rowProps}
+          />
           {indicator && !indicator.group_dependent && (
             <p className="muted">{t("results.group_independent")}</p>
           )}
@@ -1101,125 +868,4 @@ function summaryText(
   ];
   if (sum.unchanged > 0) parts.push(t("results.summary_unchanged", { unchanged: sum.unchanged }));
   return [...parts, ...without].join(" ");
-}
-
-/** One row of the results table (#162): name and code, with and without the scenario, the
- * difference in words, and notes (edge effect, data quality) with their explanations. */
-function ResultTableRow({
-  row: r,
-  rowProps,
-  words,
-  quality: q,
-  unit,
-  interval,
-  better,
-  indicator,
-  service,
-  colour,
-  closedNote,
-  withScenario,
-}: {
-  row: Row;
-  /** What makes the row selectable (`useSelectedUnit`). */
-  rowProps: ReturnType<ReturnType<typeof useSelectedUnit>["rowProps"]>;
-  /** The value in words, first in the notes (#267). */
-  words: WordsItem | null;
-  quality: string;
-  unit: string;
-  interval: string;
-  better: "lower" | "higher" | null | undefined;
-  indicator: string;
-  service: string;
-  /** The unit's colour on the map. */
-  colour: string;
-  /** Roads the scenario closes, named in the notes of a unit that needs more time (#252). */
-  closedNote: string;
-  /** Show the columns without the scenario and the difference (not for the current situation). */
-  withScenario: boolean;
-}) {
-  const { t, lang } = useT();
-  const diff = differenceText(t, lang, r.difference, unit, better);
-  const phrase = phraseText(t, lang, indicator, r.difference, unit, service);
-  const changed = r.difference != null && Math.abs(r.difference) > 1e-9;
-  const lowQuality = ["estimated", "open_data"].includes(q);
-  return (
-    <tr {...rowProps}>
-      <th scope="row">
-        {r.unit_name} <span className="muted">{t("results.code", { code: r.unit_id })}</span>
-      </th>
-      <td>
-        {changed ? (
-          <strong data-testid="scenario-value">
-            <ColourMark colour={colour} />
-            <IntervalValue
-              value={r.median}
-              low={r.low}
-              high={r.high}
-              unit={unit}
-              interval={interval}
-            />
-          </strong>
-        ) : (
-          <IntervalValue
-            value={r.median}
-            low={r.low}
-            high={r.high}
-            unit={unit}
-            interval={interval}
-          />
-        )}
-      </td>
-      {withScenario && (
-        <>
-          <td>
-            {r.baseline === null ? (
-              "—"
-            ) : (
-              <IntervalValue
-                value={r.baseline}
-                low={r.baseline_low}
-                high={r.baseline_high}
-                unit={unit}
-                interval={interval}
-              />
-            )}
-          </td>
-          <td>
-            {changed ? <strong data-testid="changed">{diff}</strong> : diff}
-            {changed && phrase && (
-              <>
-                <br />
-                <small className="muted" data-testid="phrase">
-                  {phrase}
-                </small>
-              </>
-            )}
-          </td>
-        </>
-      )}
-      <td>
-        {words && <ResultWords items={[words]} />}
-        {closedNote && indicator.startsWith("travel_time") && (r.difference ?? 0) > 1e-9 && (
-          <p className="note" data-testid="closed-note">
-            {t("results.note_closed_road", { unit: r.unit_name, roads: closedNote })}
-          </p>
-        )}
-        {r.edge_effect_warning && (
-          <span title={t("results.edge_effect_tooltip")}>
-            ⚠ {t("results.edge_effect")}
-            <span className="sr-only"> {t("results.edge_effect_tooltip")}</span>
-          </span>
-        )}
-        {r.edge_effect_warning && lowQuality && " · "}
-        {lowQuality && (
-          <span
-            className="badge"
-            title={t("results.quality_tooltip", { quality: label(t, "quality", q) })}
-          >
-            {label(t, "quality", q)}
-          </span>
-        )}
-      </td>
-    </tr>
-  );
 }
