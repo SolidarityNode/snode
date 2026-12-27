@@ -415,12 +415,12 @@ def split_units(
                     )
                 )
             continue
-        parts = []
+        part_of: dict[str, str] = {}
         for mun, geom in _part_geometries(db, unit, muns):
             part_code = f"{code}-{mun}" if code else None
             part_key = f"{key}@{mun}"
             part = part_code or part_key
-            parts.append(part)
+            part_of[mun] = part
             db.execute(
                 text("INSERT INTO hb_unit VALUES (:c, :k, :n, :m, NULL, ST_GeomFromEWKB(:g))"),
                 {
@@ -432,6 +432,7 @@ def split_units(
                 },
             )
             out.population[part] = shares.population[mun] if rows else {}
+        parts = list(part_of.values())
         out.parts[unit] = parts
         out.by_settlements.update(parts)
         if shares.by_area or shares.whole_by_area:
@@ -439,7 +440,7 @@ def split_units(
         out.checks.extend(_report(unit, parts, out.population, shares))
         if (everyone := (totals or {}).get(unit)) is not None:
             by_part = _share_total(everyone, areas[unit], muns)
-            out.checks.extend(_add_totals(out, unit, dict(zip(muns, parts, strict=True)), by_part))
+            out.checks.extend(_add_totals(out, unit, part_of, by_part))
     if whole:
         out.checks.append(
             check("hub.base.boundary_uninhabited", "info", count=len(whole), units=", ".join(whole))

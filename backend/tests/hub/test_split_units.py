@@ -183,6 +183,21 @@ def test_without_all_residents_only_the_shared_groups_are_an_estimate(
     assert missing == {"count": 8, "units": ", ".join(KNOWN)}
 
 
+@pytest.mark.usefixtures("demo_sources")
+def test_each_part_gets_its_own_total_whatever_the_order_of_the_database(
+    hub_db: Session, hub_settings: Any, hub_worker: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The database orders the municipalities by its collation, which can differ from Python's."""
+    from solidaritynode_backend.services.hub import split
+
+    in_order = split._part_geometries
+    monkeypatch.setattr(split, "_part_geometries", lambda *args: reversed(list(in_order(*args))))
+    record = onboard(hub_db, hub_settings, hub_worker, "M-E")
+    assert record["status"] == "succeeded", record["checks"]
+    assert _units(hub_db) == KNOWN
+    assert _totals(hub_db) == TOTALS
+
+
 def test_a_share_smaller_than_a_group_is_left_out(
     hub_db: Session, hub_settings: Any, hub_worker: Any, generator: Any, register: Register
 ) -> None:
