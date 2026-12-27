@@ -9,6 +9,7 @@ import { capacityRows, type CapacityRow } from "../components/capacity";
 import { ServiceCapacity } from "../components/FacilityCapacity";
 import { label } from "../components/labels";
 import { ALL_RESIDENTS } from "../components/selection";
+import { WalkingSlopeNote } from "../components/WalkingSlopeNote";
 import { WeightFormNote } from "../components/WeightFormNote";
 import { useT } from "../i18n/context";
 import {
@@ -258,6 +259,7 @@ export function AccessibilityPage() {
         <Link to={`/runs/${run.id}`}>{t("access.back_to_run")}</Link>
       </p>
       <WeightFormNote form={run.w_form} />
+      <WalkingSlopeNote diagnostics={run.diagnostics} />
       <p>{t("access.intro")}</p>
 
       <fieldset className="selectors">
@@ -390,6 +392,9 @@ export function AccessibilityPage() {
                     </p>
                   );
                 })}
+                {run.diagnostics?.walking_slope !== undefined && (
+                  <p className="muted">{t("access.walk_mean")}</p>
+                )}
               </>
             ) : selectedFacility ? (
               <>

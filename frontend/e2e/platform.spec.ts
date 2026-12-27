@@ -36,16 +36,17 @@ test("sign in, close edge E02, run and see a changed travel time in the companio
   await expect(page.getByTestId("diagnostic-banner")).toBeVisible();
   await expect(page.getByTestId("run-status")).toHaveText("succeeded", { timeout: 90_000 });
 
-  // Walking time to home care for unit A3: 30 min before, 66 min with E02 closed.
+  // Walking time to home care for unit A3: 30.28 min before, 66.55 min with E02 closed
+  // (the way there, with the slope of each road; OQ-36).
   await page
     .getByRole("combobox", { name: "Service" })
     .selectOption({ label: "Home care (synthetic)" });
   await page.getByRole("combobox", { name: "Indicator" }).selectOption("travel_time_walk_min");
   const a3 = page.getByTestId("results-table").locator('tr[data-unit="A3"]');
-  await expect(a3).toContainText("66");
+  await expect(a3).toContainText("66.55");
   await expect(a3.getByTestId("changed")).toBeVisible();
-  await expect(a3.locator("td").nth(1)).toHaveText("30 min");
-  await expect(a3.getByTestId("changed")).toHaveText("+36 min (worse)");
+  await expect(a3.locator("td").nth(1)).toHaveText("30.28 min");
+  await expect(a3.getByTestId("changed")).toHaveText("+36.27 min (worse)");
   await expect(page.getByTestId("results-summary")).toContainText("changes in 1 of the 6");
 
   // Results map layers: uncertainty map and data quality are off by default and toggle on.
