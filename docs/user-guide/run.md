@@ -128,6 +128,16 @@ A Paper 1 run explains the service gap by four causes: demand, access without a 
 
 The explanation says what goes together with a high service gap, not what causes it. Runs made before `paper1-service-gap` 0.13.0 have the tables `bbn_cpts.csv` and `bbn_explanations.csv` instead.
 
+### What if only one cause changed
+
+`gap_what_if.csv` is a guide to which scenario to try. For the whole area, each social group and each service, it says how likely a low, medium or high service gap would be if only one cause were low, medium or high.
+
+- `probability_set`: the probability with that cause set; `probability_as_is`: the probability in the run as it is. For example, a high service gap at the social services desk of the demo goes from 35 % to 13 % if capacity in reach is high.
+- `not_accurate`: the answer rests on too few combinations of causes. `left_out_share` is the share of the draws it could not use; the mark is set above 5 % (provisional).
+- `cannot_be_set`: `staff_travel` where the staff travel to the residents. There, access with and without a car is the same, so access with a car cannot change alone and has no probability.
+
+The guide gives probabilities, not hours or appointments, and depends on how the platform assumes the causes are related. To measure a change, [run a scenario](scenario-editor.md).
+
 ### Samples are kept 30 days
 
 The samples (every draw of the run) are kept **30 days**; the line next to **Download samples** says until when. An administrator can keep them with no expiry date. After they are deleted, the results, maps, intervals and exports **stay**; only what needs the draws is locked (🔒).
