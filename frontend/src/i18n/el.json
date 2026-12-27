@@ -1371,6 +1371,7 @@
   "server.hub.base.edges_outside": "Τμήματα με άκρο εκτός της περιοχής που παραλείφθηκαν: {count}.",
   "server.hub.base.elevation_value": "Κόμβος δικτύου {id}: το elevation_m δεν είναι αριθμός μέτρων.",
   "server.hub.base.facilities_relinked": "Δομές που συνδέθηκαν με τη χωρική μονάδα που τις περιέχει πλέον: {count}.",
+  "server.hub.base.facility_far_node": "Η δομή {id} ({municipality}) συνδέεται με τον κόμβο δικτύου {node}, σε απόσταση {distance_m} μ., αλλά ο κοντινότερος ανοιχτός κόμβος είναι ο {nearest}, σε απόσταση {nearest_m} μ. Εισαγάγετε ξανά τη δομή για να συνδεθεί με αυτόν.",
   "server.hub.base.invalid_geometry": "{layer} {id}: μη έγκυρη γεωμετρία.",
   "server.hub.base.missing_sources": "Καταχωρίστε πρώτα πηγές αυτών των ειδών: {layers}.",
   "server.hub.base.municipality_without_code": "Παραλείφθηκε όριο χωρίς municipality_code.",

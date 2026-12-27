@@ -7,7 +7,8 @@ Paper 1 uses no Bayesian network (OQ-4, amended; Spec 01 R25, R26). Supply stays
 computed result, next to every explanation (OQ-50). Implemented: the gap per car-access class and
 origin, summed to the unit, and the gap ratio (:func:`service_gap`; Spec 01 R21, R22, R13a); the
 states, the explanations per unit and area and the statements about a unit
-(:mod:`solidaritynode_core.service_gap.explanation`; R26; #391).
+(:mod:`solidaritynode_core.service_gap.explanation`; R26; #391); the what-if guide of the area
+(:mod:`solidaritynode_core.service_gap.what_if`; OQ-61; #322).
 """
 
 from __future__ import annotations
@@ -27,8 +28,10 @@ from solidaritynode_core.service_gap.explanation import (
     tercile_states,
 )
 from solidaritynode_core.service_gap.gap import ServiceGap, service_gap
+from solidaritynode_core.service_gap.what_if import LEFT_OUT_LIMIT, what_if
 
 __all__ = [
+    "LEFT_OUT_LIMIT",
     "STATEMENT_LIMITS",
     "CauseDraws",
     "ServiceGap",
@@ -42,6 +45,7 @@ __all__ = [
     "service_gap",
     "state_causes",
     "tercile_states",
+    "what_if",
 ]
 
 

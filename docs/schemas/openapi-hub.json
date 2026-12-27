@@ -177,7 +177,7 @@
         "type": "object"
       },
       "BaseStepLimitOut": {
-        "description": "A core municipality whose base step ran with a smaller limit than the buffer's (#368).",
+        "description": "A municipality whose base step ran with a smaller limit than the buffer's (#368, #399).",
         "properties": {
           "limit_min": {
             "anyOf": [
@@ -2979,7 +2979,7 @@
         "description": "The check of an upload, before it is saved.",
         "properties": {
           "base_steps_below": {
-            "description": "Core municipalities whose base step ran with a smaller limit than buffer_limit: neighbours between the two may be missing from the hub",
+            "description": "Core municipalities, and municipalities with a facility in the buffer, whose base step ran with a smaller limit than buffer_limit: neighbours between the two may be missing from the hub",
             "items": {
               "$ref": "#/components/schemas/BaseStepLimitOut"
             },
@@ -6210,7 +6210,7 @@
         "description": "A study area with its packages and whether an update is available.",
         "properties": {
           "base_steps_below": {
-            "description": "Core municipalities whose base step ran with a smaller limit than buffer_limit: neighbours between the two may be missing from the hub",
+            "description": "Core municipalities, and municipalities with a facility in the buffer, whose base step ran with a smaller limit than buffer_limit: neighbours between the two may be missing from the hub",
             "items": {
               "$ref": "#/components/schemas/BaseStepLimitOut"
             },
@@ -10643,7 +10643,7 @@
     },
     "/runs/{run_id}/tables/{name}": {
       "get": {
-        "description": "Model tables of a run.\n\n``travel_times`` (before/after, hand-check) and ``unit_changes`` of the diagnostic model;\n``capacity``, ``facility_coverage``, ``nearest_facility`` and ``coverage_categories`` of\n``paper1-service-gap`` (Spec 01 R14, R15\u2013R18; OQ-46); ``change_causes`` of its scenario runs\n(why the supply changes: the trip, hours per person and each new facility, Spec 01 \u00a78.4;\nOQ-60); ``gap_explanations`` (per core unit and gap state, how often each cause is in each\nstate in the unit's draws and in the draws of all core units) and ``gap_statements`` (per core\nunit and cause, whether it is a standing difficulty and whether a high gap depends on it, with\nthe measures; Spec 01 \u00a74.4, R26; OQ-50); ``bbn_cpts`` and ``bbn_explanations`` only of runs\nbefore ``paper1-service-gap`` 0.13.0, which learned a network (OQ-4, amended 2026-12-26);\n``edge_effect_test`` (the current\nsituation again with 3/4 of the buffer limit, per service; Spec 01 R3a; OQ-28 decision 3);\n``origin_gaps`` (per origin of a unit with several: its gap and its share of the unit's gap,\nand whether that share is disproportionate; Spec 01 R13a; OQ-51).",
+        "description": "Model tables of a run.\n\n``travel_times`` (before/after, hand-check) and ``unit_changes`` of the diagnostic model;\n``capacity``, ``facility_coverage``, ``nearest_facility`` and ``coverage_categories`` of\n``paper1-service-gap`` (Spec 01 R14, R15\u2013R18; OQ-46); ``change_causes`` of its scenario runs\n(why the supply changes: the trip, hours per person and each new facility, Spec 01 \u00a78.4;\nOQ-60); ``gap_explanations`` (per core unit and gap state, how often each cause is in each\nstate in the unit's draws and in the draws of all core units) and ``gap_statements`` (per core\nunit and cause, whether it is a standing difficulty and whether a high gap depends on it, with\nthe measures; Spec 01 \u00a74.4, R26; OQ-50); ``gap_what_if`` (for the whole area, how likely each\ngap state would be if only one cause were set: a guide to which scenario to try, never a\nresult; OQ-61); ``bbn_cpts`` and ``bbn_explanations`` only of runs\nbefore ``paper1-service-gap`` 0.13.0, which learned a network (OQ-4, amended 2026-12-26);\n``edge_effect_test`` (the current\nsituation again with 3/4 of the buffer limit, per service; Spec 01 R3a; OQ-28 decision 3);\n``origin_gaps`` (per origin of a unit with several: its gap and its share of the unit's gap,\nand whether that share is disproportionate; Spec 01 R13a; OQ-51).",
         "operationId": "run_table_runs__run_id__tables__name__get",
         "parameters": [
           {
@@ -10671,6 +10671,7 @@
                 "change_causes",
                 "gap_explanations",
                 "gap_statements",
+                "gap_what_if",
                 "bbn_cpts",
                 "bbn_explanations",
                 "edge_effect_test",
