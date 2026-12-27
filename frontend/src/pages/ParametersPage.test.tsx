@@ -441,7 +441,12 @@ describe("ParametersPage", () => {
     const body = calls.find((c) => c.path === "/parameter-set/overrides")?.body as SavedBody;
     expect(body.note).toBe("Social services desk: Desk diary");
     expect(body.overrides).toEqual([
-      { kind: "services", row: { ...DESK, visit_length_min: "45" }, from_operation_data: false },
+      {
+        kind: "services",
+        row: { ...DESK, visit_length_min: "45" },
+        from_operation_data: false,
+        source: "Desk diary",
+      },
     ]);
   });
 

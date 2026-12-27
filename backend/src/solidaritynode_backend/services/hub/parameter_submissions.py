@@ -113,6 +113,7 @@ def receive(
             "kind": r.kind,
             "row": normalise(r.kind, r.row),
             "based_on": normalise(r.kind, r.based_on) if r.based_on is not None else None,
+            "source": r.source,
         }
         for r in body.rows
     ]

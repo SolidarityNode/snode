@@ -3223,7 +3223,6 @@ export interface components {
       base_package_version: string;
       /**
        * Comment
-       * @description Notes of its rows, one per line
        * @default
        */
       comment: string;
@@ -3549,6 +3548,12 @@ export interface components {
       };
       /** Row No */
       row_no: number;
+      /**
+       * Source
+       * @description Of a service row; empty when it stays in the installation
+       * @default
+       */
+      source: string;
     };
     /**
      * ProposalsOut
@@ -3585,6 +3590,12 @@ export interface components {
       row: {
         [key: string]: string;
       };
+      /**
+       * Source
+       * @description Where a service configuration comes from
+       * @default
+       */
+      source: string;
     };
     /**
      * PublishIn

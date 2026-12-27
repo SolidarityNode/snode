@@ -2181,6 +2181,12 @@ export interface components {
       row: {
         [key: string]: string | number | boolean | null;
       };
+      /**
+       * Source
+       * @description Where a service configuration comes from; a values row has its own column
+       * @default
+       */
+      source: string;
     };
     /**
      * OverrideOut
@@ -2198,6 +2204,12 @@ export interface components {
       row: {
         [key: string]: string;
       };
+      /**
+       * Source
+       * @description Of a service configuration
+       * @default
+       */
+      source: string;
     };
     /**
      * OverrideSetIn
@@ -2459,6 +2471,12 @@ export interface components {
       };
       /** Row No */
       row_no: number;
+      /**
+       * Source
+       * @description Of a service row; empty when it stays in the installation
+       * @default
+       */
+      source: string;
     };
     /**
      * ProposalsOut

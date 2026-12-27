@@ -1058,6 +1058,7 @@
   "proposals.comment": "Σχόλιο: {comment}",
   "proposals.none": "Δεν έχουν παραληφθεί ακόμη τιμές παραμέτρων.",
   "proposals.not_in_hub": "η κεντρική εγκατάσταση δεν έχει πια αυτή την τιμή",
+  "proposals.no_source": "Η πηγή της δεν στάλθηκε.",
   "proposals.not_in_package": "— (δεν υπάρχει στο πακέτο)",
   "proposals.proposed": "Προτεινόμενη τιμή",
   "proposals.received": "Τιμές παραμέτρων που παραλήφθηκαν",

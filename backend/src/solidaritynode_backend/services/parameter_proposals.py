@@ -74,7 +74,7 @@ def show_proposal(
 
     Args:
         row_no: Its place in the submission, from 1.
-        proposal: ``kind``, ``row`` and ``based_on``.
+        proposal: ``kind``, ``row``, ``based_on`` and the ``source`` of a service row.
         widening: The factor for expert ranges of the set in force and of the set with the
             proposals (they differ when the factor itself is proposed).
         hub_row: The hub's row with the same key now (the hub's review only).
@@ -86,6 +86,7 @@ def show_proposal(
         "row_no": row_no,
         "kind": kind,
         "row": proposal["row"],
+        "source": proposal.get("source", ""),
         "range": range_of(kind, proposal["row"], widening[1]),
         "package_row": proposal["based_on"],
         "package_range": range_of(kind, proposal["based_on"], widening[0]),

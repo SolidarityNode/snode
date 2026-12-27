@@ -39,7 +39,7 @@ export function ServiceForm({
   onSave: (
     row: Cells,
     staffLimits: Cells[],
-    note: string,
+    source: string,
     fromOperation: boolean,
   ) => Promise<string[]>;
 }) {
@@ -92,7 +92,7 @@ export function ServiceForm({
         void onSave(
           { ...row, visit_length_min: (row.visit_length_min ?? "").trim().replace(",", ".") },
           staffLimits,
-          `${name}: ${source}`,
+          source,
           fromOperation,
         ).then(setProblems);
       }}

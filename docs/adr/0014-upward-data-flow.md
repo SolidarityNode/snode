@@ -216,11 +216,11 @@ Implementation (#122, 2026-12-27):
 - **Refused rows.** The rows of a submission the hub's validation refused are proposed again once
   one of them is corrected or removed. Until then they are not put next to other changes, which
   would be refused with them.
-- **Source of a service configuration.** A service row has no source column: its source is the
-  note it was saved with. It goes to the hub, in the submission's comment, with every submission
-  that holds the row, also when a later change takes the row along or another value is marked.
-  It stays here only when the same save also changed a value that is, or later became, marked,
-  because the note could describe that value. Any other note goes only when no row is marked.
+- **Source of a service configuration.** `services.csv` has no source column, so the override row
+  keeps the source given in the form, and it goes to the hub with every submission that holds the
+  row. A corrected source is proposed like a corrected value. It stays here when the same text was
+  also the source of a value that was then, or later became, marked as operation data. The note of
+  an override set, which is free text, never leaves.
 - **One submission at a time.** The sync locks and commits each submission alone, so a save during
   a sync waits for one submission at most.
 - **Values from operation data.** They are never in a submission. When

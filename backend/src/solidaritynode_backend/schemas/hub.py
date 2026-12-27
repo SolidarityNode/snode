@@ -616,6 +616,9 @@ class ProposedRowIn(BaseModel):
     based_on: dict[str, str] | None = Field(
         description="The package row it replaces; empty when it adds a key"
     )
+    source: str = Field(
+        default="", max_length=500, description="Where a service configuration comes from"
+    )
 
 
 class ParameterSubmissionIn(BaseModel):
@@ -631,9 +634,7 @@ class ParameterSubmissionIn(BaseModel):
     id: uuid.UUID
     study_area_id: str
     base_package_version: str
-    comment: str = Field(
-        default="", max_length=10_000, description="Notes of its rows, one per line"
-    )
+    comment: str = Field(default="", max_length=500)
     submitted_by: str = Field(pattern=r"^u-[0-9a-f]{8}$", description="Pseudonymous user id")
     submitter_role: Literal["analyst", "admin"]
     rows: list[ProposedRowIn] = Field(min_length=1, max_length=2000)

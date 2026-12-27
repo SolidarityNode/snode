@@ -8,7 +8,8 @@ Each part is created only in a database of its role (``stored_role``):
 
 * **municipality**: ``submissions`` takes the kind ``parameters``, which belongs to the study
   area and not to one municipality (``municipality_id`` is empty) and names the override set it
-  came from (``override_set``);
+  came from (``override_set``); ``parameter_override_rows.source`` is where a service
+  configuration comes from (``services.csv`` has no such column);
 * **hub**: ``hub_parameter_submissions`` (one row per submission of parameter overrides received,
   with its review and, once approved, the parameter set version that adopted it) and
   ``hub_parameter_sets.adopted_sources`` (the sources of adopted values, cited by the package
@@ -35,6 +36,7 @@ MUNICIPALITY = [
     "ALTER TABLE submissions ADD CONSTRAINT submissions_subject_check CHECK "
     "(CASE WHEN kind = 'parameters' THEN override_set IS NOT NULL AND municipality_id IS NULL "
     "ELSE override_set IS NULL AND municipality_id IS NOT NULL END)",
+    "ALTER TABLE parameter_override_rows ADD COLUMN source text NOT NULL DEFAULT ''",
 ]
 
 HUB = [
@@ -80,6 +82,7 @@ def downgrade() -> None:
         op.execute("ALTER TABLE hub_parameter_sets DROP COLUMN adopted_sources")
         op.execute("DROP TABLE hub_parameter_submissions")
     elif role == "municipality":
+        op.execute("ALTER TABLE parameter_override_rows DROP COLUMN source")
         op.execute("DELETE FROM submissions WHERE kind = 'parameters'")
         op.execute("ALTER TABLE submissions DROP CONSTRAINT submissions_subject_check")
         op.execute("ALTER TABLE submissions DROP COLUMN override_set")

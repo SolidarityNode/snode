@@ -66,6 +66,7 @@ export function ParametersPage() {
     kind: o.kind,
     row: o.row,
     from_operation_data: o.from_operation_data,
+    source: o.source,
   }));
 
   const save = async (overrides: Override[], note = ""): Promise<string[]> => {
@@ -203,7 +204,10 @@ export function ParametersPage() {
           })}
           onCancel={close}
           onSave={(row, fromOperation) =>
-            save([...without(row), { kind: "values", row, from_operation_data: fromOperation }])
+            save([
+              ...without(row),
+              { kind: "values", row, from_operation_data: fromOperation, source: "" },
+            ])
           }
         />
       )}
@@ -215,7 +219,10 @@ export function ParametersPage() {
           catalog={catalog}
           onCancel={close}
           onSave={(row, fromOperation) =>
-            save([...current, { kind: "values", row, from_operation_data: fromOperation }])
+            save([
+              ...current,
+              { kind: "values", row, from_operation_data: fromOperation, source: "" },
+            ])
           }
         />
       )}
@@ -226,18 +233,19 @@ export function ParametersPage() {
           name={serviceName(open.service.service_id)}
           state={state}
           onCancel={close}
-          onSave={(row, staffLimits, note, fromOperation) =>
+          onSave={(row, staffLimits, source, fromOperation) =>
             save(
               [
                 ...withoutService(open.service.service_id, row.who_travels),
-                { kind: "services", row, from_operation_data: fromOperation },
+                { kind: "services", row, from_operation_data: fromOperation, source },
                 ...staffLimits.map((r) => ({
                   kind: "values" as const,
                   row: r,
                   from_operation_data: fromOperation,
+                  source: "",
                 })),
               ],
-              note,
+              `${serviceName(open.service.service_id)}: ${source}`,
             )
           }
         />

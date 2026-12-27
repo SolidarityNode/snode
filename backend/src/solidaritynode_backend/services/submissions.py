@@ -48,7 +48,7 @@ from solidaritynode_backend.config import Settings
 from solidaritynode_backend.installation_token import installation_id_of
 from solidaritynode_backend.jobs import JobContext, PostgresJobRunner
 from solidaritynode_backend.messages import msg
-from solidaritynode_backend.orm import DataVersion, ParameterOverrideSet
+from solidaritynode_backend.orm import DataVersion, ParameterOverrideRow, ParameterOverrideSet
 from solidaritynode_backend.services.hub.common import HubError, check, jsonb
 from solidaritynode_backend.services.hub.facilities import (
     DataVersionFeatureSource,
@@ -62,6 +62,7 @@ from solidaritynode_backend.services.hub.installations import offline_key
 from solidaritynode_backend.services.packages import stage_upload
 from solidaritynode_backend.services.parameter_overrides import (
     OverrideRow,
+    as_text,
     effective_set,
     key_of,
     known_ids,
@@ -456,9 +457,12 @@ def _request_withdrawal(db: Session, sub: Row, note: str, user_id: int | None = 
 
 
 def _told(
-    db: Session, package_id: str, overrides: Mapping[tuple[str, ...], dict[str, str]]
-) -> dict[tuple[str, ...], dict[str, str]]:
-    """The last row submitted per key, so that a save proposes only what changed since.
+    db: Session,
+    package_id: str,
+    overrides: Mapping[tuple[str, ...], OverrideRow],
+    private: Collection[str],
+) -> dict[tuple[str, ...], Mapping[str, Any]]:
+    """The last proposal submitted per key, so that a save proposes only what changed since.
 
     A submission taken back because of a value from operation data does not count: its other rows
     are proposed again. So are those of a submission the hub refused, once one of its rows was
@@ -469,8 +473,9 @@ def _told(
         db: Session of a municipal installation.
         package_id: The package id the submissions override.
         overrides: The override rows now, by key, without those from operation data.
+        private: The sources that stay here (:func:`_private_sources`).
     """
-    told: dict[tuple[str, ...], dict[str, str]] = {}
+    told: dict[tuple[str, ...], Mapping[str, Any]] = {}
     for sub in db.execute(
         text(
             "SELECT s.rows, s.status, s.hub_changeset_id FROM submissions s "
@@ -479,9 +484,12 @@ def _told(
         ),
         {"p": package_id, "n": msg("submission.now_local_only")},
     ).mappings():
-        rows = {_proposal_key(p): p["row"] for p in sub["rows"]}
+        rows = {_proposal_key(p): p for p in sub["rows"]}
         if sub["status"] == "rejected_by_validation" and (
-            sub["hub_changeset_id"] is None or not rows.items() <= overrides.items()
+            sub["hub_changeset_id"] is None
+            or not all(
+                key in overrides and _is_told(p, overrides[key], private) for key, p in rows.items()
+            )
         ):
             continue
         told.update(rows)
@@ -534,49 +542,35 @@ def _with_what_they_need(
     return rows, left_out
 
 
-def _service_note(
-    db: Session,
-    package_id: str,
-    version: int,
-    service: OverrideRow,
-    local: Collection[tuple[str, ...]],
-) -> str:
-    """Where a service configuration comes from: the note of the set that gave it its content.
+def _private_sources(db: Session, package_id: str) -> set[str]:
+    """Source texts that stay here because they also described a value from operation data.
 
-    A later set keeps the row but has the note of its own change, so the note is that of the first
-    set of the unbroken run, up to ``version``, with this same row. It is left out when a row that
-    set changed is computed from operation data, then or now (``local``, the keys marked in
-    ``version``), because it could describe that row.
+    The form gives one source to a service and to the time limits saved with it. Once one of these
+    values is marked, in any override set, the texts it had up to then may tell something about
+    the operation data, so they do not leave with the service either.
     """
-
-    def content(o: OverrideRow) -> tuple[Any, ...]:
-        return (*key_of(o.kind, o.row), tuple(sorted(o.row.items())), o.from_operation_data)
-
-    wanted = content(service)
-    rows = {content(o): o for o in override_rows(db, package_id, version)}
-    while version > 1:
-        before = {content(o): o for o in override_rows(db, package_id, version - 1)}
-        if wanted not in before:
-            break
-        version, rows = version - 1, before
-    else:
-        before = {}
-    changed = [o for c, o in rows.items() if c not in before]
-    if any(o.from_operation_data or key_of(o.kind, o.row) in local for o in changed):
-        return ""
-    return _set_note(db, package_id, version)
+    texts: dict[tuple[str, ...], set[str]] = {}
+    private: set[str] = set()
+    for row in db.scalars(
+        select(ParameterOverrideRow)
+        .join(ParameterOverrideSet, ParameterOverrideSet.id == ParameterOverrideRow.set_id)
+        .where(ParameterOverrideSet.package_id == package_id)
+        .order_by(ParameterOverrideSet.version)
+    ):
+        content = {k: as_text(v) for k, v in row.properties.items()}
+        source = row.source if row.kind == "services" else content.get("source", "")
+        known = texts.setdefault(key_of(row.kind, content), set())  # type: ignore[arg-type]
+        known.add(source.strip())
+        if row.from_operation_data:
+            private |= known
+    return private - {""}
 
 
-def _set_note(db: Session, package_id: str, version: int) -> str:
-    return (
-        db.scalar(
-            select(ParameterOverrideSet.note).where(
-                ParameterOverrideSet.package_id == package_id,
-                ParameterOverrideSet.version == version,
-            )
-        )
-        or ""
-    )
+def _is_told(told: Mapping[str, Any] | None, o: OverrideRow, private: Collection[str]) -> bool:
+    """Whether the hub was sent this row; a source that stays here is not a difference."""
+    if told is None or told["row"] != o.row:
+        return False
+    return o.source in private or told.get("source", "") == o.source
 
 
 def propose_overrides(
@@ -591,9 +585,9 @@ def propose_overrides(
     package's. With a hub connection it is queued at once; without one it is a draft, to send
     later or to export as a file.
 
-    Every service configuration goes with its source, the note it was saved with
-    (:func:`_service_note`). The set's own note goes along only when no row of the set is computed
-    from operation data, because it could describe that row.
+    A service configuration goes with its source, except one that also described a value from
+    operation data (:func:`_private_sources`). The set's note never leaves: it is free text about
+    the whole save.
 
     Args:
         db: Session of a municipal installation.
@@ -612,7 +606,8 @@ def propose_overrides(
     local = {key_of(o.kind, o.row) for o in overrides if o.from_operation_data}
     _keep_local(db, settings, dv.package_id, local, user_id)
     rest = {key: o for o in overrides if (key := key_of(o.kind, o.row)) not in local}
-    told = _told(db, dv.package_id, {key: o.row for key, o in rest.items()})
+    private = _private_sources(db, dv.package_id)
+    told = _told(db, dv.package_id, rest, private)
     known = known_ids(db, dv)
     values, services = package_rows(db, dv)
     package = {key_of("values", r): r for r in values} | {
@@ -627,30 +622,27 @@ def propose_overrides(
     proposed, left_out = _with_what_they_need(
         db,
         dv,
-        [o for key, o in changed.items() if told.get(key) != o.row],
-        [o for key, o in changed.items() if told.get(key) == o.row],
+        [o for key, o in changed.items() if not _is_told(told.get(key), o, private)],
+        [o for key, o in changed.items() if _is_told(told.get(key), o, private)],
     )
     if not proposed:
         return None
     rows = [
-        {"kind": o.kind, "row": o.row, "based_on": package.get(key)}
+        {
+            "kind": o.kind,
+            "row": o.row,
+            "based_on": package.get(key),
+            "source": "" if o.source in private else o.source,
+        }
         for key, o in changed.items()
         if o in proposed
     ]
-    notes = [
-        _service_note(db, dv.package_id, version, o, local)
-        for o in proposed
-        if o.kind == "services"
-    ]
-    if not local:
-        notes.append(_set_note(db, dv.package_id, version))
-    comment = "\n".join(dict.fromkeys(n for n in notes if n))
     submission_id = uuid.uuid4()
     db.execute(
         text(
             "INSERT INTO submissions (id, kind, override_set, data_version_id, package_id, "
-            "base_package_version, comment, rows, report, items, created_by) VALUES (:id, "
-            "'parameters', :n, :dv, :pkg, :v, :c, CAST(:rows AS jsonb), "
+            "base_package_version, rows, report, items, created_by) VALUES (:id, "
+            "'parameters', :n, :dv, :pkg, :v, CAST(:rows AS jsonb), "
             "'{\"entries\": [], \"errors\": 0}', '[]', :u)"
         ),
         {
@@ -659,7 +651,6 @@ def propose_overrides(
             "dv": dv.id,
             "pkg": dv.package_id,
             "v": dv.version,
-            "c": comment,
             "rows": jsonb(rows),
             "u": user_id,
         },
@@ -939,6 +930,8 @@ def payload(db: Session, sub: Row) -> dict[str, Any]:
         }
         if any(_proposal_key(p) in local for p in sub["rows"]):
             raise HubError("submission.operation_data", status=409, id=sub["id"])
+        # Again here: a value may have been marked after the submission was made.
+        private = _private_sources(db, sub["package_id"])
         return {
             "kind": "parameters",
             "id": str(sub["id"]),
@@ -946,7 +939,7 @@ def payload(db: Session, sub: Row) -> dict[str, Any]:
             "base_package_version": sub["base_package_version"],
             "comment": sub["comment"],
             **who,
-            "rows": sub["rows"],
+            "rows": [{**p, "source": ""} if p.get("source") in private else p for p in sub["rows"]],
         }
     based_on = {
         str(i["facility_id"]): {
@@ -1347,7 +1340,7 @@ def _sync(db: Session, client: HubClient, ctx: JobContext | None) -> None:
             if str(sub["id"]) in by_id:
                 _apply(db, sub, by_id[str(sub["id"])])
     step(0.85)
-    for sub in db.execute(text("SELECT * FROM submissions WHERE status = 'approved'")).mappings():
+    for sub in _one_by_one(db, "status = 'approved'"):
         ids = "parameter_submission_ids" if sub["kind"] == "parameters" else "changeset_ids"
         version = next(
             (p["version"] for p in me["packages"] if sub["hub_changeset_id"] in p.get(ids, [])),

@@ -60,6 +60,12 @@ export function ProposalsTable({
                 </td>
                 <td>
                   <ValueText kind={r.kind} row={r.row} range={r.range} info={known} />
+                  {r.kind === "services" && (
+                    <>
+                      <br />
+                      <span className="muted">{r.source || t("proposals.no_source")}</span>
+                    </>
+                  )}
                   {extra?.(r)}
                 </td>
               </tr>

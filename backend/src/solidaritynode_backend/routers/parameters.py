@@ -77,7 +77,7 @@ def _active(db: Session) -> DataVersion:
 
 def _rows(body: OverrideSetIn) -> list[OverrideRow]:
     return [
-        OverrideRow(o.kind, normalise(o.kind, o.row), None, o.from_operation_data)
+        OverrideRow(o.kind, normalise(o.kind, o.row), None, o.from_operation_data, o.source.strip())
         for o in body.overrides
     ]
 
@@ -175,7 +175,12 @@ def get_parameter_set(user: CurrentUser, db: Db) -> ParameterSetOut:
         values=value_rows,
         services=service_rows,
         overrides=[
-            OverrideOut(kind=o.kind, row=o.row, from_operation_data=o.from_operation_data)
+            OverrideOut(
+                kind=o.kind,
+                row=o.row,
+                from_operation_data=o.from_operation_data,
+                source=o.source,
+            )
             for o in override_rows(db, dv.package_id, effective.override_set)
         ],
         sets=sets,

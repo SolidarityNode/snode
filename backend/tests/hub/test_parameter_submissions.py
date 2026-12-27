@@ -328,16 +328,18 @@ def test_only_what_changed_since_the_last_submission_is_proposed(linked: dict[st
     assert _save(analyst, walk, _visits(1))["submission"] is None
 
 
-def test_a_service_configuration_goes_with_its_note(linked: dict[str, Any]) -> None:
+def test_a_service_configuration_goes_with_its_source(linked: dict[str, Any]) -> None:
     analyst = _login(linked["app"], "analyst")
     state = analyst.get("/parameter-set").json()
     desk = next(s["effective"] for s in state["services"] if s["service_id"] == "S-SD")
     change = {"kind": "services", "row": {**desk, "visit_length_min": "45"}}
-    _save(analyst, change, note="Desk: annual report 2025")
+    change["source"] = "Annual report 2025"
+    _save(analyst, change, note=f"Free text: {SECRET}")
     _sync(linked)
     hub = linked["hub_admin"]
     seen = hub.get("/hub/parameter-submissions/1").json()
-    assert seen["comment"] == "Desk: annual report 2025"
+    assert (seen["proposals"]["rows"][0]["source"], seen["comment"]) == ("Annual report 2025", "")
+    assert analyst.get("/parameter-set").json()["overrides"][0]["source"] == "Annual report 2025"
     row = seen["proposals"]["rows"][0]
     assert (row["package_row"]["visit_length_min"], row["row"]["visit_length_min"]) == ("30", "45")
     assert row["range"] is None  # a setting, not an uncertain value
@@ -346,8 +348,14 @@ def test_a_service_configuration_goes_with_its_note(linked: dict[str, Any]) -> N
     assert hub.get(BASE).json()[0]["changes"]["changed"] == ["service S-SD"]
 
 
-def _comments(linked: dict[str, Any]) -> list[str]:
-    return [body["comment"] for body in linked["fake"].bodies(SUBMIT)]
+def _desk_sources(linked: dict[str, Any]) -> list[str]:
+    """The source the desk went with, per submission the hub was sent."""
+    rows = [r for body in linked["fake"].bodies(SUBMIT) for r in body["rows"]]
+    return [r["source"] for r in rows if r["kind"] == "services"]
+
+
+def _traffic(linked: dict[str, Any]) -> bytes:
+    return b"".join(b or b"" for _, _, b in linked["fake"].requests)
 
 
 def test_a_service_configuration_keeps_its_source_in_later_submissions(
@@ -355,40 +363,78 @@ def test_a_service_configuration_keeps_its_source_in_later_submissions(
 ) -> None:
     """A change that takes the service along, and a marked value, do not lose where it is from."""
     analyst = _login(linked["app"], "analyst")
-    desk = _desk(analyst)
-    _save(analyst, desk, _staff("walk"), _staff("car"), note="Desk: decision 12")
+    desk = _desk(analyst, source="Decision 12")
+    _save(analyst, desk, _staff("walk"), _staff("car"))
     _sync(linked)
     # Only a staff limit changes: the service goes along, with its own source.
     _save(analyst, desk, _staff("walk"), _staff("car", 20))
     _sync(linked)
-    # A marked value elsewhere: its note stays here, the source of the desk still goes.
     marked = _visits(0.0341, from_operation_data=True)
     _save(analyst, desk, _staff("walk"), _staff("car", 20), marked, note=f"Visits: {SECRET}")
     _save(analyst, desk, _staff("walk"), _staff("car", 15), marked)
     _sync(linked)
-    # A new configuration has a new source, also next to the marked value.
-    longer = _desk(analyst, 45)
-    _save(analyst, longer, _staff("walk"), _staff("car", 15), marked, note="Desk: decision 13")
+    # Only the source is corrected: the hub is told, and later submissions have the new one.
+    desk["source"] = "Decision 14"
+    corrected = _save(analyst, desk, _staff("walk"), _staff("car", 15), marked)
+    assert corrected["submission"] is not None
     _sync(linked)
-    assert _sent_rows(linked) == [WHOLE_DESK] * 4
-    assert _comments(linked) == ["Desk: decision 12"] * 3 + ["Desk: decision 13"]
-    assert SECRET.encode() not in b"".join(b or b"" for _, _, b in linked["fake"].requests)
+    _save(analyst, desk, _staff("walk"), _staff("car", 10), marked)
+    _sync(linked)
+    assert _sent_rows(linked) == [WHOLE_DESK] * 5
+    assert _desk_sources(linked) == ["Decision 12"] * 3 + ["Decision 14"] * 2
+    assert SECRET.encode() not in _traffic(linked)
 
 
-def test_a_note_that_may_describe_a_marked_value_stays_here(linked: dict[str, Any]) -> None:
-    """The note of a save that also changed a value marked then, or marked later."""
+@pytest.mark.parametrize("later", ["replaced", "removed", "removed with a service change"])
+def test_a_source_shared_with_a_marked_value_stays_here(linked: dict[str, Any], later: str) -> None:
+    """The form gives one source to a service and its limits; one limit is then marked."""
     analyst = _login(linked["app"], "analyst")
-    desk = _desk(analyst)
-    limits = (_staff("walk"), _staff("car"))
-    both = f"Desk and visits: {SECRET}"
-    _save(analyst, desk, *limits, _visits(0.0341, from_operation_data=True), note=both)
+
+    def limit(mode: str, source: str = SECRET, **extra: Any) -> dict[str, Any]:
+        row = _staff(mode, **extra)
+        row["row"]["source"] = source
+        return row
+
+    desk = _desk(analyst, source=SECRET)
+    _save(analyst, desk, limit("walk", "Agreement"), limit("car"))  # not sent yet
+    trips = limit("car", "Trips log", value=17, from_operation_data=True)
+    _save(analyst, desk, limit("walk", "Agreement"), trips)
+    if later == "replaced":
+        _save(analyst, desk, limit("walk", "Agreement"), limit("car", "Agreement", value=20))
+    else:
+        _save(analyst)
+        if later != "removed":
+            desk = _desk(analyst, 45, source=SECRET)
+        _save(analyst, desk, limit("walk", "Agreement"), limit("car", "Agreement", value=20))
     _sync(linked)
-    longer = _desk(analyst, 45)
-    _save(analyst, longer, *limits, _visits(0.05), note=both)  # not marked yet, and not sent
-    _save(analyst, longer, *limits, _visits(0.05, from_operation_data=True))
+    assert _sent_rows(linked) == [WHOLE_DESK]
+    assert _desk_sources(linked) == [""]
+    assert SECRET.encode() not in _traffic(linked)
+    # What stays here is no difference: an unrelated value goes alone.
+    now = (desk, limit("walk", "Agreement"), limit("car", "Agreement", value=20))
+    _save(analyst, *now, _walk(10, 15, 20))
     _sync(linked)
-    assert _sent_rows(linked) == [WHOLE_DESK] * 2
-    assert _comments(linked) == ["", ""]
+    assert _sent_rows(linked)[1:] == [["t0 walk"]]
+
+
+def test_a_source_that_became_private_is_taken_out_when_sending(linked: dict[str, Any]) -> None:
+    """The desk alone is queued; a value with the same source is marked before the worker runs."""
+    analyst = _login(linked["app"], "analyst")
+    desk = _desk(analyst, 45, source=SECRET)
+    state = analyst.get("/parameter-set").json()
+    package = next(s["package"] for s in state["services"] if s["service_id"] == "S-SD")
+    desk["row"]["who_travels"] = package["who_travels"]
+    _save(analyst, desk)
+    _save(analyst, desk, _visits(0.0341, from_operation_data=True))
+    _sync(linked)
+    assert (_sent_rows(linked), _desk_sources(linked)) == ([["S-SD"]], [""])
+    assert SECRET.encode() not in _traffic(linked)
+
+
+def test_only_a_service_has_a_source_of_its_own(linked: dict[str, Any]) -> None:
+    analyst = _login(linked["app"], "analyst")
+    body = {"overrides": [_walk(10, 15, 20, source="twice")], "note": ""}
+    assert analyst.post("/parameter-set/overrides", json=body).status_code == 422
 
 
 def test_marking_a_value_during_a_sync_does_not_fail(

@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
-from typing import Literal
+from typing import Literal, Self
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 SubmissionStatus = Literal[
     "draft",
@@ -35,6 +35,17 @@ class OverrideIn(BaseModel):
     from_operation_data: bool = Field(
         default=False, description="Computed from the installation's own operation data"
     )
+    source: str = Field(
+        default="",
+        max_length=500,
+        description="Where a service configuration comes from; a values row has its own column",
+    )
+
+    @model_validator(mode="after")
+    def _one_source(self) -> Self:
+        if self.kind == "values" and self.source:
+            raise ValueError("a values row has its source in its own column")
+        return self
 
 
 class OverrideSetIn(BaseModel):
@@ -74,6 +85,7 @@ class OverrideOut(BaseModel):
     kind: Literal["values", "services"]
     row: dict[str, str]
     from_operation_data: bool
+    source: str = Field(default="", description="Of a service configuration")
 
 
 class ValueRowOut(BaseModel):
@@ -204,6 +216,9 @@ class ProposalRowOut(BaseModel):
     row_no: int
     kind: Literal["values", "services"]
     row: dict[str, str]
+    source: str = Field(
+        default="", description="Of a service row; empty when it stays in the installation"
+    )
     range: RangeOut | None = Field(description="Empty for a service row, which has no range")
     package_row: dict[str, str] | None = Field(
         description="The row of the municipality's package it replaces; empty when it adds one"

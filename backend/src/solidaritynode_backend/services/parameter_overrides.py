@@ -89,12 +89,16 @@ def row_sha256(kind: Kind, row: Mapping[str, str]) -> str:
 
 @dataclass(frozen=True)
 class OverrideRow:
-    """One row of an override set, with what it replaced when it was saved."""
+    """One row of an override set, with what it replaced when it was saved.
+
+    ``source`` is where a service configuration comes from; a values row has its own column.
+    """
 
     kind: Kind
     row: dict[str, str]
     replaces_sha256: str | None = None
     from_operation_data: bool = False
+    source: str = ""
 
 
 @dataclass(frozen=True)
@@ -178,6 +182,7 @@ def override_rows(db: Session, package_id: str, version: int) -> list[OverrideRo
             _row(VALUE_COLUMNS if r.kind == "values" else SERVICE_COLUMNS, r.properties),
             r.replaces_sha256,
             r.from_operation_data,
+            r.source,
         )
         for r in rows
     ]
@@ -400,6 +405,7 @@ def save_override_set(
                 properties=o.row,
                 replaces_sha256=replaced.get(key_of(o.kind, o.row)),
                 from_operation_data=o.from_operation_data,
+                source=o.source,
             )
         )
     return version

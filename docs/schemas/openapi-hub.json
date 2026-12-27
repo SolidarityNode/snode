@@ -3351,8 +3351,7 @@
           },
           "comment": {
             "default": "",
-            "description": "Notes of its rows, one per line",
-            "maxLength": 10000,
+            "maxLength": 500,
             "title": "Comment",
             "type": "string"
           },
@@ -4143,6 +4142,12 @@
           "row_no": {
             "title": "Row No",
             "type": "integer"
+          },
+          "source": {
+            "default": "",
+            "description": "Of a service row; empty when it stays in the installation",
+            "title": "Source",
+            "type": "string"
           }
         },
         "required": [
@@ -4230,6 +4235,13 @@
             },
             "title": "Row",
             "type": "object"
+          },
+          "source": {
+            "default": "",
+            "description": "Where a service configuration comes from",
+            "maxLength": 500,
+            "title": "Source",
+            "type": "string"
           }
         },
         "required": [

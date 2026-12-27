@@ -1794,6 +1794,13 @@
             "description": "Column name to value; missing columns are empty",
             "title": "Row",
             "type": "object"
+          },
+          "source": {
+            "default": "",
+            "description": "Where a service configuration comes from; a values row has its own column",
+            "maxLength": 500,
+            "title": "Source",
+            "type": "string"
           }
         },
         "required": [
@@ -1824,6 +1831,12 @@
             },
             "title": "Row",
             "type": "object"
+          },
+          "source": {
+            "default": "",
+            "description": "Of a service configuration",
+            "title": "Source",
+            "type": "string"
           }
         },
         "required": [
@@ -2434,6 +2447,12 @@
           "row_no": {
             "title": "Row No",
             "type": "integer"
+          },
+          "source": {
+            "default": "",
+            "description": "Of a service row; empty when it stays in the installation",
+            "title": "Source",
+            "type": "string"
           }
         },
         "required": [
