@@ -121,11 +121,13 @@ The hub CRS, declared in every table of `layers.gpkg` and in the manifest.
 - The base step (DP-003) loads the area around a municipality with the hub setting's limit. For
   a study area whose limit is larger than the setting, raise the setting to that limit and run
   the base step again for its municipalities and for the neighbours that have facilities in the
-  hub, so that no neighbour is missing: the units that compete for a facility come with the base
+  buffer, so that no neighbour is missing: the units that compete for a facility come with the base
   step of the facility's own municipality (DP-003 step 2, #385). The study area
   and the check of a parameter set warn when the limit is larger than that of the latest base
-  step of a core municipality (its processing record), or when that step ran with another buffer
-  rule and so without a time limit (#368).
+  step (its processing record) of a core municipality, or of a neighbour with a facility within
+  the limit, or when that step ran with another buffer rule and so without a time limit (#368,
+  #399). Facilities enter the buffer as the base steps load their roads, so look at the warning
+  again after each base step.
 - The public transport `T₀` does not set the limit: the buffer is selected with walking and car
   times.
 - A package keeps every feature of the version before it, so a smaller limit removes nothing

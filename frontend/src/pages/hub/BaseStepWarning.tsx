@@ -2,8 +2,8 @@ import type { HubSchemas } from "../../api/hub";
 import { useT } from "../../i18n/context";
 
 /**
- * Warns that the buffer's time limit is larger than the one the base step of a core municipality
- * ran with, and says what to do (#368). Shows nothing when `below` is empty.
+ * Warns that the buffer's time limit is larger than the one the base step of a core municipality,
+ * or of a neighbour with a facility in the buffer (#399), ran with, and says what to do (#368). Shows nothing when `below` is empty.
  */
 export function BaseStepWarning({
   limit,

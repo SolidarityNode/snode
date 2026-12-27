@@ -69,6 +69,8 @@ A group that the run could not compute stays in the list, greyed out, with the r
 
 Car times include traffic and the time to park, by the type of zone the road or the destination is in (urban, peri-urban, rural); both are values of the [Parameters](parameters.md) page. When the data package has no value for one of them, a note under the group list names it, and car times leave it out.
 
+Public transport is not counted: residents without a car walk to the facilities. A line under the title says so.
+
 **Selected spatial unit:** the map and the table share one selected spatial unit. Click it on the map, and its table row is highlighted and comes into view; click a row, and the map outlines the spatial unit. With the keyboard, move between the rows with Tab or the arrow keys and press Enter or Space. The box **Selected spatial unit** under the map shows its value, its range and what they mean.
 
 **In plain words:** the **Notes** of every row say what the number means, for example: "In a typical week, about 5 appointments for “Social services desk” that the residents of Unit A5 in the group “Older people” without a car would ask for are not covered by the facilities they can reach. These are appointments for the whole spatial unit, not per person. One appointment is one visit to the facility." The number in the sentence is rounded; the exact value and its range are next to it. When the most likely value is 0, the sentence says so, and the range shows how high the value may go.
@@ -127,6 +129,16 @@ A Paper 1 run explains the service gap by four causes: demand, access without a 
 - `gap_statements.csv`: two answers per spatial unit. `standing_difficulty` marks a cause that is unfavourable, compared with the other spatial units, in at least 90 % of the draws: it shows where to act. `depends_on` marks the cause whose values best tell the draws with a high service gap from the others: it shows what is worth measuring better. The table also has the measures behind both answers. The 90 % is provisional.
 
 The explanation says what goes together with a high service gap, not what causes it. Runs made before `paper1-service-gap` 0.13.0 have the tables `bbn_cpts.csv` and `bbn_explanations.csv` instead.
+
+### What if only one cause changed
+
+`gap_what_if.csv` is a guide to which scenario to try. For the whole area, each social group and each service, it says how likely a low, medium or high service gap would be if only one cause were low, medium or high.
+
+- `probability_set`: the probability with that cause set; `probability_as_is`: the probability in the run as it is. For example, a high service gap at the social services desk of the demo goes from 35 % to 13 % if capacity in reach is high.
+- `not_accurate`: the answer rests on too few combinations of causes. `left_out_share` is the share of the draws it could not use; the mark is set above 5 % (provisional).
+- `cannot_be_set`: `staff_travel` where the staff travel to the residents. There, access with and without a car is the same, so access with a car cannot change alone and has no probability.
+
+The guide gives probabilities, not hours or appointments, and depends on how the platform assumes the causes are related. To measure a change, [run a scenario](scenario-editor.md).
 
 ### Samples are kept 30 days
 

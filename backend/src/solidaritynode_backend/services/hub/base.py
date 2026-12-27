@@ -35,7 +35,9 @@ transaction**:
   missing codes, network connectivity per mode (strongly connected components: units whose node
   cannot come back from the main network, cannot reach it, or neither; warnings), population
   (every unit and group, no negative values, totals per municipality equal to the source
-  rows). Errors stop the step: nothing is stored and the report says why.
+  rows), and facilities of the area whose node is no longer their nearest open one (warning;
+  only an import changes a facility). Errors stop the step: nothing is stored and the report says
+  why.
 * **unit nodes**: a source column ``centroid_node_code`` is used if present; otherwise the
   network node nearest to a point inside the unit (an assumption recorded in the report and in
   DP-003, not a method choice).
@@ -878,6 +880,7 @@ def _base(
                 out.affected.add(str(mun))
     if relinked := _relink_facilities(db, out):
         out.checks.append(check("hub.base.facilities_relinked", "info", count=relinked))
+    out.checks.extend(_far_nodes(db))
     # 8. The stored population equals the source rows read for the same units.
     for mun, expected in sorted(population_totals(population, unit_codes).items()):
         stored = int(
@@ -1015,6 +1018,50 @@ def _relink_facilities(db: Session, out: BaseOutcome) -> int:
     ).all()
     out.affected.update(str(m) for (m,) in moved)
     return len(moved)
+
+
+NODE_TOLERANCE_M = 0.01
+"""Two nodes this close to equally far are both the nearest: an import finds the node with the
+coordinates of the file and stores them to the millimetre."""
+
+
+def _far_nodes(db: Session) -> list[Check]:
+    """List the open facilities of the area whose node is no longer their nearest open one (#399).
+
+    An import links a facility to the nearest open node of that day; a base step can open, add or
+    close nodes later. The area is the box around the units of this step, around which the network
+    was read. The facilities are not changed: only an import changes them (DP-004).
+    """
+    return [
+        check(
+            "hub.base.facility_far_node",
+            "warning",
+            id=str(fid),
+            municipality=str(municipality),
+            node=str(node),
+            distance_m=round(distance),
+            nearest=str(nearest),
+            nearest_m=round(nearest_distance),
+        )
+        for fid, municipality, node, distance, nearest, nearest_distance in db.execute(
+            text(
+                "SELECT f.feature_id, f.municipality_id, o.feature_id, "
+                "ST_Distance(f.geom, o.geom), n.feature_id, n.distance "
+                "FROM hub_features f "
+                "JOIN hub_features o ON o.layer = 'network_nodes' "
+                "AND o.feature_id = f.properties->>'node_id' "
+                "CROSS JOIN LATERAL (SELECT c.feature_id, ST_Distance(f.geom, c.geom) AS distance "
+                "FROM hub_features c WHERE c.layer = 'network_nodes' AND c.valid_to IS NULL "
+                "ORDER BY c.geom <-> f.geom LIMIT 1) n "
+                "WHERE f.layer = 'facilities' AND f.valid_to IS NULL AND f.geom && "
+                "(SELECT ST_SetSRID(ST_Extent(geom)::geometry, ST_SRID(f.geom)) FROM hb_unit) "
+                "AND o.feature_id <> n.feature_id AND (o.valid_to IS NOT NULL "
+                "OR ST_Distance(f.geom, o.geom) > n.distance + :tolerance) "
+                "ORDER BY f.municipality_id, f.feature_id"
+            ),
+            {"tolerance": NODE_TOLERANCE_M},
+        )
+    ]
 
 
 def population_totals(

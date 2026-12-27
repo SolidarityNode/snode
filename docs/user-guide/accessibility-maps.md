@@ -21,6 +21,10 @@ Above 100 % means spare capacity. The limits mirror those of the service gap: a 
 
 Each value comes from many draws of the uncertain inputs. The colour shows the **most likely category**: the one that holds the most draws. Click a spatial unit or a facility to see its median and its range, the share of draws in that category, and, for a spatial unit, its nearest facility on foot and by car, with the minutes there and back. By car, traffic and parking change from draw to draw: the facility shown is the nearest in most draws, its minutes are the median with their range, and the share of draws where it is the nearest is given when it is not all of them. Parking is counted on the way there only. The two tables under the map give the same values.
 
+## What limits a facility
+
+Click a facility to see also **What limits the capacity** for the chosen service, in this run: places, staff hours or opening hours, with the share of the draws, and the source of each input. A warning appears when the facility delivers more services per week than its capacity: check its data ([Study area](study-area.md#what-you-see)).
+
 ## Reading them together
 
 - **An orange spatial unit next to an orange facility:** that facility has too few places.
