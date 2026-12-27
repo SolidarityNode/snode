@@ -8,6 +8,8 @@
   exp(3.5 · (0.03 − 0.05)) = 0.93239 → 5.59; mean 6.01.
 * E10 of the demo, 10.8 min at 40 m over 900 m (4.444 %): up exp(0.15554) = 1.16829 → 12.62; down
   exp(3.5 · (0.00556 − 0.05)) = 0.85596 → 9.24; mean 10.93.
+* E14 of the demo, steps of 6 min at 8 % from F2 up to A6: up exp(0.28) = 1.32313 → 7.94; down
+  exp(3.5 · (0.03 − 0.05)) = 0.93239 → 5.59.
 """
 
 from __future__ import annotations
@@ -203,32 +205,50 @@ def test_residents_and_walking_staff_take_the_mean_of_both_ways(area: StudyArea)
     )
 
 
-def test_no_access_on_foot_without_a_way_back(area: StudyArea) -> None:
-    """Closing the steps E14 and the road E10 one way leaves A6 no way back from F2 on foot by
-    them; the way round, past F1, is beyond ``T₀``, so nothing is covered on foot at A6."""
-    closed = NetworkDisruption(
-        frozenset({WALK}),
-        frozenset({"E10", "E14"}),
-        directions={"E10": "inDirection", "E14": "inDirection"},
-    )
+def _closed_uphill(area: StudyArea, *edges: str) -> ModelResult:
+    """The run with ``edges``, drawn from F2 up to A6, closed on foot in that direction only."""
     scenario = Scenario(
         id=ScenarioId("s"),
         name="s",
         kind=ScenarioKind.DISRUPTION,
-        network_disruption=closed,
+        network_disruption=NetworkDisruption(
+            frozenset({WALK}), frozenset(edges), directions=dict.fromkeys(edges, "inDirection")
+        ),
         rationing=Rationing.UNIFORM,
     )
-    closable = _edges(area, lambda e: dataclasses.replace(e, closable=True))
-    result = _paper1(closable, scenario)
+    return _paper1(_edges(area, lambda e: dataclasses.replace(e, closable=True)), scenario)
+
+
+def _walking_coverage(result: ModelResult, unit: str) -> float:
+    value = next(
+        c.value
+        for c in result.cells
+        if (c.unit, c.group, c.service, c.indicator) == (unit, "ALL", "S-SD", "accessibility_walk")
+    )
+    assert value is not None
+    return value
+
+
+def test_a_road_closed_one_way_sends_only_that_way_round(area: StudyArea) -> None:
+    """With the steps E14 closed uphill only, A6 still walks down them to F2 (5.59 min) and
+    comes back by the road E10 (12.62 min). The mean, 9.11 min, is well within ``T₀``: access
+    on foot stays, lower than with the steps open both ways (mean 6.77 min)."""
+    result = _closed_uphill(area, "E14")
+    row = _nearest(result, "A6", "S-SD")
+    assert (row["facility_id"], row["beyond_share"]) == ("F2", 0.0)
+    assert row["outward_min"] == pytest.approx(5.59, abs=5e-3)
+    assert row["return_min"] == pytest.approx(12.62, abs=5e-3)
+    assert 0 < _walking_coverage(result, "A6") < _walking_coverage(_paper1(area), "A6")
+
+
+def test_no_access_on_foot_without_a_way_back(area: StudyArea) -> None:
+    """Closing the steps E14 and the road E10 one way leaves A6 no way back from F2 on foot by
+    them; the way round, past F1, is beyond ``T₀``, so nothing is covered on foot at A6."""
+    result = _closed_uphill(area, "E10", "E14")
     row = _nearest(result, "A6", "S-SD")
     assert (row["facility_id"], row["beyond_share"]) == ("F2", 1.0)
     assert float(str(row["outward_min"])) < 6 < 60 < float(str(row["return_min"]))
-    covered = next(
-        c.value
-        for c in result.cells
-        if (c.unit, c.group, c.indicator) == ("A6", "ALL", "accessibility_walk")
-    )
-    assert covered == 0
+    assert _walking_coverage(result, "A6") == 0
 
 
 # --- Scenarios, the buffer and the check of the data ---------------------------------------------
