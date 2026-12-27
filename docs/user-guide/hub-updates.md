@@ -40,7 +40,11 @@ Saving on the [Parameters](parameters.md) page makes the submission by itself: t
 
 Its page shows each proposed value next to the package's, both with their range. **History of changes** on the Parameters page shows the status of each submission. If the hub approves it, the value is the default of the next package.
 
-If you mark a value as **Computed from our own operation data** after it was sent, its submission is withdrawn, unless the hub has already started its review. Its other values are proposed again.
+If you mark a value as **Computed from our own operation data** after it was sent, its submission is withdrawn with the next check of the hub, unless the hub has already started its review. Its other values are proposed again.
+
+Some values stand only together: when the staff of a service go to the residents, the service needs both time limits of the staff's trip. A change therefore takes along the earlier values it needs, if the package does not have them yet. If one of those is **local only**, the change is not proposed.
+
+If the hub's checks refuse a submission, correct or remove the value they name: then the rest is proposed again.
 
 ## Connection to the hub (administrators)
 

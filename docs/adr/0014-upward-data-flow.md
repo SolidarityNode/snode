@@ -208,11 +208,21 @@ Implementation (#122, 2026-12-27):
 - **Which rows.** Those the hub was not told about yet: new or changed since the last submission
   that had the key. Removing an override proposes nothing. Rows equal to the package's and rows
   whose key does not resolve are left out.
+- **Rows that stand only together.** The rules of ADR 0021 tie some rows of one service: staff
+  travel needs both staff time limits, a capacity component needs its productivity. Each
+  submission can be checked and approved by itself, so a row takes along the rows submitted
+  earlier that it needs and the package does not have yet, whatever became of that submission. A
+  row that needs a value from operation data is not proposed, and the submission's history says so.
+- **Refused rows.** The rows of a submission the hub's validation refused are proposed again once
+  one of them is corrected or removed. Until then they are not put next to other changes, which
+  would be refused with them.
 - **Values from operation data.** They are never in a submission. The set's note, which says
   where a service configuration comes from, goes along only when no row of the set is marked. When
-  a value already submitted is marked later, its submission is withdrawn (at once if the hub has
-  not received it, else with the next check, as long as its review has not started) and its other
-  rows are proposed again. The one function that builds what leaves, online or as a file, refuses
+  a value already submitted is marked later, its submission is withdrawn, as long as its review
+  has not started, and its other rows are proposed again. A draft, and an exported file the hub has
+  not acknowledged (A3), is withdrawn at once. For any other the hub is asked with the next check,
+  even when no reply of it ever arrived, because the reply may have been lost; until then the
+  submission shows that its withdrawal was requested. The one function that builds what leaves, online or as a file, refuses
   a marked value again, and the hub accepts no such field.
 - **Review.** The hub checks the rows inside the study area's latest parameter set with the rules
   of an upload. Conflicts follow A8, row by row.

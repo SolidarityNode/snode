@@ -14,7 +14,7 @@ the study area (#121, ADR 0021): upload, refusal of a broken row, rows the packa
 (#368). Step 59e publishes a study area without facilities (#366) on a fresh hub. **Synthetic data only**; no scientific
 method is involved.
 
-Steps 59f–59h check postal codes that span two municipalities (OQ-58, #274). Steps 59i–59n check
+Steps 59f–59h check postal codes that span two municipalities (OQ-58, #274). Steps 59i–59o check
 values of the parameter set proposed by the municipality (#122, ADR 0014 A10).
 
 Before you start, complete the one-time setup in [`README.md`](README.md#1-one-time-setup-on-a-fresh-machine-windows-with-wsl2-and-podman).
@@ -804,6 +804,15 @@ then open **Parameters**. ☐
 *Expected:* "After the data update": "Time limit of the trip (T₀) (walking): the package now has your
 value as its default." The history shows the submission **imported**. The demand rate is still a local
 change, **local only**.
+
+**59o.** As `demo-analyst`: **Parameters** → **Social services desk** in the services table →
+**Change** → the staff go to the residents, both time limits of the staff's trip `10`, `15`, `20`,
+source `Decision of the service (fictional)` → save. Then change its visit length to `45` with the
+same source → save. ☐
+
+*Expected:* within a minute **Submissions** lists both as **pending review**, each with 3 parameter
+values: the second takes along the two time limits it needs. In the hub, the second can be
+approved without the first.
 
 ## K. Finish
 

@@ -423,8 +423,12 @@ HUB_MESSAGES: Final[Mapping[str, str]] = MappingProxyType(
             "the hub refused the withdrawal: it has started reviewing the submission"
         ),
         "submission.now_local_only": (
-            "taken back: one of its values is now marked as computed from operation data, "
+            "withdrawal: one of its values is now marked as computed from operation data, "
             "which stays in this installation"
+        ),
+        "submission.needs_local_value": (
+            "not all changes were included: the configuration of {services} needs a value "
+            "computed from operation data, which stays in this installation"
         ),
         "submission.operation_data": (
             "submission {id} has a value computed from operation data; it does not leave this "

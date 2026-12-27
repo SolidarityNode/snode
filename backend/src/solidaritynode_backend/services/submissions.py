@@ -61,6 +61,7 @@ from solidaritynode_backend.services.hub.facilities import (
 from solidaritynode_backend.services.hub.installations import offline_key
 from solidaritynode_backend.services.packages import stage_upload
 from solidaritynode_backend.services.parameter_overrides import (
+    OverrideRow,
     effective_set,
     key_of,
     known_ids,
@@ -69,6 +70,7 @@ from solidaritynode_backend.services.parameter_overrides import (
     package_rows,
     resolves,
     row_sha256,
+    validate_overrides,
 )
 from solidaritynode_backend.services.parameter_proposals import (
     names,
@@ -400,53 +402,136 @@ def _proposal_key(proposal: Mapping[str, Any]) -> tuple[str, ...]:
     return key_of(proposal["kind"], proposal["row"])
 
 
-def _keep_local(db: Session, package_id: str, local: set[tuple[str, ...]], user_id: int) -> None:
+_NOT_TAKEN_BACK = (
+    "NOT EXISTS (SELECT 1 FROM submission_events e WHERE e.submission_id = s.id AND e.note = :n)"
+)
+"""Condition on ``submissions s``: no value of it was marked as operation data since (``:n`` is
+the message ``submission.now_local_only``)."""
+
+
+def _keep_local(
+    db: Session,
+    settings: Settings,
+    package_id: str,
+    local: set[tuple[str, ...]],
+    user_id: int,
+) -> None:
     """Take back open submissions with a value now marked as computed from operation data.
 
-    One the hub has not received never leaves; for one it received, the next sync asks for its
-    withdrawal, which the hub refuses only once its review started.
+    A draft, or an exported file the hub has not acknowledged (ADR 0014 A3), is withdrawn here at
+    once. Any other may be in the hub even without its reply (it can be lost), so the next sync
+    asks the hub, also for one its submitter withdrew here before the hub had answered.
     """
     if not local:
         return
+    asked = False
+    note = msg("submission.now_local_only")
     for sub in db.execute(
         text(
-            "SELECT * FROM submissions WHERE kind = 'parameters' AND package_id = :p AND NOT "
-            "withdraw_requested AND status IN ('draft', 'sent', 'received', 'pending_review') "
+            "SELECT * FROM submissions s WHERE kind = 'parameters' AND package_id = :p AND NOT "
+            "withdraw_requested AND (status IN ('draft', 'sent', 'received', 'pending_review') "
+            "OR status = 'withdrawn' AND sent_at IS NOT NULL AND NOT offline "
+            f"AND hub_changeset_id IS NULL AND {_NOT_TAKEN_BACK}) "
             "ORDER BY override_set FOR UPDATE"
         ),
-        {"p": package_id},
+        {"p": package_id, "n": note},
     ).mappings():
         if not any(_proposal_key(p) in local for p in sub["rows"]):
             continue
-        note = msg("submission.now_local_only")
-        if sub["hub_changeset_id"] is None:
+        if sub["status"] == "draft" or (sub["offline"] and sub["hub_changeset_id"] is None):
             _set_status(db, sub, "withdrawn", user_id=user_id, note=note)
             continue
-        db.execute(
-            text("UPDATE submissions SET withdraw_requested = true WHERE id = :i"),
-            {"i": sub["id"]},
-        )
-        _event(db, sub["id"], sub["status"], sub["status"], user_id=user_id, note=note)
+        _request_withdrawal(db, sub, note, user_id)
+        asked = True
+    if asked and settings.hub_link_enabled:
+        queue_sync(db)
 
 
-def _told(db: Session, package_id: str) -> dict[tuple[str, ...], dict[str, str]]:
+def _request_withdrawal(db: Session, sub: Row, note: str, user_id: int | None = None) -> None:
+    """Have the next sync ask the hub to withdraw a submission."""
+    db.execute(
+        text("UPDATE submissions SET withdraw_requested = true WHERE id = :i"), {"i": sub["id"]}
+    )
+    _event(db, sub["id"], sub["status"], sub["status"], user_id=user_id, note=note)
+
+
+def _told(
+    db: Session, package_id: str, overrides: Mapping[tuple[str, ...], dict[str, str]]
+) -> dict[tuple[str, ...], dict[str, str]]:
     """The last row submitted per key, so that a save proposes only what changed since.
 
-    A submission the hub's validation refused does not count, nor one taken back because of a
-    value from operation data: their other rows are proposed again.
+    A submission taken back because of a value from operation data does not count: its other rows
+    are proposed again. So are those of a submission the hub refused, once one of its rows was
+    corrected or removed; until then the hub would refuse them again, with whatever is next to
+    them. One the hub refused without checking its rows (no ``hub_changeset_id``) never counts.
+
+    Args:
+        db: Session of a municipal installation.
+        package_id: The package id the submissions override.
+        overrides: The override rows now, by key, without those from operation data.
     """
     told: dict[tuple[str, ...], dict[str, str]] = {}
-    for (rows,) in db.execute(
+    for sub in db.execute(
         text(
-            "SELECT s.rows FROM submissions s WHERE s.kind = 'parameters' AND s.package_id = :p "
-            "AND s.status <> 'rejected_by_validation' AND NOT EXISTS (SELECT 1 FROM "
-            "submission_events e WHERE e.submission_id = s.id AND e.note = :n) "
-            "ORDER BY s.override_set"
+            "SELECT s.rows, s.status, s.hub_changeset_id FROM submissions s "
+            "WHERE s.kind = 'parameters' AND s.package_id = :p "
+            f"AND {_NOT_TAKEN_BACK} ORDER BY s.override_set"
         ),
         {"p": package_id, "n": msg("submission.now_local_only")},
-    ):
-        told.update({_proposal_key(p): p["row"] for p in rows})
+    ).mappings():
+        rows = {_proposal_key(p): p["row"] for p in sub["rows"]}
+        if sub["status"] == "rejected_by_validation" and (
+            sub["hub_changeset_id"] is None or not rows.items() <= overrides.items()
+        ):
+            continue
+        told.update(rows)
     return told
+
+
+def _with_what_they_need(
+    db: Session, dv: DataVersion, new: list[OverrideRow], told: list[OverrideRow]
+) -> tuple[list[OverrideRow], list[OverrideRow]]:
+    """Make the changed rows a proposal the hub can check, and approve, by itself.
+
+    Some rows stand only together: a service whose staff travel and its staff time limits, a
+    service and the productivity of its capacity (ADR 0021; always within one service). The hub
+    checks a submission next to its own set, which has nothing of an earlier submission that is
+    pending or rejected, so a row takes along the submitted rows it needs.
+
+    Args:
+        db: Session of a municipal installation.
+        dv: The active data version.
+        new: Override rows the hub was not told about.
+        told: The other override rows, submitted earlier and still not in the package.
+
+    Returns:
+        The rows to propose, and those of ``new`` left out: they need a value computed from
+        operation data, which stays here, so the hub could only refuse them.
+    """
+
+    def stand(rows: list[OverrideRow]) -> bool:
+        return not validate_overrides(db, dv, rows)
+
+    if stand(new):
+        return new, []
+    rows: list[OverrideRow] = []
+    left_out: list[OverrideRow] = []
+    for service in dict.fromkeys(o.row["service_id"] for o in new):
+        mine = [o for o in new if o.row["service_id"] == service]
+        needed = [o for o in told if o.row["service_id"] == service]
+        if stand(mine):
+            needed = []
+        elif stand(mine + needed):
+            for o in list(needed):
+                fewer = [other for other in needed if other is not o]
+                if stand(mine + fewer):
+                    needed = fewer
+        else:
+            needed = []
+            left_out += [o for o in mine if not stand([o])]
+            mine = [o for o in mine if o not in left_out]
+        rows += mine + needed
+    return rows, left_out
 
 
 def propose_overrides(
@@ -454,10 +539,12 @@ def propose_overrides(
 ) -> dict[str, Any] | None:
     """Turn override set ``version``, just saved, into a submission to the hub (caller commits).
 
-    It holds the rows the hub was not told about yet: new ones and those that changed. Left out
-    are rows computed from the installation's own operation data (always), rows whose key does
-    not resolve in the active data, and rows equal to the package's. With a hub connection it is
-    queued at once; without one it is a draft, to send later or to export as a file.
+    It holds the rows the hub was not told about yet: new ones and those that changed, with the
+    earlier ones they need to stand (:func:`_with_what_they_need`). Left out are rows computed
+    from the installation's own operation data (always) and rows that cannot stand without one
+    of those, rows whose key does not resolve in the active data, and rows equal to the
+    package's. With a hub connection it is queued at once; without one it is a draft, to send
+    later or to export as a file.
 
     The set's note says where a service's configuration comes from. It goes along only when no
     row of the set is computed from operation data, because it could describe that row.
@@ -477,27 +564,33 @@ def propose_overrides(
     """
     overrides = override_rows(db, dv.package_id, version)
     local = {key_of(o.kind, o.row) for o in overrides if o.from_operation_data}
-    _keep_local(db, dv.package_id, local, user_id)
-    told = _told(db, dv.package_id)
+    _keep_local(db, settings, dv.package_id, local, user_id)
+    rest = {key: o for o in overrides if (key := key_of(o.kind, o.row)) not in local}
+    told = _told(db, dv.package_id, {key: o.row for key, o in rest.items()})
     known = known_ids(db, dv)
     values, services = package_rows(db, dv)
     package = {key_of("values", r): r for r in values} | {
         key_of("services", r): r for r in services
     }
-    rows = []
-    for o in overrides:
-        key = key_of(o.kind, o.row)
-        based_on = package.get(key)
-        if (
-            key in local
-            or told.get(key) == o.row
-            or not resolves(o, known)
-            or (based_on and row_sha256(o.kind, based_on) == row_sha256(o.kind, o.row))
-        ):
-            continue
-        rows.append({"kind": o.kind, "row": o.row, "based_on": based_on})
-    if not rows:
+    changed = {
+        key: o
+        for key, o in rest.items()
+        if resolves(o, known)
+        and not (key in package and row_sha256(o.kind, package[key]) == row_sha256(o.kind, o.row))
+    }
+    proposed, left_out = _with_what_they_need(
+        db,
+        dv,
+        [o for key, o in changed.items() if told.get(key) != o.row],
+        [o for key, o in changed.items() if told.get(key) == o.row],
+    )
+    if not proposed:
         return None
+    rows = [
+        {"kind": o.kind, "row": o.row, "based_on": package.get(key)}
+        for key, o in changed.items()
+        if o in proposed
+    ]
     note = db.scalar(
         select(ParameterOverrideSet.note).where(
             ParameterOverrideSet.package_id == dv.package_id,
@@ -524,7 +617,9 @@ def propose_overrides(
         },
     )
     pseudonym(db, user_id)
-    _event(db, submission_id, None, "draft", user_id=user_id)
+    left = ", ".join(sorted({o.row["service_id"] for o in left_out}))
+    why = msg("submission.needs_local_value", services=left) if left else ""
+    _event(db, submission_id, None, "draft", user_id=user_id, note=why)
     if settings.hub_link_enabled:
         send(db, settings, user_id, submission_id, None)
     return submissions_of_sets(db, dv.package_id)[version]
@@ -997,8 +1092,9 @@ def _apply(db: Session, sub: Row, remote: Mapping[str, Any]) -> None:
         text(
             "UPDATE submissions SET hub_changeset_id = :c, hub_comment = :m, "
             "hub_decided_at = :d, hub_conflicts = CAST(:x AS jsonb), last_error = NULL, "
-            "withdraw_requested = CASE WHEN :st = 'withdrawn' THEN false "
-            "ELSE withdraw_requested END, updated_at = now() WHERE id = :i"
+            "withdraw_requested = CASE WHEN :st IN ('withdrawn', 'rejected', "
+            "'rejected_by_validation') THEN false ELSE withdraw_requested END, "
+            "updated_at = now() WHERE id = :i"
         ),
         {
             "c": remote["changeset_id"],
@@ -1036,11 +1132,33 @@ def _due(db: Session) -> list[RowMapping]:
         db.execute(
             text(
                 "SELECT * FROM submissions WHERE status = 'sent' AND NOT offline "
+                "AND NOT withdraw_requested "
                 "AND hub_changeset_id IS NULL AND (next_attempt_at IS NULL "
                 "OR next_attempt_at <= now()) ORDER BY sent_at FOR UPDATE SKIP LOCKED"
             )
         ).mappings()
     )
+
+
+def _ask_what_the_hub_has(db: Session, client: HubClient) -> None:
+    """Settle withdrawals of submissions whose reply never came: does the hub have them?
+
+    One it has gets the hub's status, and its withdrawal is then asked for like any other; one it
+    does not have is withdrawn here.
+    """
+    for sub in db.execute(
+        text("SELECT * FROM submissions WHERE withdraw_requested AND hub_changeset_id IS NULL")
+    ).mappings():
+        code, found = client.call(
+            "GET", "/hub/installation/submissions", params={"ids": [str(sub["id"])]}
+        )
+        if code != 200:
+            continue
+        if found:
+            _apply(db, sub, found[0])
+        else:
+            note = msg("submission.now_local_only")
+            _set_status(db, sub, "withdrawn", note=note, withdraw_requested=False)
 
 
 def _unreachable(db: Session, error: str) -> None:
@@ -1095,7 +1213,7 @@ def _sync(db: Session, client: HubClient, ctx: JobContext | None) -> None:
         try:
             content = payload(db, sub)
         except HubError as exc:  # a value from operation data: it stays here
-            _set_status(db, sub, "withdrawn", note=str(exc))
+            _request_withdrawal(db, sub, str(exc))
             continue
         code, body = client.call("POST", "/hub/installation/submissions", content)
         if code == 200:
@@ -1125,6 +1243,7 @@ def _sync(db: Session, client: HubClient, ctx: JobContext | None) -> None:
                 },
             )
     step(0.5)
+    _ask_what_the_hub_has(db, client)
     for sub in db.execute(
         text("SELECT * FROM submissions WHERE withdraw_requested AND hub_changeset_id IS NOT NULL")
     ).mappings():

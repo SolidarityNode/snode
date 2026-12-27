@@ -344,6 +344,196 @@ def test_a_service_configuration_goes_with_its_note(linked: dict[str, Any]) -> N
     assert hub.get(BASE).json()[0]["changes"]["changed"] == ["service S-SD"]
 
 
+# --- Values that stand only together (ADR 0021: staff travel needs both staff time limits) ---
+
+
+def _desk(client: TestClient, visit_length_min: int = 30, **extra: Any) -> dict[str, Any]:
+    """The social services desk, with its staff going to the residents (the demo's: residents)."""
+    state = client.get("/parameter-set").json()
+    package = next(s["package"] for s in state["services"] if s["service_id"] == "S-SD")
+    row = {**package, "who_travels": "staff", "visit_length_min": str(visit_length_min)}
+    return {"kind": "services", "row": row, **extra}
+
+
+def _staff(mode: str, value: int = 30, **extra: Any) -> dict[str, Any]:
+    """Time limit of the staff's trip for the desk."""
+    return _limit("t0_staff", mode, value, service_id="S-SD", **extra)
+
+
+def _limit(parameter: str, mode: str, value: int, service_id: str = "", **extra: Any) -> Any:
+    row = {"parameter": parameter, "service_id": service_id, "mode": mode}
+    row |= {"family": "fixed", "value": value, "source": "Working hours agreement"}
+    return _values(row, **extra)
+
+
+def _sent_rows(linked: dict[str, Any]) -> list[list[str]]:
+    """The rows of each submission the hub was sent, as ``S-SD`` or ``<parameter> <mode>``."""
+    return [
+        [
+            r["row"]["service_id"]
+            if r["kind"] == "services"
+            else f"{r['row']['parameter']} {r['row']['mode']}".strip()
+            for r in body["rows"]
+        ]
+        for body in linked["fake"].bodies(SUBMIT)
+    ]
+
+
+def _states(linked: dict[str, Any]) -> list[str]:
+    """What the hub says of its submissions, oldest first."""
+    listed = linked["hub_admin"].get("/hub/parameter-submissions").json()
+    return [s["status"] for s in reversed(listed)]
+
+
+WHOLE_DESK = ["S-SD", "t0_staff walk", "t0_staff car"]
+
+
+def test_a_change_takes_along_the_pending_values_it_needs(linked: dict[str, Any]) -> None:
+    analyst = _login(linked["app"], "analyst")
+    limits = (_staff("walk"), _staff("car"))
+    _save(analyst, _desk(analyst), *limits)
+    _sync(linked)
+    # The service alone would break the hub's rules: the limits it needs are only pending there.
+    second = _save(analyst, _desk(analyst, 45), *limits)
+    _sync(linked)
+    assert _get(analyst, second["submission"])["status"] == "pending_review"
+    # The other way round: a staff limit needs the service whose staff travel.
+    third = _save(analyst, _desk(analyst, 45), _staff("walk"), _staff("car", 20))
+    _sync(linked)
+    assert _get(analyst, third["submission"])["status"] == "pending_review"
+    # A value that needs nothing goes alone.
+    fourth = _save(
+        analyst, _desk(analyst, 45), _staff("walk"), _staff("car", 20), _limit("t0", "car", 25)
+    )
+    _sync(linked)
+    assert _get(analyst, fourth["submission"])["status"] == "pending_review"
+    assert _sent_rows(linked) == [WHOLE_DESK, WHOLE_DESK, WHOLE_DESK, ["t0 car"]]
+    # Each can be approved without the ones before it.
+    approved = _approve(linked["hub_admin"], 2)
+    assert approved.status_code == 200, approved.text
+
+
+def test_a_change_takes_along_the_rejected_values_it_needs(linked: dict[str, Any]) -> None:
+    analyst = _login(linked["app"], "analyst")
+    limits = (_staff("walk"), _staff("car"))
+    _save(analyst, _desk(analyst), *limits)
+    _sync(linked)
+    hub = linked["hub_admin"]
+    hub.post("/hub/parameter-submissions/1/review")
+    assert hub.post("/hub/parameter-submissions/1/reject", json={"comment": "no"}).is_success
+    _sync(linked)
+    # What the hub rejected is not proposed again next to an unrelated value.
+    _save(analyst, _desk(analyst), *limits, _limit("t0", "car", 25))
+    _sync(linked)
+    _save(analyst, _desk(analyst, 45), *limits, _limit("t0", "car", 25))
+    _sync(linked)
+    assert _sent_rows(linked) == [WHOLE_DESK, ["t0 car"], WHOLE_DESK]
+    assert _states(linked) == ["rejected", "pending", "pending"]
+
+
+def test_a_change_that_needs_a_marked_value_waits_and_blocks_nothing(
+    linked: dict[str, Any],
+) -> None:
+    analyst = _login(linked["app"], "analyst")
+    marked = _staff("car", from_operation_data=True)
+    alone = _save(analyst, _desk(analyst), _staff("walk"), marked)
+    assert alone["submission"] is None
+    other = _save(analyst, _desk(analyst), _staff("walk"), marked, _limit("t0", "car", 25))
+    _sync(linked)
+    seen = _get(analyst, other["submission"])
+    assert seen["status"] == "pending_review"
+    assert "S-SD" in seen["events"][0]["note"]  # the history says what was left out
+    # Without the mark the hub is told the rest too.
+    _save(analyst, _desk(analyst), _staff("walk"), _staff("car"), _limit("t0", "car", 25))
+    _sync(linked)
+    assert _sent_rows(linked) == [["t0 car"], WHOLE_DESK]
+    assert _states(linked) == ["pending", "pending"]
+
+
+def test_a_refused_value_is_proposed_again_only_when_corrected(linked: dict[str, Any]) -> None:
+    """The hub's set may have moved on from the package, so it can refuse what is valid here."""
+    from tests.hub.test_parameters import SERVICES, VALUES
+
+    analyst = _login(linked["app"], "analyst")
+    # In the hub's next package the staff of the desk travel; the package here has residents.
+    limit = next(line for line in VALUES.splitlines() if line.startswith("t0,,,walk"))
+    staff = [limit.replace("t0,,,walk", f"t0_staff,,S-SD,{m}") for m in ("walk", "car")]
+    services = SERVICES.replace("S-SD,residents", "S-SD,staff")
+    assert services != SERVICES
+    changed = _body("\n".join([VALUES.rstrip("\n"), *staff, ""]), services_csv=services)
+    saved = linked["hub_admin"].post(BASE, json=changed)
+    assert saved.status_code == 201, saved.text
+    desk = _desk(analyst, 45)
+    desk["row"]["who_travels"] = "residents"
+    walk = _walk(10, 15, 20)
+    refused = _save(analyst, desk, walk)
+    _sync(linked)
+    assert _get(analyst, refused["submission"])["status"] == "rejected_by_validation"
+    # An unrelated value is not refused with it.
+    _save(analyst, desk, walk, _visits(0.9))
+    _sync(linked)
+    # Once the refused row is taken back, the one refused next to it is proposed again.
+    _save(analyst, walk, _visits(0.9))
+    _sync(linked)
+    assert _sent_rows(linked) == [["S-SD", "t0 walk"], ["intensity"], ["t0 walk"]]
+    assert _states(linked) == ["rejected", "pending", "pending"]
+
+
+# --- A reply that was lost ------------------------------------------------------------------
+
+
+def _lose_the_reply(linked: dict[str, Any]) -> None:
+    linked["fake"].lose_reply = True
+    _sync(linked)
+    linked["fake"].lose_reply = False
+
+
+def test_a_marked_value_is_withdrawn_from_the_hub_although_its_reply_was_lost(
+    linked: dict[str, Any],
+) -> None:
+    analyst = _login(linked["app"], "analyst")
+    sent = _save(analyst, _visits(0.0341))["submission"]
+    _lose_the_reply(linked)
+    assert (_get(analyst, sent)["status"], _states(linked)) == ("sent", ["pending"])
+    _save(analyst, _visits(0.0341, from_operation_data=True))
+    asked = _get(analyst, sent)
+    assert (asked["status"], asked["withdraw_requested"]) == ("sent", True)
+    linked["fake"].down = True
+    _sync(linked)  # the request waits for the hub
+    assert _get(analyst, sent)["withdraw_requested"] is True
+    linked["fake"].down = False
+    _sync(linked)
+    seen = _get(analyst, sent)
+    assert (seen["status"], seen["withdraw_requested"]) == ("withdrawn", False)
+    assert _states(linked) == ["withdrawn"]
+    assert len(linked["fake"].bodies(SUBMIT)) == 1  # it is not sent a second time
+
+
+def test_a_marked_value_under_review_is_not_called_withdrawn(linked: dict[str, Any]) -> None:
+    analyst = _login(linked["app"], "analyst")
+    sent = _save(analyst, _visits(0.0341))["submission"]
+    _lose_the_reply(linked)
+    linked["hub_admin"].post("/hub/parameter-submissions/1/review")
+    _save(analyst, _visits(0.0341, from_operation_data=True))
+    for _ in range(2):
+        _sync(linked)
+        seen = _get(analyst, sent)
+        assert (seen["status"], seen["withdraw_requested"]) == ("pending_review", False)
+        assert seen["withdraw_refused"] is True
+
+
+def test_marking_a_value_also_takes_back_a_submission_withdrawn_only_here(
+    linked: dict[str, Any],
+) -> None:
+    analyst = _login(linked["app"], "analyst")
+    sent = _save(analyst, _visits(0.0341))["submission"]
+    _lose_the_reply(linked)
+    assert analyst.post(f"/submissions/{sent['id']}/withdraw").json()["status"] == "withdrawn"
+    _save(analyst, _visits(0.0341, from_operation_data=True))
+    _sync(linked)
+    assert (_get(analyst, sent)["status"], _states(linked)) == ("withdrawn", ["withdrawn"])
+
+
 def test_the_offline_file_equals_the_online_submission(linked: dict[str, Any], engine: Any) -> None:
     offline = _installation(linked["settings"].model_copy(update={"hub_sync": False}), engine)
     analyst = _login(offline["app"], "analyst")
