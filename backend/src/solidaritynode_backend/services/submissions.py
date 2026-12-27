@@ -37,7 +37,7 @@ import urllib.parse
 import urllib.request
 import uuid
 import zipfile
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Collection, Iterator, Mapping
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -534,6 +534,51 @@ def _with_what_they_need(
     return rows, left_out
 
 
+def _service_note(
+    db: Session,
+    package_id: str,
+    version: int,
+    service: OverrideRow,
+    local: Collection[tuple[str, ...]],
+) -> str:
+    """Where a service configuration comes from: the note of the set that gave it its content.
+
+    A later set keeps the row but has the note of its own change, so the note is that of the first
+    set of the unbroken run, up to ``version``, with this same row. It is left out when a row that
+    set changed is computed from operation data, then or now (``local``, the keys marked in
+    ``version``), because it could describe that row.
+    """
+
+    def content(o: OverrideRow) -> tuple[Any, ...]:
+        return (*key_of(o.kind, o.row), tuple(sorted(o.row.items())), o.from_operation_data)
+
+    wanted = content(service)
+    rows = {content(o): o for o in override_rows(db, package_id, version)}
+    while version > 1:
+        before = {content(o): o for o in override_rows(db, package_id, version - 1)}
+        if wanted not in before:
+            break
+        version, rows = version - 1, before
+    else:
+        before = {}
+    changed = [o for c, o in rows.items() if c not in before]
+    if any(o.from_operation_data or key_of(o.kind, o.row) in local for o in changed):
+        return ""
+    return _set_note(db, package_id, version)
+
+
+def _set_note(db: Session, package_id: str, version: int) -> str:
+    return (
+        db.scalar(
+            select(ParameterOverrideSet.note).where(
+                ParameterOverrideSet.package_id == package_id,
+                ParameterOverrideSet.version == version,
+            )
+        )
+        or ""
+    )
+
+
 def propose_overrides(
     db: Session, settings: Settings, dv: DataVersion, version: int, user_id: int
 ) -> dict[str, Any] | None:
@@ -546,8 +591,9 @@ def propose_overrides(
     package's. With a hub connection it is queued at once; without one it is a draft, to send
     later or to export as a file.
 
-    The set's note says where a service's configuration comes from. It goes along only when no
-    row of the set is computed from operation data, because it could describe that row.
+    Every service configuration goes with its source, the note it was saved with
+    (:func:`_service_note`). The set's own note goes along only when no row of the set is computed
+    from operation data, because it could describe that row.
 
     Args:
         db: Session of a municipal installation.
@@ -591,12 +637,14 @@ def propose_overrides(
         for key, o in changed.items()
         if o in proposed
     ]
-    note = db.scalar(
-        select(ParameterOverrideSet.note).where(
-            ParameterOverrideSet.package_id == dv.package_id,
-            ParameterOverrideSet.version == version,
-        )
-    )
+    notes = [
+        _service_note(db, dv.package_id, version, o, local)
+        for o in proposed
+        if o.kind == "services"
+    ]
+    if not local:
+        notes.append(_set_note(db, dv.package_id, version))
+    comment = "\n".join(dict.fromkeys(n for n in notes if n))
     submission_id = uuid.uuid4()
     db.execute(
         text(
@@ -611,7 +659,7 @@ def propose_overrides(
             "dv": dv.id,
             "pkg": dv.package_id,
             "v": dv.version,
-            "c": "" if local else (note or ""),
+            "c": comment,
             "rows": jsonb(rows),
             "u": user_id,
         },
@@ -744,9 +792,9 @@ def queue_sync(db: Session, *, retry_now: bool = False) -> bool:
     if retry_now:
         db.execute(
             text(
-                "UPDATE submissions SET next_attempt_at = now() WHERE status = 'sent' "
-                "AND NOT offline "
-                "AND hub_changeset_id IS NULL"
+                "UPDATE submissions SET next_attempt_at = now() WHERE id IN (SELECT id "
+                "FROM submissions WHERE status = 'sent' AND NOT offline "
+                "AND hub_changeset_id IS NULL FOR UPDATE SKIP LOCKED)"
             )
         )
     busy = db.execute(
@@ -1127,17 +1175,36 @@ def _record_link(db: Session, **fields: object) -> None:
     db.execute(text(f"UPDATE hub_link SET {assignments}, updated_at = now() WHERE id = 1"), fields)
 
 
-def _due(db: Session) -> list[RowMapping]:
-    return list(
-        db.execute(
-            text(
-                "SELECT * FROM submissions WHERE status = 'sent' AND NOT offline "
-                "AND NOT withdraw_requested "
-                "AND hub_changeset_id IS NULL AND (next_attempt_at IS NULL "
-                "OR next_attempt_at <= now()) ORDER BY sent_at FOR UPDATE SKIP LOCKED"
+def _one_by_one(db: Session, where: str, params: Mapping[str, Any] | None = None) -> Iterator[Row]:
+    """The submissions that match ``where``, each locked alone and committed when it is done.
+
+    A save locks several submissions (:func:`_keep_local`). The sync never waits for one while it
+    holds another, so the two cannot block each other, and a save waits for one submission at
+    most, not for the whole sync. A submission that no longer matches when its turn comes is left
+    out.
+    """
+    ids = db.scalars(
+        text(f"SELECT id FROM submissions WHERE {where} ORDER BY sent_at, id"), params or {}
+    ).all()
+    db.commit()
+    for submission_id in ids:
+        sub = (
+            db.execute(
+                text(f"SELECT * FROM submissions WHERE id = :id AND ({where}) FOR UPDATE"),
+                {**(params or {}), "id": submission_id},
             )
-        ).mappings()
-    )
+            .mappings()
+            .one_or_none()
+        )
+        if sub is not None:
+            yield sub
+        db.commit()
+
+
+_DUE = (
+    "status = 'sent' AND NOT offline AND NOT withdraw_requested AND hub_changeset_id IS NULL "
+    "AND (next_attempt_at IS NULL OR next_attempt_at <= now())"
+)
 
 
 def _ask_what_the_hub_has(db: Session, client: HubClient) -> None:
@@ -1146,9 +1213,7 @@ def _ask_what_the_hub_has(db: Session, client: HubClient) -> None:
     One it has gets the hub's status, and its withdrawal is then asked for like any other; one it
     does not have is withdrawn here.
     """
-    for sub in db.execute(
-        text("SELECT * FROM submissions WHERE withdraw_requested AND hub_changeset_id IS NULL")
-    ).mappings():
+    for sub in _one_by_one(db, "withdraw_requested AND hub_changeset_id IS NULL"):
         code, found = client.call(
             "GET", "/hub/installation/submissions", params={"ids": [str(sub["id"])]}
         )
@@ -1163,7 +1228,7 @@ def _ask_what_the_hub_has(db: Session, client: HubClient) -> None:
 
 def _unreachable(db: Session, error: str) -> None:
     now = datetime.now(UTC)
-    for sub in _due(db):
+    for sub in _one_by_one(db, _DUE):
         attempts = int(sub["attempts"]) + 1
         db.execute(
             text(
@@ -1185,6 +1250,7 @@ def sync(db: Session, settings: Settings, client: HubClient, ctx: JobContext | N
     try:
         _sync(db, client, ctx)
     except HubUnreachableError as exc:
+        db.commit()  # release the submission it stopped at
         _unreachable(db, msg("submission.hub_unreachable", detail=str(exc)))
 
 
@@ -1209,7 +1275,7 @@ def _sync(db: Session, client: HubClient, ctx: JobContext | None) -> None:
         packages=jsonb(me["packages"]),
     )
     step(0.2)
-    for sub in _due(db):
+    for sub in _one_by_one(db, _DUE):
         try:
             content = payload(db, sub)
         except HubError as exc:  # a value from operation data: it stays here
@@ -1244,9 +1310,7 @@ def _sync(db: Session, client: HubClient, ctx: JobContext | None) -> None:
             )
     step(0.5)
     _ask_what_the_hub_has(db, client)
-    for sub in db.execute(
-        text("SELECT * FROM submissions WHERE withdraw_requested AND hub_changeset_id IS NOT NULL")
-    ).mappings():
+    for sub in _one_by_one(db, "withdraw_requested AND hub_changeset_id IS NOT NULL"):
         code, body = client.call("POST", f"/hub/installation/submissions/{sub['id']}/withdraw")
         if code == 200:
             _apply(db, sub, body)
@@ -1264,26 +1328,22 @@ def _sync(db: Session, client: HubClient, ctx: JobContext | None) -> None:
                 note=msg("submission.withdraw_refused"),
             )
     step(0.7)
-    polled = list(
-        db.execute(
-            text(
-                "SELECT * FROM submissions WHERE status = ANY(:s) "
-                "AND (hub_changeset_id IS NOT NULL OR offline)"
-            ),
-            {"s": list(POLLED)},
-        ).mappings()
-    )
+    waiting = "status = ANY(:s) AND (hub_changeset_id IS NOT NULL OR offline)"
+    polled = db.scalars(
+        text(f"SELECT id FROM submissions WHERE {waiting}"), {"s": list(POLLED)}
+    ).all()
     # The hub answers for at most POLL_PAGE ids at a time: ask page by page.
     for start in range(0, len(polled), POLL_PAGE):
         page = polled[start : start + POLL_PAGE]
         code, remote = client.call(
-            "GET", "/hub/installation/submissions", params={"ids": [str(s["id"]) for s in page]}
+            "GET", "/hub/installation/submissions", params={"ids": [str(i) for i in page]}
         )
         if code != 200:
             _record_link(db, last_error=msg("submission.hub_refused", status=code))
             continue
         by_id = {r["id"]: r for r in remote}
-        for sub in page:
+        here = {"s": list(POLLED), "page": page}
+        for sub in _one_by_one(db, f"id = ANY(:page) AND {waiting}", here):
             if str(sub["id"]) in by_id:
                 _apply(db, sub, by_id[str(sub["id"])])
     step(0.85)
@@ -1348,11 +1408,13 @@ def run_download(
                 "GET", f"/hub/installation/packages/{row['version']}/download"
             )
             if code != 200 or not isinstance(body, bytes):
-                raise HubError("submission.hub_refused", status=code)
-            digest = hashlib.sha256(body).hexdigest()
-            if digest != expected["archive_sha256"]:
-                raise HubError("submission.checksum_mismatch", version=row["version"])
-            staging_id = stage_upload(settings, body)
+                # Not a HubError: its ``status`` is the HTTP status to answer, not a message value.
+                error = msg("submission.hub_refused", status=code)
+            else:
+                digest = hashlib.sha256(body).hexdigest()
+                if digest != expected["archive_sha256"]:
+                    raise HubError("submission.checksum_mismatch", version=row["version"])
+                staging_id = stage_upload(settings, body)
         except (HubError, HubUnreachableError) as exc:
             error = (
                 str(exc)

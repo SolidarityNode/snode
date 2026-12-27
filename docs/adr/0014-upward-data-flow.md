@@ -216,8 +216,14 @@ Implementation (#122, 2026-12-27):
 - **Refused rows.** The rows of a submission the hub's validation refused are proposed again once
   one of them is corrected or removed. Until then they are not put next to other changes, which
   would be refused with them.
-- **Values from operation data.** They are never in a submission. The set's note, which says
-  where a service configuration comes from, goes along only when no row of the set is marked. When
+- **Source of a service configuration.** A service row has no source column: its source is the
+  note it was saved with. It goes to the hub, in the submission's comment, with every submission
+  that holds the row, also when a later change takes the row along or another value is marked.
+  It stays here only when the same save also changed a value that is, or later became, marked,
+  because the note could describe that value. Any other note goes only when no row is marked.
+- **One submission at a time.** The sync locks and commits each submission alone, so a save during
+  a sync waits for one submission at most.
+- **Values from operation data.** They are never in a submission. When
   a value already submitted is marked later, its submission is withdrawn, as long as its review
   has not started, and its other rows are proposed again. A draft, and an exported file the hub has
   not acknowledged (A3), is withdrawn at once. For any other the hub is asked with the next check,

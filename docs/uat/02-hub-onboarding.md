@@ -812,7 +812,8 @@ same source → save. ☐
 
 *Expected:* within a minute **Submissions** lists both as **pending review**, each with 3 parameter
 values: the second takes along the two time limits it needs. In the hub, the second can be
-approved without the first.
+approved without the first. Both name the source, "Decision of the service (fictional)", in their
+comment.
 
 ## K. Finish
 

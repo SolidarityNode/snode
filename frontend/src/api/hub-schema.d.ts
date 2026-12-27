@@ -3223,6 +3223,7 @@ export interface components {
       base_package_version: string;
       /**
        * Comment
+       * @description Notes of its rows, one per line
        * @default
        */
       comment: string;

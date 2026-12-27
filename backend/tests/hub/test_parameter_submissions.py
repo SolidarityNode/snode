@@ -10,6 +10,8 @@ import hashlib
 import hmac
 import io
 import json
+import threading
+import time
 import uuid
 import zipfile
 from typing import Any
@@ -342,6 +344,98 @@ def test_a_service_configuration_goes_with_its_note(linked: dict[str, Any]) -> N
     approved = _approve(hub, 1)
     assert approved.status_code == 200, approved.text
     assert hub.get(BASE).json()[0]["changes"]["changed"] == ["service S-SD"]
+
+
+def _comments(linked: dict[str, Any]) -> list[str]:
+    return [body["comment"] for body in linked["fake"].bodies(SUBMIT)]
+
+
+def test_a_service_configuration_keeps_its_source_in_later_submissions(
+    linked: dict[str, Any],
+) -> None:
+    """A change that takes the service along, and a marked value, do not lose where it is from."""
+    analyst = _login(linked["app"], "analyst")
+    desk = _desk(analyst)
+    _save(analyst, desk, _staff("walk"), _staff("car"), note="Desk: decision 12")
+    _sync(linked)
+    # Only a staff limit changes: the service goes along, with its own source.
+    _save(analyst, desk, _staff("walk"), _staff("car", 20))
+    _sync(linked)
+    # A marked value elsewhere: its note stays here, the source of the desk still goes.
+    marked = _visits(0.0341, from_operation_data=True)
+    _save(analyst, desk, _staff("walk"), _staff("car", 20), marked, note=f"Visits: {SECRET}")
+    _save(analyst, desk, _staff("walk"), _staff("car", 15), marked)
+    _sync(linked)
+    # A new configuration has a new source, also next to the marked value.
+    longer = _desk(analyst, 45)
+    _save(analyst, longer, _staff("walk"), _staff("car", 15), marked, note="Desk: decision 13")
+    _sync(linked)
+    assert _sent_rows(linked) == [WHOLE_DESK] * 4
+    assert _comments(linked) == ["Desk: decision 12"] * 3 + ["Desk: decision 13"]
+    assert SECRET.encode() not in b"".join(b or b"" for _, _, b in linked["fake"].requests)
+
+
+def test_a_note_that_may_describe_a_marked_value_stays_here(linked: dict[str, Any]) -> None:
+    """The note of a save that also changed a value marked then, or marked later."""
+    analyst = _login(linked["app"], "analyst")
+    desk = _desk(analyst)
+    limits = (_staff("walk"), _staff("car"))
+    both = f"Desk and visits: {SECRET}"
+    _save(analyst, desk, *limits, _visits(0.0341, from_operation_data=True), note=both)
+    _sync(linked)
+    longer = _desk(analyst, 45)
+    _save(analyst, longer, *limits, _visits(0.05), note=both)  # not marked yet, and not sent
+    _save(analyst, longer, *limits, _visits(0.05, from_operation_data=True))
+    _sync(linked)
+    assert _sent_rows(linked) == [WHOLE_DESK] * 2
+    assert _comments(linked) == ["", ""]
+
+
+def test_marking_a_value_during_a_sync_does_not_fail(
+    linked: dict[str, Any], db: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The sync and the save want the same two submissions, in the opposite order."""
+    from solidaritynode_backend.services import submissions
+
+    analyst = _login(linked["app"], "analyst")
+    first = _save(analyst, _walk(10, 15, 20))["submission"]
+    _sync(linked)
+    second = _save(analyst, _walk(10, 15, 20), _limit("t0", "car", 25))["submission"]
+    fake, answers = linked["fake"], []
+    marked = _walk(10, 15, 20, from_operation_data=True)
+    body = {"overrides": [marked, _limit("t0", "car", 25)], "note": ""}
+    save = threading.Thread(
+        target=lambda: answers.append(analyst.post("/parameter-set/overrides", json=body))
+    )
+
+    def waiting() -> bool:
+        db.rollback()
+        return bool(
+            db.scalar(
+                text(
+                    "SELECT count(*) FROM pg_stat_activity WHERE wait_event_type = 'Lock' "
+                    "AND datname = current_database()"
+                )
+            )
+        )
+
+    def transport(method: str, url: str, headers: Any, content: bytes | None) -> Any:
+        if method == "POST" and url.endswith(SUBMIT):  # the sync holds the second submission
+            save.start()
+            deadline = time.monotonic() + 10
+            while not waiting():
+                assert time.monotonic() < deadline, "the save did not reach the submissions"
+                time.sleep(0.02)
+        return fake(method, url, headers, content)
+
+    monkeypatch.setattr(submissions, "TRANSPORT", transport)
+    _sync(linked)
+    save.join(timeout=10)
+    assert [a.status_code for a in answers] == [201]
+    assert _get(analyst, second)["status"] == "pending_review"
+    _sync(linked)
+    assert _get(analyst, first)["status"] == "withdrawn"
+    assert sorted(_states(linked)) == ["pending", "withdrawn"]
 
 
 # --- Values that stand only together (ADR 0021: staff travel needs both staff time limits) ---

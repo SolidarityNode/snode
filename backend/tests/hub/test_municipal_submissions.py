@@ -483,6 +483,20 @@ def test_a_download_that_fails_in_any_way_ends_failed(
     assert text_ in done["error"]
 
 
+def test_a_download_the_hub_refuses_says_why(
+    linked: dict[str, Any], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from solidaritynode_backend.services import submissions
+
+    _sync(linked)
+    monkeypatch.setattr(submissions, "TRANSPORT", lambda *_: (500, b"Internal Server Error"))
+    admin = _login(linked["app"], "admin")
+    download = admin.post("/hub-link/downloads", json={"version": "1.0.0"}).json()
+    linked["worker"].run_until_idle()
+    done = admin.get(f"/hub-link/downloads/{download['id']}").json()
+    assert (done["status"], done["error"]) == ("failed", "the hub answered with status 500")
+
+
 def test_status_poll_pages_through_many_submissions(
     linked: dict[str, Any], monkeypatch: pytest.MonkeyPatch
 ) -> None:

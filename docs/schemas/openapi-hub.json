@@ -3351,7 +3351,8 @@
           },
           "comment": {
             "default": "",
-            "maxLength": 500,
+            "description": "Notes of its rows, one per line",
+            "maxLength": 10000,
             "title": "Comment",
             "type": "string"
           },

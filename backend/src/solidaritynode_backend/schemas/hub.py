@@ -631,7 +631,9 @@ class ParameterSubmissionIn(BaseModel):
     id: uuid.UUID
     study_area_id: str
     base_package_version: str
-    comment: str = Field(default="", max_length=500)
+    comment: str = Field(
+        default="", max_length=10_000, description="Notes of its rows, one per line"
+    )
     submitted_by: str = Field(pattern=r"^u-[0-9a-f]{8}$", description="Pseudonymous user id")
     submitter_role: Literal["analyst", "admin"]
     rows: list[ProposedRowIn] = Field(min_length=1, max_length=2000)
