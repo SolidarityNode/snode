@@ -154,7 +154,9 @@ export function useScenarioPreview(
     if (!id) return;
     const params = { path: { preview_id: id } };
     let stopped = false;
-    const left = () => stopped; // a function: the value changes while a request is on its way
+    // A function: the values change while a request is on its way. The next preview can also have
+    // arrived before this effect is cleaned up.
+    const left = () => stopped || current.current !== id;
     let reading = false;
     let loaded = false;
     let timer: number | undefined;
@@ -184,8 +186,7 @@ export function useScenarioPreview(
           if (next.status !== "queued" && next.status !== "running") return;
         }
       } catch (e) {
-        // Also when the next preview has arrived and this effect has not been cleaned up yet.
-        if (left() || current.current !== id) return;
+        if (left()) return;
         if (e instanceof ApiError && e.status < 500) {
           // 404: replaced, or not read for too long; its numbers go with it.
           if (e.status === 404) show(null);

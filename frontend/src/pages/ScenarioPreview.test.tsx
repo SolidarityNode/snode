@@ -384,6 +384,46 @@ describe("Preview in the scenario editor", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
+  it.each([200, 404])(
+    "shows the new preview when a late answer (%i) of the old one comes with it",
+    async (status) => {
+      let late: (() => void) | undefined;
+      let hold = false;
+      const { answer, sent } = slowSecond({
+        "GET /previews/[^/]+": (path) =>
+          hold && path.endsWith("/p1")
+            ? new Promise<Response>((resolve) => {
+                late = () => {
+                  resolve(
+                    status === 200
+                      ? jsonResponse(preview("p1"))
+                      : jsonResponse({ detail: "preview not found" }, 404),
+                  );
+                };
+              })
+            : preview(path.split("/")[2] ?? "", { seed: path.endsWith("/p2") ? 2 : 1 }),
+      });
+      await press();
+      await screen.findByTestId("preview-draws");
+      hold = true;
+      comeBack();
+      await waitFor(() => {
+        expect(late).toBeDefined();
+      });
+      await press();
+      await act(async () => {
+        const answered = answer();
+        late?.();
+        await answered;
+      });
+      await waitFor(() => {
+        expect(screen.getByTestId("preview-draws")).toHaveTextContent("random seed 2");
+      });
+      expect(sent("GET", "/previews/p2").length).toBeGreaterThan(0);
+      expect(screen.queryByRole("alert")).toBeNull();
+    },
+  );
+
   it("stays closed when it is closed while a new one is on its way", async () => {
     const { answer, sent } = slowSecond();
     await press();
