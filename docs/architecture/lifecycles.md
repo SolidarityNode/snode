@@ -58,7 +58,7 @@ Finished runs never change. Only a **succeeded** run is reused; after **failed**
 
 ## Preview lifecycle
 
-A preview computes what a run would for changes that are not saved. It is one row of `jobs`, never a run, and is always deleted (ADR 0017, "Previews"). The API exists (`/previews`); the scenario editor does not use it yet.
+A preview computes what a run would for changes that are not saved. It is one row of `jobs`, never a run, and is always deleted (ADR 0017, "Previews"). The **Preview** button of the scenario editor starts it through `/previews`, reads it while it is on the screen and deletes it when the editor closes.
 
 ```mermaid
 stateDiagram-v2
