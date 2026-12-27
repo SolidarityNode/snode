@@ -3550,7 +3550,7 @@ export interface components {
       row_no: number;
       /**
        * Source
-       * @description Of a service row; empty when it stays in the installation
+       * @description Of a service row
        * @default
        */
       source: string;

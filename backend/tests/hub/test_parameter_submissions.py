@@ -385,49 +385,24 @@ def test_a_service_configuration_keeps_its_source_in_later_submissions(
     assert SECRET.encode() not in _traffic(linked)
 
 
-@pytest.mark.parametrize("later", ["replaced", "removed", "removed with a service change"])
-def test_a_source_shared_with_a_marked_value_stays_here(linked: dict[str, Any], later: str) -> None:
-    """The form gives one source to a service and its limits; one limit is then marked."""
+def test_what_is_not_marked_goes_with_its_source_and_what_is_marked_stays(
+    linked: dict[str, Any],
+) -> None:
+    """The mark decides for each row, with its source (maintainer, 2026-12-27)."""
     analyst = _login(linked["app"], "analyst")
-
-    def limit(mode: str, source: str = SECRET, **extra: Any) -> dict[str, Any]:
-        row = _staff(mode, **extra)
-        row["row"]["source"] = source
-        return row
-
-    desk = _desk(analyst, source=SECRET)
-    _save(analyst, desk, limit("walk", "Agreement"), limit("car"))  # not sent yet
-    trips = limit("car", "Trips log", value=17, from_operation_data=True)
-    _save(analyst, desk, limit("walk", "Agreement"), trips)
-    if later == "replaced":
-        _save(analyst, desk, limit("walk", "Agreement"), limit("car", "Agreement", value=20))
-    else:
-        _save(analyst)
-        if later != "removed":
-            desk = _desk(analyst, 45, source=SECRET)
-        _save(analyst, desk, limit("walk", "Agreement"), limit("car", "Agreement", value=20))
+    desk = _desk(analyst, source="Decision 12")
+    marked = _staff("car", 17, from_operation_data=True)
+    marked["row"]["source"] = SECRET
+    # The desk needs both limits, so nothing goes while one is marked.
+    assert _save(analyst, desk, _staff("walk"), marked)["submission"] is None
+    # An agreed value replaces it: the rows go, each with its own source, as the page shows them.
+    saved = _save(analyst, desk, _staff("walk"), _staff("car", 20))
     _sync(linked)
     assert _sent_rows(linked) == [WHOLE_DESK]
-    assert _desk_sources(linked) == [""]
-    assert SECRET.encode() not in _traffic(linked)
-    # What stays here is no difference: an unrelated value goes alone.
-    now = (desk, limit("walk", "Agreement"), limit("car", "Agreement", value=20))
-    _save(analyst, *now, _walk(10, 15, 20))
-    _sync(linked)
-    assert _sent_rows(linked)[1:] == [["t0 walk"]]
-
-
-def test_a_source_that_became_private_is_taken_out_when_sending(linked: dict[str, Any]) -> None:
-    """The desk alone is queued; a value with the same source is marked before the worker runs."""
-    analyst = _login(linked["app"], "analyst")
-    desk = _desk(analyst, 45, source=SECRET)
-    state = analyst.get("/parameter-set").json()
-    package = next(s["package"] for s in state["services"] if s["service_id"] == "S-SD")
-    desk["row"]["who_travels"] = package["who_travels"]
-    _save(analyst, desk)
-    _save(analyst, desk, _visits(0.0341, from_operation_data=True))
-    _sync(linked)
-    assert (_sent_rows(linked), _desk_sources(linked)) == ([["S-SD"]], [""])
+    shown = _get(analyst, saved["submission"])["proposals"]["rows"]
+    sent = linked["fake"].bodies(SUBMIT)[0]["rows"]
+    assert [(r["row"], r["source"]) for r in shown] == [(r["row"], r["source"]) for r in sent]
+    assert _desk_sources(linked) == ["Decision 12"]
     assert SECRET.encode() not in _traffic(linked)
 
 

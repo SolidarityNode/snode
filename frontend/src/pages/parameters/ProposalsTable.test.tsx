@@ -14,7 +14,7 @@ const DESK = {
   uses_opening_hours: "true",
 };
 
-it("shows where a service configuration comes from, or that its source was not sent (#122)", () => {
+it("shows where a service configuration comes from, or that none was given (#122)", () => {
   const service = (row_no: number, source: string) => ({
     row_no,
     kind: "services" as const,
@@ -35,5 +35,5 @@ it("shows where a service configuration comes from, or that its source was not s
   );
   const [, sent, kept] = within(screen.getByTestId("proposals")).getAllByRole("row");
   expect(sent).toHaveTextContent("Decision 12");
-  expect(kept).toHaveTextContent("Its source was not sent.");
+  expect(kept).toHaveTextContent("No source was given.");
 });

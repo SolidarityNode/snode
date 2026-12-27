@@ -37,7 +37,7 @@ import urllib.parse
 import urllib.request
 import uuid
 import zipfile
-from collections.abc import Callable, Collection, Iterator, Mapping
+from collections.abc import Callable, Iterator, Mapping
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -48,7 +48,7 @@ from solidaritynode_backend.config import Settings
 from solidaritynode_backend.installation_token import installation_id_of
 from solidaritynode_backend.jobs import JobContext, PostgresJobRunner
 from solidaritynode_backend.messages import msg
-from solidaritynode_backend.orm import DataVersion, ParameterOverrideRow, ParameterOverrideSet
+from solidaritynode_backend.orm import DataVersion
 from solidaritynode_backend.services.hub.common import HubError, check, jsonb
 from solidaritynode_backend.services.hub.facilities import (
     DataVersionFeatureSource,
@@ -62,7 +62,6 @@ from solidaritynode_backend.services.hub.installations import offline_key
 from solidaritynode_backend.services.packages import stage_upload
 from solidaritynode_backend.services.parameter_overrides import (
     OverrideRow,
-    as_text,
     effective_set,
     key_of,
     known_ids,
@@ -460,7 +459,6 @@ def _told(
     db: Session,
     package_id: str,
     overrides: Mapping[tuple[str, ...], OverrideRow],
-    private: Collection[str],
 ) -> dict[tuple[str, ...], Mapping[str, Any]]:
     """The last proposal submitted per key, so that a save proposes only what changed since.
 
@@ -473,7 +471,6 @@ def _told(
         db: Session of a municipal installation.
         package_id: The package id the submissions override.
         overrides: The override rows now, by key, without those from operation data.
-        private: The sources that stay here (:func:`_private_sources`).
     """
     told: dict[tuple[str, ...], Mapping[str, Any]] = {}
     for sub in db.execute(
@@ -487,9 +484,7 @@ def _told(
         rows = {_proposal_key(p): p for p in sub["rows"]}
         if sub["status"] == "rejected_by_validation" and (
             sub["hub_changeset_id"] is None
-            or not all(
-                key in overrides and _is_told(p, overrides[key], private) for key, p in rows.items()
-            )
+            or not all(key in overrides and _is_told(p, overrides[key]) for key, p in rows.items())
         ):
             continue
         told.update(rows)
@@ -542,35 +537,9 @@ def _with_what_they_need(
     return rows, left_out
 
 
-def _private_sources(db: Session, package_id: str) -> set[str]:
-    """Source texts that stay here because they also described a value from operation data.
-
-    The form gives one source to a service and to the time limits saved with it. Once one of these
-    values is marked, in any override set, the texts it had up to then may tell something about
-    the operation data, so they do not leave with the service either.
-    """
-    texts: dict[tuple[str, ...], set[str]] = {}
-    private: set[str] = set()
-    for row in db.scalars(
-        select(ParameterOverrideRow)
-        .join(ParameterOverrideSet, ParameterOverrideSet.id == ParameterOverrideRow.set_id)
-        .where(ParameterOverrideSet.package_id == package_id)
-        .order_by(ParameterOverrideSet.version)
-    ):
-        content = {k: as_text(v) for k, v in row.properties.items()}
-        source = row.source if row.kind == "services" else content.get("source", "")
-        known = texts.setdefault(key_of(row.kind, content), set())  # type: ignore[arg-type]
-        known.add(source.strip())
-        if row.from_operation_data:
-            private |= known
-    return private - {""}
-
-
-def _is_told(told: Mapping[str, Any] | None, o: OverrideRow, private: Collection[str]) -> bool:
-    """Whether the hub was sent this row; a source that stays here is not a difference."""
-    if told is None or told["row"] != o.row:
-        return False
-    return o.source in private or told.get("source", "") == o.source
+def _is_told(told: Mapping[str, Any] | None, o: OverrideRow) -> bool:
+    """Whether the hub was sent this row, with this source."""
+    return told is not None and (told["row"], told.get("source", "")) == (o.row, o.source)
 
 
 def propose_overrides(
@@ -585,9 +554,8 @@ def propose_overrides(
     package's. With a hub connection it is queued at once; without one it is a draft, to send
     later or to export as a file.
 
-    A service configuration goes with its source, except one that also described a value from
-    operation data (:func:`_private_sources`). The set's note never leaves: it is free text about
-    the whole save.
+    Every row goes with the source its form asked for; the form says so. The set's note never
+    leaves: it is free text about the whole save.
 
     Args:
         db: Session of a municipal installation.
@@ -606,8 +574,7 @@ def propose_overrides(
     local = {key_of(o.kind, o.row) for o in overrides if o.from_operation_data}
     _keep_local(db, settings, dv.package_id, local, user_id)
     rest = {key: o for o in overrides if (key := key_of(o.kind, o.row)) not in local}
-    private = _private_sources(db, dv.package_id)
-    told = _told(db, dv.package_id, rest, private)
+    told = _told(db, dv.package_id, rest)
     known = known_ids(db, dv)
     values, services = package_rows(db, dv)
     package = {key_of("values", r): r for r in values} | {
@@ -622,8 +589,8 @@ def propose_overrides(
     proposed, left_out = _with_what_they_need(
         db,
         dv,
-        [o for key, o in changed.items() if not _is_told(told.get(key), o, private)],
-        [o for key, o in changed.items() if _is_told(told.get(key), o, private)],
+        [o for key, o in changed.items() if not _is_told(told.get(key), o)],
+        [o for key, o in changed.items() if _is_told(told.get(key), o)],
     )
     if not proposed:
         return None
@@ -632,7 +599,7 @@ def propose_overrides(
             "kind": o.kind,
             "row": o.row,
             "based_on": package.get(key),
-            "source": "" if o.source in private else o.source,
+            "source": o.source,
         }
         for key, o in changed.items()
         if o in proposed
@@ -930,8 +897,6 @@ def payload(db: Session, sub: Row) -> dict[str, Any]:
         }
         if any(_proposal_key(p) in local for p in sub["rows"]):
             raise HubError("submission.operation_data", status=409, id=sub["id"])
-        # Again here: a value may have been marked after the submission was made.
-        private = _private_sources(db, sub["package_id"])
         return {
             "kind": "parameters",
             "id": str(sub["id"]),
@@ -939,7 +904,7 @@ def payload(db: Session, sub: Row) -> dict[str, Any]:
             "base_package_version": sub["base_package_version"],
             "comment": sub["comment"],
             **who,
-            "rows": [{**p, "source": ""} if p.get("source") in private else p for p in sub["rows"]],
+            "rows": sub["rows"],
         }
     based_on = {
         str(i["facility_id"]): {

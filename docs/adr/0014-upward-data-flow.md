@@ -218,9 +218,10 @@ Implementation (#122, 2026-12-27):
   would be refused with them.
 - **Source of a service configuration.** `services.csv` has no source column, so the override row
   keeps the source given in the form, and it goes to the hub with every submission that holds the
-  row. A corrected source is proposed like a corrected value. It stays here when the same text was
-  also the source of a value that was then, or later became, marked as operation data. The note of
-  an override set, which is free text, never leaves.
+  row. A corrected source is proposed like a corrected value. The mark decides for each row: a
+  row that is not marked goes with its source, and a marked one stays here whole (maintainer,
+  2026-12-27). The form therefore says that the source is sent and asks not to write operation
+  data in it. The note of an override set, which is free text, never leaves.
 - **One submission at a time.** The sync locks and commits each submission alone, so a save during
   a sync waits for one submission at most.
 - **Values from operation data.** They are never in a submission. When

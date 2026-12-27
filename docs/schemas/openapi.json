@@ -2450,7 +2450,7 @@
           },
           "source": {
             "default": "",
-            "description": "Of a service row; empty when it stays in the installation",
+            "description": "Of a service row",
             "title": "Source",
             "type": "string"
           }

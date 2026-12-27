@@ -773,7 +773,7 @@ everyone) → **Change** → lowest `10`, most likely `15`, highest `20`, source
 survey (fictional)`. ☐
 
 *Expected:* above the buttons, "When you save, the value is also proposed to the hub, with its
-source." After **Save as a new version**: "Saved: study-area-a 1.1.0+local.1." and "The change is
+source. Do not write operation data in the source." After **Save as a new version**: "Saved: study-area-a 1.1.0+local.1." and "The change is
 on its way to the hub as a proposal." The row shows 15 min and **local change** at once. **History
 of changes** has "submission to the hub: sent", and within a minute (reload) "pending review".
 

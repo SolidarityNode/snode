@@ -23,7 +23,7 @@ Analysts and administrators click **Change** on a row. The form asks **how you k
 
 Shares are typed as percentages. As you type, a sentence says what the numbers mean, for example "Most likely about 20 min; 9 times in 10 between 16.9 min and 23.2 min". Give the **source** of the value; tick **Computed from our own operation data** when it comes from your installation's records. That box stays ticked when you change the value again.
 
-Saving also proposes the change to the hub, as a [submission](hub-updates.md#parameter-values). A value computed from your operation data stays in your installation: it is marked **local only** and is never sent.
+Saving also proposes the change to the hub, as a [submission](hub-updates.md#parameter-values). A value computed from your operation data stays in your installation: it is marked **local only** and is never sent. Every other value goes with its source, so do not write operation data in the source.
 
 **Save as a new version** keeps every earlier version: the list **History of changes** shows them. **Undo my change** goes back to the package's value, as a new version too. Nothing in the data package ever changes.
 

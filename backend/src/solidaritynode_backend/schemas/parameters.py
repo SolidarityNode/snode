@@ -216,9 +216,7 @@ class ProposalRowOut(BaseModel):
     row_no: int
     kind: Literal["values", "services"]
     row: dict[str, str]
-    source: str = Field(
-        default="", description="Of a service row; empty when it stays in the installation"
-    )
+    source: str = Field(default="", description="Of a service row")
     range: RangeOut | None = Field(description="Empty for a service row, which has no range")
     package_row: dict[str, str] | None = Field(
         description="The row of the municipality's package it replaces; empty when it adds one"
