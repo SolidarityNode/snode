@@ -18,6 +18,11 @@ is in it; the package preview lists the rows left out. The rest of the file is c
 **Versions.** Each saved set is a new version (1, 2, …) that is never changed. A package carries
 the latest version; its preview shows what changed in the set since the previous package.
 
+**Adopted values** (ADR 0014 A10; #122). Approving a municipal submission of parameter overrides
+saves the next version with its rows (:func:`adopt`), checked with the same rules. The free-text
+source of an adopted row joins ``adopted_sources``, which the package cites next to the source of
+the uploaded files; a later upload may cite it too, and keeps it only then.
+
 **Buffer time limit.** The set also gives the time limit of the study area's ``travel_time``
 buffer, the largest upper value of its walking and car ``T₀`` (OQ-28; #307): :func:`buffer_limit`.
 :func:`base_steps_below` names the municipalities whose base step loaded a smaller area (#368).
@@ -33,13 +38,14 @@ from collections.abc import Collection, Iterable, Mapping, Sequence, Set
 from dataclasses import dataclass, field
 from typing import Any
 
-from sqlalchemy import text
+from sqlalchemy import RowMapping, text
 from sqlalchemy.orm import Session
 
 from solidaritynode_backend.config import Settings
 from solidaritynode_backend.services.hub.common import HubError, jsonb
 from solidaritynode_backend.services.hub.sources import latest_sources, source_path
 from solidaritynode_backend.services.packages import PackageError, parse_csv
+from solidaritynode_backend.services.parameter_overrides import key_of, normalise
 from solidaritynode_backend.services.parameter_set import (
     KEY_COLUMNS,
     SERVICE_COLUMNS,
@@ -54,13 +60,16 @@ __all__ = [
     "CITED_SOURCE_TYPES",
     "PackageParameters",
     "ParameterSetSource",
+    "adopt",
     "base_steps_below",
     "buffer_limit",
+    "check_adoption",
     "check_upload",
     "diff_sets",
     "latest_parameter_set",
     "list_parameter_sets",
     "package_parameters",
+    "rows_by_key",
     "save_upload",
 ]
 
@@ -132,6 +141,7 @@ class PackageParameters:
     files: dict[str, bytes]
     source: dict[str, str]
     left_out: list[dict[str, Any]] = field(default_factory=list)
+    adopted_sources: list[dict[str, str]] = field(default_factory=list)
 
 
 # --- Reading and checking -------------------------------------------------------------------
@@ -230,6 +240,7 @@ def _check(
     source_name: str,
     extra_areas: Set[str] = frozenset(),
     extra_facilities: Set[str] = frozenset(),
+    adopted_sources: Set[str] = frozenset(),
 ) -> dict[str, Any] | None:
     try:
         summary = check_parameter_set(
@@ -239,7 +250,7 @@ def _check(
             package_services=set(ids.services),
             areas=set(ids.areas | extra_areas),
             facilities=set(ids.facilities | extra_facilities),
-            sources={*ids.sources, source_name},
+            sources={*ids.sources, source_name, *adopted_sources},
         )
     except ParameterSetError as exc:
         raise HubError("hub.parameters.invalid", detail=str(exc)) from None
@@ -283,7 +294,13 @@ def check_upload(
         for c in _LOOSE_KEYS
     }
     summary = _check(
-        values, services, ids, source.name.strip(), loose["area_id"], loose["facility_id"]
+        values,
+        services,
+        ids,
+        source.name.strip(),
+        loose["area_id"],
+        loose["facility_id"],
+        frozenset(_adopted_sources(db, study_area_id)),
     )
     latest = latest_parameter_set(db, study_area_id)
     return {
@@ -331,38 +348,236 @@ def save_upload(
     values_text = _write(VALUE_COLUMNS, kept_rows)
     services_text = _write(SERVICE_COLUMNS, services)
     stored_source = source.as_dict()
-    sha = hashlib.sha256(
-        jsonb({"values": values_text, "services": services_text, "source": stored_source}).encode()
-    ).hexdigest()
+    adopted = _still_cited(_adopted_sources(db, study_area_id), kept_rows, stored_source["name"])
+    sha = _set_sha256(values_text, services_text, stored_source, adopted)
     latest = latest_parameter_set(db, study_area_id)
     if latest is not None and latest["sha256"] == sha:
         raise HubError("hub.parameters.unchanged", status=409, version=latest["version"])
-    version = (latest["version"] if latest else 0) + 1
+    version = _store(
+        db,
+        study_area_id,
+        (latest["version"] if latest else 0) + 1,
+        (values_text, services_text),
+        stored_source,
+        adopted,
+        kept_unmatched,
+        sha,
+        comment.strip(),
+        user_id,
+    )
+    return next(p for p in list_parameter_sets(db, study_area_id) if p["version"] == version)
+
+
+def _set_sha256(
+    values_text: str,
+    services_text: str,
+    source: Mapping[str, str],
+    adopted: Sequence[Mapping[str, str]],
+) -> str:
+    """Fingerprint of a stored version, to refuse saving the same one again."""
+    content: dict[str, Any] = {"values": values_text, "services": services_text, "source": source}
+    if adopted:
+        content["adopted_sources"] = adopted
+    return hashlib.sha256(jsonb(content).encode()).hexdigest()
+
+
+def _store(
+    db: Session,
+    study_area_id: str,
+    version: int,
+    files: tuple[str, str],
+    source: Mapping[str, str],
+    adopted: Sequence[Mapping[str, str]],
+    kept_unmatched: Sequence[Mapping[str, Any]],
+    sha256: str,
+    comment: str,
+    user_id: int | None,
+) -> int:
+    """Insert a version of a study area's parameter set and return its number."""
     db.execute(
         text(
             "INSERT INTO hub_parameter_sets (study_area_id, version, values_csv, services_csv, "
-            "source, kept_unmatched, sha256, comment, uploaded_by) VALUES (:s, :v, :vc, :sc, "
-            "CAST(:src AS jsonb), CAST(:k AS jsonb), :h, :c, :u)"
+            "source, adopted_sources, kept_unmatched, sha256, comment, uploaded_by) VALUES (:s, "
+            ":v, :vc, :sc, CAST(:src AS jsonb), CAST(:a AS jsonb), CAST(:k AS jsonb), :h, :c, :u)"
         ),
         {
             "s": study_area_id,
             "v": version,
-            "vc": values_text,
-            "sc": services_text,
-            "src": jsonb(stored_source),
+            "vc": files[0],
+            "sc": files[1],
+            "src": jsonb(source),
+            "a": jsonb(adopted),
             "k": jsonb(kept_unmatched),
-            "h": sha,
-            "c": comment.strip(),
+            "h": sha256,
+            "c": comment,
             "u": user_id,
         },
     )
-    return next(p for p in list_parameter_sets(db, study_area_id) if p["version"] == version)
+    return version
+
+
+# --- Adopting values from a municipal installation (ADR 0014 A10) ----------------------------
+
+
+def _adopted_sources(db: Session, study_area_id: str) -> dict[str, dict[str, str]]:
+    """Sources of adopted values in the latest version, by name."""
+    latest = latest_parameter_set(db, study_area_id)
+    return {str(s["name"]): dict(s) for s in latest["adopted_sources"]} if latest else {}
+
+
+def _still_cited(
+    adopted: Mapping[str, dict[str, str]], values: Iterable[Mapping[str, Any]], source_name: str
+) -> list[dict[str, str]]:
+    """The adopted sources that ``values`` still cite, by name."""
+    cited = {(v.get("source") or "").strip() for v in values} - {source_name}
+    return [adopted[name] for name in sorted(adopted) if name in cited]
+
+
+def rows_by_key(stored: Mapping[str, Any] | RowMapping) -> dict[tuple[str, ...], dict[str, str]]:
+    """The rows of a stored version by key (:func:`parameter_overrides.key_of`), in file order."""
+    values, services = _stored_rows(stored)
+    clean_values = [normalise("values", r) for r in values]
+    clean_services = [normalise("services", r) for r in services]
+    return {key_of("values", r): r for r in clean_values} | {
+        key_of("services", r): r for r in clean_services
+    }
+
+
+@dataclass(frozen=True)
+class Adoption:
+    """The next version of a parameter set with a municipality's rows in it, checked."""
+
+    latest: dict[str, Any]
+    values: list[dict[str, str]]
+    services: list[dict[str, str]]
+    new_sources: list[str]
+
+
+def check_adoption(
+    db: Session, settings: Settings, study_area_id: str, proposals: Sequence[Mapping[str, Any]]
+) -> Adoption:
+    """Put proposed rows into the latest version and check the result (nothing is saved).
+
+    Each row replaces the one with its key, or is added after the others. The rules are those of
+    an upload (ADR 0021); a source the package does not cite yet is accepted for proposed rows
+    only. Rows an administrator kept for a facility or area the package lacks stay.
+
+    Args:
+        db: Hub database session.
+        settings: Hub settings.
+        study_area_id: The study area.
+        proposals: ``kind`` and ``row`` of each proposed row.
+
+    Raises:
+        HubError: ``hub.parameter_submission.no_set`` when the study area has no parameter set;
+            ``hub.parameters.invalid`` naming the row and the rule.
+    """
+    latest = latest_parameter_set(db, study_area_id)
+    if latest is None:
+        raise HubError("hub.parameter_submission.no_set", status=409, id=study_area_id)
+    stored = rows_by_key(latest)
+    proposed = {key_of(p["kind"], p["row"]): (n, p) for n, p in enumerate(proposals, start=1)}
+    if len(proposed) < len(proposals):
+        raise HubError("hub.parameters.invalid", detail="two submitted rows have the same key")
+    merged = stored | {key: dict(p["row"]) for key, (_, p) in proposed.items()}
+    values = [r for key, r in merged.items() if key[0] == "values"]
+    services = [r for key, r in merged.items() if key[0] == "services"]
+    ids = _package_ids(db, settings, study_area_id, values)[0]
+    # Only rows the hub holds already may name a facility or area the package lacks.
+    kept = _unmatched([r for key, r in stored.items() if key[0] == "values"], ids)
+    loose = {
+        c: {m["id"] for u in kept for m in u["missing"] if m["column"] == c} for c in _LOOSE_KEYS
+    }
+    if unknown := _unmatched([p["row"] for p in proposals if p["kind"] == "values"], ids):
+        missing = ", ".join(f"{m['column']} {m['id']}" for u in unknown for m in u["missing"])
+        raise HubError("hub.parameters.invalid", detail=f"not in the study area: {missing}")
+    known = ids.sources | {str(latest["source"]["name"]), *_adopted_sources(db, study_area_id)}
+    new = {str(p["row"]["source"]) for p in proposals if p["kind"] == "values"} - known - {""}
+    labels = {key: f"submitted row {n}" for key, (n, _) in proposed.items()}
+    try:
+        check_parameter_set(
+            values,
+            services,
+            groups=set(ids.groups),
+            package_services=set(ids.services),
+            areas=set(ids.areas) | loose["area_id"],
+            facilities=set(ids.facilities) | loose["facility_id"],
+            sources={*known, *new},
+            value_labels=[
+                labels.get(key_of("values", r), f"hub row {_row_label(r)}") for r in values
+            ],
+            service_labels=[
+                labels.get(key_of("services", r), f"hub service {r['service_id']}")
+                for r in services
+            ],
+        )
+    except ParameterSetError as exc:
+        raise HubError("hub.parameters.invalid", detail=str(exc)) from None
+    return Adoption(latest, values, services, sorted(new))
+
+
+def adopt(
+    db: Session,
+    settings: Settings,
+    study_area_id: str,
+    proposals: Sequence[Mapping[str, Any]],
+    source: Mapping[str, str],
+    comment: str,
+    user_id: int | None,
+) -> int:
+    """Save the next version of a parameter set with a municipality's rows as defaults.
+
+    Args:
+        db: Hub database session (the caller commits).
+        settings: Hub settings.
+        study_area_id: The study area.
+        proposals: ``kind`` and ``row`` of each adopted row.
+        source: ``version``, ``licence`` and ``attribution`` of a source the package does not
+            cite yet; its name is the row's own ``source``.
+        comment: Comment of the version.
+        user_id: The administrator who approved.
+
+    Returns:
+        The version that holds the rows: the new one, or the latest if they change nothing.
+
+    Raises:
+        HubError: As :func:`check_adoption`.
+
+    Spec: ADR 0014 A10; ADR 0021 "Local overrides in an installation".
+    """
+    db.execute(text("SELECT 1 FROM hub_study_areas WHERE id = :s FOR UPDATE"), {"s": study_area_id})
+    adoption = check_adoption(db, settings, study_area_id, proposals)
+    latest = adoption.latest
+    adopted = _still_cited(
+        _adopted_sources(db, study_area_id)
+        | {name: {"name": name, **source} for name in adoption.new_sources},
+        adoption.values,
+        str(latest["source"]["name"]),
+    )
+    files = (_write(VALUE_COLUMNS, adoption.values), _write(SERVICE_COLUMNS, adoption.services))
+    sha = _set_sha256(*files, latest["source"], adopted)
+    if sha == latest["sha256"]:
+        return int(latest["version"])
+    return _store(
+        db,
+        study_area_id,
+        int(latest["version"]) + 1,
+        files,
+        latest["source"],
+        adopted,
+        latest["kept_unmatched"],
+        sha,
+        comment,
+        user_id,
+    )
 
 
 # --- Versions and their differences ---------------------------------------------------------
 
 
-def _stored_rows(stored: Mapping[str, Any]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+def _stored_rows(
+    stored: Mapping[str, Any] | RowMapping,
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     return _read(str(stored["values_csv"]).encode(), str(stored["services_csv"]).encode())
 
 
@@ -466,6 +681,7 @@ def list_parameter_sets(db: Session, study_area_id: str) -> list[dict[str, Any]]
                 "id": row["id"],
                 "version": row["version"],
                 "source": row["source"],
+                "adopted_sources": row["adopted_sources"],
                 "sha256": row["sha256"],
                 "comment": row["comment"],
                 "uploaded_at": row["uploaded_at"],
@@ -623,6 +839,11 @@ def package_parameters(
         },
         source=dict(stored["source"]),
         left_out=left_out,
+        adopted_sources=_still_cited(
+            {str(s["name"]): dict(s) for s in stored["adopted_sources"]},
+            kept,
+            str(stored["source"]["name"]),
+        ),
     )
 
 

@@ -846,6 +846,106 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/hub/parameter-submissions": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List Parameter Submissions
+     * @description Submissions of parameter overrides received, newest first.
+     */
+    get: operations["list_parameter_submissions_hub_parameter_submissions_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/hub/parameter-submissions/{parameter_submission_id}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Parameter Submission
+     * @description One submission: each proposed value next to the package's, both with their intervals.
+     */
+    get: operations["parameter_submission_hub_parameter_submissions__parameter_submission_id__get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/hub/parameter-submissions/{parameter_submission_id}/approve": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Approve Parameters
+     * @description Adopt the proposed values as defaults of the study area's next package.
+     */
+    post: operations["approve_parameters_hub_parameter_submissions__parameter_submission_id__approve_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/hub/parameter-submissions/{parameter_submission_id}/reject": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Reject Parameters
+     * @description Reject the proposed values (the submission stays in the history).
+     */
+    post: operations["reject_parameters_hub_parameter_submissions__parameter_submission_id__reject_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/hub/parameter-submissions/{parameter_submission_id}/review": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Start Parameter Review
+     * @description Start the review: the municipality can no longer withdraw it (ADR 0014 A4).
+     */
+    post: operations["start_parameter_review_hub_parameter_submissions__parameter_submission_id__review_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/hub/records/{record_id}": {
     parameters: {
       query?: never;
@@ -2194,6 +2294,11 @@ export interface components {
       fields: string[];
       /** Resolution */
       resolution: ("municipality" | "hub") | null;
+      /**
+       * Row No
+       * @description Of parameter overrides: the row's number, from 1
+       */
+      row_no?: number | null;
     };
     /**
      * CoverageCellOut
@@ -2433,6 +2538,16 @@ export interface components {
       id: string;
     };
     /**
+     * GroupNameOut
+     * @description Name of a group, to say what a row applies to.
+     */
+    GroupNameOut: {
+      /** Group Id */
+      group_id: string;
+      /** Name */
+      name: string;
+    };
+    /**
      * GroupOut
      * @description A population group of a data version (never a measure of need; OQ-6).
      */
@@ -2635,6 +2750,11 @@ export interface components {
        * Format: date
        */
       created: string;
+      /**
+       * Parameter Submission Ids
+       * @description The installation's parameter submissions whose values the package holds
+       */
+      parameter_submission_ids?: number[];
       /** Published At */
       published_at: string | null;
       /** Version */
@@ -2919,6 +3039,24 @@ export interface components {
       version: string;
     };
     /**
+     * ParameterApproveIn
+     * @description Approval of a submission of parameter overrides.
+     */
+    ParameterApproveIn: {
+      /**
+       * Comment
+       * @default
+       */
+      comment: string;
+      /**
+       * Resolutions
+       * @description Per conflicting row number: adopt the municipality's value or keep the hub's (ADR 0014 A8)
+       */
+      resolutions?: {
+        [key: string]: "municipality" | "hub";
+      };
+    };
+    /**
      * ParameterChangesOut
      * @description Rows a parameter set version adds, removes or changes against an earlier one.
      */
@@ -2955,6 +3093,39 @@ export interface components {
       unmatched: components["schemas"]["UnmatchedRowOut"][];
     };
     /**
+     * ParameterInfoOut
+     * @description What the schema allows for one parameter code (ADR 0021), for the entry form.
+     */
+    ParameterInfoOut: {
+      /** Code */
+      code: string;
+      /**
+       * Families
+       * @description Distribution families allowed for this parameter
+       */
+      families: string[];
+      /**
+       * Optional
+       * @description Key columns a row may fill to apply to fewer cells (ADR 0021)
+       */
+      optional: string[];
+      /**
+       * Required
+       * @description Key columns a row of this parameter must fill
+       */
+      required: string[];
+      /**
+       * Share
+       * @description A share in [0, 1]: shown as a percentage
+       */
+      share: boolean;
+      /**
+       * Unit
+       * @description Unit; empty for productivity, whose unit depends on the component
+       */
+      unit: string;
+    };
+    /**
      * ParameterSetIn
      * @description An upload of a study area's parameter set (ADR 0021): both files and their source.
      */
@@ -2986,6 +3157,11 @@ export interface components {
      * @description A stored version of a study area's parameter set.
      */
     ParameterSetOut: {
+      /**
+       * Adopted Sources
+       * @description Sources of values adopted from municipal installations (ADR 0014 A10)
+       */
+      adopted_sources?: components["schemas"]["ParameterSourceIn"][];
       changes: components["schemas"]["ParameterChangesOut"] | null;
       /** Comment */
       comment: string;
@@ -3036,6 +3212,137 @@ export interface components {
       name: string;
       /** Version */
       version: string;
+    };
+    /**
+     * ParameterSubmissionIn
+     * @description Parameter overrides sent by a municipal installation (ADR 0014 A10).
+     *
+     *     Nothing else is accepted: an override computed from operation data has no field here,
+     *     because it never leaves its installation.
+     */
+    ParameterSubmissionIn: {
+      /** Base Package Version */
+      base_package_version: string;
+      /**
+       * Comment
+       * @default
+       */
+      comment: string;
+      /**
+       * Id
+       * Format: uuid
+       */
+      id: string;
+      /**
+       * Kind
+       * @constant
+       */
+      kind: "parameters";
+      /** Rows */
+      rows: components["schemas"]["ProposedRowIn"][];
+      /** Study Area Id */
+      study_area_id: string;
+      /**
+       * Submitted By
+       * @description Pseudonymous user id
+       */
+      submitted_by: string;
+      /**
+       * Submitter Role
+       * @enum {string}
+       */
+      submitter_role: "analyst" | "admin";
+    };
+    /**
+     * ParameterSubmissionOut
+     * @description A submission of parameter overrides with its rows next to the package's values.
+     */
+    ParameterSubmissionOut: {
+      /**
+       * Adopted Version
+       * @description Version of the study area's parameter set that adopted the values
+       */
+      adopted_version: number | null;
+      /** Base Package Version */
+      base_package_version: string;
+      /** Comment */
+      comment: string;
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Decided At */
+      decided_at: string | null;
+      /** Decided By Name */
+      decided_by_name: string | null;
+      /** Decision Comment */
+      decision_comment: string;
+      /** Id */
+      id: number;
+      /** Installation Name */
+      installation_name: string;
+      /**
+       * Kind
+       * @default parameters
+       * @constant
+       */
+      kind: "parameters";
+      /** Offline */
+      offline: boolean;
+      proposals: components["schemas"]["ProposalsOut"];
+      /** Review Started At */
+      review_started_at: string | null;
+      /** Review Started By Name */
+      review_started_by_name: string | null;
+      /** Row Count */
+      row_count: number;
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: "pending" | "approved" | "rejected" | "withdrawn";
+      /** Study Area Id */
+      study_area_id: string;
+      /**
+       * Submission Uuid
+       * Format: uuid
+       */
+      submission_uuid: string;
+      /** Submitted By */
+      submitted_by: string;
+      /** Submitter Role */
+      submitter_role: string;
+    };
+    /**
+     * ParameterSubmissionSummaryOut
+     * @description A submission of parameter overrides in the list of those received.
+     */
+    ParameterSubmissionSummaryOut: {
+      /**
+       * Created At
+       * Format: date-time
+       */
+      created_at: string;
+      /** Id */
+      id: number;
+      /** Installation Name */
+      installation_name: string;
+      /**
+       * Kind
+       * @default parameters
+       * @constant
+       */
+      kind: "parameters";
+      /** Row Count */
+      row_count: number;
+      /**
+       * Status
+       * @enum {string}
+       */
+      status: "pending" | "approved" | "rejected" | "withdrawn";
+      /** Study Area Id */
+      study_area_id: string;
     };
     /**
      * ParameterSummaryOut
@@ -3207,6 +3514,97 @@ export interface components {
       name?: string | null;
     };
     /**
+     * ProposalRowOut
+     * @description One changed row proposed to the hub, next to the package's value (ADR 0014 A10).
+     */
+    ProposalRowOut: {
+      /**
+       * Conflict
+       * @description The hub changed this row since the municipality's package
+       * @default false
+       */
+      conflict: boolean;
+      hub_range?: components["schemas"]["RangeOut"] | null;
+      /**
+       * Hub Row
+       * @description Of a conflict: the hub's row since then (empty: none any more)
+       */
+      hub_row?: {
+        [key: string]: string;
+      } | null;
+      /**
+       * Kind
+       * @enum {string}
+       */
+      kind: "values" | "services";
+      package_range: components["schemas"]["RangeOut"] | null;
+      /**
+       * Package Row
+       * @description The row of the municipality's package it replaces; empty when it adds one
+       */
+      package_row: {
+        [key: string]: string;
+      } | null;
+      /** @description Empty for a service row, which has no range */
+      range: components["schemas"]["RangeOut"] | null;
+      /** Resolution */
+      resolution?: ("municipality" | "hub") | null;
+      /** Row */
+      row: {
+        [key: string]: string;
+      };
+      /** Row No */
+      row_no: number;
+      /**
+       * Source
+       * @description Of a service row
+       * @default
+       */
+      source: string;
+    };
+    /**
+     * ProposalsOut
+     * @description The rows of a submission of parameter overrides, with the words to show them.
+     */
+    ProposalsOut: {
+      /** Groups */
+      groups: components["schemas"]["GroupNameOut"][];
+      /** Parameters */
+      parameters: components["schemas"]["ParameterInfoOut"][];
+      /** Rows */
+      rows: components["schemas"]["ProposalRowOut"][];
+      /** Services */
+      services: components["schemas"]["ServiceNameOut"][];
+    };
+    /**
+     * ProposedRowIn
+     * @description One changed row of the installation's parameter set, in the columns of its file.
+     */
+    ProposedRowIn: {
+      /**
+       * Based On
+       * @description The package row it replaces; empty when it adds a key
+       */
+      based_on: {
+        [key: string]: string;
+      } | null;
+      /**
+       * Kind
+       * @enum {string}
+       */
+      kind: "values" | "services";
+      /** Row */
+      row: {
+        [key: string]: string;
+      };
+      /**
+       * Source
+       * @description Where a service configuration comes from
+       * @default
+       */
+      source: string;
+    };
+    /**
      * PublishIn
      * @description A request to publish the next version (an optional line added to the changelog).
      */
@@ -3228,6 +3626,18 @@ export interface components {
       package_id: number;
       /** Version */
       version: string;
+    };
+    /**
+     * RangeOut
+     * @description Median and 90 % interval of a values row as it is drawn, in its unit (Spec 01 R30).
+     */
+    RangeOut: {
+      /** High */
+      high: number;
+      /** Low */
+      low: number;
+      /** Median */
+      median: number;
     };
     /**
      * RecordOut
@@ -4010,6 +4420,16 @@ export interface components {
       throughput_unit?: string | null;
     };
     /**
+     * ServiceNameOut
+     * @description Name of a service, to say what a row applies to.
+     */
+    ServiceNameOut: {
+      /** Name */
+      name: string;
+      /** Service Id */
+      service_id: string;
+    };
+    /**
      * ServiceOut
      * @description A service of a data version with its service unit (OQ-24).
      */
@@ -4273,7 +4693,7 @@ export interface components {
     };
     /**
      * SubmissionIn
-     * @description A submission sent by a municipal installation (personal data already dropped there).
+     * @description Facility corrections sent by a municipal installation (personal data dropped there).
      */
     SubmissionIn: {
       /** Base Package Version */
@@ -4312,6 +4732,12 @@ export interface components {
        * @default false
        */
       is_correction: boolean;
+      /**
+       * Kind
+       * @default facilities
+       * @constant
+       */
+      kind: "facilities";
       /** Municipality Id */
       municipality_id: string;
       /** Rows */
@@ -4344,7 +4770,10 @@ export interface components {
      * @description The hub's view of one of the installation's submissions.
      */
     SubmissionStatusOut: {
-      /** Changeset Id */
+      /**
+       * Changeset Id
+       * @description The hub's number: of the changeset, or of the parameter submission
+       */
       changeset_id: number;
       /** Comment */
       comment: string;
@@ -4363,6 +4792,12 @@ export interface components {
        * Format: uuid
        */
       id: string;
+      /**
+       * Kind
+       * @default facilities
+       * @enum {string}
+       */
+      kind: "facilities" | "parameters";
       /** Review Started */
       review_started: boolean;
       /**
@@ -5638,7 +6073,8 @@ export interface operations {
     };
     requestBody: {
       content: {
-        "application/json": components["schemas"]["SubmissionIn"];
+        "application/json":
+          components["schemas"]["SubmissionIn"] | components["schemas"]["ParameterSubmissionIn"];
       };
     };
     responses: {
@@ -5954,6 +6390,158 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["OnboardingDetailOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  list_parameter_submissions_hub_parameter_submissions_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ParameterSubmissionSummaryOut"][];
+        };
+      };
+    };
+  };
+  parameter_submission_hub_parameter_submissions__parameter_submission_id__get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        parameter_submission_id: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ParameterSubmissionOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  approve_parameters_hub_parameter_submissions__parameter_submission_id__approve_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        parameter_submission_id: number;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ParameterApproveIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ParameterSubmissionOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  reject_parameters_hub_parameter_submissions__parameter_submission_id__reject_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        parameter_submission_id: number;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["RejectIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ParameterSubmissionOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  start_parameter_review_hub_parameter_submissions__parameter_submission_id__review_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        parameter_submission_id: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ParameterSubmissionOut"];
         };
       };
       /** @description Validation Error */
@@ -6322,7 +6910,8 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": components["schemas"]["ChangesetOut"];
+          "application/json":
+            components["schemas"]["ChangesetOut"] | components["schemas"]["ParameterSubmissionOut"];
         };
       };
     };

@@ -12,7 +12,9 @@ A **package** is what holds; a **scenario** is a change you test; a **submission
 - **Corrections and new facilities**: ask the hub for your current facilities in the template, edit the file and send it back. Rows keep their permanent id (`HF-…`), so the hub sees which fields changed.
 - **Never personal data.** Facilities are organisations: no staff names, personal phones or personal e-mails. Such columns are dropped and listed in the report. A switchboard number and a generic e-mail (`info@…`) are fine.
 
-Only reference data about facilities leaves your installation. Data about people or individual requests, and scenario results, never leave it ([ADR 0014](../adr/0014-upward-data-flow.md)).
+- **Values of the parameter set** you change on the [Parameters](parameters.md) page, with their source. They are sent when you save them ([below](#parameter-values)). Values marked **Computed from our own operation data** are never sent.
+
+Only this reference data leaves your installation. Data about people or individual requests, and scenario results, never leave it ([ADR 0014](../adr/0014-upward-data-flow.md)).
 
 ## Submissions
 
@@ -31,6 +33,18 @@ Analysts and administrators have **Submissions** in the menu; viewers do not.
 The hub sees your user only as a **pseudonymous id** (`u-…`) and the role.
 
 Without a network path to the hub, use **Export submission file** and give the signed file to the hub team. The installation token is enough to sign it. When automatic contact is off (`SOLIDARITYNODE_HUB_SYNC=false`), **Send to the hub** is not offered, only **Export submission file**.
+
+### Parameter values { #parameter-values }
+
+Saving on the [Parameters](parameters.md) page makes the submission by itself: the new value applies in your installation at once, and what changed is proposed to the hub. Without a connection to the hub the submission stays a **draft**, which you can export as a file.
+
+Its page shows each proposed value next to the package's, both with their range. **History of changes** on the Parameters page shows the status of each submission. If the hub approves it, the value is the default of the next package.
+
+If you mark a value as **Computed from our own operation data** after it was sent, its submission is withdrawn with the next check of the hub, unless the hub has already started its review. Its other values are proposed again.
+
+Some values stand only together: when the staff of a service go to the residents, the service needs both time limits of the staff's trip. A change therefore takes along the earlier values it needs, if the package does not have them yet. If one of those is **local only**, the change is not proposed.
+
+If the hub's checks refuse a submission, correct or remove the value they name: then the rest is proposed again.
 
 ## Connection to the hub (administrators)
 

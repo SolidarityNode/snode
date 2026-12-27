@@ -187,6 +187,7 @@ class ParameterOverrideRow(Base):
     properties: Mapped[dict[str, Any]] = mapped_column(_JSON)
     replaces_sha256: Mapped[str | None] = mapped_column(Text)
     from_operation_data: Mapped[bool] = mapped_column(default=False)
+    source: Mapped[str] = mapped_column(Text, default="")
 
 
 class ServiceSearchDefault(Base):

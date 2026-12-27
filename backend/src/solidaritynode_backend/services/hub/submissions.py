@@ -1,4 +1,7 @@
-"""Facility submissions received from municipal installations (ADR 0014 Part A).
+"""Submissions received from municipal installations (ADR 0014 Part A).
+
+Facility corrections are handled here; submissions of kind ``parameters`` (A10) go through the
+same door and are handled in :mod:`solidaritynode_backend.services.hub.parameter_submissions`.
 
 A submission arrives through the installation API (token, A2) or as an offline file (A3). The
 hub:
@@ -32,7 +35,8 @@ from sqlalchemy.orm import Session
 
 from solidaritynode_backend.config import Settings
 from solidaritynode_backend.messages import msg
-from solidaritynode_backend.services.hub.common import HubError, jsonb
+from solidaritynode_backend.services.hub import parameter_submissions
+from solidaritynode_backend.services.hub.common import HubError, jsonb, submission_state
 from solidaritynode_backend.services.hub.facilities import (
     COLUMNS,
     ImportRequest,
@@ -104,6 +108,9 @@ def receive(
         HubError: Outside the installation's scope, a UUID used by another installation, or an
             unreadable payload.
     """
+    if payload.get("kind") == "parameters":
+        stored = parameter_submissions.receive(db, settings, inst, payload, offline=offline)
+        return parameter_submissions.statuses(db, inst, [stored])[0]
     submission_id = uuid.UUID(str(payload["id"]))
     found = _existing(db, submission_id)
     if found is not None:
@@ -204,16 +211,6 @@ def _mark_conflicts(
         )
 
 
-def _state(row: Mapping[str, Any] | RowMapping) -> str:
-    if row["status"] == "withdrawn":
-        return "withdrawn"
-    if row["status"] == "rejected":
-        return "rejected" if row["decided_by"] is not None else "rejected_by_validation"
-    if row["status"] == "approved":
-        return "approved"
-    return "pending_review"
-
-
 def statuses(
     db: Session, inst: Mapping[str, Any], submission_ids: Iterable[uuid.UUID]
 ) -> list[dict[str, Any]]:
@@ -233,7 +230,7 @@ def statuses(
             {
                 "id": str(row["submission_uuid"]),
                 "changeset_id": int(row["id"]),
-                "state": _state(row),
+                "state": submission_state(row),
                 "comment": row["decision_comment"] or "",
                 "decided_at": row["decided_at"],
                 "decided_by": row["decided_by_name"],
@@ -252,7 +249,7 @@ def statuses(
                 ],
             }
         )
-    return out
+    return out + parameter_submissions.statuses(db, inst, ids)
 
 
 def withdraw(db: Session, inst: Mapping[str, Any], submission_id: uuid.UUID) -> dict[str, Any]:
@@ -273,6 +270,8 @@ def withdraw(db: Session, inst: Mapping[str, Any], submission_id: uuid.UUID) -> 
         .one_or_none()
     )
     if row is None:
+        if parameter_submissions.withdraw(db, inst, submission_id):
+            return statuses(db, inst, [submission_id])[0]
         raise HubError("hub.submission.not_found", status=404, id=submission_id)
     if row["status"] != "withdrawn":
         if row["status"] != "pending" or row["review_started_at"] is not None:
@@ -310,6 +309,7 @@ def installation_packages(db: Session, inst: Mapping[str, Any]) -> dict[str, Any
     )
     packages = []
     if area is not None:
+        adopted = parameter_submissions.published(db, inst)
         for row in db.execute(
             text(
                 "SELECT version, created, published_at, archive_sha256, bytes, manifest "
@@ -340,6 +340,7 @@ def installation_packages(db: Session, inst: Mapping[str, Any]) -> dict[str, Any
                     "bytes": row["bytes"],
                     "changes": entry.get("changes", ""),
                     "changeset_ids": changesets,
+                    "parameter_submission_ids": adopted.get(str(row["version"]), []),
                 }
             )
     core = sorted(area["core_municipalities"]) if area is not None else []

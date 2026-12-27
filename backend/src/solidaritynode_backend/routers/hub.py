@@ -41,9 +41,12 @@ from solidaritynode_backend.schemas.hub import (
     InstallationOut,
     JobOut,
     OnboardingDetailOut,
+    ParameterApproveIn,
     ParameterCheckOut,
     ParameterSetIn,
     ParameterSetOut,
+    ParameterSubmissionOut,
+    ParameterSubmissionSummaryOut,
     PublishIn,
     PublishOut,
     RecordOut,
@@ -57,6 +60,7 @@ from solidaritynode_backend.schemas.hub import (
 )
 from solidaritynode_backend.services.hub import facilities as fac
 from solidaritynode_backend.services.hub import installations as hub_installations
+from solidaritynode_backend.services.hub import parameter_submissions
 from solidaritynode_backend.services.hub import parameters as hub_parameters
 from solidaritynode_backend.services.hub import publish as publish_service
 from solidaritynode_backend.services.hub import submissions as hub_submissions
@@ -556,7 +560,7 @@ def start_review(changeset_id: int, admin: Admin, db: Db) -> ChangesetOut:
 
 @router.post(
     "/submission-files",
-    response_model=ChangesetOut,
+    response_model=ChangesetOut | ParameterSubmissionOut,
     status_code=status.HTTP_201_CREATED,
     openapi_extra={
         "requestBody": {
@@ -567,7 +571,7 @@ def start_review(changeset_id: int, admin: Admin, db: Db) -> ChangesetOut:
 )
 async def upload_submission_file(
     request: Request, _: Admin, db: Db, settings: Config
-) -> ChangesetOut:
+) -> ChangesetOut | ParameterSubmissionOut:
     """Upload an offline submission file exported by a municipal installation (ADR 0014 A3)."""
     limit = int(settings.hub_max_facility_file_mb * 1024 * 1024)
     data = bytearray()
@@ -580,18 +584,97 @@ async def upload_submission_file(
                 )
             )
 
-    def work() -> int:
+    def work() -> tuple[str, int]:
         inst, payload = hub_submissions.verify_offline_file(db, bytes(data))
         result = hub_submissions.receive(db, settings, inst, payload, offline=True)
-        return int(result["changeset_id"])
+        return str(result.get("kind")), int(result["changeset_id"])
 
     try:
-        changeset_id = await run_in_threadpool(work)
+        kind, number = await run_in_threadpool(work)
     except HubError as exc:
         db.rollback()
         raise _fail(exc) from None
     db.commit()
-    return _changeset(db, changeset_id)
+    if kind == "parameters":
+        return _parameter_submission(db, settings, number)
+    return _changeset(db, number)
+
+
+# --- Parameter overrides from installations (ADR 0014 A10; #122) -----------------------------
+
+
+def _parameter_submission(
+    db: Session, settings: Settings, parameter_submission_id: int
+) -> ParameterSubmissionOut:
+    try:
+        return ParameterSubmissionOut(
+            **parameter_submissions.detail(db, settings, parameter_submission_id)
+        )
+    except HubError as exc:
+        raise _fail(exc) from None
+
+
+@router.get("/parameter-submissions", response_model=list[ParameterSubmissionSummaryOut])
+def list_parameter_submissions(_: CurrentUser, db: Db) -> list[dict[str, Any]]:
+    """Submissions of parameter overrides received, newest first."""
+    return parameter_submissions.list_submissions(db)
+
+
+@router.get(
+    "/parameter-submissions/{parameter_submission_id}", response_model=ParameterSubmissionOut
+)
+def parameter_submission(
+    parameter_submission_id: int, _: CurrentUser, db: Db, settings: Config
+) -> ParameterSubmissionOut:
+    """One submission: each proposed value next to the package's, both with their intervals."""
+    return _parameter_submission(db, settings, parameter_submission_id)
+
+
+@router.post(
+    "/parameter-submissions/{parameter_submission_id}/review", response_model=ParameterSubmissionOut
+)
+def start_parameter_review(
+    parameter_submission_id: int, admin: Admin, db: Db, settings: Config
+) -> ParameterSubmissionOut:
+    """Start the review: the municipality can no longer withdraw it (ADR 0014 A4)."""
+    parameter_submissions.start_review(db, parameter_submission_id, admin.id)
+    db.commit()
+    return _parameter_submission(db, settings, parameter_submission_id)
+
+
+@router.post(
+    "/parameter-submissions/{parameter_submission_id}/approve",
+    response_model=ParameterSubmissionOut,
+)
+def approve_parameters(
+    parameter_submission_id: int, body: ParameterApproveIn, admin: Admin, db: Db, settings: Config
+) -> ParameterSubmissionOut:
+    """Adopt the proposed values as defaults of the study area's next package."""
+    try:
+        parameter_submissions.approve(
+            db, settings, parameter_submission_id, admin.id, body.comment, body.resolutions
+        )
+    except HubError as exc:
+        db.rollback()
+        raise _fail(exc) from None
+    db.commit()
+    return _parameter_submission(db, settings, parameter_submission_id)
+
+
+@router.post(
+    "/parameter-submissions/{parameter_submission_id}/reject", response_model=ParameterSubmissionOut
+)
+def reject_parameters(
+    parameter_submission_id: int, body: RejectIn, admin: Admin, db: Db, settings: Config
+) -> ParameterSubmissionOut:
+    """Reject the proposed values (the submission stays in the history)."""
+    try:
+        parameter_submissions.reject(db, parameter_submission_id, admin.id, body.comment)
+    except HubError as exc:
+        db.rollback()
+        raise _fail(exc) from None
+    db.commit()
+    return _parameter_submission(db, settings, parameter_submission_id)
 
 
 # --- Installations (ADR 0014 Part A) ---------------------------------------------------------

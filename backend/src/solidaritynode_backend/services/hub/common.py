@@ -15,7 +15,7 @@ import json
 from collections.abc import Iterable, Mapping, Sequence
 from typing import Any, Literal
 
-from sqlalchemy import text
+from sqlalchemy import RowMapping, text
 from sqlalchemy.orm import Session
 
 from solidaritynode_backend.messages import msg
@@ -38,6 +38,7 @@ __all__ = [
     "finish_record",
     "jsonb",
     "set_status",
+    "submission_state",
     "worst_quality",
 ]
 
@@ -255,3 +256,12 @@ def manual_transition(db: Session, municipality_id: str, to_status: str, user_id
             target=to_status,
         )
     set_status(db, municipality_id, to_status, user_id)
+
+
+def submission_state(row: Mapping[str, Any] | RowMapping) -> str:
+    """The state of a received submission, as its installation sees it (ADR 0014 A4)."""
+    if row["status"] == "rejected":
+        return "rejected" if row["decided_by"] is not None else "rejected_by_validation"
+    if row["status"] in ("withdrawn", "approved"):
+        return str(row["status"])
+    return "pending_review"

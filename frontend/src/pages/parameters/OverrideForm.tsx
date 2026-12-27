@@ -21,6 +21,7 @@ export function OverrideForm({
   title,
   scope,
   blocked = false,
+  localOnly = false,
   onCancel,
   onSave,
 }: {
@@ -32,6 +33,8 @@ export function OverrideForm({
   scope?: ReactNode;
   /** The key cannot be saved as chosen; `scope` says why. */
   blocked?: boolean;
+  /** The value being changed is marked as computed from operation data: the mark stays on. */
+  localOnly?: boolean;
   onCancel: () => void;
   onSave: (row: Cells, fromOperation: boolean) => Promise<string[]>;
 }) {
@@ -45,7 +48,7 @@ export function OverrideForm({
   const [way, setWay] = useState<Way>("three");
   const [fields, setFields] = useState<Cells>({});
   const [source, setSource] = useState("");
-  const [fromOperation, setFromOperation] = useState(false);
+  const [fromOperation, setFromOperation] = useState(localOnly);
   const [words, setWords] = useState<string | null>(null);
   const [problems, setProblems] = useState<string[]>([]);
   const typed = formRow(cells, way, fields, share, source);
@@ -170,6 +173,9 @@ export function OverrideForm({
         />{" "}
         {t("params.from_operation")}
       </label>
+      <p className="muted" data-testid="params-hub-note">
+        {t(fromOperation ? "params.stays_here" : "params.goes_to_hub")}
+      </p>
       {problems.length > 0 && (
         <div className="banner banner--warning" role="alert">
           <ul>

@@ -75,7 +75,8 @@ The hub CRS, declared in every table of `layers.gpkg` and in the manifest.
    this package (kept on upload by the administrator) are left out and listed in the preview and
    in the publish record. The set's source (name, version, licence, attribution) is added to the
    manifest's `sources` with `layer_type` `parameters`, unless a hub source of the same name is
-   already cited. A new parameter set version makes the next package a minor version.
+   already cited. The sources of values adopted from municipal submissions (#122, ADR 0014 A10)
+   are added the same way, as long as a row of the package cites them. A new parameter set version makes the next package a minor version.
 4. **Validate** with the installation's reader (`services/packages.read_package`); a package
    that would not import is not published.
 5. **Store** the directory and a `.zip` under `packages/<study area>/`; the row becomes
@@ -95,6 +96,9 @@ The hub CRS, declared in every table of `layers.gpkg` and in the manifest.
       `test_package_carries_the_layer_and_preview_lists_rows_left_out`)
 - [x] Assembling the same version again gives the same archive, byte for byte, with the
       `parameters/` layer (test `test_the_assembled_package_is_reproducible_byte_for_byte`)
+- [x] A value adopted from a municipal submission is the package's default, and its source is in
+      the manifest (test
+      `test_an_override_is_sent_reviewed_adopted_published_and_matches_after_the_import`)
 - [x] Published packages import into a municipal installation (test
       `test_onboarding_b_marks_a_for_update_and_b_arrives_as_verified_buffer`, e2e test)
 - [x] `tables/total_population.csv` has the totals of DP-001 and DP-005, and a baseline run of
