@@ -3357,6 +3357,44 @@ draft | sent | received | pending_review (before review starts) → withdrawn
   from the request log) are aggregated indicators: they are marked as such and do <strong>not</strong>
   leave the installation until Part B and ADR 0010 are decided.</li>
 </ul>
+<p>Implementation (#122, 2026-12-27):</p>
+<ul>
+<li><strong>When.</strong> Saving an override set queues its submission; without a hub connection, or with sync
+  switched off, it is a <code>draft</code>, to send later or to export (A3).</li>
+<li><strong>Which rows.</strong> Those the hub was not told about yet: new or changed since the last submission
+  that had the key. Removing an override proposes nothing. Rows equal to the package's and rows
+  whose key does not resolve are left out.</li>
+<li><strong>Rows that stand only together.</strong> The rules of ADR 0021 tie some rows of one service: staff
+  travel needs both staff time limits, a capacity component needs its productivity. Each
+  submission can be checked and approved by itself, so a row takes along the rows submitted
+  earlier that it needs and the package does not have yet, whatever became of that submission. A
+  row that needs a value from operation data is not proposed, and the submission's history says so.</li>
+<li><strong>Refused rows.</strong> The rows of a submission the hub's validation refused are proposed again once
+  one of them is corrected or removed. Until then they are not put next to other changes, which
+  would be refused with them.</li>
+<li><strong>Source of a service configuration.</strong> <code>services.csv</code> has no source column, so the override row
+  keeps the source given in the form, and it goes to the hub with every submission that holds the
+  row. A corrected source is proposed like a corrected value. The mark decides for each row: a
+  row that is not marked goes with its source, and a marked one stays here whole (maintainer,
+  2026-12-27). The form therefore says that the source is sent and asks not to write operation
+  data in it. The note of an override set, which is free text, never leaves.</li>
+<li><strong>One submission at a time.</strong> The sync locks and commits each submission alone, so a save during
+  a sync waits for one submission at most.</li>
+<li><strong>Values from operation data.</strong> They are never in a submission. When
+  a value already submitted is marked later, its submission is withdrawn, as long as its review
+  has not started, and its other rows are proposed again. A draft, and an exported file the hub has
+  not acknowledged (A3), is withdrawn at once. For any other the hub is asked with the next check,
+  even when no reply of it ever arrived, because the reply may have been lost; until then the
+  submission shows that its withdrawal was requested. The one function that builds what leaves, online or as a file, refuses
+  a marked value again, and the hub accepts no such field.</li>
+<li><strong>Review.</strong> The hub checks the rows inside the study area's latest parameter set with the rules
+  of an upload. Conflicts follow A8, row by row.</li>
+<li><strong>Adoption.</strong> Approval saves the next version of the study area's parameter set (ADR 0021), with
+  each row's source. A source the package does not cite yet enters the manifest with the date of
+  the submission as its version, the licence of municipal submissions (CC-BY-4.0, as for facility
+  corrections) and the installation as attribution.</li>
+<li><strong><code>published_in</code></strong> is the first package whose parameter set still holds the adopted rows.</li>
+</ul>
 <h3 id="consequences-part-a">Consequences (Part A)<a class="headerlink" href="#consequences-part-a" title="Permanent link">&para;</a></h3>
 <ul>
 <li>New settings in the municipal installation: <code>SOLIDARITYNODE_HUB_URL</code>,

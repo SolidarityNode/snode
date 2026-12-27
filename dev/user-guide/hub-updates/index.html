@@ -1230,6 +1230,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Submissions">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#parameter-values" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Parameter values
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -3039,6 +3056,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Submissions">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#parameter-values" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Parameter values
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -3129,9 +3163,14 @@
 <ul>
 <li><strong>Your facilities</strong>, in the hub's import template (XLSX with instructions in Greek and English, CSV or GeoPackage): name, coordinates, type, services with their capacity, opening hours, status, data quality and source. Addresses are not geocoded. Opening hours in the template's format (for example <code>Mo-Fr 08:00-16:00; Sa 09:00-13:00</code>) are used hour by hour; see <a href="../../data-processing/facility-import/#opening-hours">Facility import</a>.</li>
 <li><strong>Corrections and new facilities</strong>: ask the hub for your current facilities in the template, edit the file and send it back. Rows keep their permanent id (<code>HF-…</code>), so the hub sees which fields changed.</li>
-<li><strong>Never personal data.</strong> Facilities are organisations: no staff names, personal phones or personal e-mails. Such columns are dropped and listed in the report. A switchboard number and a generic e-mail (<code>info@…</code>) are fine.</li>
+<li>
+<p><strong>Never personal data.</strong> Facilities are organisations: no staff names, personal phones or personal e-mails. Such columns are dropped and listed in the report. A switchboard number and a generic e-mail (<code>info@…</code>) are fine.</p>
+</li>
+<li>
+<p><strong>Values of the parameter set</strong> you change on the <a href="../parameters/">Parameters</a> page, with their source. They are sent when you save them (<a href="#parameter-values">below</a>). Values marked <strong>Computed from our own operation data</strong> are never sent.</p>
+</li>
 </ul>
-<p>Only reference data about facilities leaves your installation. Data about people or individual requests, and scenario results, never leave it (<a href="../../adr/0014-upward-data-flow/">ADR 0014</a>).</p>
+<p>Only this reference data leaves your installation. Data about people or individual requests, and scenario results, never leave it (<a href="../../adr/0014-upward-data-flow/">ADR 0014</a>).</p>
 <h2 id="submissions">Submissions<a class="headerlink" href="#submissions" title="Permanent link">&para;</a></h2>
 <p>Analysts and administrators have <strong>Submissions</strong> in the menu; viewers do not.</p>
 <p><img alt="Submission checked locally" src="../../uat/screenshots/02-hub-onboarding/41-submission-local-report.png" /></p>
@@ -3145,6 +3184,12 @@
 <p><img alt="Status of submissions" src="../../uat/screenshots/02-hub-onboarding/50-submission-statuses.png" /></p>
 <p>The hub sees your user only as a <strong>pseudonymous id</strong> (<code>u-…</code>) and the role.</p>
 <p>Without a network path to the hub, use <strong>Export submission file</strong> and give the signed file to the hub team. The installation token is enough to sign it. When automatic contact is off (<code>SOLIDARITYNODE_HUB_SYNC=false</code>), <strong>Send to the hub</strong> is not offered, only <strong>Export submission file</strong>.</p>
+<h3 id="parameter-values">Parameter values<a class="headerlink" href="#parameter-values" title="Permanent link">&para;</a></h3>
+<p>Saving on the <a href="../parameters/">Parameters</a> page makes the submission by itself: the new value applies in your installation at once, and what changed is proposed to the hub. Without a connection to the hub the submission stays a <strong>draft</strong>, which you can export as a file.</p>
+<p>Its page shows each proposed value next to the package's, both with their range. <strong>History of changes</strong> on the Parameters page shows the status of each submission. If the hub approves it, the value is the default of the next package.</p>
+<p>If you mark a value as <strong>Computed from our own operation data</strong> after it was sent, its submission is withdrawn with the next check of the hub, unless the hub has already started its review. Its other values are proposed again.</p>
+<p>Some values stand only together: when the staff of a service go to the residents, the service needs both time limits of the staff's trip. A change therefore takes along the earlier values it needs, if the package does not have them yet. If one of those is <strong>local only</strong>, the change is not proposed.</p>
+<p>If the hub's checks refuse a submission, correct or remove the value they name: then the rest is proposed again.</p>
 <h2 id="connection-to-the-hub-administrators">Connection to the hub (administrators)<a class="headerlink" href="#connection-to-the-hub-administrators" title="Permanent link">&para;</a></h2>
 <p><img alt="New version available" src="../../uat/screenshots/02-hub-onboarding/51-new-version-available.png" /></p>
 <p><strong>Admin</strong> → <strong>Connection to the hub</strong> shows whether a hub and a token are configured (never the token itself), the last contact and the last problem. <strong>New version available</strong> lists packages the hub published for your study area. <strong>Download</strong> fetches one, checks it and opens the <strong>import preview</strong>; <strong>Confirm import</strong> imports it, and the submissions it contains become <strong>imported</strong>.</p>

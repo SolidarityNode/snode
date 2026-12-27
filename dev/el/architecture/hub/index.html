@@ -2427,6 +2427,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Submissions from municipal installations (ADR 0014 Part A)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#parameter-overrides-adr-0014-a10" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Parameter overrides (ADR 0014 A10)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -3055,6 +3072,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Submissions from municipal installations (ADR 0014 Part A)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#parameter-overrides-adr-0014-a10" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Parameter overrides (ADR 0014 A10)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -3229,9 +3263,23 @@ active package in the installation, the curated features in the hub).</p>
 <li>At most one <code>hub_sync</code> runs at a time (queue check and advisory lock); the worker's periodic
   tick queues it (ADR 0006). Hub unreachable: submissions stay <code>sent</code>, next try after 1 min,
   doubling to 1 h; <strong>Check now</strong> tries at once.</li>
-<li>What may leave an installation: facility reference data only (ADR 0014, "What may leave an
+<li>What may leave an installation: facility reference data and parameter overrides only (ADR 0014, "What may leave an
   installation"). Users are sent as pseudonymous ids that only the installation resolves.</li>
 </ul>
+<h3 id="parameter-overrides-adr-0014-a10">Parameter overrides (ADR 0014 A10)<a class="headerlink" href="#parameter-overrides-adr-0014-a10" title="Permanent link">&para;</a></h3>
+<p>Saving an override set on the municipal Parameters page makes a submission of kind <code>parameters</code>
+in the same transaction (<code>propose_overrides</code> in <code>services/submissions.py</code>), with the statuses
+above. The hub keeps it in <code>hub_parameter_submissions</code> (migration 0023,
+<code>services/hub/parameter_submissions.py</code>); approving it saves the next version of the study area's
+parameter set. Rows computed from operation data have no path out: <code>payload</code>, which builds both
+the request and the offline file, refuses them.</p>
+<pre class="mermaid"><code>flowchart LR
+    S["Save on Parameters&lt;br/&gt;(override set N)"] --&gt; Q{"Computed from&lt;br/&gt;operation data?"}
+    Q -- yes --&gt; L["Stays local&lt;br/&gt;(local only)"]
+    Q -- no --&gt; P["Submission&lt;br/&gt;kind parameters"]
+    P -- "worker or offline file" --&gt; R["Hub review: package value&lt;br/&gt;next to proposed"]
+    R -- approve --&gt; V["Next version of&lt;br/&gt;hub_parameter_sets"]
+    V --&gt; K["Next package:&lt;br/&gt;new default, with its source"]</code></pre>
 <h2 id="from-raw-source-to-package">From raw source to package<a class="headerlink" href="#from-raw-source-to-package" title="Permanent link">&para;</a></h2>
 <pre class="mermaid"><code>flowchart LR
     subgraph REG["Sources (registered, not processed)"]

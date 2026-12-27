@@ -3231,7 +3231,8 @@ the study area (#121, ADR 0021): upload, refusal of a broken row, rows the packa
 <code>parameters/</code> layer and its import. Step 59d checks the warning for a limit above that of the base step
 (#368), and steps 59d-1 and 59d-2 the same warning for a neighbour's base step (#399). Step 59e publishes a study area without facilities (#366) on a fresh hub. <strong>Synthetic data only</strong>; no scientific
 method is involved.</p>
-<p>Steps 59f–59h check postal codes that span two municipalities (OQ-58, #274).</p>
+<p>Steps 59f–59h check postal codes that span two municipalities (OQ-58, #274). Steps 59i–59o check
+values of the parameter set proposed by the municipality (#122, ADR 0014 A10).</p>
 <p>Before you start, complete the one-time setup in <a href="../#1-one-time-setup-on-a-fresh-machine-windows-with-wsl2-and-podman"><code>README.md</code></a>.
 Tick each step when the result matches. If a step does not match, stop and report it (step
 number, what you saw, build commit from the footer) as a comment on the PR.</p>
@@ -3811,6 +3812,47 @@ boundary), 90002-M-E, 90003-M-E and 90005-M-E; those of the neighbouring municip
 90002-M-F, 90003-M-F, 90004 and 90005-M-F. Each shows its own municipality and the residents of step 59f.
 90003-M-F is named "Postal code 90003 (fictional), part of Municipality F (fictional)". The two parts of
 90005 have the hatching of an estimate.</p>
+<p><strong>59i.</strong> Values proposed by the municipality (#122), on the hub of step 59e. In the hub, upload the
+parameter set of step 57 for study-area-a (source as in step 56, tick the box of line 41), <strong>Save as
+version 1</strong> and <strong>Publish 1.1.0</strong>. In the municipal installation as <code>demo-admin</code>: <strong>Admin</strong> →
+<strong>New version available</strong> → <strong>Download</strong> 1.1.0 → <strong>Confirm import</strong>. ☐</p>
+<p><em>Expected:</em> study-area-a 1.1.0 is active; <strong>Parameters</strong> says "Version in use: study-area-a
+1.1.0+local.0".</p>
+<p><strong>59j.</strong> As <code>demo-analyst</code>: <strong>Parameters</strong> → row "Time limit of the trip (T₀), walking" (for
+everyone) → <strong>Change</strong> → lowest <code>10</code>, most likely <code>15</code>, highest <code>20</code>, source <code>Municipal walking
+survey (fictional)</code>. ☐</p>
+<p><em>Expected:</em> above the buttons, "When you save, the value is also proposed to the hub, with its
+source. Do not write operation data in the source." After <strong>Save as a new version</strong>: "Saved: study-area-a 1.1.0+local.1." and "The change is
+on its way to the hub as a proposal." The row shows 15 min and <strong>local change</strong> at once. <strong>History
+of changes</strong> has "submission to the hub: sent", and within a minute (reload) "pending review".</p>
+<p><strong>59k.</strong> Change the demand rate of all residents for the social services desk: <strong>Counted</strong>, <code>41</code> of
+<code>1200</code>, source <code>Own request log (fictional)</code>, tick <strong>Computed from our own operation data</strong>. ☐</p>
+<p><em>Expected:</em> the note becomes "This value stays in your installation: it is not sent to the hub."
+After saving: "Nothing is sent to the hub.", the row has <strong>local only</strong>, and version 2 in the
+history says "1 value(s) from operation data, local only". <strong>Submissions</strong> still lists one
+submission of parameter values.</p>
+<p><strong>59l.</strong> In the hub as <code>demo-admin</code>: <strong>Installations</strong> → <strong>Parameter values received</strong> → <code>1</code>. ☐</p>
+<p><em>Expected:</em> one row, "Time limit of the trip (T₀)", walking: in the data package "30 min (most
+likely 23.8 min–36.3 min)", proposed "15 min (most likely 11.9 min–18.2 min)" with the source. The
+demand rate is nowhere. Click <strong>Start review</strong>, then <strong>Approve</strong>: "Adopted in version 2 of the
+parameter set of study-area-a. The next package carries it."</p>
+<p><strong>59m.</strong> <strong>Study areas and packages</strong> → <strong>Publish 1.2.0</strong>. ☐</p>
+<p><em>Expected:</em> before publishing, the card of study-area-a says that the next package carries version 2
+of the parameter set, "Rows changed (1)": <code>t0 mode=walk</code>. In the municipal installation the
+submission becomes <strong>published</strong> in 1.2.0 within a minute.</p>
+<p><strong>59n.</strong> In the municipal installation as <code>demo-admin</code>, download and import 1.2.0 as in step 59i,
+then open <strong>Parameters</strong>. ☐</p>
+<p><em>Expected:</em> "After the data update": "Time limit of the trip (T₀) (walking): the package now has your
+value as its default." The history shows the submission <strong>imported</strong>. The demand rate is still a local
+change, <strong>local only</strong>.</p>
+<p><strong>59o.</strong> As <code>demo-analyst</code>: <strong>Parameters</strong> → <strong>Social services desk</strong> in the services table →
+<strong>Change</strong> → the staff go to the residents, both time limits of the staff's trip <code>10</code>, <code>15</code>, <code>20</code>,
+source <code>Decision of the service (fictional)</code> → save. Then change its visit length to <code>45</code> with the
+same source → save. ☐</p>
+<p><em>Expected:</em> within a minute <strong>Submissions</strong> lists both as <strong>pending review</strong>, each with 3 parameter
+values: the second takes along the two time limits it needs. In the hub, the second can be
+approved without the first. Both show the source, "Decision of the service (fictional)", under
+the proposed configuration.</p>
 <h2 id="k-finish">K. Finish<a class="headerlink" href="#k-finish" title="Permanent link">&para;</a></h2>
 <p><strong>60.</strong> Stop the UAT stacks (their volumes are kept until the next <code>make uat-hub</code>):</p>
 <div class="highlight"><pre><span></span><code>make<span class="w"> </span>hub-down
