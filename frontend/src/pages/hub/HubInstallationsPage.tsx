@@ -25,6 +25,7 @@ export function HubInstallationsPage() {
   const navigate = useNavigate();
   const [list, setList] = useState<Installation[]>([]);
   const [incoming, setIncoming] = useState<HubSchemas["ChangesetSummaryOut"][]>([]);
+  const [proposals, setProposals] = useState<HubSchemas["ParameterSubmissionSummaryOut"][]>([]);
   const [token, setToken] = useState<HubSchemas["TokenOut"] | null>(null);
   const [form, setForm] = useState({ name: "", study_area_id: "" });
   const [error, setError] = useState<unknown>(null);
@@ -40,6 +41,7 @@ export function HubInstallationsPage() {
         setIncoming(all.filter((c) => c.kind === "submission"));
       })
       .catch(setError);
+    unwrap(hubApi.GET("/hub/parameter-submissions")).then(setProposals).catch(setError);
   }, [admin]);
   useEffect(load, [load]);
 
@@ -79,7 +81,12 @@ export function HubInstallationsPage() {
           typeof body.detail === "string" ? body.detail : `HTTP ${String(response.status)}`,
         );
       }
-      await navigate(`/changesets/${String((body as Changeset).id)}`);
+      const { kind, id } = body as Changeset | HubSchemas["ParameterSubmissionOut"];
+      await navigate(
+        kind === "parameters"
+          ? `/parameter-submissions/${String(id)}`
+          : `/changesets/${String(id)}`,
+      );
     });
   }
 
@@ -253,6 +260,41 @@ export function HubInstallationsPage() {
           </tbody>
         </table>
       </div>
+
+      <h3>{t("proposals.received")}</h3>
+      {proposals.length === 0 ? (
+        <p className="muted">{t("proposals.none")}</p>
+      ) : (
+        <div className="table-scroll" tabIndex={0}>
+          <table data-testid="parameter-submissions">
+            <caption className="sr-only">{t("proposals.received")}</caption>
+            <thead>
+              <tr>
+                <th scope="col">{t("proposals.submission")}</th>
+                <th scope="col">{t("inst.study_area")}</th>
+                <th scope="col">{t("inst.source")}</th>
+                <th scope="col">{t("proposals.values")}</th>
+                <th scope="col">{t("admin.status")}</th>
+                <th scope="col">{t("sub.created")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {proposals.map((p) => (
+                <tr key={p.id} data-status={p.status}>
+                  <td>
+                    <Link to={`/parameter-submissions/${String(p.id)}`}>{p.id}</Link>
+                  </td>
+                  <td>{p.study_area_id}</td>
+                  <td>{p.installation_name}</td>
+                  <td>{p.row_count}</td>
+                  <td>{label(t, "hub.changeset_status", p.status)}</td>
+                  <td>{when(p.created_at)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </section>
   );
 }

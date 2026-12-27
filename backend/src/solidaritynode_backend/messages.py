@@ -371,6 +371,27 @@ HUB_MESSAGES: Final[Mapping[str, str]] = MappingProxyType(
         "hub.submission.study_area_missing": (
             "study area {id} of this installation is not registered in the hub yet"
         ),
+        # Submissions of parameter overrides (ADR 0014 A10; #122)
+        "hub.parameter_submission.not_found": "parameter submission {id} not found",
+        "hub.parameter_submission.decided": "parameter submission {id} was already {state}",
+        "hub.parameter_submission.other_area": (
+            "this installation serves study area {expected}; it cannot submit parameters of {id}"
+        ),
+        "hub.parameter_submission.bad": "the submitted rows cannot be read: {detail}",
+        "hub.parameter_submission.no_set": (
+            "study area {id} has no parameter set in the hub yet, so no value can be adopted"
+        ),
+        "hub.parameter_submission.unresolved_conflicts": (
+            "parameter submission {id} has conflicts: choose for each one whether to apply the "
+            "municipality's change or keep the hub's value"
+        ),
+        "hub.parameter_submission.nothing_adopted": (
+            "every value of parameter submission {id} keeps the hub's; reject it instead"
+        ),
+        "hub.parameter_submission.adopted": (
+            "values adopted from {installation} (parameter submission {id})"
+        ),
+        "hub.parameter_submission.attribution": "Municipal installation {installation}",
         "hub.installation.not_found": "installation {id} not found",
         "hub.installation.exists": "an installation named {name} already exists",
         "hub.installation.unauthorised": "missing, unknown or revoked installation token",
@@ -405,6 +426,18 @@ HUB_MESSAGES: Final[Mapping[str, str]] = MappingProxyType(
         ),
         "submission.withdraw_refused": (
             "the hub refused the withdrawal: it has started reviewing the submission"
+        ),
+        "submission.now_local_only": (
+            "withdrawal: one of its values is now marked as computed from operation data, "
+            "which stays in this installation"
+        ),
+        "submission.needs_local_value": (
+            "not all changes were included: the configuration of {services} needs a value "
+            "computed from operation data, which stays in this installation"
+        ),
+        "submission.operation_data": (
+            "submission {id} has a value computed from operation data; it does not leave this "
+            "installation"
         ),
         "submission.hub_unreachable": "the hub could not be reached: {detail}",
         "submission.hub_refused": "the hub answered with status {status}",

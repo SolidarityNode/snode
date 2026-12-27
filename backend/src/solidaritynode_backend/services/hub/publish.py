@@ -1356,9 +1356,12 @@ def _manifest(
             for c in changesets
         ]
         + (
-            [{**parameters.source, "layer_type": SOURCE_LAYER_TYPE}]
+            [
+                {**source, "layer_type": SOURCE_LAYER_TYPE}
+                for source in (parameters.source, *parameters.adopted_sources)
+                if source["name"] not in {str(s["name"]) for s in used}
+            ]
             if parameters is not None
-            and parameters.source["name"] not in {str(s["name"]) for s in used}
             else []
         ),
         "processing_notes": sorted(

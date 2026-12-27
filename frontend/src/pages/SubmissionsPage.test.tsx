@@ -2,6 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
+import { PROPOSALS } from "../test/proposals";
 import { renderWithSession, stubApi } from "../test/utils";
 import { Layout } from "../components/Layout";
 import { HubLinkPanel } from "./HubLinkPanel";
@@ -126,6 +127,49 @@ describe("municipal submissions", () => {
     expect(screen.getByTestId("sync-state")).toHaveTextContent("Last check with the hub");
     await userEvent.click(screen.getByRole("button", { name: "Check now" }));
     expect(calls.some((c) => c.method === "POST" && c.path === "/submissions/sync")).toBe(true);
+  });
+
+  it("shows a submission of parameter values next to the package's (#122)", async () => {
+    const parameters = {
+      ...SUBMISSION,
+      municipality_id: null,
+      kind: "parameters" as const,
+      status: "approved" as const,
+      file_name: null,
+      published_in: null,
+      imported_in: null,
+      summary: null,
+      override_set: 4,
+      parameter_rows: 1,
+      report: { entries: [], errors: 0 },
+      items: [],
+      proposals: PROPOSALS,
+      hub_conflicts: [{ facility_id: null, row_no: 1, fields: [], resolution: "municipality" }],
+    };
+    stubApi({
+      "GET /submissions": () => [parameters],
+      "GET /submissions/sync": () => SYNC,
+      [`GET /submissions/${SUBMISSION.id}`]: () => parameters,
+    });
+    const list = renderWithSession(<SubmissionsPage />);
+    const row = await screen.findByRole("row", { name: /parameter values: 1/ });
+    expect(row).toHaveTextContent("whole study area");
+    expect(row).toHaveTextContent("version 4 of the changes");
+    list.unmount();
+    renderWithSession(<SubmissionPage />, {
+      path: `/submissions/${SUBMISSION.id}`,
+      route: "/submissions/:submissionId",
+    });
+    const table = await screen.findByTestId("proposals");
+    expect(table).toHaveTextContent("Older people, walking");
+    expect(table).toHaveTextContent("30 min (most likely 23.8 min–36.2 min)");
+    expect(table).toHaveTextContent("15 min (most likely 11.9 min–18.1 min)");
+    expect(table).toHaveTextContent("Walking survey");
+    expect(screen.getByTestId("conflict-resolution")).toHaveTextContent(
+      "apply the municipality's change",
+    );
+    expect(screen.queryByTestId("validation-report")).toBeNull();
+    expect(screen.queryByTestId("nothing-to-send")).toBeNull();
   });
 
   it("shows viewers nothing: no page and no navigation entry", async () => {

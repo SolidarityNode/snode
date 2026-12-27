@@ -243,7 +243,12 @@ def test_conflicts_are_detected_resolved_per_item_and_visible_to_the_submitter(
     assert status["state"] == "approved"
     assert status["comment"] == "kept our hours"
     assert status["conflicts"] == [
-        {"facility_id": "HF-000002", "fields": ["operating_hours"], "resolution": "hub"}
+        {
+            "facility_id": "HF-000002",
+            "row_no": None,  # numbers a row of parameter overrides (#122)
+            "fields": ["operating_hours"],
+            "resolution": "hub",
+        }
     ]
 
 

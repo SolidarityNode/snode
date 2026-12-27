@@ -2,6 +2,7 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
+import { PROPOSALS } from "../../test/proposals";
 import { renderWithSession, stubApi } from "../../test/utils";
 import { Layout } from "../../components/Layout";
 import { ChangesetView } from "./ChangesetView";
@@ -9,6 +10,7 @@ import { HubCoveragePage } from "./HubCoveragePage";
 import { HubInstallationsPage } from "./HubInstallationsPage";
 import { HubChangesetPage } from "./HubFacilitiesPage";
 import { useState } from "react";
+import { HubParameterSubmissionPage } from "./HubParameterSubmissionPage";
 import { HubStudyAreasPage } from "./HubStudyAreasPage";
 
 const HUB_CONFIG = {
@@ -262,6 +264,112 @@ describe("submission review", () => {
   });
 });
 
+describe("review of parameter values (#122)", () => {
+  const SUBMISSION = {
+    id: 5,
+    kind: "parameters" as const,
+    study_area_id: "study-area-a",
+    installation_name: "Installation A",
+    status: "pending" as const,
+    row_count: 1,
+    created_at: "2026-12-27T10:00:00Z",
+    submission_uuid: "11111111-1111-4111-8111-111111111111",
+    base_package_version: "1.0.0",
+    comment: "",
+    submitted_by: "u-0a1b2c3d",
+    submitter_role: "analyst",
+    offline: false,
+    review_started_at: null as string | null,
+    review_started_by_name: null as string | null,
+    decided_at: null,
+    decided_by_name: null,
+    decision_comment: "",
+    adopted_version: null,
+    proposals: PROPOSALS,
+  };
+  const started = {
+    ...SUBMISSION,
+    review_started_at: "2026-12-27T11:00:00Z",
+    review_started_by_name: "admin",
+  };
+  const open = (user = ADMIN) =>
+    renderWithSession(<HubParameterSubmissionPage />, {
+      path: "/parameter-submissions/5",
+      route: "/parameter-submissions/:submissionId",
+      session: { config: HUB_CONFIG, user },
+    });
+
+  it("shows both values with their intervals and adopts after Start review", async () => {
+    const { calls } = stubApi({
+      "GET /hub/parameter-submissions/5": () => SUBMISSION,
+      "POST /hub/parameter-submissions/5/review": () => started,
+      "POST /hub/parameter-submissions/5/approve": () => ({
+        ...started,
+        status: "approved",
+        decided_by_name: "admin",
+        adopted_version: 2,
+      }),
+    });
+    open();
+    const table = await screen.findByTestId("proposals");
+    expect(table).toHaveTextContent("30 min (most likely 23.8 min–36.2 min)");
+    expect(table).toHaveTextContent("15 min (most likely 11.9 min–18.1 min)");
+    expect(screen.queryByRole("button", { name: "Approve" })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Start review" }));
+    await userEvent.type(await screen.findByLabelText("Comment"), "thanks");
+    await userEvent.click(screen.getByRole("button", { name: "Approve" }));
+    expect(await screen.findByTestId("proposal-adopted")).toHaveTextContent(
+      "Adopted in version 2 of the parameter set of study-area-a",
+    );
+    expect(calls.at(-1)?.body).toEqual({ comment: "thanks", resolutions: {} });
+  });
+
+  it("approves only after the conflict is resolved, and not when every value is kept", async () => {
+    const [row] = PROPOSALS.rows;
+    const conflict = {
+      ...started,
+      proposals: {
+        ...PROPOSALS,
+        rows: [
+          {
+            ...row,
+            conflict: true,
+            hub_row: { ...row?.package_row, high: "50" },
+            hub_range: { median: 31, low: 23, high: 43 },
+          },
+        ],
+      },
+    };
+    stubApi({ "GET /hub/parameter-submissions/5": () => conflict });
+    open();
+    const box = await screen.findByTestId("conflict");
+    expect(box).toHaveTextContent("31 min (most likely 23 min–43 min)");
+    const approve = screen.getByRole("button", { name: "Approve" });
+    expect(approve).toBeDisabled();
+    await userEvent.click(within(box).getByLabelText("keep the hub's value"));
+    expect(approve).toBeDisabled();
+    expect(screen.getByText(/there is nothing to approve/)).toBeVisible();
+    await userEvent.click(within(box).getByLabelText("apply the municipality's change"));
+    expect(approve).toBeEnabled();
+  });
+
+  it("lists what was received next to the facility submissions", async () => {
+    stubApi({
+      "GET /hub/installations": () => [],
+      "GET /hub/changesets": () => [],
+      "GET /hub/parameter-submissions": () => [SUBMISSION],
+    });
+    renderWithSession(<HubInstallationsPage />, { session: { config: HUB_CONFIG, user: ADMIN } });
+    const table = await screen.findByTestId("parameter-submissions");
+    expect(within(table).getByRole("link", { name: "5" })).toHaveAttribute(
+      "href",
+      "/parameter-submissions/5",
+    );
+    expect(table).toHaveTextContent("Installation A");
+    expect(table).toHaveTextContent("pending");
+  });
+});
+
 describe("withdrawn submission", () => {
   it("shows no conflict box or conflict note, and names the municipality", () => {
     const withdrawn = {
@@ -341,10 +449,15 @@ describe("installation registry", () => {
 
 describe("empty lists", () => {
   it("says so when no installation is registered and no submission has arrived", async () => {
-    stubApi({ "GET /hub/installations": () => [], "GET /hub/changesets": () => [] });
+    stubApi({
+      "GET /hub/installations": () => [],
+      "GET /hub/changesets": () => [],
+      "GET /hub/parameter-submissions": () => [],
+    });
     renderWithSession(<HubInstallationsPage />, { session: { config: HUB_CONFIG, user: ADMIN } });
     expect(await screen.findByText("No installation is registered yet.")).toBeInTheDocument();
     expect(screen.getByText("No submission has been received yet.")).toBeInTheDocument();
+    expect(screen.getByText("No parameter values have been received yet.")).toBeInTheDocument();
   });
 });
 

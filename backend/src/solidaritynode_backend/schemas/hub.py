@@ -6,8 +6,9 @@ import uuid
 from datetime import date, datetime
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
+from solidaritynode_backend.schemas.parameters import ProposalsOut
 from solidaritynode_backend.schemas.scenario import SourceLevelIn
 
 __all__ = [
@@ -521,6 +522,10 @@ class ParameterSetOut(BaseModel):
     id: int
     version: int
     source: ParameterSourceIn
+    adopted_sources: list[ParameterSourceIn] = Field(
+        default_factory=list,
+        description="Sources of values adopted from municipal installations (ADR 0014 A10)",
+    )
     sha256: str
     comment: str
     uploaded_at: datetime
@@ -584,8 +589,9 @@ class SubmissionRowIn(BaseModel):
 
 
 class SubmissionIn(BaseModel):
-    """A submission sent by a municipal installation (personal data already dropped there)."""
+    """Facility corrections sent by a municipal installation (personal data dropped there)."""
 
+    kind: Literal["facilities"] = "facilities"
     id: uuid.UUID
     municipality_id: str
     base_package_version: str
@@ -602,10 +608,90 @@ class SubmissionIn(BaseModel):
     )
 
 
+class ProposedRowIn(BaseModel):
+    """One changed row of the installation's parameter set, in the columns of its file."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    kind: Literal["values", "services"]
+    row: dict[str, str]
+    based_on: dict[str, str] | None = Field(
+        description="The package row it replaces; empty when it adds a key"
+    )
+    source: str = Field(
+        default="", max_length=500, description="Where a service configuration comes from"
+    )
+
+
+class ParameterSubmissionIn(BaseModel):
+    """Parameter overrides sent by a municipal installation (ADR 0014 A10).
+
+    Nothing else is accepted: an override computed from operation data has no field here,
+    because it never leaves its installation.
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    kind: Literal["parameters"]
+    id: uuid.UUID
+    study_area_id: str
+    base_package_version: str
+    comment: str = Field(default="", max_length=500)
+    submitted_by: str = Field(pattern=r"^u-[0-9a-f]{8}$", description="Pseudonymous user id")
+    submitter_role: Literal["analyst", "admin"]
+    rows: list[ProposedRowIn] = Field(min_length=1, max_length=2000)
+
+
+class ParameterSubmissionSummaryOut(BaseModel):
+    """A submission of parameter overrides in the list of those received."""
+
+    id: int
+    kind: Literal["parameters"] = "parameters"
+    study_area_id: str
+    installation_name: str
+    status: Literal["pending", "approved", "rejected", "withdrawn"]
+    row_count: int
+    created_at: datetime
+
+
+class ParameterSubmissionOut(ParameterSubmissionSummaryOut):
+    """A submission of parameter overrides with its rows next to the package's values."""
+
+    submission_uuid: uuid.UUID
+    base_package_version: str
+    comment: str
+    submitted_by: str
+    submitter_role: str
+    offline: bool
+    review_started_at: datetime | None
+    review_started_by_name: str | None
+    decided_at: datetime | None
+    decided_by_name: str | None
+    decision_comment: str
+    adopted_version: int | None = Field(
+        description="Version of the study area's parameter set that adopted the values"
+    )
+    proposals: ProposalsOut
+
+
+class ParameterApproveIn(BaseModel):
+    """Approval of a submission of parameter overrides."""
+
+    comment: str = ""
+    resolutions: dict[int, Literal["municipality", "hub"]] = Field(
+        default_factory=dict,
+        description="Per conflicting row number: adopt the municipality's value or keep the "
+        "hub's (ADR 0014 A8)",
+    )
+
+
 class ConflictOut(BaseModel):
     """A conflicting item and how the hub resolved it."""
 
     facility_id: str | None
+    row_no: int | None = Field(
+        default=None, description="Of parameter overrides: the row's number, from 1"
+    )
     fields: list[str]
     resolution: Literal["municipality", "hub"] | None
 
@@ -614,7 +700,10 @@ class SubmissionStatusOut(BaseModel):
     """The hub's view of one of the installation's submissions."""
 
     id: uuid.UUID
-    changeset_id: int
+    kind: Literal["facilities", "parameters"] = "facilities"
+    changeset_id: int = Field(
+        description="The hub's number: of the changeset, or of the parameter submission"
+    )
     state: Literal["pending_review", "rejected_by_validation", "approved", "rejected", "withdrawn"]
     comment: str
     decided_at: datetime | None
@@ -636,6 +725,10 @@ class InstallationPackageOut(BaseModel):
     bytes: int
     changes: str
     changeset_ids: list[int]
+    parameter_submission_ids: list[int] = Field(
+        default_factory=list,
+        description="The installation's parameter submissions whose values the package holds",
+    )
 
 
 class InstallationInfoOut(BaseModel):

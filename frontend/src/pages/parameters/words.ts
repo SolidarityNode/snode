@@ -11,6 +11,11 @@ export type ServiceRow = Schemas["ServiceRowOut"];
 export type Info = Schemas["ParameterInfoOut"];
 export type Override = Schemas["OverrideIn"];
 export type Cells = Record<string, string>;
+/** The names of groups and services, to say what a row applies to. */
+export type Names = {
+  groups: { group_id: string; name: string }[];
+  services: { service_id: string; name: string }[];
+};
 
 export const KEY_COLUMNS = [
   "group_id",
@@ -82,6 +87,7 @@ export function reconcileText(
   vars: { row: string; key: string },
 ): string {
   if (status === "changed") return t("params.reconcile_changed", vars);
+  if (status === "matches") return t("params.reconcile_matches", vars);
   if (status === "removed") return t("params.reconcile_removed", vars);
   return t("params.reconcile_unresolved", vars);
 }
@@ -133,12 +139,7 @@ export const STAFF_MODES = ["walk", "car"] as const;
 export const COMPONENTS = ["places", "staff_hours", "opening_hours"] as const;
 
 /** What one key column of a row says, in words. */
-export function keyWord(
-  t: Translate,
-  catalog: Schemas["CatalogOut"],
-  column: string,
-  value: string,
-): string {
+export function keyWord(t: Translate, catalog: Names, column: string, value: string): string {
   if (column === "group_id")
     return value === "ALL"
       ? t("results.all_residents")
@@ -152,7 +153,7 @@ export function keyWord(
 }
 
 /** What a row applies to, in words; "everyone" when no key column is filled. */
-export function keyText(t: Translate, catalog: Schemas["CatalogOut"], key: Cells): string {
+export function keyText(t: Translate, catalog: Names, key: Cells): string {
   return (
     KEY_COLUMNS.filter((c) => key[c])
       .map((c) => keyWord(t, catalog, c, key[c] ?? ""))

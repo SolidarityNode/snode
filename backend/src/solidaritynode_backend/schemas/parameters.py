@@ -2,10 +2,25 @@
 
 from __future__ import annotations
 
+import uuid
 from datetime import datetime
-from typing import Literal
+from typing import Literal, Self
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+SubmissionStatus = Literal[
+    "draft",
+    "sent",
+    "received",
+    "rejected_by_validation",
+    "pending_review",
+    "approved",
+    "rejected",
+    "published",
+    "imported",
+    "withdrawn",
+]
+"""Status of a submission to the hub (ADR 0014 A4)."""
 
 Cell = str | float | int | bool | None
 
@@ -20,6 +35,17 @@ class OverrideIn(BaseModel):
     from_operation_data: bool = Field(
         default=False, description="Computed from the installation's own operation data"
     )
+    source: str = Field(
+        default="",
+        max_length=500,
+        description="Where a service configuration comes from; a values row has its own column",
+    )
+
+    @model_validator(mode="after")
+    def _one_source(self) -> Self:
+        if self.kind == "values" and self.source:
+            raise ValueError("a values row has its source in its own column")
+        return self
 
 
 class OverrideSetIn(BaseModel):
@@ -59,6 +85,7 @@ class OverrideOut(BaseModel):
     kind: Literal["values", "services"]
     row: dict[str, str]
     from_operation_data: bool
+    source: str = Field(default="", description="Of a service configuration")
 
 
 class ValueRowOut(BaseModel):
@@ -69,6 +96,10 @@ class ValueRowOut(BaseModel):
     effective: dict[str, str]
     package: dict[str, str] | None = Field(description="The package row with this key, if any")
     overridden: bool
+    local_only: bool = Field(
+        default=False,
+        description="A local value computed from operation data: never sent to the hub",
+    )
     median: float | None
     low: float | None
     high: float | None
@@ -87,6 +118,18 @@ class ServiceRowOut(BaseModel):
     effective: dict[str, str]
     package: dict[str, str] | None
     overridden: bool
+    local_only: bool = Field(
+        default=False,
+        description="A local value computed from operation data: never sent to the hub",
+    )
+
+
+class SetSubmissionOut(BaseModel):
+    """The submission an override set became (ADR 0014 A10)."""
+
+    id: uuid.UUID
+    status: SubmissionStatus
+    published_in: str | None
 
 
 class OverrideSetOut(BaseModel):
@@ -97,6 +140,13 @@ class OverrideSetOut(BaseModel):
     created_by: str | None
     note: str
     rows: int
+    local_only: int = Field(
+        default=0, description="Rows computed from operation data, which stay in the installation"
+    )
+    submission: SetSubmissionOut | None = Field(
+        default=None,
+        description="Its submission to the hub; empty for viewers and when nothing was sent",
+    )
 
 
 class ReconciledOut(BaseModel):
@@ -105,7 +155,7 @@ class ReconciledOut(BaseModel):
     row_no: int
     kind: Literal["values", "services"]
     row: dict[str, str]
-    status: Literal["changed", "removed", "unresolved"]
+    status: Literal["changed", "matches", "removed", "unresolved"]
     package_row: dict[str, str] | None
 
 
@@ -147,3 +197,59 @@ class SavedOut(BaseModel):
 
     override_set: int
     version: str
+    submission: SetSubmissionOut | None = Field(
+        default=None, description="The submission it became; empty when nothing goes to the hub"
+    )
+
+
+class RangeOut(BaseModel):
+    """Median and 90 % interval of a values row as it is drawn, in its unit (Spec 01 R30)."""
+
+    median: float
+    low: float
+    high: float
+
+
+class ProposalRowOut(BaseModel):
+    """One changed row proposed to the hub, next to the package's value (ADR 0014 A10)."""
+
+    row_no: int
+    kind: Literal["values", "services"]
+    row: dict[str, str]
+    source: str = Field(default="", description="Of a service row")
+    range: RangeOut | None = Field(description="Empty for a service row, which has no range")
+    package_row: dict[str, str] | None = Field(
+        description="The row of the municipality's package it replaces; empty when it adds one"
+    )
+    package_range: RangeOut | None
+    hub_row: dict[str, str] | None = Field(
+        default=None, description="Of a conflict: the hub's row since then (empty: none any more)"
+    )
+    hub_range: RangeOut | None = None
+    conflict: bool = Field(
+        default=False, description="The hub changed this row since the municipality's package"
+    )
+    resolution: Literal["municipality", "hub"] | None = None
+
+
+class GroupNameOut(BaseModel):
+    """Name of a group, to say what a row applies to."""
+
+    group_id: str
+    name: str
+
+
+class ServiceNameOut(BaseModel):
+    """Name of a service, to say what a row applies to."""
+
+    service_id: str
+    name: str
+
+
+class ProposalsOut(BaseModel):
+    """The rows of a submission of parameter overrides, with the words to show them."""
+
+    rows: list[ProposalRowOut]
+    groups: list[GroupNameOut]
+    services: list[ServiceNameOut]
+    parameters: list[ParameterInfoOut]

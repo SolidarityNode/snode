@@ -145,8 +145,27 @@ stateDiagram-v2
 - At most one `hub_sync` runs at a time (queue check and advisory lock); the worker's periodic
   tick queues it (ADR 0006). Hub unreachable: submissions stay `sent`, next try after 1 min,
   doubling to 1 h; **Check now** tries at once.
-- What may leave an installation: facility reference data only (ADR 0014, "What may leave an
+- What may leave an installation: facility reference data and parameter overrides only (ADR 0014, "What may leave an
   installation"). Users are sent as pseudonymous ids that only the installation resolves.
+
+### Parameter overrides (ADR 0014 A10)
+
+Saving an override set on the municipal Parameters page makes a submission of kind `parameters`
+in the same transaction (`propose_overrides` in `services/submissions.py`), with the statuses
+above. The hub keeps it in `hub_parameter_submissions` (migration 0023,
+`services/hub/parameter_submissions.py`); approving it saves the next version of the study area's
+parameter set. Rows computed from operation data have no path out: `payload`, which builds both
+the request and the offline file, refuses them.
+
+```mermaid
+flowchart LR
+    S["Save on Parameters<br/>(override set N)"] --> Q{"Computed from<br/>operation data?"}
+    Q -- yes --> L["Stays local<br/>(local only)"]
+    Q -- no --> P["Submission<br/>kind parameters"]
+    P -- "worker or offline file" --> R["Hub review: package value<br/>next to proposed"]
+    R -- approve --> V["Next version of<br/>hub_parameter_sets"]
+    V --> K["Next package:<br/>new default, with its source"]
+```
 
 ## From raw source to package
 

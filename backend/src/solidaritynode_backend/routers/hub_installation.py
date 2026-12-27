@@ -3,7 +3,8 @@
 Authenticated by the installation token (``Authorization: Bearer``), not by a session: the
 municipal installation's worker calls it (ADR 0012: the installation opens every connection).
 A token reaches only its own installation's submissions and its own study area's packages, and
-submits only for the study area's core municipalities.
+submits facility corrections only for the study area's core municipalities and parameter overrides
+only for that study area.
 """
 
 from __future__ import annotations
@@ -19,6 +20,7 @@ from solidaritynode_backend.config import Settings, get_settings
 from solidaritynode_backend.db import get_session
 from solidaritynode_backend.schemas.hub import (
     InstallationInfoOut,
+    ParameterSubmissionIn,
     SubmissionIn,
     SubmissionStatusOut,
 )
@@ -71,7 +73,9 @@ def me(inst: Inst, db: Db) -> dict[str, Any]:
 
 
 @router.post("/submissions", response_model=SubmissionStatusOut)
-def submit(body: SubmissionIn, inst: Inst, db: Db, settings: Config) -> dict[str, Any]:
+def submit(
+    body: SubmissionIn | ParameterSubmissionIn, inst: Inst, db: Db, settings: Config
+) -> dict[str, Any]:
     """Receive a submission (idempotent by its id); the hub validates it again."""
     try:
         result = submissions.receive(db, settings, inst, body.model_dump(mode="json"))

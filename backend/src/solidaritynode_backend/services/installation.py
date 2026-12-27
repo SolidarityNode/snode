@@ -51,8 +51,10 @@ HUB_ONLY_TABLES: tuple[str, ...] = (
     "hub_study_areas",
     "hub_packages",
     "hub_installations",
+    "hub_parameter_sets",
+    "hub_parameter_submissions",
 )
-"""Tables that exist only in the hub (migrations 0011, 0012)."""
+"""Tables that exist only in the hub (migrations 0011, 0012, 0019, 0023)."""
 
 
 class RoleMismatchError(RuntimeError):

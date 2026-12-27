@@ -156,7 +156,10 @@ def test_override_sets_are_immutable_versions(as_admin, as_analyst, worker) -> N
     import_version(as_admin, "1.0.0")
     first = _save(as_analyst, _override(T0_OLD), note="survey")
     assert first.status_code == 201, first.text
-    assert first.json() == {"override_set": 1, "version": "demo-study-area-a 1.0.0+local.1"}
+    assert (first.json()["override_set"], first.json()["version"]) == (
+        1,
+        "demo-study-area-a 1.0.0+local.1",
+    )
     state = as_analyst.get("/parameter-set").json()
     t0 = _row(state, "t0", group_id="G-OLD", mode="walk")
     assert t0["overridden"] is True

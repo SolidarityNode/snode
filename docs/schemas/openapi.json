@@ -1047,6 +1047,25 @@
         "title": "FoundFacilityOut",
         "type": "object"
       },
+      "GroupNameOut": {
+        "description": "Name of a group, to say what a row applies to.",
+        "properties": {
+          "group_id": {
+            "title": "Group Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "group_id",
+          "name"
+        ],
+        "title": "GroupNameOut",
+        "type": "object"
+      },
       "GroupOut": {
         "description": "A population group of a data version (never a measure of need; OQ-6).",
         "properties": {
@@ -1775,6 +1794,13 @@
             "description": "Column name to value; missing columns are empty",
             "title": "Row",
             "type": "object"
+          },
+          "source": {
+            "default": "",
+            "description": "Where a service configuration comes from; a values row has its own column",
+            "maxLength": 500,
+            "title": "Source",
+            "type": "string"
           }
         },
         "required": [
@@ -1805,6 +1831,12 @@
             },
             "title": "Row",
             "type": "object"
+          },
+          "source": {
+            "default": "",
+            "description": "Of a service configuration",
+            "title": "Source",
+            "type": "string"
           }
         },
         "required": [
@@ -1855,6 +1887,12 @@
             ],
             "title": "Created By"
           },
+          "local_only": {
+            "default": 0,
+            "description": "Rows computed from operation data, which stay in the installation",
+            "title": "Local Only",
+            "type": "integer"
+          },
           "note": {
             "title": "Note",
             "type": "string"
@@ -1862,6 +1900,17 @@
           "rows": {
             "title": "Rows",
             "type": "integer"
+          },
+          "submission": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SetSubmissionOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Its submission to the hub; empty for viewers and when nothing was sent"
           },
           "version": {
             "title": "Version",
@@ -2295,6 +2344,169 @@
         "title": "ProfilePatch",
         "type": "object"
       },
+      "ProposalRowOut": {
+        "description": "One changed row proposed to the hub, next to the package's value (ADR 0014 A10).",
+        "properties": {
+          "conflict": {
+            "default": false,
+            "description": "The hub changed this row since the municipality's package",
+            "title": "Conflict",
+            "type": "boolean"
+          },
+          "hub_range": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RangeOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "hub_row": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Of a conflict: the hub's row since then (empty: none any more)",
+            "title": "Hub Row"
+          },
+          "kind": {
+            "enum": [
+              "values",
+              "services"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "package_range": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RangeOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "package_row": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The row of the municipality's package it replaces; empty when it adds one",
+            "title": "Package Row"
+          },
+          "range": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RangeOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Empty for a service row, which has no range"
+          },
+          "resolution": {
+            "anyOf": [
+              {
+                "enum": [
+                  "municipality",
+                  "hub"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolution"
+          },
+          "row": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Row",
+            "type": "object"
+          },
+          "row_no": {
+            "title": "Row No",
+            "type": "integer"
+          },
+          "source": {
+            "default": "",
+            "description": "Of a service row",
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "row_no",
+          "kind",
+          "row",
+          "range",
+          "package_row",
+          "package_range"
+        ],
+        "title": "ProposalRowOut",
+        "type": "object"
+      },
+      "ProposalsOut": {
+        "description": "The rows of a submission of parameter overrides, with the words to show them.",
+        "properties": {
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/GroupNameOut"
+            },
+            "title": "Groups",
+            "type": "array"
+          },
+          "parameters": {
+            "items": {
+              "$ref": "#/components/schemas/ParameterInfoOut"
+            },
+            "title": "Parameters",
+            "type": "array"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/ProposalRowOut"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "services": {
+            "items": {
+              "$ref": "#/components/schemas/ServiceNameOut"
+            },
+            "title": "Services",
+            "type": "array"
+          }
+        },
+        "required": [
+          "rows",
+          "groups",
+          "services",
+          "parameters"
+        ],
+        "title": "ProposalsOut",
+        "type": "object"
+      },
       "PseudonymOut": {
         "description": "Which user a pseudonymous id stands for (administrators only).",
         "properties": {
@@ -2317,6 +2529,30 @@
           "role"
         ],
         "title": "PseudonymOut",
+        "type": "object"
+      },
+      "RangeOut": {
+        "description": "Median and 90 % interval of a values row as it is drawn, in its unit (Spec 01 R30).",
+        "properties": {
+          "high": {
+            "title": "High",
+            "type": "number"
+          },
+          "low": {
+            "title": "Low",
+            "type": "number"
+          },
+          "median": {
+            "title": "Median",
+            "type": "number"
+          }
+        },
+        "required": [
+          "median",
+          "low",
+          "high"
+        ],
+        "title": "RangeOut",
         "type": "object"
       },
       "ReconciledOut": {
@@ -2358,6 +2594,7 @@
           "status": {
             "enum": [
               "changed",
+              "matches",
               "removed",
               "unresolved"
             ],
@@ -3246,6 +3483,17 @@
           "override_set": {
             "title": "Override Set",
             "type": "integer"
+          },
+          "submission": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SetSubmissionOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The submission it became; empty when nothing goes to the hub"
           },
           "version": {
             "title": "Version",
@@ -4265,6 +4513,25 @@
         "title": "ServiceInputs",
         "type": "object"
       },
+      "ServiceNameOut": {
+        "description": "Name of a service, to say what a row applies to.",
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "service_id": {
+            "title": "Service Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "service_id",
+          "name"
+        ],
+        "title": "ServiceNameOut",
+        "type": "object"
+      },
       "ServiceOut": {
         "description": "A service of a data version with its service unit (OQ-24).",
         "properties": {
@@ -4309,6 +4576,12 @@
             },
             "title": "Effective",
             "type": "object"
+          },
+          "local_only": {
+            "default": false,
+            "description": "A local value computed from operation data: never sent to the hub",
+            "title": "Local Only",
+            "type": "boolean"
           },
           "overridden": {
             "title": "Overridden",
@@ -4400,6 +4673,50 @@
           "can_edit"
         ],
         "title": "ServiceSearchDefaultOut",
+        "type": "object"
+      },
+      "SetSubmissionOut": {
+        "description": "The submission an override set became (ADR 0014 A10).",
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "published_in": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published In"
+          },
+          "status": {
+            "enum": [
+              "draft",
+              "sent",
+              "received",
+              "rejected_by_validation",
+              "pending_review",
+              "approved",
+              "rejected",
+              "published",
+              "imported",
+              "withdrawn"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "published_in"
+        ],
+        "title": "SetSubmissionOut",
         "type": "object"
       },
       "SeverityIn": {
@@ -4967,7 +5284,8 @@
           "kind": {
             "enum": [
               "import",
-              "manual"
+              "manual",
+              "parameters"
             ],
             "title": "Kind",
             "type": "string"
@@ -4984,8 +5302,16 @@
             "title": "Last Error"
           },
           "municipality_id": {
-            "title": "Municipality Id",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Empty for parameter overrides: they belong to the study area",
+            "title": "Municipality Id"
           },
           "next_attempt_at": {
             "anyOf": [
@@ -5002,6 +5328,41 @@
           "offline": {
             "title": "Offline",
             "type": "boolean"
+          },
+          "override_set": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Of parameter overrides: the override set ``N`` they come from",
+            "title": "Override Set"
+          },
+          "parameter_rows": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Of parameter overrides: how many rows are proposed",
+            "title": "Parameter Rows"
+          },
+          "proposals": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProposalsOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Of parameter overrides: the proposed rows, instead of items"
           },
           "published_in": {
             "anyOf": [
@@ -5207,7 +5568,8 @@
           "kind": {
             "enum": [
               "import",
-              "manual"
+              "manual",
+              "parameters"
             ],
             "title": "Kind",
             "type": "string"
@@ -5224,8 +5586,16 @@
             "title": "Last Error"
           },
           "municipality_id": {
-            "title": "Municipality Id",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Empty for parameter overrides: they belong to the study area",
+            "title": "Municipality Id"
           },
           "next_attempt_at": {
             "anyOf": [
@@ -5242,6 +5612,30 @@
           "offline": {
             "title": "Offline",
             "type": "boolean"
+          },
+          "override_set": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Of parameter overrides: the override set ``N`` they come from",
+            "title": "Override Set"
+          },
+          "parameter_rows": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Of parameter overrides: how many rows are proposed",
+            "title": "Parameter Rows"
           },
           "published_in": {
             "anyOf": [
@@ -5940,6 +6334,12 @@
             "description": "The filled key columns",
             "title": "Key",
             "type": "object"
+          },
+          "local_only": {
+            "default": false,
+            "description": "A local value computed from operation data: never sent to the hub",
+            "title": "Local Only",
+            "type": "boolean"
           },
           "low": {
             "anyOf": [
@@ -7210,7 +7610,7 @@
     },
     "/parameter-set/overrides": {
       "post": {
-        "description": "Save the whole override set as the next immutable version ``N`` (ADR 0021).",
+        "description": "Save the whole override set as the next immutable version ``N`` (ADR 0021).\n\nWhat changed becomes a submission to the hub in the same transaction (ADR 0014 A10), except\nthe rows computed from the installation's own operation data, which stay here.",
         "operationId": "save_parameter_set_overrides_post",
         "requestBody": {
           "content": {

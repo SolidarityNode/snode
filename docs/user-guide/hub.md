@@ -124,4 +124,6 @@ An installation submits facility changes only for the **core** municipalities of
 - A **conflict** is a facility the hub also changed after the municipality's package: choose **apply the municipality's change** or **keep the hub's value** for each, then **Approve**. The municipality sees your choices and **comment**.
 - A submission that fails the hub's checks is **rejected by validation** at once.
 
+**Parameter values received** lists the values of the parameter set that installations changed for their study area ([what they send](hub-updates.md#parameter-values)). Open a submission to see each proposed value next to the package's, both with their range and source. After **Start review**, **Approve** saves them as the next version of the study area's [parameter set](#study-areas-and-packages), so the next package has them as defaults and lists their source. A value the hub changed after the municipality's package is a conflict, resolved as above. The installation's own values never change from here.
+
 **Offline submission file**: upload the signed `.zip` an installation without a network path exported; it is then handled like any submission, marked offline.
