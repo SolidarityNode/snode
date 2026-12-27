@@ -392,47 +392,53 @@ export function AccessibilityPage() {
 
       {modes.length > 0 && (
         <>
-          <table data-testid="access-units">
-            <caption>{t("access.table_units", { service: serviceName, group: groupName })}</caption>
-            <thead>
-              <tr>
-                <th>{t("access.unit")}</th>
-                <th>{t("access.unit_coverage")}</th>
-                <th>{t("access.category")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {ordered.map(({ row, category: c }) => (
-                <tr key={row.unit_id}>
-                  <td>{name(row.unit_id)}</td>
-                  <td>{interval(row)}</td>
-                  <td>{c ? label(t, "access.category", c) : "—"}</td>
+          <div className="table-scroll" tabIndex={0}>
+            <table data-testid="access-units">
+              <caption>
+                {t("access.table_units", { service: serviceName, group: groupName })}
+              </caption>
+              <thead>
+                <tr>
+                  <th>{t("access.unit")}</th>
+                  <th>{t("access.unit_coverage")}</th>
+                  <th>{t("access.category")}</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-          <table data-testid="access-facilities">
-            <caption>{t("access.table_facilities", { service: serviceName })}</caption>
-            <thead>
-              <tr>
-                <th>{t("access.facility")}</th>
-                <th>{t("access.facility_coverage")}</th>
-                <th>{t("access.category")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {[...facilityById.values()].map((r) => {
-                const c = category(r.category);
-                return (
-                  <tr key={str(r.facility_id)}>
-                    <td>{name(str(r.facility_id))}</td>
-                    <td>{r.reached === false ? t("access.not_reached") : interval(r)}</td>
+              </thead>
+              <tbody>
+                {ordered.map(({ row, category: c }) => (
+                  <tr key={row.unit_id}>
+                    <td>{name(row.unit_id)}</td>
+                    <td>{interval(row)}</td>
                     <td>{c ? label(t, "access.category", c) : "—"}</td>
                   </tr>
-                );
-              })}
-            </tbody>
-          </table>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="table-scroll" tabIndex={0}>
+            <table data-testid="access-facilities">
+              <caption>{t("access.table_facilities", { service: serviceName })}</caption>
+              <thead>
+                <tr>
+                  <th>{t("access.facility")}</th>
+                  <th>{t("access.facility_coverage")}</th>
+                  <th>{t("access.category")}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {[...facilityById.values()].map((r) => {
+                  const c = category(r.category);
+                  return (
+                    <tr key={str(r.facility_id)}>
+                      <td>{name(str(r.facility_id))}</td>
+                      <td>{r.reached === false ? t("access.not_reached") : interval(r)}</td>
+                      <td>{c ? label(t, "access.category", c) : "—"}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         </>
       )}
     </section>

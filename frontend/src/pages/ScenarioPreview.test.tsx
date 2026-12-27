@@ -336,7 +336,7 @@ describe("Preview in the scenario editor", () => {
 
   /** Two previews of which the second is answered when `answer` is called. */
   function slowSecond(routes: Parameters<typeof open>[0] = {}) {
-    let answer = () => {};
+    let answer: (response?: Response) => void = () => {};
     let created = 0;
     const view = open({
       ...routes,
@@ -344,16 +344,16 @@ describe("Preview in the scenario editor", () => {
         ++created === 1
           ? preview("p1")
           : new Promise<Response>((resolve) => {
-              answer = () => {
-                resolve(jsonResponse(preview("p2")));
+              answer = (response = jsonResponse(preview("p2"))) => {
+                resolve(response);
               };
             }),
     });
     return {
       ...view,
-      answer: async () => {
+      answer: async (response?: Response) => {
         await act(async () => {
-          answer();
+          answer(response);
           await Promise.resolve();
         });
       },
@@ -395,6 +395,18 @@ describe("Preview in the scenario editor", () => {
     await waitFor(() => {
       expect(sent("DELETE").map((c) => c.path)).toEqual(["/previews/p1", "/previews/p2"]);
     });
+    expect(screen.queryByTestId("scenario-preview")).toBeNull();
+    expect(await button()).toBeEnabled();
+  });
+
+  it("says nothing of a refusal that comes after the preview was closed", async () => {
+    const { answer } = slowSecond();
+    await press();
+    await screen.findByTestId("preview-draws");
+    await press();
+    await userEvent.click(screen.getByRole("button", { name: "Close preview" }));
+    await answer(jsonResponse({ detail: "the scenario does not match the data" }, 422));
+    expect(screen.queryByRole("alert")).toBeNull();
     expect(screen.queryByTestId("scenario-preview")).toBeNull();
     expect(await button()).toBeEnabled();
   });

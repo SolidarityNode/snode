@@ -184,7 +184,8 @@ export function useScenarioPreview(
           if (next.status !== "queued" && next.status !== "running") return;
         }
       } catch (e) {
-        if (left()) return;
+        // Also when the next preview has arrived and this effect has not been cleaned up yet.
+        if (left() || current.current !== id) return;
         if (e instanceof ApiError && e.status < 500) {
           // 404: replaced, or not read for too long; its numbers go with it.
           if (e.status === 404) show(null);
