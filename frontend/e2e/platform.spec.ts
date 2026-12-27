@@ -64,11 +64,23 @@ test("sign in, close edge E02, run and see a changed travel time in the companio
   const saveAndRun = page.getByRole("button", { name: "Save and run" });
   await expect(page.getByTestId("validation-ok")).toBeVisible();
   await expect(saveAndRun).toBeDisabled();
+  // Preview (#157): the numbers of a run on the same screen, with nothing saved. The edge closed by
+  // the scenario takes A3 further from the facilities.
+  await page.getByRole("button", { name: "Preview", exact: true }).click();
+  await expect(page.getByTestId("preview-label")).toContainText("A report or a decision needs");
+  await expect(page.getByTestId("preview-draws")).toContainText("draws", { timeout: 90_000 });
+  const previewed = page.getByTestId("results-table").locator('tr[data-unit="A3"]');
+  await expect(previewed.getByTestId("scenario-value")).toContainText("most likely");
+  await expect(previewed.getByTestId("changed")).toContainText("(worse)");
+  const value = (await previewed.getByTestId("scenario-value").textContent()) ?? "";
+  await expect(page.getByTestId("preview-outdated")).toHaveCount(0);
   await page.getByRole("textbox", { name: "Description" }).fill("second version");
   await saveAndRun.click();
   await expect(page.getByTestId("reused-note")).toContainText("Same content as version 1; reused.");
   await expect(page.getByText(`${scenario} (v1)`)).toBeVisible();
   await expect(page.getByTestId("run-status")).toHaveText("succeeded");
+  const run = page.getByTestId("results-table").locator('tr[data-unit="A3"]');
+  await expect(run.getByTestId("scenario-value")).toHaveText(value);
 });
 
 test("the Paper 1 run of the current situation: all residents first, a unit split by car access", async ({

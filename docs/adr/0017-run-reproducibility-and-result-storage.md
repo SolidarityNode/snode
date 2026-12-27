@@ -265,8 +265,8 @@ Decided by the maintainer. It replaces the v0.1 answer "no automatic deletion".
 
 ## Previews (decided 2026-12-26, #157)
 
-The scope was decided by the maintainer (OQ-61). The first part, the job and the API, is
-implemented; the button in the scenario editor follows.
+The scope was decided by the maintainer (OQ-61). Implemented: the job and the API, and the
+**Preview** button of the scenario editor.
 
 - **What a preview is.** The calculation of a run for the changes on the screen of the scenario
   editor, saved or not. It uses the active data version, the parameter set in use, and the
@@ -285,6 +285,11 @@ implemented; the button in the scenario editor follows.
     its status or results starts the time again. From then on it answers 404, and the worker
     deletes the row at its next check, every minute between jobs. A preview whose worker died is
     marked failed like any job and deleted by the same rule.
+- **Out of date.** The editor marks a preview when a run started now could give other numbers:
+  the changes or the seed on the screen are no longer those of the preview, or the active data
+  version or the parameter set changed. It compares the data version and the SHA-256 of the
+  parameter set at every reading of a finished preview, once a minute and when the user returns
+  to the tab.
 - **Who.** Analysts and administrators can start one. Only who started it can read or delete
   it; for everyone else, administrators included, it does not exist.
 - **Refusals.** Changes that do not resolve against the active data are refused with the answer
