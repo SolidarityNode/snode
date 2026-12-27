@@ -30,6 +30,7 @@ concept's term the same everywhere; do not translate one concept two ways.
 | settlement (residential area of a spatial unit, OQ-58); building block; residential area (m²) | οικισμός· οικοδομικό τετράγωνο· οικιστική έκταση | proposed (#274) | hub: sources, base step report, user guide |
 | local community (spatial unit of packages made before #201) | τοπική κοινότητα (never abbreviated ΤΚ, which means the postal code) | in use | results table of older packages |
 | with / without the scenario; difference (better / worse) | με / χωρίς το σενάριο· διαφορά (καλύτερα / χειρότερα) | in use | results table (#162) |
+| preview of a scenario (its results before it is saved, ADR 0017); out of date | προεπισκόπηση· δεν ισχύει πια | proposed (#157) | scenario editor, user guide |
 | most likely (median with its range) | πιθανότατα (π.χ. «18 λεπτά (πιθανότατα 15–22)») | in use | results, compare (#162) |
 | typical week (the reference period of a result, OQ-25) | συνηθισμένη εβδομάδα | proposed (#267) | results in words, user guide |
 | selected spatial unit | επιλεγμένη χωρική μονάδα | in use | run page, comparison (#267) |
@@ -68,6 +69,7 @@ concept's term the same everywhere; do not translate one concept two ways.
 | physical / functional capacity (OQ-42) | φυσική / λειτουργική δυναμικότητα | decided (Paper 1) | Paper 1 Greek text; Spec 01 |
 | availability (share of capacity in a typical week, OQ-42) | διαθεσιμότητα | decided (Paper 1) | Paper 1 Greek text; Spec 01 |
 | source ladder (OQ-42) | σειρά πηγών | decided (Paper 1) | Paper 1 Greek text; Spec 01 |
+| bottleneck: what limits the capacity (places, staff hours or opening hours; OQ-42) | τι περιορίζει τη δυναμικότητα (οι θέσεις, οι ώρες προσωπικού ή οι ώρες λειτουργίας) | proposed (#77) | study area, accessibility maps |
 | access weight w(T) (OQ-3) | βάρος πρόσβασης | decided (Paper 1) | Paper 1 Greek text; Spec 01 |
 | cut-off T₀ (OQ-3) | όριο χρόνου | decided (Paper 1) | Paper 1 Greek text; Spec 01 |
 | plain cut-off, form of the access weight (OQ-3, R10; run option `w_form`) | απλό όριο χρόνου· μορφή του βάρους πρόσβασης | proposed (#81) | run page, comparison, accessibility maps |

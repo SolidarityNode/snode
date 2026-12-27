@@ -5,6 +5,8 @@ import { Link, useParams } from "react-router";
 import { api, getCatalog, getLayer, unwrap, type Schemas } from "../api/client";
 import { useSession } from "../app/session";
 import { ErrorMessage } from "../components/ErrorMessage";
+import { capacityRows, type CapacityRow } from "../components/capacity";
+import { ServiceCapacity } from "../components/FacilityCapacity";
 import { label } from "../components/labels";
 import { ALL_RESIDENTS } from "../components/selection";
 import { WeightFormNote } from "../components/WeightFormNote";
@@ -70,6 +72,7 @@ export function AccessibilityPage() {
   const [categories, setCategories] = useState<TableRow[]>([]);
   const [facilityRows, setFacilityRows] = useState<TableRow[]>([]);
   const [nearest, setNearest] = useState<TableRow[]>([]);
+  const [capacity, setCapacity] = useState<CapacityRow[]>([]);
   const [service, setService] = useState("");
   const [group, setGroup] = useState(ALL_RESIDENTS);
   const [mode, setMode] = useState<Mode>("walk");
@@ -79,7 +82,7 @@ export function AccessibilityPage() {
     let current = true;
     unwrap(api.GET("/runs/{run_id}", { params: { path: { run_id: runId } } }))
       .then(async (r) => {
-        const [u, f, c, res, cat, fac, near] = await Promise.all([
+        const [u, f, c, res, cat, fac, near, cap] = await Promise.all([
           getLayer(r.data_version_id, "spatial_units"),
           getLayer(r.data_version_id, "facilities"),
           getCatalog(r.data_version_id),
@@ -87,6 +90,7 @@ export function AccessibilityPage() {
           table(r.id, "coverage_categories"),
           table(r.id, "facility_coverage"),
           table(r.id, "nearest_facility"),
+          capacityRows(r.id),
         ]);
         if (!current) return;
         setRun(r);
@@ -97,6 +101,7 @@ export function AccessibilityPage() {
         setCategories(cat);
         setFacilityRows(fac);
         setNearest(near);
+        setCapacity(cap);
         setService((s) => s || (c.services[0]?.service_id ?? ""));
       })
       .catch((e: unknown) => {
@@ -232,6 +237,19 @@ export function AccessibilityPage() {
   const selectedUnit = selected?.kind === "unit" ? unitRows.get(selected.id) : undefined;
   const selectedFacility =
     selected?.kind === "facility" ? facilityById.get(selected.id) : undefined;
+  const selectedCapacity = selectedFacility
+    ? capacity.find((r) => r.facility_id === selected?.id && r.service_id === service)
+    : undefined;
+  // The source level of every capacity input the package gives for the facility (OQ-42).
+  const inputSources = Object.entries(
+    (
+      facilities?.features.find((f) => String(f.id ?? "") === selected?.id)?.properties as
+        { services?: Record<string, { sources?: Record<string, string> }> } | null | undefined
+    )?.services?.[service]?.sources ?? {},
+  )
+    .filter(([, level]) => level)
+    .map(([input, level]) => `${label(t, "attr", input)}: ${label(t, "source", level)}`)
+    .join(", ");
 
   return (
     <section>
@@ -382,6 +400,19 @@ export function AccessibilityPage() {
                     ? t("access.not_reached")
                     : interval(selectedFacility)}
                 </p>
+                {selectedCapacity && (
+                  <div data-testid="facility-capacity">
+                    <h4>{t("capacity.title")}</h4>
+                    <ServiceCapacity
+                      row={selectedCapacity}
+                      run={run}
+                      serviceUnit={
+                        catalog.services.find((s) => s.service_id === service)?.service_unit
+                      }
+                    />
+                    {inputSources && <p>{t("capacity.input_sources", { list: inputSources })}</p>}
+                  </div>
+                )}
               </>
             ) : (
               <p className="muted">{t("access.details_hint")}</p>
@@ -392,47 +423,53 @@ export function AccessibilityPage() {
 
       {modes.length > 0 && (
         <>
-          <table data-testid="access-units">
-            <caption>{t("access.table_units", { service: serviceName, group: groupName })}</caption>
-            <thead>
-              <tr>
-                <th>{t("access.unit")}</th>
-                <th>{t("access.unit_coverage")}</th>
-                <th>{t("access.category")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {ordered.map(({ row, category: c }) => (
-                <tr key={row.unit_id}>
-                  <td>{name(row.unit_id)}</td>
-                  <td>{interval(row)}</td>
-                  <td>{c ? label(t, "access.category", c) : "—"}</td>
+          <div className="table-scroll" tabIndex={0}>
+            <table data-testid="access-units">
+              <caption>
+                {t("access.table_units", { service: serviceName, group: groupName })}
+              </caption>
+              <thead>
+                <tr>
+                  <th>{t("access.unit")}</th>
+                  <th>{t("access.unit_coverage")}</th>
+                  <th>{t("access.category")}</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-          <table data-testid="access-facilities">
-            <caption>{t("access.table_facilities", { service: serviceName })}</caption>
-            <thead>
-              <tr>
-                <th>{t("access.facility")}</th>
-                <th>{t("access.facility_coverage")}</th>
-                <th>{t("access.category")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {[...facilityById.values()].map((r) => {
-                const c = category(r.category);
-                return (
-                  <tr key={str(r.facility_id)}>
-                    <td>{name(str(r.facility_id))}</td>
-                    <td>{r.reached === false ? t("access.not_reached") : interval(r)}</td>
+              </thead>
+              <tbody>
+                {ordered.map(({ row, category: c }) => (
+                  <tr key={row.unit_id}>
+                    <td>{name(row.unit_id)}</td>
+                    <td>{interval(row)}</td>
                     <td>{c ? label(t, "access.category", c) : "—"}</td>
                   </tr>
-                );
-              })}
-            </tbody>
-          </table>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="table-scroll" tabIndex={0}>
+            <table data-testid="access-facilities">
+              <caption>{t("access.table_facilities", { service: serviceName })}</caption>
+              <thead>
+                <tr>
+                  <th>{t("access.facility")}</th>
+                  <th>{t("access.facility_coverage")}</th>
+                  <th>{t("access.category")}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {[...facilityById.values()].map((r) => {
+                  const c = category(r.category);
+                  return (
+                    <tr key={str(r.facility_id)}>
+                      <td>{name(str(r.facility_id))}</td>
+                      <td>{r.reached === false ? t("access.not_reached") : interval(r)}</td>
+                      <td>{c ? label(t, "access.category", c) : "—"}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         </>
       )}
     </section>
