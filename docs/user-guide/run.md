@@ -79,6 +79,20 @@ Public transport is not counted: residents without a car walk to the facilities.
 
 **Why the supply changes:** on a scenario run, this section gives one sentence per spatial unit whose supply changes, for the chosen group and service. For example: "A1: the supply of Home care rises by 0.9 hours per week (most likely between +0.4 and +2.6). The trip to the facilities gets worse (−0.7), but hours per person at the facilities rise (+1.6)." The change is shared between two causes: the trip to the facilities (for home care, the staff's trip to the spatial unit) and hours per person at the facilities. A facility the scenario adds is a cause of its own, named first: "The new facility F-NEW adds (+4)." **Details** have a line for each new facility and split hours per person into capacity and competition, each with its range. The parts add up to the change in every draw.
 
+**Why the service gap is high:** the details of a spatial unit also explain its service gap by four causes: demand, access without a car, access with a car, and capacity in reach.
+
+- **Standing difficulty** names what is unfavourable, compared with the other spatial units, in at least 90 % of the draws (provisional). It shows where to act.
+- **What a high service gap depends on** names the value that best tells the draws with a high service gap from the others. It shows what is worth measuring better.
+- The table says how often each cause is low, medium or high in the draws with a high service gap, next to all the draws and to the whole area.
+
+A draw is one possible value of what is not known exactly, not a week. A service gap is high when more than 30 % of the demand is left unmet (provisional). The explanation says what goes together with a high service gap, not what causes it.
+
+**What if only one cause changed:** this section is about the whole area, not one spatial unit. Choose one cause and set it low, medium or high. You see how likely a low, medium or high service gap would be, next to today. For example: "If capacity in reach were high, the probability of a high service gap would fall from 35 % to about 13 %."
+
+It is a guide to which scenario to try, not a result; only a [scenario](scenario-editor.md) measures the change in hours or appointments. A state that never appeared in the model's draws cannot be chosen. An answer that is not accurate is in a closed section, with the reason. Where the staff travel to the residents, access with a car cannot be set alone.
+
+Runs of the diagnostic model and of earlier versions of the Paper 1 model have no explanation and no guide, and say so.
+
 ## Read the results
 
 ![Results of a run: banner, map, legend and table](../uat/screenshots/01-platform/06-run-results.png)
@@ -123,7 +137,7 @@ The **Reproducibility** section lists what is needed to repeat the run: scenario
 
 ### Why the service gap is high
 
-A Paper 1 run explains the service gap by four causes: demand, access without a car, access with a car, and capacity in reach. Two tables give this, for each social group and service:
+The run page shows this in the details of each spatial unit. Two tables give it for all of them, for each social group and service:
 
 - `gap_explanations.csv`: how often each cause is low, medium or high in the draws with a low, medium or high service gap, for the spatial unit (`unit`) and for the whole area (`area`). `unit_all` and `area_all` give the same share over all draws, to compare.
 - `gap_statements.csv`: two answers per spatial unit. `standing_difficulty` marks a cause that is unfavourable, compared with the other spatial units, in at least 90 % of the draws: it shows where to act. `depends_on` marks the cause whose values best tell the draws with a high service gap from the others: it shows what is worth measuring better. The table also has the measures behind both answers. The 90 % is provisional.
@@ -132,7 +146,7 @@ The explanation says what goes together with a high service gap, not what causes
 
 ### What if only one cause changed
 
-`gap_what_if.csv` is a guide to which scenario to try. For the whole area, each social group and each service, it says how likely a low, medium or high service gap would be if only one cause were low, medium or high.
+`gap_what_if.csv` has every answer of the guide on the run page. For the whole area, each social group and each service, it says how likely a low, medium or high service gap would be if only one cause were low, medium or high.
 
 - `probability_set`: the probability with that cause set; `probability_as_is`: the probability in the run as it is. For example, a high service gap at the social services desk of the demo goes from 35 % to 13 % if capacity in reach is high.
 - `not_accurate`: the answer rests on too few combinations of causes. `left_out_share` is the share of the draws it could not use; the mark is set above 5 % (provisional).

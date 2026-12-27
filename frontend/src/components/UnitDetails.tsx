@@ -1,6 +1,8 @@
 import type { Schemas } from "../api/client";
 import { useT } from "../i18n/context";
+import { GapExplanation } from "./GapExplanation";
 import { displayUnit, intervalText, label } from "./labels";
+import { whoTravels } from "./meaning";
 
 type Row = Schemas["ResultRow"];
 
@@ -17,9 +19,11 @@ const SHOWN = [
 /**
  * Details of one spatial unit for the chosen group and service (#73): estimated demand, supply,
  * the service gap and its ratio, and the gap of residents with and without a car (R22), each with
- * its range. The values come from the run; this panel only shows them.
+ * its range, and why the service gap is high (#90). All of it comes from the run; this panel only
+ * shows it.
  */
 export function UnitDetails({
+  runId,
   rows,
   units,
   unit,
@@ -31,6 +35,7 @@ export function UnitDetails({
   groupName,
   serviceName,
 }: {
+  runId: string;
   rows: Row[];
   units: { id: string; name: string }[];
   unit: string;
@@ -91,6 +96,14 @@ export function UnitDetails({
             </tbody>
           </table>
           <p className="muted">{t("details.classes_note")}</p>
+          <GapExplanation
+            runId={runId}
+            unit={unit}
+            group={group}
+            service={service}
+            supply={text("supply")}
+            staffTravel={whoTravels(rows, service) === "staff"}
+          />
         </>
       )}
     </div>

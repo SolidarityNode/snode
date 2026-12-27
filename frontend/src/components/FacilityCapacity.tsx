@@ -3,7 +3,7 @@ import { Link } from "react-router";
 
 import { api, unwrap, type Schemas } from "../api/client";
 import { useT } from "../i18n/context";
-import { percent } from "../map/coverage";
+import { drawShare } from "../map/coverage";
 import { capacityRows, type CapacityRow } from "./capacity";
 import { ErrorMessage } from "./ErrorMessage";
 import { displayUnit, label, measure, num } from "./labels";
@@ -17,11 +17,6 @@ type ThroughputWarning = {
   throughput_week: number;
   share_of_draws: number;
 };
-
-/** A share of the draws; a small one never reads as "0 %". */
-function drawShare(value: number, lang: string): string {
-  return value > 0 && value < 0.005 ? "<1 %" : percent(value, lang);
-}
 
 /**
  * What limits the capacity of a facility for one service, how good the data are and, when the

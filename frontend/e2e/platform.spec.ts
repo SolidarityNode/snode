@@ -114,6 +114,13 @@ test("the Paper 1 run of the current situation: all residents first, a unit spli
   await expect(
     details.getByRole("row", { name: /Service gap, residents without a car/ }),
   ).not.toContainText(/most likely 0–/);
+  // Why its service gap is high, and the area's what-if guide (#90; UAT 01, steps 14e1a–14e1c).
+  await expect(details.getByTestId("why-standing")).toContainText("low access without a car");
+  await expect(details.getByTestId("why-depends")).toContainText("how large the demand really is");
+  const guide = page.getByTestId("what-if");
+  await guide.getByRole("combobox", { name: "Cause to change" }).selectOption("capacity_in_reach");
+  await guide.getByRole("radio", { name: "high" }).check();
+  await expect(guide.getByTestId("whatif-sentence")).toContainText("would fall from 35 % to");
 
   // Find a service reads the coverage of that run (#241): from A6 by car, F2 is the nearest desk
   // and F1, 5.2 minutes further, is less burdened (UAT 01, step 13c).
