@@ -3220,7 +3220,7 @@ SHA-256, parameters, outputs, checks) that cites this note.</p>
 <tr>
 <td><code>spatial_units</code></td>
 <td>GeoPackage, polygon table</td>
-<td><code>unit_code</code>, <code>name</code>, <code>municipality_code</code> (optional <code>centroid_node_code</code>)</td>
+<td><code>unit_code</code>, <code>name</code>, <code>municipality_code</code> (optional <code>centroid_node_code</code>; optional <code>total_population</code>, all residents of the unit, step 4a)</td>
 </tr>
 <tr>
 <td><code>network</code></td>
@@ -3314,7 +3314,14 @@ reprojected with PostGIS <code>ST_Transform</code> while it is read; the report 
 <ol>
 <li><strong>Population</strong> rows of those units (CSV streamed). A unit's population is the sum of its rows.
    A group is given at one level: for the unit, or for its settlements, or for the blocks of a
-   settlement.</li>
+   settlement.
+4a. <strong>All residents</strong> (OQ-6; #309), when the units have the column <code>total_population</code>: the number of
+   all residents of the unit, whom every group competes with for capacity. It is stored with the
+   unit. The source gives it for the whole unit, so the parts of a split unit (step 3a) share it as
+   residents known only for the whole unit: by the residential area of the parts, as whole people.
+   Those parts get quality <code>estimated</code>. A share smaller than one of the part's groups (Spec 01 R5)
+   is left out, with a warning. Without the column, or for a unit without a value, the step goes on
+   with a warning and the packages lack the number (DP-006).</li>
 <li><strong>Network</strong>: nodes inside the selected units; edges whose two ends are kept (edges leaving
    the area are counted and left out).
 5a. <strong>Direction</strong> (ADR 0024). An edge is drawn from <code>from_node</code> to <code>to_node</code>; the package gets
@@ -3392,7 +3399,7 @@ reprojected with PostGIS <code>ST_Transform</code> while it is read; the report 
 <tbody>
 <tr>
 <td><code>hub_features</code></td>
-<td><code>municipalities</code>, <code>spatial_units</code> (with <code>population</code> and <code>centroid_node_id</code>), <code>network_nodes</code>, <code>network_edges</code>; <code>quality</code> from the source, <code>processing_note</code> <code>DP-003</code></td>
+<td><code>municipalities</code>, <code>spatial_units</code> (with <code>population</code>, <code>total_population</code> where known, and <code>centroid_node_id</code>), <code>network_nodes</code>, <code>network_edges</code>; <code>quality</code> from the source, <code>processing_note</code> <code>DP-003</code></td>
 </tr>
 <tr>
 <td><code>hub_processing_records</code></td>
@@ -3427,6 +3434,11 @@ reprojected with PostGIS <code>ST_Transform</code> while it is read; the report 
 <li>[x] Population rows of a crossed unit that name a settlement or block not found in it, a block
       that the source has more than once in it (<code>duplicate_code</code>), a block without its settlement,
       or a group given at two levels (errors)</li>
+<li>[x] All residents per unit: a value that is not a whole number, or smaller than one of the unit's
+      groups (errors); no column (<code>hub.source.no_total_population</code>, also shown when the source is
+      registered) or units without a value (<code>hub.base.total_population_missing</code>; warnings); the
+      shares of a split unit (info). Known answers by hand: 460 people of 90003 on 400 m and 200 m
+      give 307 and 153 (<code>backend/tests/hub/test_split_units.py</code>, <code>test_total_population.py</code>)</li>
 <li>[x] Population: unknown group, non-integer value, duplicate unit and group (errors); units
       missing a group (warning); total per municipality (info) and the stored total equals the
       source rows read for the same units (error if not)</li>
@@ -3449,6 +3461,8 @@ reprojected with PostGIS <code>ST_Transform</code> while it is read; the report 
 <ul>
 <li>The spatial units of a real municipality are postal codes (ΤΚ, #201). The census is not published per postal code, so the population source must already be aggregated to the postal-code polygons (from building blocks or settlements), with its own processing note and quality label.</li>
 <li>Sharing by residential area (step 3a) assumes the same density on both sides of the boundary; building blocks avoid it where they exist (OQ-58, limitation).</li>
+<li>All residents of a split unit are shared by area also where the groups are known per settlement or
+  block, because the source gives the total for the whole unit only. The two can differ.</li>
 <li>Where the boundary and the settlements come from sources that do not fit exactly, a sliver of a settlement can fall on the other side. It makes a unit only if at least one resident is counted there; the report gives the share of each side, so check small ones.</li>
 <li>The residents are those of the groups in the population source: a side with residents but none in any group makes no unit.</li>
 <li>Unit nodes by nearest node (step 6) when the source gives none.</li>

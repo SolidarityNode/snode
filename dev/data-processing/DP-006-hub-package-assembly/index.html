@@ -3223,6 +3223,11 @@ previous version, the latest version of the study area's parameter set (<code>hu
    entries plus a generated entry), file checksums. <code>tables/facility_services.csv</code> has the OQ-42
    columns of the import template (DP-004, #76), as given. A service without hours of its own gets
    the facility's as <code>opening_hours</code> when its <code>hours_source</code> is given.
+   <code>tables/total_population.csv</code> has all residents of every unit of the package, core and buffer
+   (OQ-6; #309), from the base step (DP-003 step 4a). Units without a value are left out of the
+   table and listed as a warning (<code>hub.publish.no_total_population</code>) in the preview of the study
+   area and in the build report; when no unit has one, the package has no such table. The package
+   is published, but the Paper 1 model refuses to run on it.
 3a. <strong>Public transport</strong> (#195): when a <code>transit</code> source is registered, its latest GTFS feed is
    converted for the study area (DP-007): the layer <code>transit_stops</code> (each stop by its position), the tables of <code>transit/</code>,
    the coverage <code>transit</code> and a build report.
@@ -3257,6 +3262,9 @@ previous version, the latest version of the study area's parameter set (<code>hu
       <code>test_an_override_is_sent_reviewed_adopted_published_and_matches_after_the_import</code>)</li>
 <li>[x] Published packages import into a municipal installation (test
       <code>test_onboarding_b_marks_a_for_update_and_b_arrives_as_verified_buffer</code>, e2e test)</li>
+<li>[x] <code>tables/total_population.csv</code> has the totals of DP-001 and DP-005, and a baseline run of
+      <code>paper1-service-gap</code> on the package succeeds; units without a value are in the preview and the
+      report (<code>backend/tests/hub/test_total_population.py</code>)</li>
 <li>[x] Shared features have identical ids, geometry and attributes in every package (test
       <code>test_shared_features_have_the_same_ids_in_every_package</code>)</li>
 <li>[x] <code>travel_time</code> known answers on the demo: limit 45 keeps B1, B2 and F4 (and C, D, which

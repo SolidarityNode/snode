@@ -3319,7 +3319,7 @@ build; a production build links to the platform's <code>major.minor</code>, for 
 <tr>
 <td>Synthetic national spatial units</td>
 <td>spatial units</td>
-<td><code>ba26b6e2228a</code></td>
+<td><code>29f94b9bae0a</code></td>
 </tr>
 <tr>
 <td>Synthetic national boundaries</td>
@@ -3732,7 +3732,8 @@ archive</strong> → choose <code>hub-exports/study-area-a-1.3.0.zip</code>. ☐
 <p><em>Expected:</em> "Preview of study-area-a 1.3.0", compared with active 1.2.0, schema 2.1, and
 "Parameter set: 47 values in 12 parameters, configuration of 2 services; 47 marked as
 placeholders." (the F2 row stayed out). Click <strong>Confirm import</strong>: "Imported as data version 4;
-it is now active."</p>
+it is now active." When the baseline run of <code>paper1-service-gap</code> in <strong>Runs</strong> ends, it is
+<strong>succeeded</strong>: the package has all residents of every spatial unit (#309).</p>
 <p><strong>59a.</strong> The buffer's time limit from the T₀ (#307). Make a copy whose car T₀ goes up to 40
 minutes, in the terminal:</p>
 <div class="highlight"><pre><span></span><code>sed<span class="w"> </span><span class="s1">'s/^t0,,,car,,,,,pert,20,30,45,/t0,,,car,,,,,pert,20,30,40,/'</span><span class="w"> </span>data/synthetic/demo/parameters/values.csv<span class="w"> </span>&gt;<span class="w"> </span>/tmp/values-car-40.csv
@@ -3754,6 +3755,40 @@ unzip<span class="w"> </span>-p<span class="w"> </span>hub-exports/study-area-a-
 <p>☐ <em>Expected:</em> the check and the card say "limit 45 min (hub setting)" and "A walking or car T₀ in
 version 3 of the parameter set is lognormal, so it has no upper value. The limit is the larger of
 the hub setting and the upper values of the other T₀." The other T₀ go up to 40.</p>
+<p><strong>59c-1.</strong> All residents of the spatial units (#309). Make two copies of the spatial units, one
+without the column <code>total_population</code> and one where A2 has no value:</p>
+<div class="highlight"><pre><span></span><code>python3<span class="w"> </span>-<span class="w"> </span><span class="s">&lt;&lt;'PY'</span>
+<span class="s">import shutil, sqlite3</span>
+
+<span class="s">for name, change in {</span>
+<span class="s">    "units-no-column": "ALTER TABLE spatial_units DROP COLUMN total_population",</span>
+<span class="s">    "units-no-a2": "UPDATE spatial_units SET total_population = NULL WHERE unit_code = 'A2'",</span>
+<span class="s">}.items():</span>
+<span class="s">    path = f"/tmp/{name}.gpkg"</span>
+<span class="s">    shutil.copyfile("data/synthetic/demo/hub/sources/spatial_units.gpkg", path)</span>
+<span class="s">    with sqlite3.connect(path) as db:</span>
+<span class="s">        db.execute(change)</span>
+<span class="s">PY</span>
+</code></pre></div>
+<p>In the hub, <strong>Sources</strong> → <strong>Register a source</strong>: the file <code>/tmp/units-no-column.gpkg</code>, name
+<code>Synthetic national spatial units</code>, layer type <strong>spatial units</strong>, version <code>no-column</code>, licence
+<code>AGPL-3.0-or-later</code>, attribution <code>test</code>, processing note <code>DP-005</code>. Click <strong>Register</strong>. ☐</p>
+<p><em>Expected:</em> "Source Synthetic national spatial units no-column registered." and under
+<strong>Warnings (1)</strong>: "The spatial units have no column total_population: data packages will not give
+the number of all residents, which the accessibility model needs."</p>
+<p><strong>59c-2.</strong> Register <code>/tmp/units-no-a2.gpkg</code> the same way as version <code>no-a2</code>: no warning. Then
+<strong>Onboarding</strong> → <strong>M-A</strong> → <strong>Run the base step again</strong>, wait for <strong>succeeded</strong>, and open <strong>Study
+areas and packages</strong>. ☐</p>
+<p><em>Expected:</em> the validation report warns "Spatial units without the number of all
+residents (total_population): 1 (A2)." The card of study-area-a warns "Spatial units without the number of all
+residents: 1 (A2). The accessibility model cannot run on this package." Click <strong>Publish
+1.5.0</strong>: it succeeds, and its <strong>Build report</strong> has the same warning.</p>
+<p><strong>59c-3.</strong> Export 1.5.0 as in step 58 and import it in the municipal installation as in step 59.
+Open its baseline run in <strong>Runs</strong>. ☐</p>
+<p><em>Expected:</em> the import succeeds and the run is <strong>failed</strong>: "The run failed: Spatial units without the
+number of all residents: 1 (A2). The accessibility model needs it for every spatial unit of the data
+package (tables/total_population.csv)." With the UI in Greek: "Χωρικές μονάδες χωρίς σύνολο
+κατοίκων: 1 (A2). …".</p>
 <p><strong>59d.</strong> Make a copy whose staff T₀ by car goes up to 60 minutes, and click <strong>Check</strong> without saving:</p>
 <div class="highlight"><pre><span></span><code>sed<span class="w"> </span><span class="s1">'s/^t0_staff,,S-HC,car,,,,,pert,20,30,40,/t0_staff,,S-HC,car,,,,,pert,20,30,60,/'</span><span class="w"> </span>data/synthetic/demo/parameters/values.csv<span class="w"> </span>&gt;<span class="w"> </span>/tmp/values-staff-60.csv
 </code></pre></div>
@@ -3783,7 +3818,7 @@ lists <strong>1.0.0</strong> "published".</p>
 <a href="../../data-processing/DP-005-synthetic-hub-sources/">DP-005</a>, step 1a). As <code>demo-admin</code>: <strong>Onboarding</strong> →
 <strong>Start onboarding of M-E</strong>, follow it until <strong>succeeded</strong>, and read the <strong>Validation report of
 the base step</strong>. ☐</p>
-<p><em>Expected:</em> no errors or warnings. Under <strong>Information (13)</strong>:</p>
+<p><em>Expected:</em> no errors or warnings. Under <strong>Information (16)</strong>:</p>
 <ul>
 <li>"Spatial unit 90002 has residents in more than one municipality and was split at the boundary:
   90002-M-E (G-LOW 80, G-MOB 35, G-OLD 130); 90002-M-F (G-LOW 60, G-MOB 25, G-OLD 90)." and "every
@@ -3794,6 +3829,9 @@ the base step</strong>. ☐</p>
 <li>90005 split into 90005-M-E (G-LOW 33, G-MOB 17, G-OLD 61) and 90005-M-F (G-LOW 22, G-MOB 11,
   G-OLD 40): "the boundary cuts settlement OIK-6; its residents were shared by residential area
   (M-E 60 %, M-F 40 %), an estimate";</li>
+<li>all residents of each split postal code "were shared among its parts by residential area, an
+  estimate" (#309): 90002-M-E (580) and 90002-M-F (435); 90003-M-E (307) and 90003-M-F (153);
+  90005-M-E (279) and 90005-M-F (186);</li>
 <li>"1 spatial unit(s) have residents on one side only of a municipal boundary that crosses them and
   stay whole: 90001.";</li>
 <li>"Population of M-E: 884 (all groups summed)" and "Population of M-F: 492 (all groups summed)".</li>
@@ -3810,8 +3848,9 @@ buffer: M-F (travel time)".</p>
 <p><em>Expected:</em> eight spatial units. Those of M-E are 90001 (whole, also over the land beyond the
 boundary), 90002-M-E, 90003-M-E and 90005-M-E; those of the neighbouring municipality M-F are
 90002-M-F, 90003-M-F, 90004 and 90005-M-F. Each shows its own municipality and the residents of step 59f.
-90003-M-F is named "Postal code 90003 (fictional), part of Municipality F (fictional)". The two parts of
-90005 have the hatching of an estimate.</p>
+90003-M-F is named "Postal code 90003 (fictional), part of Municipality F (fictional)". The six
+parts of the split postal codes have the hatching of an estimate, because all their residents were
+shared by area (#309).</p>
 <p><strong>59i.</strong> Values proposed by the municipality (#122), on the hub of step 59e. In the hub, upload the
 parameter set of step 57 for study-area-a (source as in step 56, tick the box of line 41), <strong>Save as
 version 1</strong> and <strong>Publish 1.1.0</strong>. In the municipal installation as <code>demo-admin</code>: <strong>Admin</strong> →
