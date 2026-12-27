@@ -3509,13 +3509,19 @@ administrator or viewer, so both stay logged in.</p>
 <tr>
 <td>14d</td>
 <td>Click <strong>Back to the run</strong></td>
-<td>Under the status: "Model: paper1-service-gap 0.13.0". <strong>Group</strong> shows <strong>All residents</strong> first and chosen, and a note says that the groups do not add up to all residents. The table gives the service gap per spatial unit with its range. Every group of the demo is computed, so none is greyed out.</td>
+<td>Under the status: "Model: paper1-service-gap 0.14.0". <strong>Group</strong> shows <strong>All residents</strong> first and chosen, and a note says that the groups do not add up to all residents. The table gives the service gap per spatial unit with its range. Every group of the demo is computed, so none is greyed out.</td>
 <td>☐</td>
 </tr>
 <tr>
 <td>14d2</td>
 <td>Click <strong>Export CSV</strong>, unzip the file and open <code>gap_explanations.csv</code> and <code>gap_statements.csv</code> in a spreadsheet</td>
 <td>The zip has no <code>bbn_cpts.csv</code>. In <code>gap_explanations.csv</code>, the row of A4, <code>ALL</code>, <code>S-SD</code>, <code>High</code>, <code>access_no_car</code>, <code>low</code> has <code>unit</code> 1 (all of A4's draws with a high service gap) and <code>area</code> about 0.63 (the whole area). In <code>gap_statements.csv</code>, A4, <code>ALL</code>, <code>S-SD</code> has <code>standing_difficulty</code> True for the two accesses and capacity in reach, and <code>depends_on</code> True for <code>demand</code> (#391).</td>
+<td>☐</td>
+</tr>
+<tr>
+<td>14d3</td>
+<td>Open <code>gap_what_if.csv</code> from the same zip</td>
+<td>One row per cause, cause state and gap state. For <code>ALL</code>, <code>S-SD</code>, <code>High</code>, all the rows have <code>probability_as_is</code> about 0.35; <code>capacity_in_reach</code> has <code>probability_set</code> about 0.13 for <code>high</code> and about 0.51 for <code>low</code>. For <code>S-HC</code>, the rows of <code>access_car</code> have <code>cannot_be_set</code> <code>staff_travel</code> and an empty <code>probability_set</code> (#322).</td>
 <td>☐</td>
 </tr>
 <tr>

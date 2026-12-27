@@ -1104,6 +1104,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#what-if-only-one-cause-changed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What if only one cause changed
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#samples-are-kept-30-days" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3209,6 +3220,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#what-if-only-one-cause-changed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What if only one cause changed
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#samples-are-kept-30-days" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3370,6 +3392,14 @@
 <li><code>gap_statements.csv</code>: two answers per spatial unit. <code>standing_difficulty</code> marks a cause that is unfavourable, compared with the other spatial units, in at least 90 % of the draws: it shows where to act. <code>depends_on</code> marks the cause whose values best tell the draws with a high service gap from the others: it shows what is worth measuring better. The table also has the measures behind both answers. The 90 % is provisional.</li>
 </ul>
 <p>The explanation says what goes together with a high service gap, not what causes it. Runs made before <code>paper1-service-gap</code> 0.13.0 have the tables <code>bbn_cpts.csv</code> and <code>bbn_explanations.csv</code> instead.</p>
+<h3 id="what-if-only-one-cause-changed">What if only one cause changed<a class="headerlink" href="#what-if-only-one-cause-changed" title="Permanent link">&para;</a></h3>
+<p><code>gap_what_if.csv</code> is a guide to which scenario to try. For the whole area, each social group and each service, it says how likely a low, medium or high service gap would be if only one cause were low, medium or high.</p>
+<ul>
+<li><code>probability_set</code>: the probability with that cause set; <code>probability_as_is</code>: the probability in the run as it is. For example, a high service gap at the social services desk of the demo goes from 35 % to 13 % if capacity in reach is high.</li>
+<li><code>not_accurate</code>: the answer rests on too few combinations of causes. <code>left_out_share</code> is the share of the draws it could not use; the mark is set above 5 % (provisional).</li>
+<li><code>cannot_be_set</code>: <code>staff_travel</code> where the staff travel to the residents. There, access with and without a car is the same, so access with a car cannot change alone and has no probability.</li>
+</ul>
+<p>The guide gives probabilities, not hours or appointments, and depends on how the platform assumes the causes are related. To measure a change, <a href="../scenario-editor/">run a scenario</a>.</p>
 <h3 id="samples-are-kept-30-days">Samples are kept 30 days<a class="headerlink" href="#samples-are-kept-30-days" title="Permanent link">&para;</a></h3>
 <p>The samples (every draw of the run) are kept <strong>30 days</strong>; the line next to <strong>Download samples</strong> says until when. An administrator can keep them with no expiry date. After they are deleted, the results, maps, intervals and exports <strong>stay</strong>; only what needs the draws is locked (🔒).</p>
 <p>A locked button offers <strong>Recompute samples</strong>, to everyone, viewers included. The platform draws the run again with the same seed and puts the samples back if they are identical; they are then kept another 30 days. If they come out different, nothing is replaced and the page says so: start a new run instead.</p>
