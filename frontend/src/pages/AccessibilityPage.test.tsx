@@ -24,12 +24,21 @@ const RUN = run(
     indicator("accessibility_car", "coverage"),
     indicator("accessibility_staff", "coverage"),
   ],
-  { model_id: "paper1-service-gap", diagnostic: false, all_residents: true },
+  {
+    model_id: "paper1-service-gap",
+    diagnostic: false,
+    all_residents: true,
+    diagnostics: {
+      throughput_warnings: [
+        { facility_id: "F1", service_id: "S-SD", throughput_week: 120, share_of_draws: 0.004 },
+      ],
+    },
+  },
 );
 const CATALOG = {
   groups: [{ group_id: "G1", name: "Older people" }],
   services: [
-    { service_id: "S-SD", name: "Social services desk" },
+    { service_id: "S-SD", name: "Social services desk", service_unit: "appointment" },
     { service_id: "S-HC", name: "Home care" },
   ],
 };
@@ -47,7 +56,10 @@ const FACILITIES = {
   features: ["F1", "F2"].map((id) => ({
     type: "Feature",
     id,
-    properties: { name: `Facility ${id}` },
+    properties: {
+      name: `Facility ${id}`,
+      services: { "S-SD": { sources: { staff: "regulatory", opening_hours: "facility_data" } } },
+    },
     geometry: null,
   })),
 };
@@ -124,6 +136,16 @@ describe("AccessibilityPage", () => {
           category: "70_to_90",
         },
         { facility_id: "F2", service_id: "S-SD", reached: false, median: null, category: null },
+      ],
+      "GET /runs/r1/tables/capacity": () => [
+        {
+          facility_id: "F1",
+          service_id: "S-SD",
+          source: "bottleneck_rule",
+          level: "regulatory",
+          bottleneck: "opening_hours",
+          bottleneck_share: 0.69,
+        },
       ],
       "GET /runs/r1/tables/nearest_facility": () => [
         {
@@ -213,6 +235,28 @@ describe("AccessibilityPage", () => {
       "By car: nearest facility Facility F1, 8 min (6–13) there, 4 min back " +
         "(the nearest in 80 % of the draws)",
     );
+  });
+
+  it("says what limits a facility's capacity, the sources and the warning (#77)", async () => {
+    renderWithSession(<AccessibilityPage />, {
+      path: "/runs/r1/accessibility",
+      route: "/runs/:runId/accessibility",
+    });
+    await screen.findByTestId("access-units");
+    const facilities = () => recorder.current?.layers(MAP)[1];
+    facilities()?.onSelect?.(feature("F1"));
+    const capacity = await screen.findByTestId("facility-capacity");
+    expect(capacity).toHaveTextContent("Limited by opening hours in 69 % of the draws.");
+    expect(capacity).toHaveTextContent("Least reliable source among the inputs used: regulatory");
+    expect(capacity).toHaveTextContent(
+      "Sources of the inputs: staff: regulatory data, opening hours: facility data.",
+    );
+    expect(within(capacity).getByTestId("throughput-warning")).toHaveTextContent(
+      "delivers 120 appointments per week, more than its capacity in <1 % of the draws",
+    );
+    facilities()?.onSelect?.(feature("F2"));
+    expect(await screen.findByRole("heading", { name: "Facility F2" })).toBeVisible();
+    expect(screen.queryByTestId("facility-capacity")).not.toBeInTheDocument();
   });
 
   it("offers only the staff's fastest way for a staff-travel service", async () => {

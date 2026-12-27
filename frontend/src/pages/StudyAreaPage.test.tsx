@@ -2,6 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
+import { indicator, run } from "../test/results";
 import { renderWithSession, stubApi } from "../test/utils";
 import { StudyAreaPage } from "./StudyAreaPage";
 
@@ -94,8 +95,18 @@ const ZONES = {
   })),
 };
 
-function stub(lines: unknown[], zones: unknown = EMPTY) {
+const CATALOG = {
+  groups: [],
+  services: [
+    { service_id: "S-HC", name: "Home care", service_unit: "hour" },
+    { service_id: "S-SD", name: "Social services desk", service_unit: "appointment" },
+  ],
+};
+
+function stub(lines: unknown[], zones: unknown = EMPTY, more: Parameters<typeof stubApi>[0] = {}) {
   return stubApi({
+    ...more,
+    "GET /data-versions/1/catalog": () => CATALOG,
     "GET /data-versions/1/layers/zones": () => zones,
     "GET /data-versions/active": () => DV,
     "GET /data-versions/1/layers/municipalities": () => EMPTY,
@@ -157,5 +168,91 @@ describe("study area: zones for traffic and parking (#208)", () => {
     renderWithSession(<StudyAreaPage />, { session: { activeDataVersion: DV } as never });
     await screen.findByTestId("transit-lines");
     expect(screen.queryByText(/Zone for traffic and parking:/)).not.toBeInTheDocument();
+  });
+});
+
+describe("study area: what limits a facility's capacity (#77)", () => {
+  const paper1 = (id: string, extra: Record<string, unknown> = {}) =>
+    run(id, [indicator("service_gap", "service units per week")], {
+      model_id: "paper1-service-gap",
+      is_baseline: true,
+      w_form: "gaussian",
+      diagnostics: {
+        throughput_warnings: [
+          { facility_id: "F2", service_id: "S-SD", throughput_week: 100, share_of_draws: 0.842 },
+          { facility_id: "F1", service_id: "S-HC", throughput_week: 90, share_of_draws: 0.3 },
+        ],
+      },
+      ...extra,
+    });
+  const row = (service: string, extra: Record<string, unknown> = {}) => ({
+    facility_id: "F2",
+    service_id: service,
+    source: "bottleneck_rule",
+    level: "facility_data",
+    bottleneck: "staff_hours",
+    bottleneck_share: 1,
+    ...extra,
+  });
+  async function openF2(runs: unknown[], rows: unknown[]) {
+    const api = stub(LINES, EMPTY, {
+      "GET /runs": () => runs,
+      "GET /runs/newest/tables/capacity": () => rows,
+    });
+    renderWithSession(<StudyAreaPage />, { session: { activeDataVersion: DV } as never });
+    await userEvent.click(await screen.findByRole("button", { name: /F2 · Service desk 2/ }));
+    const panel = await screen.findByTestId("facility-capacity");
+    return { panel, api };
+  }
+
+  it("names the bottleneck, its source level and the throughput warning per service", async () => {
+    const { panel } = await openF2(
+      [
+        // Not the current situation as other results mean it: another model, the plain cut-off,
+        // or not finished.
+        run("diagnostic", [], { is_baseline: true }),
+        paper1("cutoff", { w_form: "cutoff" }),
+        paper1("queued", { status: "queued" }),
+        paper1("newest"),
+        paper1("older"),
+      ],
+      [
+        row("S-HC"),
+        row("S-SD", { level: "regulatory", bottleneck_share: 0.653 }),
+        row("S-SD", { facility_id: "F1", bottleneck: "opening_hours" }),
+      ],
+    );
+    const care = within(panel).getByTestId("capacity-S-HC");
+    expect(care).toHaveTextContent("Home care");
+    expect(care).toHaveTextContent("Limited by staff hours. Least reliable source");
+    expect(care).toHaveTextContent("facility data");
+    expect(within(care).queryByTestId("throughput-warning")).not.toBeInTheDocument();
+    const desk = within(panel).getByTestId("capacity-S-SD");
+    expect(desk).toHaveTextContent("Limited by staff hours in 65 % of the draws.");
+    expect(desk).toHaveTextContent("regulatory data");
+    expect(within(desk).getByTestId("throughput-warning")).toHaveTextContent(
+      "the facility delivers 100 appointments per week, more than its capacity in 84 % of the draws",
+    );
+    expect(panel).not.toHaveTextContent("opening hours");
+    expect(within(panel).getByRole("link", { name: "Open the run" })).toHaveAttribute(
+      "href",
+      "/runs/newest",
+    );
+  });
+
+  it("says when the declared maximum applies", async () => {
+    const { panel } = await openF2(
+      [paper1("newest")],
+      [row("S-HC", { source: "declared_maximum", level: "declared", bottleneck: null })],
+    );
+    expect(panel).toHaveTextContent(
+      "The declared maximum applies. Its source: declared by the municipality.",
+    );
+    expect(panel).not.toHaveTextContent("Limited by");
+  });
+
+  it("says that it is not known without a finished run of the current situation", async () => {
+    const { panel } = await openF2([paper1("queued", { status: "running" })], []);
+    expect(panel).toHaveTextContent("Not known: there is no finished run");
   });
 });

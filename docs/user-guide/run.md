@@ -69,6 +69,8 @@ A group that the run could not compute stays in the list, greyed out, with the r
 
 Car times include traffic and the time to park, by the type of zone the road or the destination is in (urban, peri-urban, rural); both are values of the [Parameters](parameters.md) page. When the data package has no value for one of them, a note under the group list names it, and car times leave it out.
 
+Public transport is not counted: residents without a car walk to the facilities. A line under the title says so.
+
 **Selected spatial unit:** the map and the table share one selected spatial unit. Click it on the map, and its table row is highlighted and comes into view; click a row, and the map outlines the spatial unit. With the keyboard, move between the rows with Tab or the arrow keys and press Enter or Space. The box **Selected spatial unit** under the map shows its value, its range and what they mean.
 
 **In plain words:** the **Notes** of every row say what the number means, for example: "In a typical week, about 5 appointments for “Social services desk” that the residents of Unit A5 in the group “Older people” without a car would ask for are not covered by the facilities they can reach. These are appointments for the whole spatial unit, not per person. One appointment is one visit to the facility." The number in the sentence is rounded; the exact value and its range are next to it. When the most likely value is 0, the sentence says so, and the range shows how high the value may go.

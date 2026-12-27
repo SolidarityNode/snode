@@ -13,6 +13,7 @@ import {
 } from "../api/client";
 import { canEdit, useSession } from "../app/session";
 import { DiagnosticBanner } from "../components/DiagnosticBanner";
+import { PublicTransportNote } from "../components/PublicTransportNote";
 import { reuseState } from "../components/reuse";
 import { ReusedNote } from "../components/ReusedNote";
 import { SamplesPanel } from "../components/SamplesPanel";
@@ -519,6 +520,7 @@ function RunView() {
         {t("run.model_line", { model: run.model_id, version: run.model_version })}
       </p>
       <WeightFormNote form={run.w_form} />
+      <PublicTransportNote run={run} />
       <ReusedNote version={run.scenario_version} />
       <ErrorMessage error={error} />
       {run.code_version_dirty && (
