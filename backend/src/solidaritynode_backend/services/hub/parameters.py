@@ -35,7 +35,7 @@ import csv
 import hashlib
 import io
 from collections.abc import Iterable, Mapping, Sequence, Set
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, field
 from typing import Any
 
 from sqlalchemy import RowMapping, text
@@ -234,6 +234,7 @@ def _check(
     source_name: str,
     extra_areas: Set[str] = frozenset(),
     extra_facilities: Set[str] = frozenset(),
+    adopted_sources: Set[str] = frozenset(),
 ) -> dict[str, Any] | None:
     try:
         summary = check_parameter_set(
@@ -243,7 +244,7 @@ def _check(
             package_services=set(ids.services),
             areas=set(ids.areas | extra_areas),
             facilities=set(ids.facilities | extra_facilities),
-            sources={*ids.sources, source_name},
+            sources={*ids.sources, source_name, *adopted_sources},
         )
     except ParameterSetError as exc:
         raise HubError("hub.parameters.invalid", detail=str(exc)) from None
@@ -286,9 +287,14 @@ def check_upload(
         c: {m["id"] for u in unmatched for m in u["missing"] if m["column"] == c}
         for c in _LOOSE_KEYS
     }
-    cited = replace(ids, sources=ids.sources | set(_adopted_sources(db, study_area_id)))
     summary = _check(
-        values, services, cited, source.name.strip(), loose["area_id"], loose["facility_id"]
+        values,
+        services,
+        ids,
+        source.name.strip(),
+        loose["area_id"],
+        loose["facility_id"],
+        frozenset(_adopted_sources(db, study_area_id)),
     )
     latest = latest_parameter_set(db, study_area_id)
     return {
