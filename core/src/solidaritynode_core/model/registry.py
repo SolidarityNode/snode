@@ -164,6 +164,11 @@ class ModelResult:
         diagnostics: JSON-compatible checks and messages.
         input_draws: The draws of every uncertain input (may be empty), with the same number of
             draws as ``samples``.
+        without: For a scenario, the per-sample values of the **current situation** on the same
+            joint draws, for every sampled cell (ADR 0017, "Differences"); the caller summarises
+            them with the differences and does not store them. A scenario without changes is the
+            current situation, so they are ``samples``. ``None`` when the model ran without a
+            scenario, or does not compute them.
     """
 
     model_id: str
@@ -174,13 +179,14 @@ class ModelResult:
     tables: Mapping[str, tuple[Mapping[str, Any], ...]] = field(default_factory=dict)
     diagnostics: Mapping[str, Any] = field(default_factory=dict)
     input_draws: tuple[InputDraws, ...] = ()
+    without: tuple[CellSamples, ...] | None = None
 
     def __post_init__(self) -> None:
         """Check that every cell uses a described indicator and that draws line up."""
         known = {i.id for i in self.indicators}
         if unknown := {c.indicator for c in self.cells} - known:
             raise ValueError(f"cells use undescribed indicators: {sorted(unknown)}")
-        if len({len(s.values) for s in self.samples}) > 1:
+        if len({len(s.values) for s in (*self.samples, *(self.without or ()))}) > 1:
             raise ValueError("all samples must have the same number of draws (joint draws)")
         counts = {len(s.values) for s in self.samples} | {len(d.values) for d in self.input_draws}
         if len(counts) > 1:

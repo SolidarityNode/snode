@@ -308,9 +308,62 @@
             ],
             "title": "Before Low"
           },
+          "changed_share": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Share of draws, 0 to 1, in which the value changes (difference_kind draws)",
+            "title": "Changed Share"
+          },
           "difference": {
             "title": "Difference",
             "type": "number"
+          },
+          "difference_high": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Upper interval bound of the draw-by-draw differences",
+            "title": "Difference High"
+          },
+          "difference_kind": {
+            "anyOf": [
+              {
+                "enum": [
+                  "draws",
+                  "medians",
+                  "exact"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "draws: median and interval of the differences taken in each draw, in general not the difference of the two medians; medians: the difference of the two medians, without an interval; exact: the values have no uncertainty; null without a difference",
+            "title": "Difference Kind"
+          },
+          "difference_low": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Lower interval bound of the draw-by-draw differences (difference_kind draws)",
+            "title": "Difference Low"
           },
           "unit_id": {
             "title": "Unit Id",
@@ -345,6 +398,35 @@
           "label": {
             "title": "Label",
             "type": "string"
+          },
+          "not_paired": {
+            "description": "Empty when the difference was taken in each draw of the two runs. Otherwise the difference is that of the two medians, without an interval, and this names why (ADR 0017). Indicators without uncertainty have an exact difference either way",
+            "items": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "parameter_set",
+                    "seed",
+                    "n_samples",
+                    "model_version",
+                    "interval_quantiles"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "enum": [
+                    "data_version",
+                    "weight_form",
+                    "samples_deleted",
+                    "samples_damaged",
+                    "earlier_run"
+                  ],
+                  "type": "string"
+                }
+              ]
+            },
+            "title": "Not Paired",
+            "type": "array"
           },
           "other_differences": {
             "description": "What else differs between the runs, besides the scenario, the data version and the form of the access weight. Two forms are compared by the form alone only when this is empty (Spec 01 R10; OQ-43)",
@@ -381,6 +463,7 @@
           "cross_data_version",
           "label",
           "other_differences",
+          "not_paired",
           "rows"
         ],
         "title": "CompareOut",
@@ -395,7 +478,13 @@
           "b": {
             "$ref": "#/components/schemas/IntervalOut"
           },
-          "difference_of_medians": {
+          "changed": {
+            "default": false,
+            "description": "Whether A and B differ: in at least one draw, or by their medians",
+            "title": "Changed",
+            "type": "boolean"
+          },
+          "changed_share": {
             "anyOf": [
               {
                 "type": "number"
@@ -404,8 +493,61 @@
                 "type": "null"
               }
             ],
-            "description": "Difference of the medians, A \u2212 B (not a difference of draws; ADR 0017)",
-            "title": "Difference Of Medians"
+            "description": "Share of draws, 0 to 1, in which the value changes (difference_kind draws)",
+            "title": "Changed Share"
+          },
+          "difference": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A \u2212 B, where both have a value; difference_kind says how it was taken",
+            "title": "Difference"
+          },
+          "difference_high": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Upper interval bound of the draw-by-draw differences",
+            "title": "Difference High"
+          },
+          "difference_kind": {
+            "anyOf": [
+              {
+                "enum": [
+                  "draws",
+                  "medians",
+                  "exact"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "draws: median and interval of the differences taken in each draw, in general not the difference of the two medians; medians: the difference of the two medians, without an interval; exact: the values have no uncertainty; null without a difference",
+            "title": "Difference Kind"
+          },
+          "difference_low": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Lower interval bound of the draw-by-draw differences (difference_kind draws)",
+            "title": "Difference Low"
           },
           "edge_effect_warning": {
             "title": "Edge Effect Warning",
@@ -440,7 +582,7 @@
           "indicator",
           "a",
           "b",
-          "difference_of_medians",
+          "difference",
           "edge_effect_warning"
         ],
         "title": "CompareRow",
@@ -2651,6 +2793,24 @@
             "description": "Lower interval bound of the value without the scenario",
             "title": "Baseline Low"
           },
+          "changed": {
+            "default": false,
+            "description": "Whether the value changes with the scenario: in at least one draw when the difference was taken draw by draw, otherwise when the difference is not 0",
+            "title": "Changed",
+            "type": "boolean"
+          },
+          "changed_share": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Share of draws, 0 to 1, in which the value changes (difference_kind draws)",
+            "title": "Changed Share"
+          },
           "difference": {
             "anyOf": [
               {
@@ -2660,8 +2820,49 @@
                 "type": "null"
               }
             ],
-            "description": "With the scenario minus without it (median minus baseline), where both exist; same unit as the indicator",
+            "description": "With the scenario minus without it, where both exist; same unit as the indicator. difference_kind says how it was taken",
             "title": "Difference"
+          },
+          "difference_high": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Upper interval bound of the draw-by-draw differences",
+            "title": "Difference High"
+          },
+          "difference_kind": {
+            "anyOf": [
+              {
+                "enum": [
+                  "draws",
+                  "medians",
+                  "exact"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "draws: median and interval of the differences taken in each draw, in general not the difference of the two medians; medians: the difference of the two medians, without an interval; exact: the values have no uncertainty; null without a difference",
+            "title": "Difference Kind"
+          },
+          "difference_low": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Lower interval bound of the draw-by-draw differences (difference_kind draws)",
+            "title": "Difference Low"
           },
           "edge_effect_warning": {
             "title": "Edge Effect Warning",
@@ -2754,7 +2955,7 @@
         "type": "object"
       },
       "ResultSummaryOut": {
-        "description": "What changes with the scenario for one indicator, group and service (core units only).\n\n``after`` is the median with the scenario and ``before`` the value without it, each with its\ninterval; units are listed from the largest change to the smallest. Screens turn this into a\nsentence.",
+        "description": "What changes with the scenario for one indicator, group and service (core units only).\n\n``after`` is the median with the scenario and ``before`` the value without it, each with its\ninterval. A unit is changed when its difference is not 0 in at least one draw; without common\ndraws, when the difference of the medians is not 0. Units are listed from the largest change\nto the smallest. Screens turn this into a sentence.",
         "properties": {
           "changed": {
             "items": {
@@ -3928,19 +4129,6 @@
             "title": "Created At",
             "type": "string"
           },
-          "current_situation_run_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "The run of the current situation the differences are taken from: same data, parameter set, model, seed and draws; null when there is none, and then a paper1-service-gap preview has no differences",
-            "title": "Current Situation Run Id"
-          },
           "data_version_id": {
             "title": "Data Version Id",
             "type": "integer"
@@ -4133,7 +4321,6 @@
           "parameter_set_version",
           "parameter_set_sha256",
           "reference_period",
-          "current_situation_run_id",
           "indicators",
           "diagnostics",
           "kept_minutes"
@@ -5782,8 +5969,109 @@
         "type": "object"
       },
       "TotalRow": {
-        "description": "Municipality total of one additive indicator for ``group \u00d7 service \u00d7 time`` (#82).\n\nDraw ``i`` of the total is the sum of draw ``i`` over the core units of the study area, so\n``low`` and ``high`` are the interval of the total, not sums of the units' bounds (Spec 01\n\u00a74.5; ADR 0017). Groups and services are never added together. When a core unit has no\nvalue for the cell, the total is not computable: the statistics are null and the unit is in\n``missing_units``.",
+        "description": "Municipality total of one additive indicator for ``group \u00d7 service \u00d7 time`` (#82).\n\nDraw ``i`` of the total is the sum of draw ``i`` over the core units of the study area, so\n``low`` and ``high`` are the interval of the total, not sums of the units' bounds (Spec 01\n\u00a74.5; ADR 0017). Groups and services are never added together. When a core unit has no\nvalue for the cell, the total is not computable: the statistics are null and the unit is in\n``missing_units``.\n\nA run of a scenario also gives the total without it and the difference, taken between the two\ntotals of the same draw (#43); both are null for the current situation and earlier runs.",
         "properties": {
+          "baseline": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Total without the scenario, on the same draws (median)",
+            "title": "Baseline"
+          },
+          "baseline_high": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Upper interval bound of the total without the scenario",
+            "title": "Baseline High"
+          },
+          "baseline_low": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Lower interval bound of the total without the scenario",
+            "title": "Baseline Low"
+          },
+          "changed_share": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Share of draws, 0 to 1, in which the value changes (difference_kind draws)",
+            "title": "Changed Share"
+          },
+          "difference": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Median of the draw-by-draw differences of the total",
+            "title": "Difference"
+          },
+          "difference_high": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Upper interval bound of the draw-by-draw differences",
+            "title": "Difference High"
+          },
+          "difference_kind": {
+            "anyOf": [
+              {
+                "enum": [
+                  "draws",
+                  "medians",
+                  "exact"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "draws: median and interval of the differences taken in each draw, in general not the difference of the two medians; medians: the difference of the two medians, without an interval; exact: the values have no uncertainty; null without a difference",
+            "title": "Difference Kind"
+          },
+          "difference_low": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Lower interval bound of the draw-by-draw differences (difference_kind draws)",
+            "title": "Difference Low"
+          },
           "group_id": {
             "title": "Group Id",
             "type": "string"
@@ -7801,7 +8089,7 @@
     },
     "/previews/{preview_id}/results": {
       "get": {
-        "description": "Summary values with their range, as ``GET /runs/{id}/results`` (core units only).\n\nThe value without the changes and the difference come from ``current_situation_run_id`` and\nare empty without one; ``diagnostic-v0`` computes both situations itself.",
+        "description": "Summary values with their range, as ``GET /runs/{id}/results`` (core units only).\n\nEach value has the value without the changes and the difference, computed in the preview on\nthe same draws, equal to those of a run of the same changes (ADR 0017).",
         "operationId": "get_preview_results_previews__preview_id__results_get",
         "parameters": [
           {
@@ -8140,7 +8428,7 @@
     },
     "/runs/{run_id}/compare": {
       "get": {
-        "description": "Compare a run with the baseline run of its data version, or with another run.\n\nOnly runs of the same model are compared: the baseline is the latest succeeded baseline run\nof the run's model (#72).\n\nRuns with different forms of the access weight are compared only for the same scenario with\nthe same content on the same data version (OQ-43). ``other_differences`` names what else\ndiffers, such as the parameter set or the seed; the difference shows the form alone only when\nit is empty.\n\nRuns on different data versions are compared only if they belong to the same scenario; the\nresult is then labelled as a cross-data-version comparison.",
+        "description": "Compare a run with the baseline run of its data version, or with another run.\n\nOnly runs of the same model are compared: the baseline is the latest succeeded baseline run\nof the run's model with the same settings, or else the latest one (#72, #43).\n\nWhen only the scenarios of the two runs differ, the difference is taken in each draw: its\nmedian and interval. Otherwise it is the difference of the two medians, without an interval,\nand ``not_paired`` names why (ADR 0017, \"Differences\").\n\nRuns with different forms of the access weight are compared only for the same scenario with\nthe same content on the same data version (OQ-43). ``other_differences`` names what else\ndiffers, such as the parameter set or the seed; the difference shows the form alone only when\nit is empty.\n\nRuns on different data versions are compared only if they belong to the same scenario; the\nresult is then labelled as a cross-data-version comparison.",
         "operationId": "compare_runs_runs__run_id__compare_get",
         "parameters": [
           {
@@ -8273,7 +8561,7 @@
     },
     "/runs/{run_id}/results": {
       "get": {
-        "description": "Summary values per ``unit \u00d7 group \u00d7 service \u00d7 time`` (core units only).\n\nA scenario run also gives the value without the scenario and the difference. For the Paper 1\nmodel they are those of ``GET /runs/{id}/compare`` and are empty when no baseline run exists.",
+        "description": "Summary values per ``unit \u00d7 group \u00d7 service \u00d7 time`` (core units only).\n\nA scenario run also gives the value without the scenario, computed in the same run on the\nsame draws, and the median and interval of the draw-by-draw differences (``difference_kind``\n``draws``; ADR 0017). A Paper 1 run made before 0.16.0 takes them from the baseline run of\n``GET /runs/{id}/compare``, with the difference of the medians, or leaves them empty.",
         "operationId": "run_results_runs__run_id__results_get",
         "parameters": [
           {
@@ -8538,7 +8826,7 @@
     },
     "/runs/{run_id}/summary": {
       "get": {
-        "description": "Which core units change with the scenario, for one indicator, group and service.\n\nA unit changes when its median with the scenario differs from its value without it. Units\nwithout a value without the scenario are counted apart (``without_baseline``).",
+        "description": "Which core units change with the scenario, for one indicator, group and service.\n\nA unit changes when its difference is not 0 in at least one draw (ADR 0017); in a run without\ndraw-by-draw differences, when its median differs from the value without the scenario. Units\nwithout a value without the scenario are counted apart (``without_baseline``).",
         "operationId": "run_summary_runs__run_id__summary_get",
         "parameters": [
           {
@@ -8609,7 +8897,7 @@
     },
     "/runs/{run_id}/tables/{name}": {
       "get": {
-        "description": "Model tables of a run.\n\n``travel_times`` (before/after, hand-check) and ``unit_changes`` of the diagnostic model;\n``capacity``, ``facility_coverage``, ``nearest_facility`` and ``coverage_categories`` of\n``paper1-service-gap`` (Spec 01 R14, R15\u2013R18; OQ-46); ``change_causes`` of its scenario runs\n(why the supply changes: the trip, hours per person and each new facility, Spec 01 \u00a78.4;\nOQ-60); ``gap_explanations`` (per core unit and gap state, how often each cause is in each\nstate in the unit's draws and in the draws of all core units) and ``gap_statements`` (per core\nunit and cause, whether it is a standing difficulty and whether a high gap depends on it, with\nthe measures; Spec 01 \u00a74.4, R26; OQ-50); ``gap_what_if`` (for the whole area, how likely each\ngap state would be if only one cause were set: a guide to which scenario to try, never a\nresult; OQ-61); ``bbn_cpts`` and ``bbn_explanations`` only of runs\nbefore ``paper1-service-gap`` 0.13.0, which learned a network (OQ-4, amended 2026-12-26);\n``edge_effect_test`` (the current\nsituation again with 3/4 of the buffer limit, per service; Spec 01 R3a; OQ-28 decision 3);\n``origin_gaps`` (per origin of a unit with several: its gap and its share of the unit's gap,\nand whether that share is disproportionate; Spec 01 R13a; OQ-51).",
+        "description": "Model tables of a run.\n\n``travel_times`` (before/after, hand-check) and ``unit_changes`` of the diagnostic model;\n``capacity``, ``facility_coverage``, ``nearest_facility`` and ``coverage_categories`` of\n``paper1-service-gap`` (Spec 01 R14, R15\u2013R18; OQ-46); ``change_causes`` of its scenario runs\n(why the supply changes: the trip, hours per person and each new facility, Spec 01 \u00a78.4;\nOQ-60), and ``effect_shares`` (per core unit, the share of draws in each gap state and coverage\ncategory with and without the scenario, and their difference) and ``effect_facilities`` (the\ncoverage of each facility without the scenario and the draw-by-draw differences; ADR 0017,\n#43); ``gap_explanations`` (per core unit and gap state, how often each cause is in each\nstate in the unit's draws and in the draws of all core units) and ``gap_statements`` (per core\nunit and cause, whether it is a standing difficulty and whether a high gap depends on it, with\nthe measures; Spec 01 \u00a74.4, R26; OQ-50); ``gap_what_if`` (for the whole area, how likely each\ngap state would be if only one cause were set: a guide to which scenario to try, never a\nresult; OQ-61); ``bbn_cpts`` and ``bbn_explanations`` only of runs\nbefore ``paper1-service-gap`` 0.13.0, which learned a network (OQ-4, amended 2026-12-26);\n``edge_effect_test`` (the current\nsituation again with 3/4 of the buffer limit, per service; Spec 01 R3a; OQ-28 decision 3);\n``origin_gaps`` (per origin of a unit with several: its gap and its share of the unit's gap,\nand whether that share is disproportionate; Spec 01 R13a; OQ-51).",
         "operationId": "run_table_runs__run_id__tables__name__get",
         "parameters": [
           {
@@ -8635,6 +8923,8 @@
                 "nearest_facility",
                 "coverage_categories",
                 "change_causes",
+                "effect_shares",
+                "effect_facilities",
                 "gap_explanations",
                 "gap_statements",
                 "gap_what_if",
@@ -8683,7 +8973,7 @@
     },
     "/runs/{run_id}/totals": {
       "get": {
-        "description": "Municipality totals per service (and group) of the additive indicators (Spec 01 \u00a74.5).\n\nComputed by the worker, draw by draw over the core units (ADR 0017 ``summarise_total``), and\nstored with the run, so they stay available after its samples are deleted. Only indicators\nin service units per period are added (``additive``); shares and coverages have no total.\nA run made before totals were stored answers 409.",
+        "description": "Municipality totals per service (and group) of the additive indicators (Spec 01 \u00a74.5).\n\nComputed by the worker, draw by draw over the core units (ADR 0017 ``summarise_total``), and\nstored with the run, so they stay available after its samples are deleted. Only indicators\nin service units per period are added (``additive``); shares and coverages have no total.\nA run made before totals were stored answers 409. A scenario run also gives each total\nwithout the scenario and the difference, taken in each draw (#43).",
         "operationId": "run_totals_runs__run_id__totals_get",
         "parameters": [
           {

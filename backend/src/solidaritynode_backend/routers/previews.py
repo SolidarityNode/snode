@@ -20,11 +20,7 @@ from solidaritynode_backend.config import Settings, get_settings
 from solidaritynode_backend.db import get_session
 from solidaritynode_backend.messages import msg
 from solidaritynode_backend.orm import DataVersion
-from solidaritynode_backend.routers.runs import (
-    difference_of_medians,
-    inputs_refused,
-    with_current_situation,
-)
+from solidaritynode_backend.routers.runs import inputs_refused, stored_rows
 from solidaritynode_backend.schemas.api import (
     IndicatorOut,
     ResultRow,
@@ -34,7 +30,6 @@ from solidaritynode_backend.schemas.api import (
 from solidaritynode_backend.services.previews import (
     PREVIEW_KEEP,
     create_preview,
-    current_situation_run,
     delete_preview,
     preview_results,
     read_preview,
@@ -56,10 +51,9 @@ def _own(db: Session, preview_id: uuid.UUID, user: Principal) -> RowMapping:
     return row
 
 
-def _out(db: Session, row: RowMapping) -> ScenarioPreviewOut:
+def _out(row: RowMapping) -> ScenarioPreviewOut:
     inputs: dict[str, Any] = row["inputs"]
     model = get_registry().get(inputs["model_id"])
-    current = current_situation_run(db, inputs)
     return ScenarioPreviewOut(
         **{k: v for k, v in row.items() if k not in ("inputs", "ready")},
         data_version_id=inputs["data_version_id"],
@@ -76,7 +70,6 @@ def _out(db: Session, row: RowMapping) -> ScenarioPreviewOut:
         parameter_set_version=inputs.get("parameter_set_version"),
         parameter_set_sha256=inputs.get("parameter_set_sha256"),
         reference_period=inputs.get("reference_period"),
-        current_situation_run_id=current.id if current else None,
         indicators=[IndicatorOut(**i) for i in inputs.get("indicators", [])],
         diagnostics=inputs.get("diagnostics"),
         kept_minutes=PREVIEW_KEEP.total_seconds() / 60,
@@ -118,7 +111,7 @@ def start_preview(
     except RunInputError as exc:
         raise inputs_refused(exc, dv) from None
     db.commit()
-    return _out(db, _own(db, preview_id, user))
+    return _out(_own(db, preview_id, user))
 
 
 @router.get("/{preview_id}", response_model=ScenarioPreviewOut)
@@ -127,7 +120,7 @@ def get_preview(preview_id: uuid.UUID, user: Editor, db: Db) -> ScenarioPreviewO
 
     404 when it was replaced, deleted, or not read for ``kept_minutes``.
     """
-    return _out(db, _own(db, preview_id, user))
+    return _out(_own(db, preview_id, user))
 
 
 @router.get(
@@ -145,22 +138,15 @@ def get_preview_results(
 ) -> list[ResultRow]:
     """Summary values with their range, as ``GET /runs/{id}/results`` (core units only).
 
-    The value without the changes and the difference come from ``current_situation_run_id`` and
-    are empty without one; ``diagnostic-v0`` computes both situations itself.
+    Each value has the value without the changes and the difference, computed in the preview on
+    the same draws, equal to those of a run of the same changes (ADR 0017).
     """
     row = _own(db, preview_id, user)
     if not row["ready"]:
         raise HTTPException(status.HTTP_409_CONFLICT, msg("error.preview_not_ready"))
     inputs = row["inputs"]
-    rows = [
-        ResultRow(**r, difference=difference_of_medians(r["median"], r["baseline"]))
-        for r in preview_results(
-            db, preview_id, inputs["data_version_id"], group, service, indicator
-        )
-    ]
-    return with_current_situation(
-        db, rows, current_situation_run(db, inputs), group, service, indicator
-    )
+    rows = preview_results(db, preview_id, inputs["data_version_id"], group, service, indicator)
+    return stored_rows(rows, inputs["indicators"], inputs["diagnostics"])
 
 
 @router.delete("/{preview_id}", status_code=status.HTTP_204_NO_CONTENT)

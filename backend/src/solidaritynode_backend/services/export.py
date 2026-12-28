@@ -40,6 +40,13 @@ RESULT_COLUMNS = (
     "high",
     "mean",
     "baseline",
+    "baseline_low",
+    "baseline_high",
+    "difference",
+    "difference_low",
+    "difference_high",
+    "difference_kind",
+    "changed_share",
     "edge_effect_warning",
 )
 
@@ -65,6 +72,12 @@ def _metadata(meta: Mapping[str, Any]) -> str:
         "low": f"quantile {levels[0]} of the samples" if levels else "lower interval bound",
         "high": f"quantile {levels[1]} of the samples" if levels else "upper interval bound",
         "mean": "mean of the samples",
+        "baseline": "median without the scenario, on the same draws, with its interval "
+        "baseline_low to baseline_high",
+        "difference": "with the scenario minus without it. difference_kind draws: median and "
+        "interval (difference_low to difference_high) of the differences taken in each draw, in "
+        "general not the difference of the two medians; exact: of values without uncertainty",
+        "changed_share": "share of draws in which the value changes with the scenario",
         "deterministic values": "median = low = high = mean = the value",
         "totals": "compute from samples.parquet draw by draw; never add medians or bounds",
     }
@@ -104,6 +117,12 @@ RESULT_TYPES = {
     "high": "REAL",
     "mean": "REAL",
     "baseline": "REAL",
+    "baseline_low": "REAL",
+    "baseline_high": "REAL",
+    "difference": "REAL",
+    "difference_low": "REAL",
+    "difference_high": "REAL",
+    "changed_share": "REAL",
     "edge_effect_warning": "BOOLEAN",
 }
 

@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { ApiError, api, unwrap, type Schemas } from "../api/client";
 import { useT } from "../i18n/context";
 import { ErrorMessage } from "./ErrorMessage";
-import { displayUnit, intervalText, label } from "./labels";
+import { changeText, displayUnit, intervalText, label } from "./labels";
 import { meaningOf, type MeaningContext } from "./meaning";
 import { ResultWords } from "./ResultWords";
 import { ServerMessage } from "./ServerMessage";
@@ -57,6 +57,8 @@ export function MunicipalityTotals({
   );
   const missing = [...new Set([...chosen.values()].flatMap((r) => r.missing_units))].sort();
   const gap = chosen.get("service_gap");
+  // A scenario run gives every total also without the scenario (#43); an earlier run does not.
+  const withEffect = [...chosen.values()].some((r) => r.difference != null);
   const words = meaningOf(
     t,
     lang,
@@ -85,28 +87,61 @@ export function MunicipalityTotals({
             {t("details.lens", { group: context.groupName, service: context.serviceName })}
           </p>
           <ResultWords items={[{ meaning: words }]} />
-          <table data-testid="totals-table">
-            <thead>
-              <tr>
-                <th scope="col">{t("results.indicator")}</th>
-                <th scope="col">
-                  {t(run.is_baseline ? "totals.column" : "totals.column_scenario", { interval })}
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {additive.map((i) => {
-                const r = chosen.get(i.id);
-                const unit = displayUnit(i.unit, context.serviceUnit);
-                return (
-                  <tr key={i.id}>
-                    <th scope="row">{label(t, "indicator", i.id)}</th>
-                    <td>{intervalText(t, lang, r?.median, r?.low, r?.high, unit)}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+          <div className="table-scroll" tabIndex={0}>
+            <table data-testid="totals-table">
+              <thead>
+                <tr>
+                  <th scope="col">{t("results.indicator")}</th>
+                  <th scope="col">
+                    {t(run.is_baseline ? "totals.column" : "totals.column_scenario", { interval })}
+                  </th>
+                  {withEffect && (
+                    <>
+                      <th scope="col">{t("totals.column_without")}</th>
+                      <th scope="col">{t("totals.column_difference")}</th>
+                    </>
+                  )}
+                </tr>
+              </thead>
+              <tbody>
+                {additive.map((i) => {
+                  const r = chosen.get(i.id);
+                  const unit = displayUnit(i.unit, context.serviceUnit);
+                  return (
+                    <tr key={i.id}>
+                      <th scope="row">{label(t, "indicator", i.id)}</th>
+                      <td>{intervalText(t, lang, r?.median, r?.low, r?.high, unit)}</td>
+                      {withEffect && (
+                        <>
+                          <td>
+                            {intervalText(
+                              t,
+                              lang,
+                              r?.baseline,
+                              r?.baseline_low,
+                              r?.baseline_high,
+                              unit,
+                            )}
+                          </td>
+                          <td>
+                            {r?.difference == null
+                              ? "—"
+                              : changeText(
+                                  t,
+                                  lang,
+                                  { ...r, changed: (r.changed_share ?? 0) > 0 },
+                                  unit,
+                                  i.better,
+                                )}
+                          </td>
+                        </>
+                      )}
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
           {missing.length > 0 && (
             <p className="banner banner--warning" role="note" data-testid="totals-missing">
               {t("totals.missing", { units: missing.map((u) => unitNames[u] ?? u).join(", ") })}

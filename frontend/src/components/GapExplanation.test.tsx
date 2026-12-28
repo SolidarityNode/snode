@@ -212,6 +212,38 @@ describe("GapExplanation (#90)", () => {
     expect(await within(section).findByText(/no estimated demand/)).toBeVisible();
   });
 
+  it("says how likely a high service gap is without the scenario (#43)", async () => {
+    stubApi({
+      "GET /runs/r1/tables/gap_explanations": () => A4.gap_explanations,
+      "GET /runs/r1/tables/gap_statements": () => A4.gap_statements,
+      "GET /runs/r1/tables/effect_shares": () =>
+        ["Low", "High"].map((state) => ({
+          unit_id: "A4",
+          group_id: "ALL",
+          service_id: "S-SD",
+          indicator: "service_gap_state",
+          state,
+          share: state === "High" ? 0.8 : 0.2,
+          without: state === "High" ? 0.75 : 0.25,
+          difference: state === "High" ? 0.05 : -0.05,
+        })),
+    });
+    renderWithSession(
+      <GapExplanation
+        runId="r1"
+        unit="A4"
+        group="ALL"
+        service="S-SD"
+        supply="3"
+        staffTravel={false}
+        withScenario
+      />,
+    );
+    expect(await screen.findByTestId("why-high-effect")).toHaveTextContent(
+      "Without the scenario it would be high in 75 % of the draws of this spatial unit: +5 % of the draws (worse).",
+    );
+  });
+
   it("shows an error when the tables cannot be read, not a missing explanation", async () => {
     const failed = () => jsonResponse({ detail: "broken" }, 500);
     stubApi({

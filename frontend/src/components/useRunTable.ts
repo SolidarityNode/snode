@@ -1,13 +1,14 @@
 import { useEffect, useState } from "react";
 
 import { api, unwrap } from "../api/client";
-import type { ExplanationRow, StatementRow, WhatIfRow } from "./causes";
+import type { EffectShareRow, ExplanationRow, StatementRow, WhatIfRow } from "./causes";
 
 /** The tables read here, with the rows the model writes. */
 interface Tables {
   gap_explanations: ExplanationRow;
   gap_statements: StatementRow;
   gap_what_if: WhatIfRow;
+  effect_shares: EffectShareRow;
 }
 
 /**

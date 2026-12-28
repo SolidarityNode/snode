@@ -28,7 +28,7 @@
 
 - the same map, table and indicators as on the [run page](run.md), with the range of every value;
 - the number of draws and the random seed, the same as those of a run you start from this page: with the same data and parameters, the run gives the same numbers;
-- the difference from the current situation, when there is a finished run of the current situation with the same draws. The page of a saved run compares with the newest run of the current situation, so its difference may not be the same.
+- the value without the changes and the difference, each with its range, the same as on the page of a [saved run](run.md#read-the-results).
 
 While other calculations are running, the preview says that it is waiting. **Cancel preview** stops it.
 

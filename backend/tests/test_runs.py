@@ -153,7 +153,7 @@ def test_compare_with_baseline_and_refusal_across_data_versions(
         if (r["unit_id"], r["group_id"], r["service_id"], r["indicator"])
         == ("A3", "G-OLD", "S-HC", "travel_time_walk_min")
     )
-    medians = (row["a"]["median"], row["b"]["median"], row["difference_of_medians"])
+    medians = (row["a"]["median"], row["b"]["median"], row["difference"])
     assert medians == pytest.approx((66.547, 30.280, 36.267), abs=1e-3)
     import_version(as_admin, "1.1.0")
     worker.run_until_idle()
@@ -200,7 +200,8 @@ def test_export_csv_and_gpkg(as_admin, as_analyst, worker, tmp_path: Path) -> No
     lines = csv_zip.read("results.csv").decode().splitlines()
     assert lines[0] == (
         "unit_id,unit_name,group_id,service_id,time_label,indicator,median,low,high,mean,"
-        "baseline,edge_effect_warning"
+        "baseline,baseline_low,baseline_high,difference,difference_low,difference_high,"
+        "difference_kind,changed_share,edge_effect_warning"
     )
     assert len(lines) == 1 + 6 * 3 * 2 * 5
     response = as_analyst.get(f"/runs/{run['id']}/export", params={"format": "gpkg"})

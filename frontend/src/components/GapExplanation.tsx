@@ -10,7 +10,7 @@ import {
   type StatementRow,
 } from "./causes";
 import { ErrorMessage } from "./ErrorMessage";
-import { num } from "./labels";
+import { num, signed } from "./labels";
 import { useRunTable } from "./useRunTable";
 
 /**
@@ -26,6 +26,7 @@ export function GapExplanation({
   service,
   supply,
   staffTravel,
+  withScenario = false,
 }: {
   runId: string;
   unit: string;
@@ -34,6 +35,8 @@ export function GapExplanation({
   /** The computed supply with its range: a result shown next to the causes, not one of them (R19). */
   supply: string;
   staffTravel: boolean;
+  /** The run has a scenario: say how likely a high gap is without it (#43). */
+  withScenario?: boolean;
 }) {
   const { t, lang } = useT();
   const explanations = useRunTable(runId, "gap_explanations");
@@ -68,6 +71,9 @@ export function GapExplanation({
                 area: drawShare(share.area_gap_state_share, lang),
               })
             : t("why.never_high")}{" "}
+          {withScenario && (
+            <HighShareEffect runId={runId} unit={unit} group={group} service={service} />
+          )}
           {t("why.supply", { supply })}
         </p>
         {standing.length > 0 && (
@@ -106,6 +112,41 @@ export function GapExplanation({
       <h4 id="why-title">{t("why.title")}</h4>
       {content()}
     </section>
+  );
+}
+
+/** How likely a high gap is without the scenario, and the difference of the two shares (#43). */
+function HighShareEffect({
+  runId,
+  unit,
+  group,
+  service,
+}: {
+  runId: string;
+  unit: string;
+  group: string;
+  service: string;
+}) {
+  const { t, lang } = useT();
+  const { rows } = useRunTable(runId, "effect_shares");
+  const row = rows?.find(
+    (r) =>
+      r.unit_id === unit &&
+      r.group_id === group &&
+      r.service_id === service &&
+      r.indicator === "service_gap_state" &&
+      r.state === "High",
+  );
+  if (!row) return null; // a run made before the table existed says nothing here
+  const points = t("why.share_change", { amount: signed(row.difference * 100, lang) });
+  const difference =
+    row.difference === 0
+      ? t("result.no_change")
+      : t(row.difference < 0 ? "result.better" : "result.worse", { amount: points });
+  return (
+    <span data-testid="why-high-effect">
+      {t("why.high_effect", { without: drawShare(row.without, lang), difference })}{" "}
+    </span>
   );
 }
 
