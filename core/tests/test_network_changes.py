@@ -1,19 +1,27 @@
 """Network changes of a scenario take effect (Spec 01 R28; ADR 0016; #79).
 
 Known answers on demo package 1.0.0, from the package's hand-checked times (DP-002). A4 reaches
-F1 only by E13 (A4–A5, 5 km, 60 min on foot, 10 min by car) and E08 (A5–F1, 18 and 3 min):
-78 min on foot, 13 min by car.
+F1 only by E13 (A4–A5, 5 km, 60 min on foot on flat ground, 10 min by car) and E08 (A5–F1, 18 and
+3 min). On foot each edge takes its flat minutes times the slope factor ``k`` of Spec 01 R13
+(OQ-36): E13 falls 3 % to A5, k = exp(3.5·(0.02 − 0.05)) = 0.9003, so 54.02 min; E08 falls 2.3 and
+2.4 %, 16.59 min. A4 reaches F1 in 70.61 min on foot, 13 min by car.
 
 * A new road from A4 to F1, 2.5 km (the straight line between the two nodes), at the demo's
-  speeds (12 min/km on foot, 2 min/km by car): 30 and 5 min, so A4 reaches F1 in 30 and 5 min.
-* E13 on foot −50 % travel time: 60 → 30 min, so 30 + 18 = 48 min.
+  speeds (12 min/km on foot, 2 min/km by car): 30 and 5 min on flat ground. Its slope comes from
+  its two nodes, 260 m down to 75 m over 2,500 m: −7.4 %, k = exp(3.5·(0.024 − 0.05)) = 0.9130,
+  so A4 reaches F1 in 27.39 min on foot, 5 by car.
+* E13 on foot −50 % travel time: 60 → 30 min on flat ground, 27.01 with the slope, so 43.60 min.
 * E13 by car +20 km/h: 5 km in 10 min is 30 km/h; 50 km/h gives 6 min, so 6 + 3 = 9 min.
 * E13 by car +25 % speed: 10 / 1.25 = 8 min, so 11 min.
-* Both directions change: E04 on foot is 9 min one way and 6 back (uphill); +50 % gives 13.5 and
-  9. E11 by car is one-way (only back, 4 min); +100 % gives 8, and the closed way stays closed.
+* Both directions change: E04 on foot, with 9 min one way and 6 back in the test's data; +50 % gives
+  13.5 and 9. E11 by car is one-way (only back, 4 min); +100 % gives 8, and the closed way stays
+  closed.
 """
 
 from __future__ import annotations
+
+import dataclasses
+import math
 
 import pytest
 
@@ -36,6 +44,15 @@ from tests.fixtures import packages
 
 pytestmark = pytest.mark.skipif(not packages.PACKAGES.exists(), reason="packages not built")
 WALK, CAR = TransportMode.WALK, TransportMode.CAR
+
+
+def k(slope_pct: float) -> float:
+    """The slope factor of Spec 01 R13 (Tobler 1993; OQ-36), for a slope in %."""
+    return math.exp(3.5 * (abs(slope_pct / 100 + 0.05) - 0.05))
+
+
+E08 = 12 * k(-2.3) + 6 * k(-2.4)
+"""Minutes on foot from A5 down to F1: E08b (1 km, −2.3 %) and E08a (500 m, −2.4 %)."""
 ROAD = NewEdge("E-A4-F1", "N-A4", "N-F1", {WALK: 30.0, CAR: 5.0})
 
 
@@ -65,20 +82,38 @@ def _after(area: StudyArea, scenario: Scenario, unit: str, facility: str) -> dic
 
 
 def test_baseline_known_answer(area: StudyArea) -> None:
-    assert _after(area, _scenario(), "A4", "F1") == {"walk": 78.0, "car": 13.0}
+    assert _after(area, _scenario(), "A4", "F1") == pytest.approx(
+        {"walk": 60 * k(-3) + E08, "car": 13.0}
+    )
+    assert 60 * k(-3) + E08 == pytest.approx(70.608, abs=1e-3)
 
 
 def test_a_new_road_shortens_the_trip(area: StudyArea) -> None:
-    assert _after(area, _scenario(ROAD), "A4", "F1") == {"walk": 30.0, "car": 5.0}
+    assert _after(area, _scenario(ROAD), "A4", "F1") == pytest.approx(
+        {"walk": 30 * k(-7.4), "car": 5.0}
+    )
+    assert 30 * k(-7.4) == pytest.approx(27.391, abs=1e-3)
 
 
 @pytest.mark.parametrize(
     ("change", "expected"),
     [
-        (EdgeChange("E13", WALK, EdgeQuantity.TRAVEL_TIME, ChangeMode.RELATIVE, -50), (48.0, 13)),
-        (EdgeChange("E13", CAR, EdgeQuantity.SPEED, ChangeMode.ABSOLUTE, 20), (78.0, 9.0)),
-        (EdgeChange("E13", CAR, EdgeQuantity.SPEED, ChangeMode.RELATIVE, 25), (78.0, 11.0)),
-        (EdgeChange("E13", WALK, EdgeQuantity.TRAVEL_TIME, ChangeMode.ABSOLUTE, -30), (48.0, 13)),
+        (
+            EdgeChange("E13", WALK, EdgeQuantity.TRAVEL_TIME, ChangeMode.RELATIVE, -50),
+            (30 * k(-3) + E08, 13),
+        ),
+        (
+            EdgeChange("E13", CAR, EdgeQuantity.SPEED, ChangeMode.ABSOLUTE, 20),
+            (60 * k(-3) + E08, 9.0),
+        ),
+        (
+            EdgeChange("E13", CAR, EdgeQuantity.SPEED, ChangeMode.RELATIVE, 25),
+            (60 * k(-3) + E08, 11.0),
+        ),
+        (
+            EdgeChange("E13", WALK, EdgeQuantity.TRAVEL_TIME, ChangeMode.ABSOLUTE, -30),
+            (30 * k(-3) + E08, 13),
+        ),
     ],
 )
 def test_an_edge_change_changes_the_trip(
@@ -91,6 +126,11 @@ def test_an_edge_change_changes_the_trip(
 def test_both_directions_change_and_a_closed_way_stays_closed(area: StudyArea) -> None:
     uphill = EdgeChange("E04", WALK, EdgeQuantity.TRAVEL_TIME, ChangeMode.RELATIVE, 50)
     one_way = EdgeChange("E11", CAR, EdgeQuantity.TRAVEL_TIME, ChangeMode.RELATIVE, 100)
+    edges_in = tuple(
+        dataclasses.replace(e, travel_time_min={WALK: 9.0, CAR: 1.0}) if e.id == "E04" else e
+        for e in area.edges
+    )
+    area = dataclasses.replace(area, edges=edges_in)
     overlay = apply_overlay(area, _scenario(uphill, one_way))
     edges = {e.id: e for e in overlay.area.edges}
     assert (edges["E04"].minutes(WALK), edges["E04"].minutes(WALK, forward=False)) == (13.5, 9.0)
@@ -115,12 +155,12 @@ def test_changes_are_reported_per_spatial_unit(area: StudyArea) -> None:
 
 def test_a_change_may_refer_to_a_new_edge_of_the_same_scenario(area: StudyArea) -> None:
     slower = EdgeChange("E-A4-F1", WALK, EdgeQuantity.TRAVEL_TIME, ChangeMode.ABSOLUTE, 10)
-    assert _after(area, _scenario(slower, ROAD), "A4", "F1")["walk"] == 40.0
+    assert _after(area, _scenario(slower, ROAD), "A4", "F1")["walk"] == pytest.approx(40 * k(-7.4))
 
 
 def test_a_new_road_that_is_also_closed_has_no_net_effect(area: StudyArea) -> None:
     scenario = _scenario(ROAD, close=frozenset({"E-A4-F1"}))
-    assert _after(area, scenario, "A4", "F1")["walk"] == 78.0
+    assert _after(area, scenario, "A4", "F1")["walk"] == pytest.approx(60 * k(-3) + E08)
     overlay = apply_overlay(area, scenario)
     assert overlay.network[-1].detail == (
         "new edge E-A4-F1 is closed by the same scenario: added, then closed, so no net effect "

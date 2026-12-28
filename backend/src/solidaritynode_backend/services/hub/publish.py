@@ -334,6 +334,7 @@ def travel_buffer(
                 str(props["to_node_id"]),
                 forward,
                 reverse_travel_time_min=backward,
+                slope_pct=None if props.get("slope_pct") is None else float(props["slope_pct"]),
             )
         )
     chosen = travel_time_buffer(

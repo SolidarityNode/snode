@@ -67,14 +67,14 @@
    "sha256": "a9381961215f6144166346019e5f4a7161f1cca8744a108f89155f8dd5c0cacd"
   },
   {
-   "bytes": 7130,
+   "bytes": 8105,
    "path": "checks/hand_check_travel_times.csv",
-   "sha256": "043f7626f42bb5e8d26920d0b599c07ec6f4b5a8d33941e6bfa0e548393d1d58"
+   "sha256": "7be9301b91368d1c0eda67ea50a4d1fbf5a68580eee741af9dcef1a368b590d3"
   },
   {
    "bytes": 65536,
    "path": "layers.gpkg",
-   "sha256": "e24dee960510cc965c2eee29cd5a8e477362f53055b861fab8e5a92e6c3310a1"
+   "sha256": "bee8f59ba3cbf3080ed8c5e5c8c63a9648ee0ba1a57f8b101153e91e320146fe"
   },
   {
    "bytes": 153,

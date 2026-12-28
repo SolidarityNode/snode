@@ -405,7 +405,7 @@ def build_layers(v: Version) -> dict[str, Any]:
             "travel_time_car_tf_min": car_tf,
             "closable": closable,
             "steps": (eid, "walk") in demo.STEPS,
-            "slope_pct": round(100 * (demo.ELEVATION_M[b] - demo.ELEVATION_M[a]) / length, 3),
+            "slope_pct": demo.edge_slope(eid),
             "zone_type": demo.edge_zone(eid),
             **_meta(mun, role, "open_data"),
         }

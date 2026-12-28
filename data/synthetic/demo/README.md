@@ -42,8 +42,8 @@ real place is implied.
 | `services.csv` | 2 services with their service unit (`hour`, `appointment`) and a placeholder maximum acceptable waiting time (ISO 8601 duration; OQ-26 values are open) |
 | `facility_services.csv` | services offered per facility with placeholder capacity inputs (places, staff, `throughput` = services delivered per week, a check), and the OQ-42 fields: staff hours per week, opening hours, declared maximum per week, source level per input |
 | `network_nodes.csv` | network nodes: unit centroids and facility locations (x, y in EPSG:2100 metres), with a placeholder elevation in metres (`elevation_m`) |
-| `network_edges.csv` | edges drawn from one node to the other, one row per edge and mode (`walk`, `car`), with length in metres, travel time in minutes from → to (`travel_time_min`) and to → from (`travel_time_tf_min`; empty: that way cannot be travelled; ADR 0024), and whether the edge can be closed |
-| `hand_check_travel_times.csv` | expected shortest travel time between every unit centroid and every facility, in both directions (`direction`: `to_facility` or `from_facility`), per mode, for the baseline and for the reference scenario, and on foot avoiding the steps of E10 (`steps_avoided`), with one shortest path |
+| `network_edges.csv` | edges drawn from one node to the other, one row per edge and mode (`walk`, `car`), with length in metres, travel time in minutes from → to (`travel_time_min`; on foot for flat ground) and to → from (`travel_time_tf_min`; empty: that way cannot be travelled; ADR 0024), whether the edge can be closed, and its slope in % from → to (`slope_pct`) |
+| `hand_check_travel_times.csv` | expected shortest travel time between every unit centroid and every facility, in both directions (`direction`: `to_facility` or `from_facility`), per mode, for the baseline and for the reference scenario, and on foot avoiding the steps E14 (`steps_avoided`), with one shortest path. Walking times include the slope of the direction walked |
 | `scenarios/C-DEMO-REF.json` | the reference disruption scenario |
 | `gtfs/` | public transport timetable, a GTFS subset (agency, stops, routes, trips, stop times, calendar): a town bus A1 – A2 – F1 every 30 minutes on weekdays and hourly on Saturday mornings, and a village bus A4 – A5 – A6 – F2 – A3 on Monday, Wednesday and Friday (#64) |
 | `transit_stop_links.csv` | used only by the hand-checked round trips: the walking network node of every stop and the minutes on foot between them (#292) |
@@ -53,19 +53,20 @@ real place is implied.
 ## Network
 
 Uniform placeholder speeds make times easy to check by hand: **walking 12 min per km**
-(5 km/h), **car 2 min per km** (30 km/h). The same edges exist for both modes, with the same
-time both ways, except two edges that exercise direction (ADR 0024; synthetic, no method behind
-them): E11 is **one-way for cars**, only from B2 to B1, and walking E04 takes **9 min from F4 to
-B1** and 6 min back. Both lie in the buffer, off every shortest path from a unit to a facility,
-so only times from the facilities to B1 and B2 change (for example by car from F4 to B2: 11.8 min
-instead of 5).
+(5 km/h) on flat ground, **car 2 min per km** (30 km/h). The same edges exist for both modes, with
+the same time both ways, except E11, which is **one-way for cars**, only from B2 to B1 (ADR 0024;
+synthetic): it lies in the buffer, so only car times from the facilities to B1 and B2 change (for
+example from F4 to B2: 11.8 min instead of 5).
+
+On foot the **slope** is added to these times, uphill and downhill (OQ-36): each edge takes its flat
+minutes times `k(S) = exp(3.5·(|S + 0.05| − 0.05))`, with the slope `S` of the direction walked.
 
 | Edge | From – to | Length | Note |
 | --- | --- | --- | --- |
 | E01 | A1 – A2 | 2000 m | |
 | E02 | A2 – A3 | 2000 m | **closable**; closed in the reference scenario |
 | E03 | A3 – F4 | 1500 m | crosses the municipal boundary |
-| E04 | F4 – B1 | 500 m | walking: 9 min F4 → B1, 6 min B1 → F4 |
+| E04 | F4 – B1 | 500 m | rises 10 m to B1 (2 %): on foot 6.44 min up, 5.59 down |
 | E05 | A5 – A6 | 2000 m | |
 | E06 | A6 – B2 | 2000 m | |
 | E07 | A2 – F1 | 500 m | |
@@ -80,12 +81,13 @@ instead of 5).
 
 ### Worked examples (check by hand)
 
-- A1 → F3, walking: E12, 0.5 km × 12 = **6 min**.
+- A1 → F3, walking: E12, 0.5 km × 12 = 6 min flat, 1 % up: × 1.0356 = **6.21 min**.
 - A4 → F2, car: E13 + E05 + E10 = 5 + 2 + 0.9 = 7.9 km × 2 = **15.8 min**.
-- A6 → F2, walking: by the steps E14, 0.5 km × 12 = **6 min**; avoiding the steps, by the road E10, 0.9 km × 12 = **10.8 min**.
-- A3 → F4 (cross-border), walking: E03 = 1.5 km × 12 = **18 min**.
-- A1 → F2, walking, baseline: E01 + E02 + E09 = 5.5 km → **66 min**. With E02 closed:
-  E01 + E07 + E08 + E05 + E14 = 6.5 km → **78 min**.
+- A6 → F2, walking: down the steps E14, 0.5 km × 12 = 6 min flat, −8 %: × 0.9324 = **5.59 min**; avoiding the steps, by the
+  road E10, 0.9 km × 12 = 10.8 min flat, −4.444 %: × 0.8560 = **9.24 min**.
+- A3 → F4 (cross-border), walking: E03 = 1.5 km × 12 = 18 min flat, 0.7 % and 0.6 % up: **18.42 min**.
+- A1 → F2, walking, baseline: E01 + E02 + E09 = 5.5 km, 66 min flat → **67.92 min**. With E02 closed:
+  E01 + E07 + E08 + E05 + E14 = 6.5 km, 78 min flat → **81.30 min**.
 
 Where two paths have the same length (for example A4 → F4), the table shows one of them; the
 time is what matters.

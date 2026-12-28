@@ -1,9 +1,10 @@
 """Read a synthetic demo data package (``data/synthetic/packages/``) into a StudyArea, for tests.
 
-Standard library only (``sqlite3`` reads the attribute columns of ``layers.gpkg``; geometries are
-not needed); mirrors what the backend loads from the database. Closed facilities
-(``valid_to`` on or before the package date) are left out, as the backend does. The Paper 1
-inputs (parameter set, all-residents population, capacity fields) are filled as #72 will do.
+Standard library only (``sqlite3`` reads the attribute columns of ``layers.gpkg``; of the
+geometries only the positions of the network nodes are needed); mirrors what the backend loads
+from the database. Closed facilities (``valid_to`` on or before the package date) are left out, as
+the backend does. The Paper 1 inputs (parameter set, all-residents population, capacity fields)
+are filled too.
 """
 
 from __future__ import annotations
@@ -11,6 +12,7 @@ from __future__ import annotations
 import csv
 import json
 import sqlite3
+import struct
 from pathlib import Path
 from typing import Any
 
@@ -45,6 +47,13 @@ def _features(pkg: Path, layer: str) -> list[dict[str, Any]]:
     return [
         {k: v for k, v in zip(names, row, strict=True) if k not in ("fid", "geom")} for row in rows
     ]
+
+
+def _node_positions(pkg: Path) -> dict[str, tuple[float, float]]:
+    """``node_id`` → ``(x, y)``: a point's little-endian WKB ends with its two coordinates."""
+    with sqlite3.connect(f"file:{pkg / 'layers.gpkg'}?mode=ro", uri=True) as db:
+        rows = db.execute("SELECT node_id, geom FROM network_nodes").fetchall()
+    return {node: struct.unpack("<2d", geom[-16:]) for node, geom in rows}
 
 
 def _rows(pkg: Path, name: str) -> list[dict[str, str]]:
@@ -125,6 +134,10 @@ def load(version: str) -> StudyArea:
         facility_nodes={FacilityId(f["facility_id"]): f["node_id"] for f in facilities},
         facility_units={FacilityId(f["facility_id"]): UnitId(f["unit_id"]) for f in facilities},
         node_units={n["node_id"]: UnitId(n["unit_id"]) for n in nodes},
+        node_elevations={
+            n["node_id"]: n["elevation_m"] for n in nodes if n["elevation_m"] is not None
+        },
+        node_positions=_node_positions(pkg),
         edges=tuple(
             NetworkEdge(
                 e["edge_id"],
@@ -143,6 +156,7 @@ def load(version: str) -> StudyArea:
                 },
                 e.get("length_m") or None,
                 e.get("zone_type") or None,
+                e.get("slope_pct"),
             )
             for e in _features(pkg, "network_edges")
         ),

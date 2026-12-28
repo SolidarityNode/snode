@@ -63,6 +63,10 @@ The demo scenario `data/synthetic/demo/scenarios/C-DEMO-REF.json` uses a draft l
   new edge of the same scenario. Runs list each network change under the spatial units its edge
   touches (`unit_changes`). Scenarios with changes kept running with `diagnostic-v0` until #78
   (maintainer decision, 2026-12-14).
+- **Walking times of a scenario are for flat ground** (amendment 2026-12-27, #93; OQ-36), like those
+  of the data: the platform adds the slope, uphill and downhill. A new edge takes its slope from the
+  elevation of its two nodes, over the straight line between them, as the edge is drawn; it is flat
+  when an elevation is unknown. The schema does not change.
 - **Scenarios run in the Paper 1 model** (amendment 2026-12-15, #78; Spec 01 R28, R29). On a
   package with a parameter set, every run uses `paper1-service-gap`, with or without changes,
   on the same draws as the baseline for the same seed. Capacity changes, new facilities,

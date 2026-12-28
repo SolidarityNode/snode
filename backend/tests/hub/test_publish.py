@@ -86,7 +86,10 @@ def test_first_package_is_valid_and_immutable(
     e11 = content.features["network_edges"]["E11"][0]  # one-way for cars (ADR 0024)
     assert (e11["travel_time_car_min"], e11["travel_time_car_tf_min"]) == (None, 4.0)
     e04 = content.features["network_edges"]["E04"][0]
-    assert (e04["travel_time_walk_min"], e04["travel_time_walk_tf_min"]) == (9.0, 6.0)
+    assert (e04["travel_time_walk_min"], e04["travel_time_walk_tf_min"]) == (
+        6.0,
+        6.0,
+    )  # flat ground
     # Elevation, steps and slope (#91; OQ-36): the slope in % from → to, from the elevations
     # of the two ends; E14 is a flight of steps people climb on foot from F2 (85 m) to A6
     # (125 m) in 500 m; E10 is the winding road between them (900 m); no car on the steps.

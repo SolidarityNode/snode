@@ -296,10 +296,11 @@ def demo_weights() -> IndexedValues:
 @pytest.mark.parametrize(
     ("unit", "facility", "group", "service", "car", "no_car"),
     [
-        # A1 → F3: 6 min on foot, 1 by car; T₀ 30 on foot (20 for G-OLD), 30 by car.
-        ("A1", "F3", "G-MOB", "S-SD", 0.99859, 0.94968),
-        ("A1", "F3", "G-OLD", "S-SD", 0.99859, 0.88817),
-        # A1 → F1: 30 min on foot (exactly T₀, weight 0), 5 by car.
+        # A1 → F3: 6.21 min on foot (6 min, 1 % uphill, OQ-36), 1 by car; T₀ 30 on foot (20 for
+        # G-OLD), 30 by car. The way there alone: the mean of both ways is the model's.
+        ("A1", "F3", "G-MOB", "S-SD", 0.99859, 0.94607),
+        ("A1", "F3", "G-OLD", "S-SD", 0.99859, 0.88025),
+        # A1 → F1: 31.5 min on foot (beyond T₀, weight 0), 5 by car.
         ("A1", "F1", "G-MOB", "S-SD", 0.96495, 0.0),
         # Home care: the staff drive (T₀ 30) or walk (T₀ 20), the larger weight for every class.
         ("A1", "F1", "G-OLD", "S-HC", 0.96495, 0.96495),
