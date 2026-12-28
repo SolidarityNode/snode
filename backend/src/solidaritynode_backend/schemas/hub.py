@@ -18,6 +18,8 @@ __all__ = [
     "CheckOut",
     "CoverageCellOut",
     "CoverageRowOut",
+    "EdgeEditIn",
+    "EdgeOut",
     "FacilityEditIn",
     "FacilityOut",
     "HistoryEntryOut",
@@ -184,12 +186,62 @@ class FacilityOut(BaseModel):
     y: float
 
 
+class EdgeOut(BaseModel):
+    """An open network edge with the attributes a correction may change (ADR 0024)."""
+
+    edge_id: str
+    municipality_id: str
+    quality: Quality
+    from_node_id: str
+    to_node_id: str
+    length_m: float | None
+    steps: bool
+    travel_time_walk_min: float | None = Field(
+        description="Minutes as drawn (from → to); null: not passable that way"
+    )
+    travel_time_walk_tf_min: float | None = Field(
+        description="Minutes against the drawing (to → from); null: not passable that way"
+    )
+    travel_time_car_min: float | None
+    travel_time_car_tf_min: float | None
+    closable: bool = Field(description="Whether a scenario may close it")
+    corrected_fields: list[str] = Field(
+        description="Fields whose value is a correction of the hub, not the source's"
+    )
+    geometry: dict[str, Any] = Field(description="GeoJSON geometry, EPSG:4326")
+
+
+class EdgeModeIn(BaseModel):
+    """How one mode uses an edge; an open direction needs minutes above 0."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    direction: Literal["both", "forward", "backward", "none"] = Field(
+        description="forward: one-way as drawn (from → to); backward: one-way against the "
+        "drawing (to → from); none: not usable by this mode"
+    )
+    from_to_min: float | None = None
+    to_from_min: float | None = None
+
+
+class EdgeEditIn(BaseModel):
+    """A correction of one network edge; what is left out keeps its value."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    edge_id: str
+    modes: dict[Literal["walk", "car"], EdgeModeIn] = Field(default_factory=dict)
+    closable: bool | None = None
+    comment: str = ""
+
+
 class ChangesetItemOut(BaseModel):
-    """One change: a facility added, updated (with the changed fields) or closed."""
+    """One change: a facility added, updated (with the changed fields) or closed, or an edge."""
 
     item_no: int
     action: Literal["add", "update", "close"]
     facility_id: str | None
+    edge_id: str | None = Field(default=None, description="Of a correction of a network edge")
     label: str
     rows: list[int]
     before: dict[str, Any] | None
@@ -207,7 +259,7 @@ class ChangesetSummaryOut(BaseModel):
     """A changeset in a list."""
 
     id: int
-    kind: Literal["import", "manual", "submission"]
+    kind: Literal["import", "manual", "submission", "edge"]
     municipality_id: str
     municipality_name: str | None = None
     """Shown with the code, for example ``M-A · Municipality A`` (UAT 02, A11)."""
@@ -243,6 +295,10 @@ class ChangesetOut(ChangesetSummaryOut):
     offline: bool = False
     review_started_at: datetime | None = None
     review_started_by_name: str | None = None
+    network_check: RecordOut | None = Field(
+        default=None,
+        description="The connectivity check after an approved correction of an edge (ADR 0024)",
+    )
 
 
 class ApproveIn(BaseModel):
@@ -298,7 +354,7 @@ class FacilityEditIn(BaseModel):
 
 
 class HistoryEntryOut(BaseModel):
-    """One approved change of a facility."""
+    """One approved change of a facility or a network edge."""
 
     changeset_id: int
     kind: str

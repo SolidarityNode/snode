@@ -454,7 +454,7 @@
         "type": "object"
       },
       "ChangesetItemOut": {
-        "description": "One change: a facility added, updated (with the changed fields) or closed.",
+        "description": "One change: a facility added, updated (with the changed fields) or closed, or an edge.",
         "properties": {
           "action": {
             "enum": [
@@ -501,6 +501,18 @@
             ],
             "description": "Municipal submissions: the facility changed in the hub since the municipality's package (fields, municipality's, hub's and proposed values)",
             "title": "Conflict"
+          },
+          "edge_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Of a correction of a network edge",
+            "title": "Edge Id"
           },
           "facility_id": {
             "anyOf": [
@@ -697,7 +709,8 @@
             "enum": [
               "import",
               "manual",
-              "submission"
+              "submission",
+              "edge"
             ],
             "title": "Kind",
             "type": "string"
@@ -720,6 +733,17 @@
               }
             ],
             "title": "Municipality Name"
+          },
+          "network_check": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RecordOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The connectivity check after an approved correction of an edge (ADR 0024)"
           },
           "offline": {
             "default": false,
@@ -939,7 +963,8 @@
             "enum": [
               "import",
               "manual",
-              "submission"
+              "submission",
+              "edge"
             ],
             "title": "Kind",
             "type": "string"
@@ -1552,6 +1577,222 @@
         "title": "EdgeChangeIn",
         "type": "object"
       },
+      "EdgeEditIn": {
+        "additionalProperties": false,
+        "description": "A correction of one network edge; what is left out keeps its value.",
+        "properties": {
+          "closable": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Closable"
+          },
+          "comment": {
+            "default": "",
+            "title": "Comment",
+            "type": "string"
+          },
+          "edge_id": {
+            "title": "Edge Id",
+            "type": "string"
+          },
+          "modes": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/EdgeModeIn"
+            },
+            "propertyNames": {
+              "enum": [
+                "walk",
+                "car"
+              ]
+            },
+            "title": "Modes",
+            "type": "object"
+          }
+        },
+        "required": [
+          "edge_id"
+        ],
+        "title": "EdgeEditIn",
+        "type": "object"
+      },
+      "EdgeModeIn": {
+        "additionalProperties": false,
+        "description": "How one mode uses an edge; an open direction needs minutes above 0.",
+        "properties": {
+          "direction": {
+            "description": "forward: one-way as drawn (from \u2192 to); backward: one-way against the drawing (to \u2192 from); none: not usable by this mode",
+            "enum": [
+              "both",
+              "forward",
+              "backward",
+              "none"
+            ],
+            "title": "Direction",
+            "type": "string"
+          },
+          "from_to_min": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "From To Min"
+          },
+          "to_from_min": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "To From Min"
+          }
+        },
+        "required": [
+          "direction"
+        ],
+        "title": "EdgeModeIn",
+        "type": "object"
+      },
+      "EdgeOut": {
+        "description": "An open network edge with the attributes a correction may change (ADR 0024).",
+        "properties": {
+          "closable": {
+            "description": "Whether a scenario may close it",
+            "title": "Closable",
+            "type": "boolean"
+          },
+          "corrected_fields": {
+            "description": "Fields whose value is a correction of the hub, not the source's",
+            "items": {
+              "type": "string"
+            },
+            "title": "Corrected Fields",
+            "type": "array"
+          },
+          "edge_id": {
+            "title": "Edge Id",
+            "type": "string"
+          },
+          "from_node_id": {
+            "title": "From Node Id",
+            "type": "string"
+          },
+          "geometry": {
+            "additionalProperties": true,
+            "description": "GeoJSON geometry, EPSG:4326",
+            "title": "Geometry",
+            "type": "object"
+          },
+          "length_m": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Length M"
+          },
+          "municipality_id": {
+            "title": "Municipality Id",
+            "type": "string"
+          },
+          "quality": {
+            "enum": [
+              "open_data",
+              "estimated",
+              "verified_by_municipality"
+            ],
+            "title": "Quality",
+            "type": "string"
+          },
+          "steps": {
+            "title": "Steps",
+            "type": "boolean"
+          },
+          "to_node_id": {
+            "title": "To Node Id",
+            "type": "string"
+          },
+          "travel_time_car_min": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Travel Time Car Min"
+          },
+          "travel_time_car_tf_min": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Travel Time Car Tf Min"
+          },
+          "travel_time_walk_min": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Minutes as drawn (from \u2192 to); null: not passable that way",
+            "title": "Travel Time Walk Min"
+          },
+          "travel_time_walk_tf_min": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Minutes against the drawing (to \u2192 from); null: not passable that way",
+            "title": "Travel Time Walk Tf Min"
+          }
+        },
+        "required": [
+          "edge_id",
+          "municipality_id",
+          "quality",
+          "from_node_id",
+          "to_node_id",
+          "length_m",
+          "steps",
+          "travel_time_walk_min",
+          "travel_time_walk_tf_min",
+          "travel_time_car_min",
+          "travel_time_car_tf_min",
+          "closable",
+          "corrected_fields",
+          "geometry"
+        ],
+        "title": "EdgeOut",
+        "type": "object"
+      },
       "FacilityEditIn": {
         "description": "A manual edit from the admin form: add, update or close one facility.",
         "properties": {
@@ -1771,7 +2012,7 @@
         "type": "object"
       },
       "HistoryEntryOut": {
-        "description": "One approved change of a facility.",
+        "description": "One approved change of a facility or a network edge.",
         "properties": {
           "action": {
             "title": "Action",
@@ -8494,7 +8735,7 @@
     },
     "/hub/changesets/{changeset_id}/approve": {
       "post": {
-        "description": "Apply a changeset (administrators); a complete list needs the number to close.",
+        "description": "Apply a changeset (administrators); a complete list needs the number to close.\n\nApproving a correction of an edge also queues the connectivity check (``network_check``).",
         "operationId": "approve_hub_changesets__changeset_id__approve_post",
         "parameters": [
           {
@@ -8746,6 +8987,143 @@
           }
         },
         "summary": "Coverage",
+        "tags": [
+          "hub"
+        ]
+      }
+    },
+    "/hub/edges": {
+      "get": {
+        "description": "List the open network edges of a municipality, for the map and the list.",
+        "operationId": "edges_hub_edges_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "municipality",
+            "required": true,
+            "schema": {
+              "minLength": 1,
+              "title": "Municipality",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/EdgeOut"
+                  },
+                  "title": "Response Edges Hub Edges Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Edges",
+        "tags": [
+          "hub"
+        ]
+      }
+    },
+    "/hub/edges/edits": {
+      "post": {
+        "description": "Propose a correction of an edge: direction and minutes per mode, closable (pending).",
+        "operationId": "edge_edit_hub_edges_edits_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EdgeEditIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChangesetOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Edge Edit",
+        "tags": [
+          "hub"
+        ]
+      }
+    },
+    "/hub/edges/{edge_id}/history": {
+      "get": {
+        "description": "Every approved correction of an edge, with author, date and approver.",
+        "operationId": "edge_history_hub_edges__edge_id__history_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "edge_id",
+            "required": true,
+            "schema": {
+              "title": "Edge Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/HistoryEntryOut"
+                  },
+                  "title": "Response Edge History Hub Edges  Edge Id  History Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Edge History",
         "tags": [
           "hub"
         ]

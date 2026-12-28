@@ -33,6 +33,8 @@ transaction**:
 * **direction** (ADR 0024, :mod:`.direction`): times per direction, or a direction field per
   mode or for cars (OSM, ArcGIS, INSPIRE or QGIS values); without one, the same time both ways
   (reported).
+* **corrections** (:mod:`.edges`): values of an edge corrected in the hub are put back on the edge
+  the source gives (DP-003 step 5c).
 * **checks**: CRS (other CRSs are reprojected and reported), geometry validity, duplicate or
   missing codes, network connectivity per mode (strongly connected components: units whose node
   cannot come back from the main network, cannot reach it, or neither; warnings), population
@@ -64,9 +66,6 @@ from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any
 
-from solidaritynode_core.accessibility import directed_graph, reach_problems, strong_components
-from solidaritynode_core.model import TransportMode
-from solidaritynode_core.model.study_area import NetworkEdge
 from sqlalchemy import Engine, text
 from sqlalchemy.orm import Session
 
@@ -86,6 +85,11 @@ from solidaritynode_backend.services.hub.common import (
     set_status,
 )
 from solidaritynode_backend.services.hub.direction import MODES, direction_columns, edge_direction
+from solidaritynode_backend.services.hub.edges import (
+    apply_corrections,
+    connectivity_checks,
+    network_edge,
+)
 from solidaritynode_backend.services.hub.sources import (
     OPTIONAL_TYPES,
     PROCESSED_TYPES,
@@ -709,6 +713,8 @@ def _base(
     ).all()
     if dropped:
         out.checks.append(check("hub.base.edges_outside", "info", count=len(dropped)))
+    corrected, correction_checks = apply_corrections(db)  # approved in the hub (#188)
+    out.checks.extend(correction_checks)
     for (code,) in db.execute(
         text(
             # An edge carries at least one mode; a mode with no time either way does not use it
@@ -868,6 +874,8 @@ def _base(
             "slope_pct": slope,
             "_source_key": key,
         }
+        if fid in corrected:
+            props["_corrected"] = corrected[fid]
         upsert.feature(
             "network_edges", fid, node_mun[str(a)][0], props, bytes(geom), quality["network"]
         )
@@ -1168,6 +1176,7 @@ class _Upsert:
         same = (
             _public(row.properties) == _public(json.loads(jsonb(props)))
             and bool(row.properties.get("_by_settlements")) == bool(props.get("_by_settlements"))
+            and row.properties.get("_corrected") == props.get("_corrected")
             and row.municipality_id == municipality
             and row.quality == quality
             and row.valid_to is None
@@ -1220,25 +1229,15 @@ def _is_steps(attrs: Mapping[str, Any]) -> bool:
 
 
 def _connectivity(db: Session) -> list[Check]:
-    """Check strongly connected components per mode (ADR 0024).
-
-    Warn about unit nodes off the main network, naming whether they cannot come back, cannot
-    leave, or neither.
-    """
-    found: list[Check] = []
+    """Check the strongly connected components per mode of the edges and units read (ADR 0024)."""
     edges = [
-        NetworkEdge(
+        network_edge(
             str(code or key),
             str(a),
             str(b),
             {
-                m: float(t)
-                for m, t in ((TransportMode.WALK, walk), (TransportMode.CAR, car))
-                if t is not None
-            },
-            reverse_travel_time_min={
-                TransportMode.WALK: _float(walk_tf),
-                TransportMode.CAR: _float(car_tf),
+                "walk": (_float(walk), _float(walk_tf)),
+                "car": (_float(car), _float(car_tf)),
             },
         )
         for code, key, a, b, walk, car, walk_tf, car_tf in db.execute(
@@ -1251,20 +1250,7 @@ def _connectivity(db: Session) -> list[Check]:
             text("SELECT coalesce(code, key), centroid FROM hb_unit WHERE centroid IS NOT NULL")
         )
     }
-    codes = {
-        "no_return": "hub.base.unit_no_return",
-        "no_exit": "hub.base.unit_no_exit",
-        "disconnected": "hub.base.unit_disconnected",
-    }
-    for mode in (TransportMode.WALK, TransportMode.CAR):
-        graph = directed_graph(edges, mode)
-        parts = strong_components(graph)
-        found.append(check("hub.base.components", "info", mode=mode.value, count=parts))
-        for unit, problem in sorted(reach_problems(graph, units).items()):
-            found.append(
-                check(codes[problem], "warning", id=unit, node=units[unit], mode=mode.value)
-            )
-    return found
+    return connectivity_checks(edges, units)
 
 
 def _csv_rows(
