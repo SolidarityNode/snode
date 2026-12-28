@@ -56,7 +56,8 @@ def test_run_lifecycle_and_results(as_admin, as_analyst, worker, settings) -> No
         params={"group": "G-OLD", "service": "S-HC", "indicator": "travel_time_walk_min"},
     ).json()
     a3 = next(r for r in rows if r["unit_id"] == "A3")
-    assert (a3["baseline"], a3["median"], a3["edge_effect_warning"]) == (30, 66, True)
+    assert (a3["baseline"], a3["median"]) == pytest.approx((30.280, 66.547), abs=1e-3)
+    assert a3["edge_effect_warning"] is True
     assert {r["unit_id"] for r in rows} == {"A1", "A2", "A3", "A4", "A5", "A6"}  # core only
     samples = pq.read_table(Path(settings.results_dir) / "runs" / run["id"] / "samples.parquet")
     assert samples.num_rows == 6 * 3 * 2 * 200
@@ -152,7 +153,8 @@ def test_compare_with_baseline_and_refusal_across_data_versions(
         if (r["unit_id"], r["group_id"], r["service_id"], r["indicator"])
         == ("A3", "G-OLD", "S-HC", "travel_time_walk_min")
     )
-    assert (row["a"]["median"], row["b"]["median"], row["difference_of_medians"]) == (66, 30, 36)
+    medians = (row["a"]["median"], row["b"]["median"], row["difference_of_medians"])
+    assert medians == pytest.approx((66.547, 30.280, 36.267), abs=1e-3)
     import_version(as_admin, "1.1.0")
     worker.run_until_idle()
     baseline_110 = next(

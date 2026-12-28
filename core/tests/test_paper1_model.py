@@ -110,7 +110,7 @@ def cutoff_result(area: StudyArea) -> ModelResult:
 
 def test_model_is_registered_with_its_id_and_version() -> None:
     model = get_registry().get(PAPER1_MODEL_ID)
-    assert (model.id, model.version) == ("paper1-service-gap", "0.14.0")
+    assert (model.id, model.version) == ("paper1-service-gap", "0.15.0")
     assert model.reads_parameter_set
     assert not model.diagnostic
     assert [i.id for i in model.indicators] == [
@@ -177,11 +177,16 @@ def test_demo_known_answers_with_the_plain_cutoff(cutoff_result: ModelResult) ->
         assert got[key] == pytest.approx(float(value), abs=1e-6), key
 
 
-def test_the_forms_differ_at_the_time_limit(
-    central_result: ModelResult, cutoff_result: ModelResult
-) -> None:
-    """A1 is 30 min on foot from the desk, exactly the walking T₀ (OQ-3): w is 0 on the curve and
-    1 on the plain cut-off, so residents without a car are served only with the cut-off."""
+def test_the_forms_differ_at_the_time_limit(area: StudyArea) -> None:
+    """On flat roads A1 is 30 min on foot from the desk, exactly the walking T₀ (OQ-3): w is 0 on
+    the curve and 1 on the plain cut-off, so residents without a car are served only with the
+    cut-off. (With the slopes of the demo the mean of both ways is 30.07 min, beyond T₀.)"""
+    flat = _central_area(
+        dataclasses.replace(
+            area, edges=tuple(dataclasses.replace(e, slope_pct=None) for e in area.edges)
+        )
+    )
+    central, cutoff = _run(flat, n=3), _run(flat, n=3, w_form="cutoff")
 
     def cell(result: ModelResult, indicator: str) -> float | None:
         return next(
@@ -190,14 +195,14 @@ def test_the_forms_differ_at_the_time_limit(
             if (c.unit, c.group, c.service, c.indicator) == ("A1", "ALL", "S-SD", indicator)
         )
 
-    assert cell(central_result, "accessibility_walk") == pytest.approx(0.0)
-    assert cell(central_result, "service_gap_no_car") == pytest.approx(6.525)
-    walk = cell(cutoff_result, "accessibility_walk")
+    assert cell(central, "accessibility_walk") == pytest.approx(0.0)
+    assert cell(central, "service_gap_no_car") == pytest.approx(6.525)
+    walk = cell(cutoff, "accessibility_walk")
     assert walk is not None
     assert walk > 0
-    assert cell(cutoff_result, "service_gap_no_car") == pytest.approx(6.525 * max(0, 1 - walk))
+    assert cell(cutoff, "service_gap_no_car") == pytest.approx(6.525 * max(0, 1 - walk))
     # Demand does not depend on the form.
-    assert cell(cutoff_result, "estimated_demand") == cell(central_result, "estimated_demand")
+    assert cell(cutoff, "estimated_demand") == cell(central, "estimated_demand")
 
 
 def test_the_form_changes_neither_the_draws_nor_the_default(area: StudyArea) -> None:
@@ -217,7 +222,7 @@ def test_the_form_changes_neither_the_draws_nor_the_default(area: StudyArea) -> 
 
 
 def test_known_answers_cover_a_gap_and_its_classes(central_result: ModelResult) -> None:
-    """A1 cannot walk to the desk (30 min = walking T₀): residents without a car get nothing."""
+    """A1 cannot walk to the desk (30.07 min, walking T₀ 30): those without a car get nothing."""
     cell = {
         c.indicator: c.value
         for c in central_result.cells
@@ -230,7 +235,7 @@ def test_known_answers_cover_a_gap_and_its_classes(central_result: ModelResult) 
 
 
 def test_coverage_reads_like_the_service_gap(central_result: ModelResult) -> None:
-    """A1 is 30 min on foot from the desk (= walking T₀): nothing covered on foot (OQ-46)."""
+    """A1 is 30.07 min on foot from the desk (walking T₀ 30): nothing covered on foot (OQ-46)."""
     cell = {
         c.indicator: c.value
         for c in central_result.cells

@@ -9,8 +9,10 @@ The buffer holds what interacts with the municipality through 2SFCA:
 Anything farther away cannot change the municipality's results while every ``T₀`` stays within
 the limit. Times are taken by walking and by car (the modes with times on the road network),
 in both directions (the client travels to the facility, or the staff travels to the unit;
-OQ-5): a feature is in the buffer if any of these is within the limit. The network nodes on
-every such route are returned too, so the package can route them.
+OQ-5): a feature is in the buffer if any of these is within the limit. Walking times include the
+slope of each direction (OQ-36); the mean of both ways, which the access weight takes, is never
+below the shorter of them, so the buffer holds everything within the limit by that mean too. The
+network nodes on every such route are returned too, so the package can route them.
 """
 
 from __future__ import annotations

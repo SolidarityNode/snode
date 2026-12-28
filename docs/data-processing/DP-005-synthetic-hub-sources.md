@@ -61,7 +61,8 @@ EPSG:2100, as DP-001 (fictional grid in open sea).
    flight of steps of DP-001, with no car time; `oneway_car` `no`), `residential` elsewhere
    (#91).
    Direction (ADR 0024) as in DP-001, in the two forms a source may use (DP-003 step 5a):
-   walking as times per direction (`travel_time_walk_tf_min`; E04 9 min F4 → B1, 6 back) and
+   walking as times per direction (`travel_time_walk_tf_min`; for flat ground, so the same both
+   ways: the slope comes from the elevations, OQ-36, #93) and
    cars as an OSM-style field `oneway_car` (`-1` on E11: only B2 → B1; `no` elsewhere).
    Facility access nodes N-F1 … N-F4 stay in the network.
    DP-001 splits E03, E06, E08 and E09 at zone boundaries (#208); a national source has no zones,

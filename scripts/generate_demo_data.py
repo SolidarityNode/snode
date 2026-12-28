@@ -526,7 +526,8 @@ ZONE_BOUNDARY_NODES = [
 # with an origin (a point on its surface, linked to a network node) and its share of the unit's
 # residents (ποσοστό κατοίκων); shares of a unit sum to 1. Unit A5 has a central village (80 %)
 # around its node and a hamlet (20 %) in its north-west corner, 1.2 km up a local road: on foot
-# the village reaches the desk F1 in 18 min, the hamlet in 32.4 min, beyond the 30 min T0.
+# the village is 18.1 min from the desk F1 (mean of both ways, OQ-36) and the hamlet 32.6 min,
+# beyond the 30 min T0.
 # (origin id, unit, name, node, x_km, y_km, share, residential box in km)
 SETTLEMENTS = [
     ("A1-1", "A1", "Settlement A1 (fictional)", "N-A1", 1.0, 1.0, 1.0, (0.7, 0.7, 1.3, 1.3)),
@@ -542,13 +543,10 @@ SETTLEMENTS = [
 
 # Direction (ADR 0024), only to exercise the package format; no method behind the values.
 # (edge, mode) → (minutes from → to, minutes to → from); None: that way cannot be travelled.
-# E11 is one-way for cars against its drawing order (only N-B2 → N-B1). Walking E04 takes
-# longer from N-F4 to N-B1 than back (a synthetic value, not a slope model: OQ-36 is open).
-# Both sit in the buffer away from every unit → facility shortest path, so the times towards
-# the facilities stay as before; the times from the facilities (staff travel) change.
+# E11 is one-way for cars against its drawing order (only N-B2 → N-B1); it sits in the buffer.
+# Walking times are for flat ground, the same both ways: the slope is added to them (OQ-36, #93).
 DIRECTED: dict[tuple[str, str], tuple[float | None, float | None]] = {
     ("E11", "car"): (None, 4.0),
-    ("E04", "walk"): (9.0, 6.0),
     ("E14", "car"): (None, None),  # steps: no car either way
 }
 
@@ -852,6 +850,30 @@ def edge_times(eid: str, mode: str, length: float) -> tuple[float | None, float 
     """Return the minutes of edge ``eid`` by ``mode``: (from → to, to → from)."""
     same = length / KM * MIN_PER_KM[mode]
     return DIRECTED.get((eid, mode), (same, same))
+
+
+def edge_slope(eid: str) -> float:
+    """Slope of edge ``eid`` in % from → to, from the elevation of its ends (R13; OQ-36).
+
+    Rounded to three decimals, as the hub writes it in a package (``slope_pct``, DP-003).
+    """
+    a, b, length = next((a, b, length) for e, a, b, length, _ in EDGES if e == eid)
+    return round(100 * (ELEVATION_M[b] - ELEVATION_M[a]) / length, 3)
+
+
+def slope_factor(slope_pct: float) -> float:
+    """``k(S) = exp(3.5·(|S + 0.05| − 0.05))`` (Tobler 1993; OQ-36), ``S`` in the way walked."""
+    return math.exp(3.5 * (abs(slope_pct / 100 + 0.05) - 0.05))
+
+
+def travelled_times(eid: str, mode: str, length: float) -> tuple[float | None, float | None]:
+    """Minutes of an edge as people travel it: on foot with the slope of each direction."""
+    there, back = edge_times(eid, mode, length)
+    if mode == "walk":
+        slope = edge_slope(eid)
+        there = None if there is None else there * slope_factor(slope)
+        back = None if back is None else back * slope_factor(-slope)
+    return there, back
 
 
 def zone_of_point(x_km: float, y_km: float) -> str:
@@ -1222,7 +1244,7 @@ def _adjacency(mode: str, closed: frozenset[str]) -> dict[str, list[tuple[str, f
     for eid, a, b, length, _ in EDGES:
         if eid in closed:
             continue
-        there, back = edge_times(eid, mode, length)
+        there, back = travelled_times(eid, mode, length)
         if there is not None:
             adjacency.setdefault(a, []).append((b, there))
         if back is not None:
@@ -1233,7 +1255,7 @@ def _adjacency(mode: str, closed: frozenset[str]) -> dict[str, list[tuple[str, f
 def shortest_times(
     mode: str, closed: frozenset[str], direction: str = "to_facility"
 ) -> dict[str, dict[str, tuple[float, list[str]]]]:
-    """Dijkstra on the directed network (ADR 0024).
+    """Dijkstra on the directed network (ADR 0024), on foot with the slope (OQ-36).
 
     ``to_facility``: from every unit centroid, ``{unit node: {node: (minutes, path)}}``.
     ``from_facility``: from every facility node, ``{facility node: {node: (minutes, path)}}``.
@@ -1303,6 +1325,7 @@ def write_tables(out: Path) -> None:
             "closable",
             "steps",
             "zone_type",
+            "slope_pct",
         ],
         (
             (
@@ -1315,6 +1338,7 @@ def write_tables(out: Path) -> None:
                 str(closable).lower(),
                 str((eid, mode) in STEPS).lower(),
                 edge_zone(eid),
+                _fmt(edge_slope(eid)),
             )
             for mode in MIN_PER_KM
             for eid, a, b, length, closable in EDGES
@@ -1344,7 +1368,7 @@ def write_tables(out: Path) -> None:
                                 direction,
                                 uid,
                                 fid,
-                                _fmt(minutes),
+                                f"{round(minutes, 6):.10g}",
                                 " > ".join(path),
                             )
                         )

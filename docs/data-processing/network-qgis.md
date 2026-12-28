@@ -12,8 +12,10 @@ The format is decided in [ADR 0024](../adr/0024-directed-network.md); the hub re
 | Time | minutes per edge and direction | one **speed field** (km/h) per edge; time = geometry length ÷ speed |
 
 QGIS keeps one-way edges. It does **not** keep a different time per direction, since it has one
-speed per edge. In QGIS you check one-way edges; times per direction (for example walking uphill
-and downhill once slope is decided, OQ-36) are checked in the platform and its hand-check table.
+speed per edge. In QGIS you check one-way edges; times per direction are checked in the platform and
+its hand-check table. On foot, uphill and downhill times come from the platform: the walking times
+of a source are for flat ground and the slope of each edge is added to them (OQ-36, DP-003 step 5b),
+so walking times found in QGIS do not include it.
 
 ## From QGIS to the hub
 
@@ -30,6 +32,9 @@ travelled.
 
 A QGIS direction field with `forward` / `backward` / `both` can be kept as it is, named
 `oneway_car` or `oneway_walk`.
+
+A single wrong direction or travel time needs no new source: correct it in the hub
+([DP-003](DP-003-hub-base-step.md), step 5c). New roads, split edges and moved nodes come from here.
 
 ## From a data package to QGIS
 

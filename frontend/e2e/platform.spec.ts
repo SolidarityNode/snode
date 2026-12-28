@@ -36,16 +36,17 @@ test("sign in, close edge E02, run and see a changed travel time in the companio
   await expect(page.getByTestId("diagnostic-banner")).toBeVisible();
   await expect(page.getByTestId("run-status")).toHaveText("succeeded", { timeout: 90_000 });
 
-  // Walking time to home care for unit A3: 30 min before, 66 min with E02 closed.
+  // Walking time to home care for unit A3: 30.28 min before, 66.55 min with E02 closed
+  // (the way there, with the slope of each road; OQ-36).
   await page
     .getByRole("combobox", { name: "Service" })
     .selectOption({ label: "Home care (synthetic)" });
   await page.getByRole("combobox", { name: "Indicator" }).selectOption("travel_time_walk_min");
   const a3 = page.getByTestId("results-table").locator('tr[data-unit="A3"]');
-  await expect(a3).toContainText("66");
+  await expect(a3).toContainText("66.55");
   await expect(a3.getByTestId("changed")).toBeVisible();
-  await expect(a3.locator("td").nth(1)).toHaveText("30 min");
-  await expect(a3.getByTestId("changed")).toHaveText("+36 min (worse)");
+  await expect(a3.locator("td").nth(1)).toHaveText("30.28 min");
+  await expect(a3.getByTestId("changed")).toHaveText("+36.27 min (worse)");
   await expect(page.getByTestId("results-summary")).toContainText("changes in 1 of the 6");
 
   // Results map layers: uncertainty map and data quality are off by default and toggle on.
@@ -101,6 +102,11 @@ test("the Paper 1 run of the current situation: all residents first, a unit spli
   await expect(page.getByTestId("run-model")).toContainText("paper1-service-gap");
   await expect(page.getByRole("combobox", { name: "Group" })).toHaveValue("ALL");
   await expect(page.getByText(/do not add up to those of all residents/)).toBeVisible();
+  // The uncertainty map of the gap ratio and the municipality's totals (#83; UAT 01, 14e3, 14e5).
+  await page.getByRole("checkbox", { name: /^Uncertainty/ }).check();
+  await expect(page.getByTestId("uncertainty-words")).toContainText("Widest range: Unit A4");
+  await expect(page.getByTestId("totals-table")).toContainText("Estimated demand");
+  await page.getByRole("checkbox", { name: /^Uncertainty/ }).uncheck();
 
   await page.getByRole("combobox", { name: "Service" }).selectOption("S-SD");
   const details = page.getByTestId("unit-details");
@@ -114,6 +120,13 @@ test("the Paper 1 run of the current situation: all residents first, a unit spli
   await expect(
     details.getByRole("row", { name: /Service gap, residents without a car/ }),
   ).not.toContainText(/most likely 0–/);
+  // Why its service gap is high, and the area's what-if guide (#90; UAT 01, steps 14e1a–14e1c).
+  await expect(details.getByTestId("why-standing")).toContainText("low access without a car");
+  await expect(details.getByTestId("why-depends")).toContainText("how large the demand really is");
+  const guide = page.getByTestId("what-if");
+  await guide.getByRole("combobox", { name: "Cause to change" }).selectOption("capacity_in_reach");
+  await guide.getByRole("radio", { name: "high" }).check();
+  await expect(guide.getByTestId("whatif-sentence")).toContainText("would fall from 35 % to");
 
   // Find a service reads the coverage of that run (#241): from A6 by car, F2 is the nearest desk
   // and F1, 5.2 minutes further, is less burdened (UAT 01, step 13c).

@@ -24,7 +24,7 @@
 | colorama | 0.4.6 | BSD-3-Clause | dev only: docs tooling |
 | defusedxml | 0.7.1 | PSF-2.0 | backend |
 | et-xmlfile | 2.0.0 | MIT | backend |
-| fastapi | 0.168.3 | MIT | backend |
+| fastapi | 0.168.4 | MIT | backend |
 | filelock | 4.6.1 | MIT | backend, core |
 | formulaic | 1.2.2 | MIT | backend, core |
 | fsspec | 2026.9.0 | BSD-3-Clause | backend, core |
@@ -73,7 +73,7 @@
 | psycopg | 3.3.10 | LGPL-3.0-only | backend |
 | psycopg-binary | 3.3.10 | LGPL-3.0-only | backend |
 | pyarrow | 27.0.0 | Apache-2.0 | backend |
-| pyarrow-stubs | 26.0.1.20261216 | BSD-2-Clause | dev only: backend |
+| pyarrow-stubs | 26.0.1.20261224 | BSD-2-Clause | dev only: backend |
 | pydantic | 2.14.4 | MIT | backend |
 | pydantic-core | 2.50.5 | MIT | backend |
 | pydantic-settings | 2.16.4 | MIT | backend |
@@ -97,13 +97,13 @@
 | threadpoolctl | 3.8.0 | BSD-3-Clause | backend, core |
 | tqdm | 4.70.1 | MPL-2.0 AND MIT | backend, core |
 | truststore | 0.10.5 | MIT | backend, core |
-| types-networkx | 3.7.0.20261217 | Apache-2.0 | dev only: core |
-| types-openpyxl | 3.1.5.20261204 | Apache-2.0 | dev only: backend |
+| types-networkx | 3.7.0.20261221 | Apache-2.0 | dev only: core |
+| types-openpyxl | 3.1.5.20261223 | Apache-2.0 | dev only: backend |
 | typing-extensions | 4.16.0 | PSF-2.0 | backend, core |
 | typing-inspection | 0.4.5 | MIT | backend |
 | tzdata | 2026.6 | Apache-2.0 | backend, core; dev only: docs tooling |
 | urllib3 | 2.8.0 | MIT | dev only: docs tooling |
-| uvicorn | 0.56.0 | BSD-3-Clause | backend |
+| uvicorn | 0.58.0 | BSD-3-Clause | backend |
 | verspec | 0.2.1 | BSD-3-Clause OR Apache-2.0 | dev only: docs tooling |
 | watchdog | 7.1.1 | Apache-2.0 | dev only: docs tooling |
 | wrapt | 2.5.2 | BSD-2-Clause | backend, core |
@@ -157,14 +157,14 @@
 | @jridgewell/trace-mapping | 0.3.31 | MIT | dev only: frontend |
 | @keyv/bigmap | 1.3.1 | MIT | dev only: frontend |
 | @keyv/serialize | 1.1.1 | MIT | dev only: frontend |
-| @oxc-project/types | 0.163.0 | MIT | dev only: frontend |
+| @oxc-project/types | 0.164.0 | MIT | dev only: frontend |
 | @playwright/test | 1.66.1 | Apache-2.0 | dev only: frontend |
 | @redocly/ajv | 8.11.2 | MIT | dev only: frontend |
 | @redocly/config | 0.22.0 | MIT | dev only: frontend |
 | @redocly/openapi-core | 1.34.24 | MIT | dev only: frontend |
 | @remix-run/route-pattern | 0.22.1 | MIT | frontend |
-| @rolldown/binding-linux-x64-gnu | 1.5.1 | MIT | dev only: frontend |
-| @rolldown/pluginutils | 1.1.1 | MIT | dev only: frontend |
+| @rolldown/binding-linux-x64-gnu | 1.6.0 | MIT | dev only: frontend |
+| @rolldown/pluginutils | 1.1.2 | MIT | dev only: frontend |
 | @testing-library/dom | 10.4.2 | MIT | dev only: frontend |
 | @testing-library/jest-dom | 8.0.0 | MIT | dev only: frontend |
 | @testing-library/react | 16.3.3 | MIT | dev only: frontend |
@@ -179,17 +179,17 @@
 | @types/node | 26.6.12 | MIT | dev only: frontend |
 | @types/react | 19.3.4 | MIT | dev only: frontend |
 | @types/react-dom | 19.3.0 | MIT | dev only: frontend |
-| @typescript-eslint/eslint-plugin | 8.76.0 | MIT | dev only: frontend |
-| @typescript-eslint/parser | 8.76.0 | MIT | dev only: frontend |
-| @typescript-eslint/project-service | 8.76.0 | MIT | dev only: frontend |
-| @typescript-eslint/scope-manager | 8.76.0 | MIT | dev only: frontend |
-| @typescript-eslint/tsconfig-utils | 8.76.0 | MIT | dev only: frontend |
-| @typescript-eslint/type-utils | 8.76.0 | MIT | dev only: frontend |
-| @typescript-eslint/types | 8.76.0 | MIT | dev only: frontend |
-| @typescript-eslint/typescript-estree | 8.76.0 | MIT | dev only: frontend |
-| @typescript-eslint/utils | 8.76.0 | MIT | dev only: frontend |
-| @typescript-eslint/visitor-keys | 8.76.0 | MIT | dev only: frontend |
-| @vitejs/plugin-react | 6.3.1 | MIT | dev only: frontend |
+| @typescript-eslint/eslint-plugin | 8.77.0 | MIT | dev only: frontend |
+| @typescript-eslint/parser | 8.77.0 | MIT | dev only: frontend |
+| @typescript-eslint/project-service | 8.77.0 | MIT | dev only: frontend |
+| @typescript-eslint/scope-manager | 8.77.0 | MIT | dev only: frontend |
+| @typescript-eslint/tsconfig-utils | 8.77.0 | MIT | dev only: frontend |
+| @typescript-eslint/type-utils | 8.77.0 | MIT | dev only: frontend |
+| @typescript-eslint/types | 8.77.0 | MIT | dev only: frontend |
+| @typescript-eslint/typescript-estree | 8.77.0 | MIT | dev only: frontend |
+| @typescript-eslint/utils | 8.77.0 | MIT | dev only: frontend |
+| @typescript-eslint/visitor-keys | 8.77.0 | MIT | dev only: frontend |
+| @vitejs/plugin-react | 6.4.0 | MIT | dev only: frontend |
 | @vitest/mocker | 5.1.2 | MIT | dev only: frontend |
 | @vitest/spy | 5.1.2 | MIT | dev only: frontend |
 | acorn | 8.19.0 | MIT | dev only: frontend |
@@ -259,7 +259,7 @@
 | flatted | 3.4.4 | ISC | dev only: frontend |
 | gensync | 1.0.0-beta.2 | MIT | dev only: frontend |
 | glob-parent | 6.0.2 | ISC | dev only: frontend |
-| globals | 17.15.0 | MIT | dev only: frontend |
+| globals | 17.15.1 | MIT | dev only: frontend |
 | hashery | 1.5.1 | MIT | dev only: frontend |
 | hermes-estree | 0.25.1 | MIT | dev only: frontend |
 | hermes-parser | 0.25.1 | MIT | dev only: frontend |
@@ -334,7 +334,7 @@
 | react-router | 8.5.5 | MIT | frontend |
 | redent | 3.0.0 | MIT | dev only: frontend |
 | require-from-string | 2.0.2 | MIT | dev only: frontend |
-| rolldown | 1.5.1 | MIT | dev only: frontend |
+| rolldown | 1.6.0 | MIT | dev only: frontend |
 | saxes | 6.0.0 | ISC | dev only: frontend |
 | scheduler | 0.28.0 | MIT | frontend |
 | semver | 6.3.2 | ISC | dev only: frontend |
@@ -356,13 +356,13 @@
 | type-check | 0.4.0 | MIT | dev only: frontend |
 | type-fest | 4.41.0 | (MIT OR CC0-1.0) | dev only: frontend |
 | typescript | 6.0.3 | Apache-2.0 | dev only: frontend |
-| typescript-eslint | 8.76.0 | MIT | dev only: frontend |
+| typescript-eslint | 8.77.0 | MIT | dev only: frontend |
 | undici | 8.14.1 | MIT | dev only: frontend |
 | undici-types | 8.9.0 | MIT | dev only: frontend |
 | update-browserslist-db | 1.4.0 | MIT | dev only: frontend |
 | uri-js | 4.4.1 | BSD-2-Clause | dev only: frontend |
 | uri-js-replace | 1.0.3 | MIT | dev only: frontend |
-| vite | 8.4.4 | MIT | dev only: frontend |
+| vite | 8.4.6 | MIT | dev only: frontend |
 | vitest | 5.1.2 | MIT | dev only: frontend |
 | w3c-xmlserializer | 6.0.0 | MIT | dev only: frontend |
 | webidl-conversions | 8.0.1 | BSD-2-Clause | dev only: frontend |

@@ -14,8 +14,9 @@ Three steps turn travel times per mode into the access weights that the 2SFCA al
    for every group and class; group mobility and car access then play no part.
 
 Public transport times come from timetables (OQ-52, #94); until then a run has no public
-transport mode and records it (:data:`NO_PUBLIC_TRANSPORT`). Group-specific travel times (R13,
-OQ-36) are not used yet: every group has the same times and differs through ``T₀`` only.
+transport mode and records it (:data:`NO_PUBLIC_TRANSPORT`). Walking times are the mean of the
+way there and the way back, with slope (R13, OQ-36). They are the same for every group, which
+differs through ``T₀`` only, until the steps of the mobility-limited group (#92).
 """
 
 from __future__ import annotations

@@ -17,7 +17,7 @@ flowchart LR
 | Who | Can |
 | --- | --- |
 | **Viewer** | see everything |
-| **Analyst** | also upload facility files and propose edits (they wait for approval) |
+| **Analyst** | also upload facility files and propose edits of facilities and roads (they wait for approval) |
 | **Administrator** | also register sources, run the base step, change the onboarding status, approve or reject changesets and submissions, create study areas, publish packages, register installations, manage users |
 
 ## Sources
@@ -28,7 +28,7 @@ A **raw source** is a versioned file: boundaries, spatial units, network, popula
 
 The spatial units may have a column `total_population` with **all residents** of each unit, not only those of the groups. The accessibility model needs it, because all residents compete for the same places. A source without the column is accepted with a warning.
 
-A network may mark **one-way edges**, as times per direction or as a direction field ([Networks in QGIS](../data-processing/network-qgis.md)); without them, every edge has the same time both ways. Large files can be registered from the terminal:
+A network may mark **one-way edges**, as times per direction or as a direction field ([Networks in QGIS](../data-processing/network-qgis.md)); without them, every edge has the same time both ways. **Walking times are for flat ground**: the platform adds the slope, from the elevation of the nodes. Large files can be registered from the terminal:
 
 ```bash
 make hub-register-source FILE=/path/boundaries.gpkg NAME="National boundaries" LAYER=boundaries SOURCE_VERSION=2026-11 LICENCE=CC-BY-4.0 ATTRIBUTION="Source agency" NOTE=DP-003
@@ -50,11 +50,29 @@ make hub-register-source FILE=/path/boundaries.gpkg NAME="National boundaries" L
 
 ![Municipality page with the base-step report](../uat/screenshots/02-hub-onboarding/02-municipality-base-report.png)
 
-The municipality page shows the **validation report** (errors, warnings, information), the sources used, the status history and the buttons **ready for review** and back. The report lists, among others, one-way edges and network parts per mode, and spatial units that reach the network but cannot come back, or the reverse: check the one-way edges there.
+The municipality page shows the **validation report** (errors, warnings, information), the sources used, the status history and the buttons **ready for review** and back. The report lists, among others, one-way edges and network parts per mode, and spatial units that reach the network but cannot come back, or the reverse: check the one-way edges there. A warning names edges that have a slope and different walking times per direction, because their slope may count twice: give their walking times for flat ground.
 
 It also warns about **facilities linked to a far node**: another node of the road network is now nearer than the one the facility was linked to when it was imported, for example because its roads were missing then. The warning gives the distance to both. The base step does not change the facility: download the **current facilities** of its municipality and import them again.
 
 A **postal code that spans two municipalities** is split at the boundary when people live on both sides: each part is a spatial unit of its own municipality, with its own residents. When the boundary crosses only uninhabited land, the postal code stays whole, in the municipality of its settlements. This needs a **settlements** source, with building blocks where there are any. The report lists the postal codes that were split and how their residents were shared; a share by residential area is an estimate ([DP-003](../data-processing/DP-003-hub-base-step.md), step 3a).
+
+### Correcting a road
+
+**Road network of this municipality**, on the municipality page, shows its road edges on a map and in a list. Choose one to see how it is drawn, its history and a form. For walking and for car, the form takes:
+
+- the **direction**: both ways, one-way from one node to the other, or not usable;
+- the **minutes** in each open direction, above 0.
+
+A tick says whether **a scenario may close it**. **Create the changeset** shows the old and new values, and an administrator approves or rejects them, as for facilities. This is for corrections of the data, for example a road that really is one-way. To try a closure, use a [scenario](scenario-editor.md).
+
+After the approval, the hub checks again whether every spatial unit can reach the network and come back, on foot and by car. The warnings appear in the changeset and on the municipality page. The study areas with this road show **Update available**.
+
+A correction stays when the base step runs again, also with a new version of the network. The two directions of a mode stay together as you corrected them. The report warns in two cases:
+
+- **The new version changed the direction or the minutes of a mode you corrected**, or whether the edge may be closed. The correction stays. Check the road, then correct it again. If the correction is still right, choose **Create the changeset** without changing a value: once it is approved, the warning stops.
+- **The correction could not be kept**, because the new version draws the edge differently or no longer has it, or because nobody could use the road any more.
+
+New roads, split edges and moved nodes come with a new version of the network source ([Networks in QGIS](../data-processing/network-qgis.md)).
 
 ## Facilities
 

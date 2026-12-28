@@ -9,7 +9,9 @@ The steps of ``paper1_known_answers.py`` (Spec 01 §4.3), with the origins of ea
 demand points (R13a, OQ-51 decision):
 
 1. travel times by Dijkstra on the demo network from each origin's node (to the facility for
-   services residents travel to; from the facility for staff-travel services);
+   services residents travel to; from the facility for staff-travel services); on foot each edge's
+   minutes on flat ground times ``exp(3.5·(|S + 0.05| − 0.05))`` with the slope ``S`` of the
+   direction walked, and the mean of the way there and the way back (R13; OQ-36);
 2. ``w(T)`` per origin, never on a mean time of the unit;
 3. demand of an origin = demand of its unit × the origin's share of the unit's residents (the
    same shares for every group);
@@ -106,13 +108,21 @@ def weekly_hours(text: str) -> float:
 
 def graph(mode: str) -> dict[str, list[tuple[str, float]]]:
     out: dict[str, list[tuple[str, float]]] = {}
+
+    def k(slope_pct: float) -> float:
+        return math.exp(3.5 * (abs(slope_pct / 100 + 0.05) - 0.05)) if mode == "walk" else 1.0
+
     for e in rows("network_edges.csv"):
         if e["mode"] != mode:
             continue
         if e["travel_time_min"]:
-            out.setdefault(e["from_node_id"], []).append((e["to_node_id"], float(e["travel_time_min"])))
+            out.setdefault(e["from_node_id"], []).append(
+                (e["to_node_id"], float(e["travel_time_min"]) * k(float(e["slope_pct"])))
+            )
         if e["travel_time_tf_min"]:
-            out.setdefault(e["to_node_id"], []).append((e["from_node_id"], float(e["travel_time_tf_min"])))
+            out.setdefault(e["to_node_id"], []).append(
+                (e["from_node_id"], float(e["travel_time_tf_min"]) * k(-float(e["slope_pct"])))
+            )
     return out
 
 
@@ -176,6 +186,10 @@ def compute() -> list[dict[str, str]]:
                 times[("to", m, node, f)] = t
             for node, t in dijkstra(from_facility[m], fnode).items():
                 times[("from", m, node, f)] = t
+    for direction, m, node, f in list(times):  # on foot the mean of both ways
+        if (direction, m) == ("to", "walk"):
+            there, back = times[("to", m, node, f)], times[("from", m, node, f)]
+            times[("to", m, node, f)] = times[("from", m, node, f)] = (there + back) / 2
 
     def w(node: str, f: str, g: str, s: str, k: str) -> float:
         if config[s]["who_travels"] == "staff":

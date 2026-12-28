@@ -36,7 +36,11 @@ from datetime import UTC, date, datetime
 from pathlib import Path, PurePosixPath
 from typing import Any
 
-from solidaritynode_core.accessibility import directed_graph, reach_problems
+from solidaritynode_core.accessibility import (
+    directed_graph,
+    reach_problems,
+    slope_may_count_twice,
+)
 from solidaritynode_core.demand import UnitPopulation, groups_above_all
 from solidaritynode_core.model import (
     OpeningHoursError,
@@ -428,6 +432,37 @@ def _check_slope(
         )
 
 
+_EDGES_NAMED = 10
+"""Edges named in one warning; the rest are counted."""
+
+
+def _slope_warnings(edges: dict[str, tuple[dict[str, Any], Any]]) -> list[str]:
+    """Warn about walking edges with a slope and different times per direction (#93; OQ-36).
+
+    Walking times in a package are for flat ground and the platform adds the slope itself. Times
+    that differ by direction may already contain it, and it would count twice. One warning, never
+    a refusal.
+    """
+    found = sorted(
+        eid
+        for eid, (props, _) in edges.items()
+        if props.get("valid_to") is None
+        and slope_may_count_twice(
+            props.get("slope_pct"),
+            props.get("travel_time_walk_min"),
+            props.get("travel_time_walk_tf_min"),
+        )
+    )
+    if not found:
+        return []
+    named = ", ".join(found[:_EDGES_NAMED]) + (", …" if len(found) > _EDGES_NAMED else "")
+    return [
+        f"network_edges: {len(found)} walking edge(s) have a slope and different walking times per "
+        f"direction ({named}). The platform adds the slope to walking times, so give them for flat "
+        "ground, or the slope may count twice"
+    ]
+
+
 class PackageError(ValueError):
     """The package is invalid or cannot be imported."""
 
@@ -811,6 +846,7 @@ def read_package(directory: Path) -> PackageContent:
     parameter_set = _parameter_set(manifest, listed, tables, features, municipalities)
     reach_warnings = [*_reach_warnings(features), *_hours_warnings(features["facilities"])]
     reach_warnings += _service_hours_warnings(features["facilities"])
+    reach_warnings += _slope_warnings(features["network_edges"])
     if parameter_set is not None:
         reach_warnings += _group_demand_warnings(tables, features)
 

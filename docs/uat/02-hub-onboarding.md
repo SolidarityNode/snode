@@ -11,7 +11,8 @@ rejects one and approves the other after resolving a conflict, publishes, and th
 installation downloads and imports the new version. Steps 55–59 check the **parameter set** of
 the study area (#121, ADR 0021): upload, refusal of a broken row, rows the package lacks, the
 `parameters/` layer and its import. Step 59d checks the warning for a limit above that of the base step
-(#368), and steps 59d-1 and 59d-2 the same warning for a neighbour's base step (#399). Step 59e publishes a study area without facilities (#366) on a fresh hub. **Synthetic data only**; no scientific
+(#368), and steps 59d-1 and 59d-2 the same warning for a neighbour's base step (#399). Steps 59d-3
+to 59d-7 correct a road edge (#188). Step 59e publishes a study area without facilities (#366) on a fresh hub. **Synthetic data only**; no scientific
 method is involved.
 
 Steps 59f–59h check postal codes that span two municipalities (OQ-58, #274). Steps 59i–59o check
@@ -89,7 +90,7 @@ build; a production build links to the platform's `major.minor`, for example `..
 | Synthetic social groups | social groups | `5c88a39f134f` |
 | Synthetic national settlements | settlements | `de792a8dbfb7` |
 | Synthetic national population | population | `539f192d350a` |
-| Synthetic national road network | network | `81d49247e264` |
+| Synthetic national road network | network | `d4978e2b129a` |
 | Synthetic national spatial units | spatial units | `29f94b9bae0a` |
 | Synthetic national boundaries | boundaries | `ef3d9ec13daa` |
 
@@ -202,6 +203,8 @@ centre 5 (fictional)", quality estimated, spatial unit A5.
 **History**: "added in changeset 2, by demo-analyst, approved by demo-admin …" and "updated in
 changeset 3, …" with `notes, services.S-SD.throughput`, source "Synthetic municipal register".
 
+(Corrections of a road edge follow the same path: steps 59d-3 to 59d-7.)
+
 **20.** On the **Facilities** page of M-A, download **Current facilities in the template** as
 XLSX and open it. ☐
 
@@ -227,8 +230,9 @@ version)". **Update available** says "No study area has changes since its last p
 **22.** Click **Publish 1.0.0**. ☐
 
 *Expected:* a progress bar until **succeeded**, then **Package versions** lists **1.0.0**
-"published" with today's date, a SHA-256 and **Download 1.0.0 (.zip)**. **Build report** under
-it says "Public transport: 10 stops, 3 lines and 70 trips in the package." (ST-D1 is in: D1
+"published" with today's date, a SHA-256 and **Download 1.0.0 (.zip)**. **Build report** opens a
+row under it, over the full width of the table (on a phone, of the screen: its text is read without
+scrolling sideways; #407), and closes again, also with Tab and Enter. It says "Public transport: 10 stops, 3 lines and 70 trips in the package." (ST-D1 is in: D1
 is within the buffer's 45 minutes), lists ST-IND (700 m) as farther than 400 m from the walking
 network (no road or path near it; the distance to a junction does not count, OQ-59, #292), and 1 trip that runs only on given dates (#195, DP-007). **Onboarding**: M-A is now "published".
 
@@ -769,6 +773,43 @@ In Greek the box says the same.
 **59d-2.** Run the base step of **M-B** again in the same way. ☐
 
 *Expected:* the yellow box is gone. Set the limit back to 45 in `.env` and run `make hub-up`.
+
+**59d-3.** Correct a road edge (#188). As `demo-analyst`: **Onboarding** → **M-A** → **Road network of
+this municipality**. Click the road between **A4** and **A5** on the map, or type `N-A4` in **Find by
+code of the edge or a node** and click **E13**. ☐
+
+*Expected:* the road is highlighted, with its two ends named **N-A4** and **N-A5**. "Drawn from
+N-A4 to N-A5 · 5000 m". The form says "both ways" for both modes: 60 and 60 minutes on foot, 10 and 10
+by car.
+
+**59d-4.** Under **By car**, type `0` in **Minutes from N-A4 to N-A5** and click **Create the
+changeset**. ☐
+
+*Expected:* the report has one error: "Edge E13, car: give the minutes as drawn (first node to
+second), a number above 0." As `demo-admin`, the changeset can only be rejected; reject it.
+
+**59d-5.** As `demo-analyst`, on the same road: under **By car**, minutes `10` again and **Direction**
+"one-way, from N-A4 to N-A5"; tick **A scenario may close it**; comment `one-way sign`; **Create the
+changeset**. ☐
+
+*Expected:* "pending · correction of a road edge · by demo-analyst · corrections" and the preview
+"car, from N-A5 to N-A4: 10 min → not passable" and "Can be closed: no → yes". There is no
+**Approve** button for the analyst.
+
+**59d-6.** As `demo-admin`: **Facilities** → **M-A** → **Changesets** → open it and **Approve**. ☐
+
+*Expected:* "approved", then under **Connectivity after the correction** a progress bar and, after a
+few seconds, "Connectivity check of M-A after a correction: 3 warning(s)." The warnings name A4,
+C1 and C2 by car: from their nodes the main network can be reached, but the way back is
+missing. The page of M-A shows the same, and **E13** has the correction in its history. **Study areas
+and packages**: study-area-a is under **Update available** with "network_edges changed: E13".
+
+**59d-7.** **Onboarding** → **M-A** → **Run the base step again**, wait for **succeeded** and open the
+road again. Then switch **Language** to Ελληνικά. ☐
+
+*Expected:* the report says "1 road edge(s) corrected in the hub keep their correction (DP-003)." and has
+the three warnings by car. The road is still one-way for cars. In Greek the form says «μονόδρομος, από
+N-A4 προς N-A5» and no English text is left except names and the texts of the package history.
 
 **59e.** A study area without facilities (#366). It needs an empty hub: run `make uat-hub` again
 (type `yes`). As `demo-admin`, click **Start onboarding of M-A**, wait for **succeeded**, and do
