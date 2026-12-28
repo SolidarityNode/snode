@@ -20,6 +20,7 @@ export function SelectedUnit({
   lens,
   values,
   unit,
+  difference,
   children,
 }: {
   /** Name of the selected spatial unit, or `null` when none is selected. */
@@ -28,6 +29,8 @@ export function SelectedUnit({
   lens: string;
   values: SelectedValue[];
   unit: string;
+  /** What changes between the values, in words with its range (`changeText`); none by default. */
+  difference?: { label: string; text: string } | null;
   children?: ReactNode;
 }) {
   const { t } = useT();
@@ -57,6 +60,11 @@ export function SelectedUnit({
                   </strong>
                 </li>
               ))}
+              {difference && (
+                <li data-testid="selected-difference">
+                  {difference.label}: <strong>{difference.text}</strong>
+                </li>
+              )}
             </ul>
             {children}
           </>

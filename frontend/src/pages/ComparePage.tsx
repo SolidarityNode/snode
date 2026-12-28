@@ -1,5 +1,5 @@
 import type { Feature, FeatureCollection } from "geojson";
-import { useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router";
 
 import { api, getCatalog, getLayer, unwrap, type Schemas } from "../api/client";
@@ -15,7 +15,7 @@ import { ALL_RESIDENTS, defaultSelection, type Selection } from "../components/s
 import {
   legendUnit,
   displayUnit,
-  differenceText,
+  changeText,
   intervalLabel,
   intervalText,
   isProbability,
@@ -163,7 +163,7 @@ export function ComparePage() {
   const routesA = useUnitRoutes(data?.run_a.id, selection?.service ?? "", mode);
   const routesB = useUnitRoutes(data?.run_b.id, selection?.service ?? "", mode);
   const place = usePlace();
-  const maxAbs = Math.max(0, ...rows.map((r) => Math.abs(r.difference_of_medians ?? 0)));
+  const maxAbs = Math.max(0, ...rows.map((r) => Math.abs(r.difference ?? 0)));
 
   const layers = useMemo(() => {
     if (!units) return { a: [], b: [], diff: [] };
@@ -224,11 +224,8 @@ export function ComparePage() {
       diff: make(
         "diff",
         (r) =>
-          r.difference_of_medians === null
-            ? ""
-            : differenceColour(r.difference_of_medians, maxAbs, indicator?.better),
-        (r) =>
-          `${t("compare.col_diff")}: ${differenceText(t, lang, r.difference_of_medians, unit, indicator?.better)}`,
+          r.difference === null ? "" : differenceColour(r.difference, maxAbs, indicator?.better),
+        (r) => `${t("compare.col_diff")}: ${changeText(t, lang, r, unit, indicator?.better)}`,
         new Set([...closedA, ...closedB]),
         // The difference map outlines the unit only: its route differs between A and B.
         routeLayers(units, null, null, selectedUnit, null),
@@ -331,14 +328,7 @@ export function ComparePage() {
     ];
   };
   const changeOf = (r: Row): WordsItem => {
-    const text = phraseText(
-      t,
-      lang,
-      selection.indicator,
-      r.difference_of_medians,
-      unit,
-      serviceName,
-    );
+    const text = phraseText(t, lang, selection.indicator, r.difference, unit, serviceName);
     return { label: t("compare.side_diff"), meaning: text ? { text, unitNote: null } : null };
   };
 
@@ -381,6 +371,7 @@ export function ComparePage() {
         onChange={setSelection}
         allResidents={data.run_a.all_residents}
       />
+      <DifferenceLine data={data} rows={rows} />
       <MapOptions value={options} onChange={setOptions} />
       <div className="compare-grid">
         <div>
@@ -436,6 +427,14 @@ export function ComparePage() {
             : []
         }
         unit={unit}
+        difference={
+          selectedRow && selectedRow.difference !== null
+            ? {
+                label: t("compare.map_diff"),
+                text: changeText(t, lang, selectedRow, unit, indicator?.better),
+              }
+            : null
+        }
       >
         {selectedRow && (
           <ResultWords
@@ -553,14 +552,10 @@ export function ComparePage() {
               <tr key={r.unit_id} {...rowProps(r.unit_id)}>
                 <th scope="row">{r.unit_name}</th>
                 <td>
-                  {(r.difference_of_medians ?? 0) !== 0 ? (
+                  {r.changed ? (
                     <strong data-testid="scenario-value">
                       <ColourMark
-                        colour={differenceColour(
-                          r.difference_of_medians ?? 0,
-                          maxAbs,
-                          indicator?.better,
-                        )}
+                        colour={differenceColour(r.difference ?? 0, maxAbs, indicator?.better)}
                       />
                       <IntervalValue
                         value={r.a.median}
@@ -590,12 +585,12 @@ export function ComparePage() {
                   />
                 </td>
                 {/* In words, as on the run page: "+36 min (worse)" (#252). */}
-                <td>{differenceText(t, lang, r.difference_of_medians, unit, indicator?.better)}</td>
+                <td>{changeText(t, lang, r, unit, indicator?.better)}</td>
                 <td>
                   <ResultWords items={wordsOf(r)} />
                   {closedA.size > 0 &&
                     selection.indicator.startsWith("travel_time") &&
-                    (r.difference_of_medians ?? 0) > 1e-9 && (
+                    (r.difference ?? 0) > 1e-9 && (
                       <p className="note" data-testid="closed-note">
                         {t("results.note_closed_road", {
                           unit: r.unit_name,
@@ -610,7 +605,47 @@ export function ComparePage() {
           </tbody>
         </table>
       </div>
-      <p className="muted">{t("compare.difference_note")}</p>
     </section>
+  );
+}
+
+/**
+ * One line on how the differences were taken (ADR 0017, "Differences"; #43): in each draw, or
+ * between the two most likely values, with what keeps the draws from being paired. Nothing for
+ * exact values.
+ */
+function DifferenceLine({ data, rows }: { data: Schemas["CompareOut"]; rows: Row[] }) {
+  const { t } = useT();
+  const kind = rows.find((r) => r.difference_kind != null)?.difference_kind;
+  if (kind !== "draws" && kind !== "medians") return null;
+  const settings = data.not_paired.filter(
+    (d) => d !== "samples_deleted" && d !== "samples_damaged" && d !== "earlier_run",
+  );
+  const [first] = data.not_paired;
+  const why =
+    settings.length > 0
+      ? t("compare.why.settings", {
+          what: settings.map((d) => label(t, "compare.other", d)).join(", "),
+        })
+      : label(t, "compare.why", first);
+  const deleted =
+    first === "samples_deleted"
+      ? [
+          { side: t("compare.side_a"), run: data.run_a },
+          { side: t("compare.side_b"), run: data.run_b },
+        ].filter(({ run }) => run.samples_state !== "available")
+      : [];
+  return (
+    <p className="muted" role="note" data-testid="compare-difference-note">
+      {kind === "draws" ? t("compare.difference_draws") : t("compare.difference_medians", { why })}
+      {deleted.map(({ side, run }, i) => (
+        <Fragment key={side}>
+          {i > 0 ? ", " : " "}
+          <Link to={`/runs/${run.id}`}>
+            {side}, {runName(t, run)}
+          </Link>
+        </Fragment>
+      ))}
+    </p>
   );
 }

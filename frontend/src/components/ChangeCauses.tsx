@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 
 import { api, unwrap } from "../api/client";
 import { useT, type MessageKey } from "../i18n/context";
-import { displayUnit, measure, num } from "./labels";
+import { displayUnit, measure, num, signed } from "./labels";
 
 /** What one facility the scenario adds gives a spatial unit (OQ-60 amendment, #317). */
 type NewFacility = { facility_id: string; median: number; low: number; high: number };
@@ -45,12 +45,6 @@ function none(s: Spread): boolean {
 /** The facilities the scenario adds that give this spatial unit some supply. */
 function newFacilities(row: CauseRow): NewFacility[] {
   return (row.new_facilities ?? []).filter((f) => !none(f));
-}
-
-/** A signed number, "+0.9" or "−0.7", or "0". */
-function signed(v: number, lang: string): string {
-  if (Math.abs(v) < SMALL) return num(0, lang);
-  return `${v > 0 ? "+" : "−"}${num(Math.abs(v), lang)}`;
 }
 
 /**

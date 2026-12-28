@@ -25,7 +25,9 @@ function row(unit: string, a: number, b: number) {
     indicator: "x",
     a: { mean: a, median: a, low: a - 0.5, high: a + 0.5 },
     b: { mean: b, median: b, low: b - 1, high: b + 1 },
-    difference_of_medians: a - b,
+    difference: a - b,
+    difference_kind: "medians",
+    changed: a !== b,
     edge_effect_warning: false,
   };
 }
@@ -43,6 +45,7 @@ function stub(unit: string, crossDataVersion: boolean) {
       rows: [row("U1", 2, 2), row("U2", 1, 10)],
       label: crossDataVersion ? "data 1.0.0 vs 1.1.0" : "scenario vs baseline",
       other_differences: [],
+      not_paired: crossDataVersion ? ["data_version"] : [],
       cross_data_version: crossDataVersion,
     }),
     "GET /data-versions/1/layers/spatial_units": () => UNITS,
@@ -119,6 +122,7 @@ describe("ComparePage", () => {
         rows: [row("U1", 2, 2)],
         label: "same data",
         other_differences: other,
+        not_paired: form === "cutoff" ? other : ["weight_form", ...other],
         cross_data_version: false,
       }),
       "GET /data-versions/1/layers/spatial_units": () => UNITS,
@@ -187,6 +191,8 @@ describe("ComparePage", () => {
         run_b: run("b", ind),
         rows: [at(row("U1", 66, 30)), at(row("U2", 6, 6))],
         label: "scenario vs baseline",
+        other_differences: [],
+        not_paired: [],
         cross_data_version: false,
       }),
       "GET /runs/a/routes": () => ({
@@ -246,6 +252,73 @@ describe("ComparePage", () => {
   });
 });
 
+describe("ComparePage difference (#43)", () => {
+  const compare = (rows: object[], notPaired: string[], extraB = {}) => {
+    recorder.current = new MapRecorder();
+    const ind = [{ ...indicator("x", "min"), better: "lower" }];
+    stubApi({
+      "GET /runs/a/compare": () => ({
+        run_a: run("a", ind, { samples_state: "available" }),
+        run_b: run("b", ind, { samples_state: "available", ...extraB }),
+        rows,
+        label: "same data",
+        other_differences: [],
+        not_paired: notPaired,
+        cross_data_version: false,
+      }),
+      "GET /data-versions/1/layers/spatial_units": () => UNITS,
+      "GET /data-versions/1/catalog": () => CATALOG,
+    });
+    show();
+    return screen.findByTestId("compare-table");
+  };
+  const drawn = {
+    difference: -2,
+    difference_low: -5,
+    difference_high: 0,
+    difference_kind: "draws",
+    changed_share: 0.9,
+    changed: true,
+  };
+
+  it("shows a difference taken in each draw with its range", async () => {
+    const table = await compare([{ ...row("U1", 2, 5), ...drawn }], []);
+    expect(table).toHaveTextContent("−2 min (most likely between −5 and 0) (better)");
+    expect(screen.getByTestId("compare-difference-note")).toHaveTextContent(
+      "The two runs use the same draws",
+    );
+  });
+
+  it.each([
+    [["parameter_set"], "The runs also differ in: parameter set."],
+    [
+      ["data_version", "weight_form", "seed"],
+      "The runs also differ in: data version, shape of the access weight, random seed.",
+    ],
+    [["samples_damaged"], "A samples file failed the integrity check."],
+    [["earlier_run"], "run the scenario again."],
+  ])("names why there is no range: %j", async (reasons, text) => {
+    const table = await compare([row("U1", 2, 5)], reasons);
+    expect(table).toHaveTextContent("−3 min (better)");
+    const note = screen.getByTestId("compare-difference-note");
+    expect(note).toHaveTextContent("between the two most likely values and has no range");
+    expect(note).toHaveTextContent(text);
+  });
+
+  it("points to Recompute samples of the run whose samples were deleted", async () => {
+    await compare([row("U1", 2, 5)], ["samples_deleted"], { samples_state: "deleted" });
+    const note = screen.getByTestId("compare-difference-note");
+    expect(note).toHaveTextContent("press “Recompute samples” on the page of:");
+    const links = within(note).getAllByRole("link");
+    expect(links.map((l) => l.getAttribute("href"))).toEqual(["/runs/b"]);
+  });
+
+  it("says nothing about exact values", async () => {
+    await compare([{ ...row("U1", 2, 5), difference_kind: "exact" }], ["seed"]);
+    expect(screen.queryByTestId("compare-difference-note")).toBeNull();
+  });
+});
+
 describe("ComparePage selected spatial unit (#267)", () => {
   it("shares one unit between the maps and the table, with both values in words", async () => {
     recorder.current = new MapRecorder();
@@ -267,6 +340,7 @@ describe("ComparePage selected spatial unit (#267)", () => {
         ],
         label: "scenario vs baseline",
         other_differences: [],
+        not_paired: ["parameter_set"],
         cross_data_version: false,
       }),
       "GET /data-versions/1/layers/spatial_units": () => UNITS,

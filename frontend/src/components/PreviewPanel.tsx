@@ -6,8 +6,9 @@ import { useT } from "../i18n/context";
 import { serverText } from "../i18n/server";
 import { DiagnosticBanner } from "./DiagnosticBanner";
 import { carTimeDefaults, notComputedGroups } from "./diagnostics";
+import { DifferenceNote } from "./DifferenceNote";
 import { ErrorMessage } from "./ErrorMessage";
-import { displayUnit, intervalLabel, label, num } from "./labels";
+import { changeText, displayUnit, intervalLabel, label, num } from "./labels";
 import { MapOptions, type MapOptionsValue } from "./MapOptions";
 import { meaningOf, whoTravels, type MeaningContext } from "./meaning";
 import { ResultMaps, type ResultPlaces } from "./ResultMaps";
@@ -310,17 +311,18 @@ function PreviewResults({
             : []
         }
         unit={unitOfMeasure}
+        difference={
+          selectedRow && selectedRow.difference !== null
+            ? {
+                label: t("results.changed"),
+                text: changeText(t, lang, selectedRow, unitOfMeasure, indicator?.better),
+              }
+            : null
+        }
       >
         {selectedWords && <ResultWords items={[selectedWords]} />}
       </SelectedUnit>
-      {/* diagnostic-v0 computes both situations itself, so it always has a difference. */}
-      {!preview.diagnostic && (
-        <p className="muted" data-testid="preview-difference-note">
-          {preview.current_situation_run_id
-            ? t("preview.difference_note")
-            : t("preview.no_difference")}
-        </p>
-      )}
+      <DifferenceNote rows={visible} />
       <p className="muted">{t("selected.table_hint")}</p>
       <ResultsTable
         rows={visible}

@@ -1,5 +1,7 @@
 import en from "../i18n/en.json";
+import type { Schemas } from "../api/client";
 import type { MessageKey, Translate } from "../i18n/context";
+import { drawShare } from "../map/coverage";
 
 /** Translate a dynamic value (status, role, indicator id …) with a prefix; fall back to the id. */
 export function label(t: Translate, prefix: string, id: string | null | undefined): string {
@@ -83,6 +85,55 @@ export function differenceText(
   return t(improves ? "result.better" : "result.worse", { amount });
 }
 
+/** A signed number with at most two decimals: "+0.9", "−0.7" or "0". */
+export function signed(value: number, lang: string): string {
+  const amount = num(Math.abs(value), lang);
+  if (amount === "0") return amount;
+  return `${value > 0 ? "+" : "−"}${amount}`;
+}
+
+/** A difference as the API gives it (ADR 0017, "Differences"; #43). */
+export type Difference = Pick<
+  Schemas["ResultRow"],
+  | "difference"
+  | "difference_low"
+  | "difference_high"
+  | "difference_kind"
+  | "changed_share"
+  | "changed"
+>;
+
+/**
+ * What a scenario, or run A against run B, changes: a difference taken draw by draw with its range,
+ * `+6.52 hours per week (most likely between +0.54 and +11.07) (worse)`; when its most likely
+ * value is 0 but it changes, also in how many draws. Any other difference as {@link differenceText}.
+ */
+export function changeText(
+  t: Translate,
+  lang: string,
+  d: Difference,
+  unit: string,
+  better: "lower" | "higher" | null | undefined,
+): string {
+  const { difference: value, difference_low: low, difference_high: high } = d;
+  if (d.difference_kind !== "draws" || value == null || low == null || high == null) {
+    return differenceText(t, lang, value, unit, better);
+  }
+  if (!d.changed) return t("result.no_change_range");
+  const words = measure(t, unit);
+  const text = t("result.likely_between", {
+    value: `${signed(value, lang)}${words ? ` ${words}` : ""}`,
+    low: signed(low, lang),
+    high: signed(high, lang),
+  });
+  if (value === 0) {
+    return `${text}, ${t("result.changes_in", { share: drawShare(d.changed_share, lang) })}`;
+  }
+  if (!better) return text;
+  const improves = better === "lower" ? value < 0 : value > 0;
+  return t(improves ? "result.better" : "result.worse", { amount: text });
+}
+
 /**
  * Name of a run's interval from its quantile levels (ADR 0017): `[0.05, 0.95]` → "90 % interval",
  * asymmetric levels → "10–95 % quantile interval", missing levels → a generic name.
@@ -117,6 +168,7 @@ export function phraseText(
   service: string,
 ): string | null {
   if (difference === null || difference === undefined) return null;
+  // (A value that changes only in some draws has a difference of 0: its text says so, not this.)
   const direction = Math.abs(difference) < 1e-9 ? "same" : difference > 0 ? "increase" : "decrease";
   const key = `phrase.${indicator}.${direction}`;
   if (!(key in en)) return null;

@@ -127,6 +127,8 @@ describe("RunPage legend (#252)", () => {
           indicator: "travel_time_walk_min",
           baseline: 30,
           difference: 36,
+          difference_kind: "exact",
+          changed: true,
         },
       ],
       "GET /runs/r2/tables/unit_changes": () => [],
@@ -470,6 +472,8 @@ describe("RunPage readable results (#162)", () => {
       baseline_low: before,
       baseline_high: before,
       difference: value - before,
+      difference_kind: "exact",
+      changed: value !== before,
     });
     stubApi({
       "GET /runs/r1": () => readable,
@@ -499,6 +503,7 @@ describe("RunPage readable results (#162)", () => {
             after_low: 66,
             after_high: 66,
             difference: 36,
+            difference_kind: "exact",
           },
         ],
         unchanged: 1,
@@ -678,6 +683,8 @@ describe("RunPage without the scenario, Paper 1 model (#356)", () => {
     baseline_low: before === null ? null : before - 2,
     baseline_high: before === null ? null : before + 2,
     difference: before === null ? null : value - before,
+    difference_kind: before === null ? null : "medians",
+    changed: before !== null && value !== before,
   });
   const show = (rows: ReturnType<typeof row>[], summary: object) => {
     stubApi({
@@ -707,6 +714,7 @@ describe("RunPage without the scenario, Paper 1 model (#356)", () => {
     after_low: 11,
     after_high: 13,
     difference: 7,
+    difference_kind: "medians",
   };
 
   it("shows both values with their ranges, in the table and in the sentence", async () => {
@@ -725,6 +733,74 @@ describe("RunPage without the scenario, Paper 1 model (#356)", () => {
     expect(cells[0]).toHaveTextContent("12 per week (most likely 11–13)");
     expect(cells[1]).toHaveTextContent("5 per week (most likely 3–7)");
     expect(cells[2]).toHaveTextContent("+7 per week (worse)");
+    // A run made before runs stored their own effect says so (#43).
+    expect(screen.getByTestId("difference-note")).toHaveTextContent(
+      "The difference is between the two most likely values, from a run of the current situation, and has no range.",
+    );
+  });
+
+  it("shows the difference taken draw by draw with its range (#43)", async () => {
+    const drawn = (unit: string, extra: object) => ({
+      ...row(unit, 9.88, 2.48),
+      difference_kind: "draws",
+      changed: true,
+      ...extra,
+    });
+    const rows = [
+      drawn("U1", {
+        difference: 6.52,
+        difference_low: 0.54,
+        difference_high: 11.07,
+        changed_share: 1,
+      }),
+      // A most likely difference of 0 that is not 0 in some draws is a change.
+      drawn("U2", { difference: 0, difference_low: 0, difference_high: 0, changed_share: 0.03 }),
+    ];
+    show(rows, {
+      changed: [
+        {
+          ...change,
+          difference: 6.52,
+          difference_low: 0.54,
+          difference_high: 11.07,
+          difference_kind: "draws",
+          changed_share: 1,
+        },
+      ],
+      unchanged: 0,
+      without_baseline: 0,
+    });
+    const text = "+6.52 per week (most likely between +0.54 and +11.07) (worse)";
+    expect(await screen.findByTestId("results-summary")).toHaveTextContent(`Unit U1: ${text}`);
+    const table = within(screen.getByTestId("results-table"));
+    const cell = (unit: RegExp) =>
+      within(table.getByRole("row", { name: unit })).getAllByRole("cell")[2];
+    expect(cell(/U1/)).toHaveTextContent(text);
+    expect(cell(/U2/)).toHaveTextContent(
+      /^0 per week \(most likely between 0 and 0\), changes in 3 % of the draws$/,
+    );
+    expect(screen.getByTestId("difference-note")).toHaveTextContent("taken draw by draw");
+    await userEvent.click(table.getByRole("row", { name: /U1/ }));
+    expect(screen.getByTestId("selected-difference")).toHaveTextContent(`Difference: ${text}`);
+  });
+
+  it("shows no change with its range where no draw changes (#43)", async () => {
+    const none = {
+      difference: 0,
+      difference_low: 0,
+      difference_high: 0,
+      difference_kind: "draws",
+      changed_share: 0,
+      changed: false,
+    };
+    show([{ ...row("U1", 5, 5), ...none }], {
+      changed: [],
+      unchanged: 1,
+      without_baseline: 0,
+    });
+    const table = await screen.findByTestId("results-table");
+    expect(table).toHaveTextContent("no change (most likely 0–0)");
+    expect(screen.queryByTestId("scenario-value")).toBeNull();
   });
 
   it("shows — without a baseline run and does not say that nothing changes", async () => {
