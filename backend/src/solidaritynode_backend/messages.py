@@ -207,6 +207,26 @@ HUB_MESSAGES: Final[Mapping[str, str]] = MappingProxyType(
             "but its nearest open node is {nearest}, {nearest_m} m away; import the facility again "
             "to link it to that node"
         ),
+        "hub.base.corrections_kept": (
+            "{count} edge(s) corrected in the hub keep their correction (DP-003)"
+        ),
+        "hub.base.correction_dropped": (
+            "edge {id}: the source now draws it between other nodes or the other way round, so "
+            "its correction in the hub was not kept; check the edge and correct it again if needed"
+        ),
+        "hub.base.correction_source_changed": (
+            "edge {id}: the source has new values where the hub has a correction; the correction "
+            "was kept, so check the edge, then correct it again or propose the same values to "
+            "confirm the correction"
+        ),
+        "hub.base.correction_no_mode": (
+            "edge {id}: with its correction in the hub and the source's new values no mode could "
+            "use it, so the correction was not kept; check the edge and correct it again if needed"
+        ),
+        "hub.base.correction_closed": (
+            "edge {id}, corrected in the hub, is no longer in the source, so it was closed and its "
+            "correction is not used; if the source now draws it as another edge, correct that edge"
+        ),
         "hub.base.population_unknown_place": (
             "population of spatial unit {unit}: not found inside it in the settlements source: "
             "{places}"
@@ -336,6 +356,38 @@ HUB_MESSAGES: Final[Mapping[str, str]] = MappingProxyType(
             "{closed} closed"
         ),
         "hub.import.status_note": "first approved facility changeset {changeset}",
+        # Hub: corrections of network edges (DP-003 step 5c; #188)
+        "hub.edge.not_found": "edge {id} not found",
+        "hub.edge.closed": "edge {id} is closed and cannot be corrected",
+        "hub.edge.no_changes": "nothing changes on edge {id}",
+        "hub.edge.confirms": (
+            "edge {id}: no value changes; approving confirms the correction after the source "
+            "changed"
+        ),
+        "hub.edge.minutes_from_to": (
+            "edge {id}, {mode}: give the minutes as drawn (from → to), a number above 0"
+        ),
+        "hub.edge.minutes_to_from": (
+            "edge {id}, {mode}: give the minutes against the drawing (to → from), a number above 0"
+        ),
+        "hub.edge.minutes_closed": (
+            "edge {id}, {mode}: minutes were given for a direction that is not open"
+        ),
+        "hub.edge.no_mode": "edge {id}: at least one mode must be able to use it",
+        "hub.edge.has_errors": "changeset {id} has errors; correct the edge again",
+        "hub.edge.stale": "edge {id} changed after this preview was made; correct it again",
+        "hub.edge.base_running": (
+            "a base step is updating the network now; approve the correction when it ends"
+        ),
+        "hub.edge.summary": "changeset {changeset} ({municipality}): edge {id} corrected",
+        "hub.edge.confirm_summary": (
+            "changeset {changeset} ({municipality}): correction of edge {id} confirmed"
+        ),
+        "hub.edge.check_summary": (
+            "connectivity check of {municipality} after a correction: {count} warning(s)"
+        ),
+        "hub.edge.check_cancelled": "the connectivity check was cancelled",
+        "hub.edge.check_failed": "the connectivity check failed: {detail}",
         # Hub: study areas, publishing and propagation (DP-006)
         "hub.study_area.bad_id": (
             "study area id {id} must be 2-63 lower-case letters, digits or hyphens"

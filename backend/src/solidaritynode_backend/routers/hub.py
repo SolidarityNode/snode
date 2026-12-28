@@ -4,10 +4,10 @@ In a municipal installation this router is not mounted, so every ``/hub`` path a
 
 Roles in the hub (ADR 0012, 0015): **viewers** read everything (sources, onboarding, coverage,
 facilities and their history, study areas, packages); **analysts** also upload facility files
-and propose manual edits (pending changesets); **administrators** also register sources, run
-the base step, change onboarding status, approve or reject changesets, create study areas and
-publish packages. Long work (base step, package assembly) runs in the worker; these handlers
-only queue it.
+and propose edits of facilities and network edges (pending changesets); **administrators** also
+register sources, run the base step, change onboarding status, approve or reject changesets,
+create study areas and publish packages. Long work (base step, connectivity check, package
+assembly) runs in the worker; these handlers only queue it.
 """
 
 from __future__ import annotations
@@ -34,6 +34,8 @@ from solidaritynode_backend.schemas.hub import (
     ChangesetOut,
     ChangesetSummaryOut,
     CoverageRowOut,
+    EdgeEditIn,
+    EdgeOut,
     FacilityEditIn,
     FacilityOut,
     HistoryEntryOut,
@@ -58,6 +60,7 @@ from solidaritynode_backend.schemas.hub import (
     StudyAreaOut,
     TokenOut,
 )
+from solidaritynode_backend.services.hub import edges as hub_edges
 from solidaritynode_backend.services.hub import facilities as fac
 from solidaritynode_backend.services.hub import installations as hub_installations
 from solidaritynode_backend.services.hub import parameter_submissions
@@ -86,6 +89,7 @@ Config = Annotated[Settings, Depends(get_settings)]
 Admin = Annotated[Principal, Depends(require_role("admin"))]
 Editor = Annotated[Principal, Depends(require_role("admin", "analyst"))]
 CHUNK = 1024 * 1024
+_JOB_KINDS = ("hub_onboard_base", "hub_network_check", "hub_publish")
 
 
 def _fail(exc: HubError) -> HTTPException:
@@ -322,7 +326,7 @@ def record(record_id: int, _: CurrentUser, db: Db) -> RecordOut:
 def job(job_id: uuid.UUID, _: CurrentUser, db: Db) -> JobOut:
     """Progress of a hub job."""
     found = _job(db, job_id)
-    if found is None or found.kind not in ("hub_onboard_base", "hub_publish"):
+    if found is None or found.kind not in _JOB_KINDS:
         raise HTTPException(status.HTTP_404_NOT_FOUND, msg("hub.error.job_not_found"))
     return found
 
@@ -331,7 +335,7 @@ def job(job_id: uuid.UUID, _: CurrentUser, db: Db) -> JobOut:
 def cancel_job(job_id: uuid.UUID, _: Admin, db: Db) -> JobOut:
     """Cancel a queued hub job, or stop a running one at its next step (nothing is stored)."""
     found = _job(db, job_id)
-    if found is None or found.kind not in ("hub_onboard_base", "hub_publish"):
+    if found is None or found.kind not in _JOB_KINDS:
         raise HTTPException(status.HTTP_404_NOT_FOUND, msg("hub.error.job_not_found"))
     PostgresJobRunner(db).cancel(str(job_id))
     db.commit()
@@ -401,9 +405,14 @@ def facility_history(facility_id: str, _: CurrentUser, db: Db) -> list[dict[str,
 
 def _changeset(db: Session, changeset_id: int) -> ChangesetOut:
     try:
-        return ChangesetOut(**fac.changeset_detail(db, changeset_id))
+        out = ChangesetOut(**fac.changeset_detail(db, changeset_id))
     except HubError as exc:
         raise _fail(exc) from None
+    if out.kind == "edge" and out.status == "approved":
+        where = "r.kind = 'network_check' AND r.inputs @> CAST(:i AS jsonb)"
+        found = _records(db, where, {"i": f'[{{"changeset_id": {int(changeset_id)}}}]'})
+        out.network_check = found[0] if found else None
+    return out
 
 
 @router.post(
@@ -485,6 +494,45 @@ def facility_edit(body: FacilityEditIn, user: Editor, db: Db, settings: Config) 
     return _changeset(db, changeset_id)
 
 
+# --- Network edges (ADR 0024; DP-003 step 5c) --------------------------------------------------
+
+
+@router.get("/edges", response_model=list[EdgeOut])
+def edges(
+    _: CurrentUser, db: Db, municipality: Annotated[str, Query(min_length=1)]
+) -> list[dict[str, Any]]:
+    """List the open network edges of a municipality, for the map and the list."""
+    return hub_edges.list_edges(db, municipality)
+
+
+@router.get("/edges/{edge_id}/history", response_model=list[HistoryEntryOut])
+def edge_history(edge_id: str, _: CurrentUser, db: Db) -> list[dict[str, Any]]:
+    """Every approved correction of an edge, with author, date and approver."""
+    try:
+        return hub_edges.edge_history(db, edge_id)
+    except HubError as exc:
+        raise _fail(exc) from None
+
+
+@router.post("/edges/edits", response_model=ChangesetOut, status_code=status.HTTP_201_CREATED)
+def edge_edit(body: EdgeEditIn, user: Editor, db: Db) -> ChangesetOut:
+    """Propose a correction of an edge: direction and minutes per mode, closable (pending)."""
+    try:
+        changeset_id = hub_edges.edge_changeset(
+            db,
+            body.edge_id,
+            {m: hub_edges.ModeEdit(**e.model_dump()) for m, e in body.modes.items()},
+            body.closable,
+            body.comment,
+            user.id,
+        )
+    except HubError as exc:
+        db.rollback()
+        raise _fail(exc) from None
+    db.commit()
+    return _changeset(db, changeset_id)
+
+
 @router.get("/changesets", response_model=list[ChangesetSummaryOut])
 def changesets(_: CurrentUser, db: Db, municipality: str | None = None) -> list[dict[str, Any]]:
     """List changesets, newest first."""
@@ -516,17 +564,25 @@ def changeset_report(
 def approve(
     changeset_id: int, body: ApproveIn, admin: Admin, db: Db, settings: Config
 ) -> ChangesetOut:
-    """Apply a changeset (administrators); a complete list needs the number to close."""
+    """Apply a changeset (administrators); a complete list needs the number to close.
+
+    Approving a correction of an edge also queues the connectivity check (``network_check``).
+    """
     try:
-        fac.approve_changeset(
-            db,
-            settings,
-            changeset_id,
-            admin.id,
-            body.comment,
-            body.confirm_close,
-            body.resolutions,
-        )
+        if fac.changeset_row(db, changeset_id)["kind"] == "edge":
+            hub_edges.approve_edge_changeset(
+                db, PostgresJobRunner(db), changeset_id, admin.id, body.comment
+            )
+        else:
+            fac.approve_changeset(
+                db,
+                settings,
+                changeset_id,
+                admin.id,
+                body.comment,
+                body.confirm_close,
+                body.resolutions,
+            )
     except HubError as exc:
         db.rollback()
         raise _fail(exc) from None

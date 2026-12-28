@@ -10,6 +10,7 @@ import { label } from "../../components/labels";
 import { useT } from "../../i18n/context";
 import { serverText } from "../../i18n/server";
 import { ChecksList } from "./ChecksList";
+import { NetworkCheck } from "./NetworkCheck";
 import { COVERAGE_LAYERS } from "./shared";
 import { formatDateTime } from "../../components/dates";
 
@@ -73,6 +74,8 @@ export function HubMunicipalityPage() {
     );
   }
   const latest = detail.records.find((r) => r.kind === "onboarding_base");
+  // Shown until the next base step, which runs the same check on the corrected network.
+  const check = detail.records.find((r) => r.kind === "network_check");
   const running = detail.job && !jobFinished(detail.job);
   return (
     <section aria-labelledby="municipality-title">
@@ -106,6 +109,11 @@ export function HubMunicipalityPage() {
         {detail.status !== "not_started" && (
           <Link className="button" to={`/facilities?municipality=${detail.municipality_id}`}>
             {t("hub.municipality.facilities_link")}
+          </Link>
+        )}
+        {detail.layers.network && detail.layers.network.status !== "missing" && (
+          <Link className="button" to={`/onboarding/${detail.municipality_id}/edges`}>
+            {t("hub.municipality.edges_link")}
           </Link>
         )}
       </p>
@@ -150,6 +158,10 @@ export function HubMunicipalityPage() {
         </div>
       ) : (
         <p className="muted">{t("hub.base.none")}</p>
+      )}
+
+      {check && check.id > (latest?.id ?? 0) && (
+        <NetworkCheck key={check.id} check={check} heading="h3" />
       )}
 
       <h3>{t("hub.municipality.history")}</h3>

@@ -11,6 +11,7 @@ import { fieldValue } from "../../components/changesetFields";
 import { serverText } from "../../i18n/server";
 import { municipalityLabel } from "./municipality";
 import { ChecksList } from "./ChecksList";
+import { NetworkCheck } from "./NetworkCheck";
 import { formatDateTime } from "../../components/dates";
 
 /**
@@ -42,6 +43,7 @@ export function ChangesetView({
   const pending = changeset.status === "pending";
   const isAdmin = user?.role === "admin";
   const closing = summary.close ?? 0;
+  const edge = changeset.kind === "edge";
   // A municipal submission is decided only after Start review; reading it does not start it, so
   // the municipality can still withdraw it until then (ADR 0014 A4).
   const awaitingReview = changeset.kind === "submission" && !changeset.review_started_at;
@@ -103,7 +105,8 @@ export function ChangesetView({
       </h3>
       <p data-testid="changeset-status">
         {label(t, "hub.changeset_status", changeset.status)} ·{" "}
-        {label(t, "hub.changeset_kind", changeset.kind)} · {changeset.file_name ?? ""}
+        {label(t, "hub.changeset_kind", changeset.kind)}
+        {!edge && <> · {changeset.file_name ?? ""}</>}
         {changeset.kind !== "submission" && (
           <> · {t("hub.changeset.by", { user: changeset.created_by_name ?? "—" })}</>
         )}
@@ -150,6 +153,9 @@ export function ChangesetView({
       <ChangesetPreview
         items={changeset.items}
         facilityLink={(id) => `/facilities/${id}`}
+        edgeLink={(id) =>
+          `/onboarding/${changeset.municipality_id}/edges?edge=${encodeURIComponent(id)}`
+        }
         extra={(item) =>
           item.conflict && !withdrawn ? (
             <ConflictBox
@@ -219,7 +225,11 @@ export function ChangesetView({
               {t("hub.changeset.reject")}
             </button>
           </p>
-          {errors > 0 && <p className="warning">{t("hub.changeset.fix_errors")}</p>}
+          {errors > 0 && (
+            <p className="warning">
+              {t(edge ? "hub.edge.fix_errors" : "hub.changeset.fix_errors")}
+            </p>
+          )}
           {unresolved && <p className="warning">{t("hub.conflict.resolve_first")}</p>}
         </div>
       )}
@@ -232,6 +242,13 @@ export function ChangesetView({
           })}
           {changeset.decision_comment ? ` · ${changeset.decision_comment}` : ""}
         </p>
+      )}
+      {changeset.network_check && (
+        <NetworkCheck
+          key={changeset.network_check.id}
+          check={changeset.network_check}
+          heading="h4"
+        />
       )}
     </section>
   );

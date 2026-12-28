@@ -549,7 +549,8 @@ def pending_changes(
                 "SELECT r.id, r.kind, r.municipality_id, r.summary, r.finished_at, "
                 "r.affected_municipalities, r.outputs, c.is_correction "
                 "FROM hub_processing_records r LEFT JOIN hub_changesets c ON c.record_id = r.id "
-                "WHERE r.kind IN ('onboarding_base', 'facility_changeset') "
+                "WHERE r.kind IN ('onboarding_base', 'facility_changeset', "
+                "'network_changeset') "
                 "AND r.status = 'succeeded' AND r.changed AND r.id > :since "
                 "AND (CAST(:until AS integer) IS NULL OR r.id <= :until) "
                 "AND r.affected_municipalities && :area ORDER BY r.id"
@@ -557,14 +558,17 @@ def pending_changes(
             {"since": since, "until": until_record, "area": [*core, *buffer]},
         ).mappings()
     ]
-    # A base step counts only if it touched a feature of this package (a neighbour's onboarding
-    # also adds features around the neighbour that never enter this study area).
+    # A base step or a corrected edge counts only if it touched a feature of this package (a
+    # neighbour's onboarding also adds features around it that never enter this study area).
     in_package = {str(f["feature_id"]) for rows in now.values() for f in rows}
 
     def touches(record: Mapping[str, Any]) -> bool:
+        outputs = record.get("outputs") or {}
+        if record["kind"] == "network_changeset":
+            return any(fid in in_package for fid in outputs.get("updated", []))
         if record["kind"] != "onboarding_base":
             return True
-        layers = (record.get("outputs") or {}).get("layers", {})
+        layers = outputs.get("layers", {})
         return any(
             fid in in_package
             for entry in layers.values()
@@ -1295,7 +1299,8 @@ def _manifest(
         for r in db.execute(
             text(
                 "SELECT DISTINCT licence, attribution FROM hub_changesets "
-                "WHERE status = 'approved' AND municipality_id = ANY(:m) ORDER BY 1, 2"
+                "WHERE status = 'approved' AND kind <> 'edge' "
+                "AND municipality_id = ANY(:m) ORDER BY 1, 2"
             ),
             {"m": [*core, *buffer]},
         ).mappings()

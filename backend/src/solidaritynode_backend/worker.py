@@ -398,9 +398,11 @@ def build_worker(settings: Settings, engine: Engine | None = None) -> Worker:
     }
     if settings.deployment_mode == "hub":
         from solidaritynode_backend.services.hub.base import BASE_JOB_KIND, run_base
+        from solidaritynode_backend.services.hub.edges import CHECK_JOB_KIND, run_network_check
         from solidaritynode_backend.services.hub.publish import PUBLISH_JOB_KIND, run_publish
 
         handlers[BASE_JOB_KIND] = partial(run_base, engine, settings)
+        handlers[CHECK_JOB_KIND] = partial(run_network_check, engine, settings)
         handlers[PUBLISH_JOB_KIND] = partial(run_publish, engine, settings)
     # Retention of run samples (ADR 0017): delete expired samples files, at most once per check;
     # and the previews nobody reads any more.

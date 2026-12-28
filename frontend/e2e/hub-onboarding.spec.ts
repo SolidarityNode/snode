@@ -34,6 +34,9 @@ const PERMISSIONS: [string, string, "viewer" | "analyst" | "admin"][] = [
   ["GET", "/hub/facilities/HF-999999/history", "viewer"],
   ["POST", "/hub/facility-imports", "analyst"],
   ["POST", "/hub/facilities/edits", "analyst"],
+  ["GET", "/hub/edges?municipality=M-A", "viewer"],
+  ["GET", "/hub/edges/E99/history", "viewer"],
+  ["POST", "/hub/edges/edits", "analyst"],
   ["GET", "/hub/changesets", "viewer"],
   ["GET", "/hub/changesets/999999", "viewer"],
   ["GET", "/hub/changesets/999999/report", "viewer"],
@@ -193,6 +196,40 @@ test("onboard, import facilities, publish, and import the package in a municipal
   await expect(page.getByRole("link", { name: "Download 1.0.0 (.zip)" })).toBeVisible({
     timeout: 90_000,
   });
+
+  // Correct a road edge (#188): E13 one-way for cars leaves A4 without a way back, and the study
+  // area gets an update. Then open it again, so the next package holds the data of the sources.
+  await page.getByRole("link", { name: "Onboarding", exact: true }).click();
+  await page.getByRole("link", { name: /M-A/ }).first().click();
+  await page.getByRole("link", { name: "Road network of this municipality" }).click();
+  const correct = async (direction: string, difference: string, outcome: string) => {
+    await page.getByLabel(/^Find by code/).fill("N-A4");
+    await page.getByRole("button", { name: "E13" }).click();
+    const car = page.getByRole("group", { name: "By car" });
+    await car.getByLabel("Direction").selectOption(direction);
+    const back = car.getByLabel("Minutes from N-A5 to N-A4");
+    if (direction === "both") await back.fill("10");
+    else await expect(back).toHaveCount(0);
+    await page.getByRole("button", { name: "Create the changeset" }).click();
+    await expect(page.getByTestId("changeset-preview")).toContainText(difference);
+    await page.getByRole("button", { name: "Approve" }).click();
+    await expect(page.getByTestId("changeset-status")).toContainText("approved");
+    await expect(page.getByTestId("network-check")).toContainText(outcome, { timeout: 60_000 });
+  };
+  await correct(
+    "forward",
+    "car, from N-A5 to N-A4: 10 min → not passable",
+    "Spatial unit A4, car: from its node N-A4 the main network can be reached, but the way back",
+  );
+  await expect(page.getByTestId("edge-history").getByRole("listitem")).toHaveCount(1);
+  await page.getByRole("link", { name: "Study areas and packages" }).click();
+  await expect(page.getByText("network_edges changed: E13").first()).toBeVisible();
+  await page.goto(`${HUB}/onboarding/M-A/edges`);
+  await correct(
+    "both",
+    "car, from N-A5 to N-A4: not passable → 10 min",
+    "Connectivity check of M-A after a correction: 0 warning(s)",
+  );
 
   // Download the archive and import it in the municipal installation (Admin screen).
   const download = await page.request.get(

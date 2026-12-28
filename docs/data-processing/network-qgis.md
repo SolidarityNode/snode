@@ -33,6 +33,9 @@ travelled.
 A QGIS direction field with `forward` / `backward` / `both` can be kept as it is, named
 `oneway_car` or `oneway_walk`.
 
+A single wrong direction or travel time needs no new source: correct it in the hub
+([DP-003](DP-003-hub-base-step.md), step 5c). New roads, split edges and moved nodes come from here.
+
 ## From a data package to QGIS
 
 1. Open the package's `layers.gpkg` in QGIS and add the layer `network_edges`.

@@ -88,7 +88,8 @@ def municipality_coverage(
         for m, cid, at in db.execute(
             text(
                 "SELECT DISTINCT ON (municipality_id) municipality_id, id, decided_at "
-                "FROM hub_changesets WHERE status = 'approved' AND municipality_id = ANY(:m) "
+                "FROM hub_changesets WHERE status = 'approved' AND kind <> 'edge' "
+                "AND municipality_id = ANY(:m) "
                 "ORDER BY municipality_id, decided_at DESC, id DESC"
             ),
             {"m": wanted},
