@@ -539,12 +539,12 @@ def test_a_cutoff_run_never_stands_for_the_current_situation(as_admin, as_analys
     assert "w_form" not in companion["config"]
     worker.run_until_idle()
 
-    # No cut-off run of the current situation yet: no value without the scenario.
+    # No cut-off run of the current situation yet: nothing to compare with, but the run has its
+    # own values without the scenario, in its own form (#43).
     refused = as_analyst.get(f"/runs/{cut['id']}/compare")
     assert refused.status_code == 409
     assert "plain cut-off" in refused.json()["detail"]
-    rows = as_analyst.get(f"/runs/{cut['id']}/results", params=GAP).json()
-    assert all(r["baseline"] is None for r in rows)
+    own = as_analyst.get(f"/runs/{cut['id']}/results", params=GAP).json()
 
     current = as_analyst.post(
         "/runs", json={"scenario_id": baseline["scenario_id"], **cutoff_config}
@@ -554,8 +554,9 @@ def test_a_cutoff_run_never_stands_for_the_current_situation(as_admin, as_analys
         b = as_analyst.get(f"/runs/{run['id']}/compare").json()["run_b"]
         assert b["id"] == expected["id"]
     rows = as_analyst.get(f"/runs/{plain['id']}/results", params=GAP).json()
-    values = as_analyst.get(f"/runs/{baseline['id']}/results", params=GAP).json()
-    assert [r["baseline"] for r in rows] == [r["median"] for r in values]
+    for scenario_rows, of_form in ((rows, baseline), (own, current)):
+        values = as_analyst.get(f"/runs/{of_form['id']}/results", params=GAP).json()
+        assert [r["baseline"] for r in scenario_rows] == [r["median"] for r in values]
 
     # Two forms are compared only for the same scenario, never together with another change.
     same = as_analyst.get(f"/runs/{cut['id']}/compare", params={"with": plain["id"]})

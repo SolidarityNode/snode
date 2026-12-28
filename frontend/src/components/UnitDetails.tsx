@@ -97,27 +97,29 @@ export function UnitDetails({
       ) : (
         <>
           <p className="muted">{t("details.lens", { group: groupName, service: serviceName })}</p>
-          <table data-testid="unit-details-table">
-            {withScenario && (
-              <thead>
-                <tr>
-                  <th scope="col">{t("results.indicator")}</th>
-                  <th scope="col">{t("results.value")}</th>
-                  <th scope="col">{t("results.before")}</th>
-                  <th scope="col">{t("results.changed")}</th>
-                </tr>
-              </thead>
-            )}
-            <tbody>
-              {SHOWN.filter((id) => unitOf.has(id)).map((id) => (
-                <tr key={id}>
-                  <th scope="row">{label(t, "indicator", id)}</th>
-                  <td>{text(id)}</td>
-                  {withScenario && effect(id).map((cell, i) => <td key={i}>{cell}</td>)}
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <div className="table-scroll" tabIndex={0}>
+            <table data-testid="unit-details-table">
+              {withScenario && (
+                <thead>
+                  <tr>
+                    <th scope="col">{t("results.indicator")}</th>
+                    <th scope="col">{t("results.value")}</th>
+                    <th scope="col">{t("results.before")}</th>
+                    <th scope="col">{t("results.changed")}</th>
+                  </tr>
+                </thead>
+              )}
+              <tbody>
+                {SHOWN.filter((id) => unitOf.has(id)).map((id) => (
+                  <tr key={id}>
+                    <th scope="row">{label(t, "indicator", id)}</th>
+                    <td>{text(id)}</td>
+                    {withScenario && effect(id).map((cell, i) => <td key={i}>{cell}</td>)}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
           <p className="muted">{t("details.classes_note")}</p>
           <GapExplanation
             runId={runId}
