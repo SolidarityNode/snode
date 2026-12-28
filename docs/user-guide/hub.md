@@ -28,7 +28,7 @@ A **raw source** is a versioned file: boundaries, spatial units, network, popula
 
 The spatial units may have a column `total_population` with **all residents** of each unit, not only those of the groups. The accessibility model needs it, because all residents compete for the same places. A source without the column is accepted with a warning.
 
-A network may mark **one-way edges**, as times per direction or as a direction field ([Networks in QGIS](../data-processing/network-qgis.md)); without them, every edge has the same time both ways. Large files can be registered from the terminal:
+A network may mark **one-way edges**, as times per direction or as a direction field ([Networks in QGIS](../data-processing/network-qgis.md)); without them, every edge has the same time both ways. **Walking times are for flat ground**: the platform adds the slope, from the elevation of the nodes. Large files can be registered from the terminal:
 
 ```bash
 make hub-register-source FILE=/path/boundaries.gpkg NAME="National boundaries" LAYER=boundaries SOURCE_VERSION=2026-11 LICENCE=CC-BY-4.0 ATTRIBUTION="Source agency" NOTE=DP-003
@@ -50,7 +50,7 @@ make hub-register-source FILE=/path/boundaries.gpkg NAME="National boundaries" L
 
 ![Municipality page with the base-step report](../uat/screenshots/02-hub-onboarding/02-municipality-base-report.png)
 
-The municipality page shows the **validation report** (errors, warnings, information), the sources used, the status history and the buttons **ready for review** and back. The report lists, among others, one-way edges and network parts per mode, and spatial units that reach the network but cannot come back, or the reverse: check the one-way edges there.
+The municipality page shows the **validation report** (errors, warnings, information), the sources used, the status history and the buttons **ready for review** and back. The report lists, among others, one-way edges and network parts per mode, and spatial units that reach the network but cannot come back, or the reverse: check the one-way edges there. A warning names edges that have a slope and different walking times per direction, because their slope may count twice: give their walking times for flat ground.
 
 It also warns about **facilities linked to a far node**: another node of the road network is now nearer than the one the facility was linked to when it was imported, for example because its roads were missing then. The warning gives the distance to both. The base step does not change the facility: download the **current facilities** of its municipality and import them again.
 

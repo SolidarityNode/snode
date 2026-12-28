@@ -3,6 +3,9 @@
 What changed in SolidarityNode and what you can do now, in a few lines. Details are in the [changelog](../../CHANGELOG.md) and the user guide. This page is also in Greek: choose **Ελληνικά** in the language menu.
 
 <!-- BEGIN GENERATED: news-index (scripts/docs_indexes.py; do not edit by hand) -->
+- **28 Dec 2026** · [Where the estimate is least certain, and the totals of the municipality](2026-12-28-uncertainty-and-totals.md): A run now shows on the map where the service gap is least certain, and gives the totals of the whole municipality.
+- **27 Dec 2026** · [Why the service gap is high, and what to try](2026-12-27-why-the-gap-is-high.md): A run now says why the service gap of a spatial unit is high, and helps you choose which scenario to try.
+- **27 Dec 2026** · [Walking uphill takes longer, and the platform counts it](2026-12-27-walking-slope.md): Walking times now count the slope of each road, uphill and downhill.
 - **27 Dec 2026** · [See the results of a scenario before you save it](2026-12-27-scenario-preview.md): The scenario editor now shows the results of your changes on the map before you save them.
 - **27 Dec 2026** · [Correct a road in the hub](2026-12-27-road-corrections.md): In the hub you can now correct the direction and travel times of a road through a form.
 - **27 Dec 2026** · [See what limits each facility](2026-12-27-capacity-limits.md): The details of a facility now say what limits its capacity, how reliable the data are and when to check them.

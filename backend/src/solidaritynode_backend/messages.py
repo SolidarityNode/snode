@@ -96,7 +96,13 @@ HUB_MESSAGES: Final[Mapping[str, str]] = MappingProxyType(
         ),
         "hub.base.elevation_value": "network node {id}: elevation_m is not a number of metres",
         "hub.base.no_elevation": (
-            "{count} network node(s) have no elevation: the slope of their edges is left empty"
+            "{count} network node(s) have no elevation: the slope of their edges is left empty "
+            "and they count as flat on foot"
+        ),
+        "hub.base.slope_twice": (
+            "{count} walking edge(s) have a slope and different walking times per direction "
+            "({edges}). The platform adds the slope to walking times, so give them for flat "
+            "ground, or the slope may count twice"
         ),
         "hub.base.steps": (
             "{count} edge(s) are flights of steps; OpenStreetMap often lacks steps, so check "

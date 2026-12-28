@@ -240,14 +240,19 @@ def _one_way_problems(
     return problems
 
 
-def _edge(change: NewEdge) -> NetworkEdge:
-    """A new edge of the scenario, the same time both ways (ADR 0016)."""
+def _edge(area: StudyArea, change: NewEdge) -> NetworkEdge:
+    """A new edge of the scenario, the same time both ways (ADR 0016).
+
+    Its walking time is for flat ground, and its slope comes from the elevation of its two nodes;
+    when one is unknown the edge is flat (OQ-36, 2026-12-26; Spec 01 R13).
+    """
     return NetworkEdge(
         change.id,
         change.from_node,
         change.to_node,
         dict(change.travel_time_min),
         change.closable,
+        slope_pct=area.slope_between(change.from_node, change.to_node),
     )
 
 
@@ -338,7 +343,7 @@ def _network(
             and intervention.id not in edges
             and {intervention.from_node, intervention.to_node} <= nodes
         ):
-            edges[intervention.id] = _edge(intervention)
+            edges[intervention.id] = _edge(area, intervention)
             times = ", ".join(
                 message("change.travel_time", mode=m, minutes=t)
                 for m, t in sorted(intervention.travel_time_min.items())

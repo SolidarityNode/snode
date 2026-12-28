@@ -71,6 +71,8 @@ Car times include traffic and the time to park, by the type of zone the road or 
 
 Public transport is not counted: residents without a car walk to the facilities. A line under the title says so.
 
+**Walking times include the slope** of each road: a walk takes longer uphill and a little less on a gentle descent. A line under the title says so. It also says how many roads have no slope in the data and count as flat, or that all of them do. The travel-time run shows the way there; the service gap uses the mean of the way there and the way back.
+
 **Selected spatial unit:** the map and the table share one selected spatial unit. Click it on the map, and its table row is highlighted and comes into view; click a row, and the map outlines the spatial unit. With the keyboard, move between the rows with Tab or the arrow keys and press Enter or Space. The box **Selected spatial unit** under the map shows its value, its range and what they mean.
 
 **In plain words:** the **Notes** of every row say what the number means, for example: "In a typical week, about 5 appointments for “Social services desk” that the residents of Unit A5 in the group “Older people” without a car would ask for are not covered by the facilities they can reach. These are appointments for the whole spatial unit, not per person. One appointment is one visit to the facility." The number in the sentence is rounded; the exact value and its range are next to it. When the most likely value is 0, the sentence says so, and the range shows how high the value may go.
@@ -79,6 +81,20 @@ Public transport is not counted: residents without a car walk to the facilities.
 
 **Why the supply changes:** on a scenario run, this section gives one sentence per spatial unit whose supply changes, for the chosen group and service. For example: "A1: the supply of Home care rises by 0.9 hours per week (most likely between +0.4 and +2.6). The trip to the facilities gets worse (−0.7), but hours per person at the facilities rise (+1.6)." The change is shared between two causes: the trip to the facilities (for home care, the staff's trip to the spatial unit) and hours per person at the facilities. A facility the scenario adds is a cause of its own, named first: "The new facility F-NEW adds (+4)." **Details** have a line for each new facility and split hours per person into capacity and competition, each with its range. The parts add up to the change in every draw.
 
+**Why the service gap is high:** the details of a spatial unit also explain its service gap by four causes: demand, access without a car, access with a car, and capacity in reach.
+
+- **Standing difficulty** names what is unfavourable, compared with the other spatial units, in at least 90 % of the draws (provisional). It shows where to act.
+- **What a high service gap depends on** names the value that best tells the draws with a high service gap from the others. It shows what is worth measuring better.
+- The table says how often each cause is low, medium or high in the draws with a high service gap, next to all the draws and to the whole area.
+
+A draw is one possible value of what is not known exactly, not a week. A service gap is high when more than 30 % of the demand is left unmet (provisional). The explanation says what goes together with a high service gap, not what causes it.
+
+**What if only one cause changed:** this section is about the whole area, not one spatial unit. Choose one cause and set it low, medium or high. You see how likely a low, medium or high service gap would be, next to today. For example: "If capacity in reach were high, the probability of a high service gap would fall from 35 % to about 13 %."
+
+It is a guide to which scenario to try, not a result; only a [scenario](scenario-editor.md) measures the change in hours or appointments. A state that never appeared in the model's draws cannot be chosen. An answer that is not accurate is in a closed section, with the reason. Where the staff travel to the residents, access with a car cannot be set alone.
+
+Runs of the diagnostic model and of earlier versions of the Paper 1 model have no explanation and no guide, and say so.
+
 ## Read the results
 
 ![Results of a run: banner, map, legend and table](../uat/screenshots/01-platform/06-run-results.png)
@@ -86,12 +102,12 @@ Public transport is not counted: residents without a car walk to the facilities.
 1. The yellow banner, on runs of the diagnostic model: **Diagnostic model: not a research result.** Its link **What the platform computes** opens [the method page](method.md).
 2. Under **Show**, choose the **Group**, **Service** and **Indicator**.
 3. The **map** colours the spatial units of the municipality; those of a neighbouring municipality are grey ("Not reported"). The road network, the roads the scenario closes (thick and dashed), the starting point of each spatial unit (the dot from which its travel times are measured) and the facilities that offer the chosen service are drawn over the map (switch them off in **Map layers**). In the table, a value that changes with the scenario is **bold** with a small square in its map colour, and the notes name the road the scenario closes when the trip gets longer. Purple outlines mark the [edge effect](faq.md#what-is-the-edge-effect). A sentence above the legend says what the colours mean and which way is better: **blue is better, orange is worse**, and the two ends of the scale are named in words (for a walking time, "shorter time (better)" and "longer time (worse)"). An indicator without a better or a worse (a count, the diagnostic noise) is drawn in greys, and its sentence says so.
-4. **Route of a spatial unit** (travel-time indicators): click a spatial unit on the map or in the table, or choose it under **Route of a spatial unit**. The map outlines the spatial unit and draws, in yellow, its nearest facility that offers the service and the quickest route to it with the scenario; the legend names all three. A sentence says it in words, with and without the scenario, for example "Unit A3: with the scenario, the nearest facility that offers Home care is Community centre 1, 66 min; without it, the same facility, 30 min (walking)." The minutes are the run's travel times.
+4. **Route of a spatial unit** (travel-time indicators): click a spatial unit on the map or in the table, or choose it under **Route of a spatial unit**. The map outlines the spatial unit and draws, in yellow, its nearest facility that offers the service and the quickest route to it with the scenario; the legend names all three. A sentence says it in words, with and without the scenario, for example "Unit A3: with the scenario, the nearest facility that offers Home care is Community centre 1, 66.55 min; without it, the same facility, 30.28 min (walking)." The minutes are the run's travel times.
 
     ![The route of A3 on the run map](../uat/screenshots/01-platform/21-run-route.png)
 
-5. A **sentence** above the table says what changes with the scenario, for example: "With the scenario, “Shortest walking time …” changes in 1 of the 6 postal codes (ΤΚ): Unit A3, from 30 min to 66 min (+36 min (worse)). It does not change in the other 5."
-6. The **table** gives, per postal code (ΤΚ), its name and code, the value **With the scenario**, the value **Without the scenario**, the **Difference** (with "better" or "worse" when the indicator has a direction, and under it a sentence on what it means, for example "on foot, people need 36 min more to reach the nearest facility offering Home care") and **Notes**: in a Paper 1 run the value in plain words, "⚠ at the municipality's edge" ([edge effect](faq.md#what-is-the-edge-effect)) and a small mark for estimated or open data. Hover over a note for its explanation. The first column is named after the spatial units of the data package: "Postal code (ΤΚ)" in Greek municipalities, otherwise "Spatial unit".
+5. A **sentence** above the table says what changes with the scenario, for example: "With the scenario, “Shortest walking time …” changes in 1 of the 6 postal codes (ΤΚ): Unit A3, from 30.28 min to 66.55 min (+36.27 min (worse)). It does not change in the other 5."
+6. The **table** gives, per postal code (ΤΚ), its name and code, the value **With the scenario**, the value **Without the scenario**, the **Difference** (with "better" or "worse" when the indicator has a direction, and under it a sentence on what it means, for example "on foot, people need 36.27 min more to reach the nearest facility offering Home care") and **Notes**: in a Paper 1 run the value in plain words, "⚠ at the municipality's edge" ([edge effect](faq.md#what-is-the-edge-effect)) and a small mark for estimated or open data. Hover over a note for its explanation. The first column is named after the spatial units of the data package: "Postal code (ΤΚ)" in Greek municipalities, otherwise "Spatial unit".
 
     In a Paper 1 run, the value **Without the scenario** is that of the latest finished run of the current situation, the one **Compare with baseline** uses. The **Difference** is the difference of the two most likely values; it has no range of its own. When there is no such run, both columns show "—" and the sentence above the table says that there is no value to compare with.
 
@@ -101,11 +117,12 @@ Public transport is not counted: residents without a car walk to the facilities.
 
 **Map layers** (both off by default):
 
-- **Uncertainty**: a second map, in blues, of the width of the 90 % interval;
+- **Uncertainty**: a second map, in greys, of how wide the range is: the darker a spatial unit, the less certain its value. In a Paper 1 run it shows the range of the **service gap ratio**, so large and small spatial units can be compared; **Range of** switches it to the chosen indicator. Under it, a sentence names the spatial units with the widest and the narrowest range, for example "Widest range: Unit A4, 0.55 (most likely 0–0.82), width 0.82." A wide range does not mean a large service gap;
 - **Data quality**: hatching for estimated data, dots for open data.
 
 Below the table:
 
+- **Totals for the municipality** (Paper 1 runs): the estimated demand, the supply and the service gap of the whole municipality for the chosen group and service, each with its range, and the service gap in plain words. The range is that of the total, not the sum of the ranges of the spatial units. A service gap can remain even when the total supply is larger than the total demand, because supply left over in one spatial unit does not cover another. Shares, such as the service gap ratio, have no total. When a spatial unit has no value, the total is not given and the spatial unit is named.
 - **Hand-check of travel times**: the diagnostic travel times are checked against hand-computed values from the data package.
 - **What the scenario changes, per postal code (ΤΚ)**: each change in words, with the names of the facilities and services, for example "Community centre 1: Home care: staff from 4 to 4.8" or "network edge E02 is closed".
 - **Changes applied in this run** (Paper 1 runs of a scenario): each change in words, for example "F1: S-HC staff 4 -> 5" and the staff hours it gives.
@@ -123,7 +140,7 @@ The **Reproducibility** section lists what is needed to repeat the run: scenario
 
 ### Why the service gap is high
 
-A Paper 1 run explains the service gap by four causes: demand, access without a car, access with a car, and capacity in reach. Two tables give this, for each social group and service:
+The run page shows this in the details of each spatial unit. Two tables give it for all of them, for each social group and service:
 
 - `gap_explanations.csv`: how often each cause is low, medium or high in the draws with a low, medium or high service gap, for the spatial unit (`unit`) and for the whole area (`area`). `unit_all` and `area_all` give the same share over all draws, to compare.
 - `gap_statements.csv`: two answers per spatial unit. `standing_difficulty` marks a cause that is unfavourable, compared with the other spatial units, in at least 90 % of the draws: it shows where to act. `depends_on` marks the cause whose values best tell the draws with a high service gap from the others: it shows what is worth measuring better. The table also has the measures behind both answers. The 90 % is provisional.
@@ -132,7 +149,7 @@ The explanation says what goes together with a high service gap, not what causes
 
 ### What if only one cause changed
 
-`gap_what_if.csv` is a guide to which scenario to try. For the whole area, each social group and each service, it says how likely a low, medium or high service gap would be if only one cause were low, medium or high.
+`gap_what_if.csv` has every answer of the guide on the run page. For the whole area, each social group and each service, it says how likely a low, medium or high service gap would be if only one cause were low, medium or high.
 
 - `probability_set`: the probability with that cause set; `probability_as_is`: the probability in the run as it is. For example, a high service gap at the social services desk of the demo goes from 35 % to 13 % if capacity in reach is high.
 - `not_accurate`: the answer rests on too few combinations of causes. `left_out_share` is the share of the draws it could not use; the mark is set above 5 % (provisional).

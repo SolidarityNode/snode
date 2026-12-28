@@ -90,7 +90,7 @@ build; a production build links to the platform's `major.minor`, for example `..
 | Synthetic social groups | social groups | `5c88a39f134f` |
 | Synthetic national settlements | settlements | `de792a8dbfb7` |
 | Synthetic national population | population | `539f192d350a` |
-| Synthetic national road network | network | `81d49247e264` |
+| Synthetic national road network | network | `d4978e2b129a` |
 | Synthetic national spatial units | spatial units | `29f94b9bae0a` |
 | Synthetic national boundaries | boundaries | `ef3d9ec13daa` |
 

@@ -46,6 +46,8 @@ A network change is a new edge between two nodes, or a change of the travel time
 
 A change of an edge applies in both directions. A speed in km/h needs the length of the edge, and new edges have none: give such a change in percent or in minutes.
 
+Walking times are for flat ground: the platform adds the slope, uphill and downhill. A new edge takes its slope from the elevation of its two nodes, in a straight line between them; without elevations in the data it counts as flat.
+
 Other changes are **recorded only** (καταγράφεται μόνο): saved, listed and shown on the run page, with no effect on results:
 
 - the disruption severity of a facility (no method turns it into lost capacity);

@@ -78,12 +78,13 @@ def test_onboarding_reads_direction_from_the_demo_sources(
     assert record["status"] == "succeeded", record["checks"]
     e11, e04 = _props(hub_db, "E11"), _props(hub_db, "E04")
     assert (e11["travel_time_car_min"], e11["travel_time_car_tf_min"]) == (None, 4.0)
-    assert (e04["travel_time_walk_min"], e04["travel_time_walk_tf_min"]) == (9.0, 6.0)
+    assert (e04["travel_time_walk_min"], e04["travel_time_walk_tf_min"]) == (6.0, 6.0)
     codes = {(c["code"], c["params"].get("mode")) for c in record["checks"]}
     assert ("hub.base.one_way", "car") in codes
     assert ("hub.base.components", "walk") in codes
     assert ("hub.base.components", "car") in codes
-    assert not {c for c, _ in codes} & {"hub.base.no_direction", "hub.base.unit_no_return"}
+    unwanted = {"hub.base.no_direction", "hub.base.unit_no_return", "hub.base.slope_twice"}
+    assert not {c for c, _ in codes} & unwanted
 
 
 def _register(db: Session, settings: Any, directory: Path) -> None:
@@ -146,3 +147,21 @@ def test_a_source_without_direction_says_so(
     assert "hub.base.no_direction" in {c["code"] for c in record["checks"]}
     e11 = _props(hub_db, "E11")
     assert e11["travel_time_car_min"] == e11["travel_time_car_tf_min"] == 4.0
+
+
+def test_an_edge_whose_slope_may_count_twice_is_reported(
+    hub_db: Session, hub_settings: Any, hub_worker: Any, tmp_path: Path
+) -> None:
+    """#93, OQ-36: walking times are for flat ground. E04 climbs 2 % from F4 to B1; a source with
+    9 min up and 6 down is taken, with a warning. The demo source itself gives none."""
+    changed = "UPDATE edges SET travel_time_walk_min = 9 WHERE edge_code = 'E04'"
+    _register(hub_db, hub_settings, _sources(tmp_path, changed))
+    record = onboard(hub_db, hub_settings, hub_worker, "M-A")
+    assert record["status"] == "succeeded", record["checks"]  # a warning, not an error
+    (found,) = [c for c in record["checks"] if c["severity"] == "warning"]
+    assert (found["code"], found["params"]) == (
+        "hub.base.slope_twice",
+        {"count": 1, "edges": "E04"},
+    )
+    e04 = _props(hub_db, "E04")
+    assert (e04["travel_time_walk_min"], e04["travel_time_walk_tf_min"]) == (9.0, 6.0)

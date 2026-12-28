@@ -11,7 +11,10 @@ Steps (Spec 01 §4.3):
 
 0. Car times (R11; OQ-53): each edge's car minutes times the traffic factor of its zone type,
    the shortest path on those minutes, then the parking minutes of the destination's zone type
-   once (the facility for residents' trips, the unit for staff trips).
+   once (the facility for residents' trips, the unit for staff trips). Walking times (R13;
+   OQ-36): each edge's minutes on flat ground times ``exp(3.5·(|S + 0.05| − 0.05))`` with the
+   slope ``S`` of the direction walked, the shortest path each way, then the mean of the way
+   there and the way back, the same for residents and staff.
 1. ``w(T) = [exp(-½ (T/T₀)²) - exp(-½)] / [1 - exp(-½)]`` for ``T ≤ T₀``, else 0 (OQ-3).
 2. Residents travel: ``car`` class weight = max(car, walk); ``no_car`` = walk (no public
    transport, R11). Staff travel (facility → unit): max over walk and car with the staff ``T₀``,
@@ -35,8 +38,9 @@ Writes ``core/tests/fixtures/paper1_known_answers.csv`` and
 one point per unit (``*_one_point.csv``: walking times from the hand-check table, as before
 origins), which a package without origins must reproduce. ``*_cutoff.csv`` has the same cells as
 the first two with the plain cut-off instead of step 1's curve: ``w(T) = 1`` for ``T ≤ T₀``, else
-0 (R10, OQ-3; the comparison form of the run option ``w_form``). ``--check`` exits 1 if any
-differs.
+0 (R10, OQ-3; the comparison form of the run option ``w_form``). ``*_flat.csv`` has the cells of
+the first with every slope left out, which a package without slope must reproduce (OQ-36): the
+values the model gave before slope existed. ``--check`` exits 1 if any differs.
 """
 
 from __future__ import annotations
@@ -57,6 +61,7 @@ OUT_FACILITY = ROOT / "core" / "tests" / "fixtures" / "paper1_known_facility_cov
 OUT_ONE = ROOT / "core" / "tests" / "fixtures" / "paper1_known_answers_one_point.csv"
 OUT_FACILITY_ONE = ROOT / "core" / "tests" / "fixtures" / "paper1_known_facility_coverage_one_point.csv"
 OUT_CUTOFF = ROOT / "core" / "tests" / "fixtures" / "paper1_known_answers_cutoff.csv"
+OUT_FLAT = ROOT / "core" / "tests" / "fixtures" / "paper1_known_answers_flat.csv"
 OUT_FACILITY_CUTOFF = ROOT / "core" / "tests" / "fixtures" / "paper1_known_facility_coverage_cutoff.csv"
 ALL = "ALL"
 CLASSES = ("car", "no_car")
@@ -159,16 +164,24 @@ def car_times(
 
 
 def walk_times(
-    db: sqlite3.Connection, direction: str, nodes: dict[str, str], facilities: list[str]
+    db: sqlite3.Connection,
+    direction: str,
+    nodes: dict[str, str],
+    facilities: list[str],
+    *,
+    flat: bool = False,
 ) -> dict[tuple[str, str], float]:
-    """Walking minutes between every point and facility on the package's edges (no traffic)."""
+    """Walking minutes one way between every point and facility, with the slope (step 0)
+    unless ``flat``."""
     graph: dict[str, list[tuple[str, float]]] = {}
-    for a, b, there, back in db.execute(
-        "SELECT from_node_id, to_node_id, travel_time_walk_min, travel_time_walk_tf_min FROM network_edges"
+    for a, b, there, back, slope in db.execute(
+        "SELECT from_node_id, to_node_id, travel_time_walk_min, travel_time_walk_tf_min, slope_pct FROM network_edges"
     ):
-        for start, end, minutes in ((a, b, there), (b, a, back)):
+        for start, end, minutes, s in ((a, b, there, slope), (b, a, back, -slope)):
             if minutes is None:
                 continue
+            if not flat:
+                minutes *= math.exp(3.5 * (abs(s / 100 + 0.05) - 0.05))
             if direction == "to_facility":
                 start, end = end, start
             graph.setdefault(start, []).append((end, minutes))
@@ -215,7 +228,7 @@ def weekly_hours(text: str) -> float:
 
 
 def compute(
-    use_origins: bool = True, weight: Callable[[float, float], float] = gaussian
+    use_origins: bool = True, weight: Callable[[float, float], float] = gaussian, flat: bool = False
 ) -> tuple[list[dict[str, str]], list[dict[str, str]]]:
     db = sqlite3.connect(f"file:{PKG / 'layers.gpkg'}?mode=ro", uri=True)
     unit_rows = db.execute("SELECT unit_id, municipality_id, role FROM spatial_units ORDER BY unit_id").fetchall()
@@ -253,7 +266,9 @@ def compute(
     times: dict[tuple[str, str, str, str], float] = {}
     for direction in ("to_facility", "from_facility"):
         if use_origins and has_layer:
-            for (p, f), minutes in walk_times(db, direction, point_node, open_facilities).items():
+            for (p, f), minutes in walk_times(
+                db, direction, point_node, open_facilities, flat=flat
+            ).items():
                 times[(direction, "walk", p, f)] = minutes
         found = car_times(db, direction, points, open_facilities, nodes=point_node, zones=point_zone)
         for (p, f), minutes in found.items():
@@ -262,6 +277,12 @@ def compute(
         for r in rows("checks/hand_check_travel_times.csv"):
             if r["closed_edges"] == "" and r["mode"] == "walk":
                 times[(r["direction"], r["mode"], r["unit_id"], r["facility_id"])] = float(r["travel_time_min"])
+    # On foot the mean of the way there and the way back, for residents and staff (step 0).
+    for p in points:
+        for f in open_facilities:
+            ways = [("to_facility", "walk", p, f), ("from_facility", "walk", p, f)]
+            mean = sum(times[w] for w in ways) / 2
+            times.update(dict.fromkeys(ways, mean))
 
     # Capacity per facility and service (step 4).
     capacity: dict[tuple[str, str], float] = {}
@@ -359,6 +380,7 @@ def main() -> int:
     cells, facilities = compute()
     one_cells, one_facilities = compute(use_origins=False)
     cut_cells, cut_facilities = compute(weight=plain_cutoff)
+    flat_cells, _ = compute(flat=True)
     outputs = {
         OUT: render(cells),
         OUT_FACILITY: render(facilities),
@@ -366,6 +388,7 @@ def main() -> int:
         OUT_FACILITY_ONE: render(one_facilities),
         OUT_CUTOFF: render(cut_cells),
         OUT_FACILITY_CUTOFF: render(cut_facilities),
+        OUT_FLAT: render(flat_cells),
     }
     if "--check" in sys.argv[1:]:
         stale = [p for p, text in outputs.items() if not p.exists() or p.read_text("utf-8") != text]

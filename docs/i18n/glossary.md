@@ -64,6 +64,8 @@ concept's term the same everywhere; do not translate one concept two ways.
 | median | διάμεσος | in use | results, comparison |
 | interval | διάστημα | in use | results, comparison |
 | uncertainty | αβεβαιότητα | in use | results, comparison, map layers |
+| wide / narrow range, width of a range (uncertainty map, #83) | φαρδύ / στενό εύρος, πλάτος του εύρους | proposed (#83) | run page, scenario preview |
+| totals for the municipality (Spec 01 §4.5) | σύνολα του δήμου | proposed (#83) | run page |
 | indicator | δείκτης | in use | results |
 | capacity | δυναμικότητα | in use | scenario editor, study area |
 | physical / functional capacity (OQ-42) | φυσική / λειτουργική δυναμικότητα | decided (Paper 1) | Paper 1 Greek text; Spec 01 |
@@ -74,6 +76,7 @@ concept's term the same everywhere; do not translate one concept two ways.
 | cut-off T₀ (OQ-3) | όριο χρόνου | decided (Paper 1) | Paper 1 Greek text; Spec 01 |
 | plain cut-off, form of the access weight (OQ-3, R10; run option `w_form`) | απλό όριο χρόνου· μορφή του βάρους πρόσβασης | proposed (#81) | run page, comparison, accessibility maps |
 | steps (OSM `highway=steps`; package `steps`, OQ-36) | σκαλοπάτια (never «σκάλα», which also reads as a map scale) | decided (maintainer, 2026-12-13) | study area map legend and details (#63) |
+| slope of a road; flat ground (OQ-36) | κλίση ενός δρόμου· επίπεδος δρόμος· uphill/downhill «ανηφόρα/κατηφόρα» | proposed (#93) | run page, accessibility maps, study area, hub reports |
 | zone for traffic and parking; zone type: urban, peri-urban, rural (OQ-53, OQ-54; package `zones`, `zone_type`) | ζώνη κίνησης και στάθμευσης (never bare «ζώνη», which is the buffer); τύπος ζώνης: αστική, περιαστική, αγροτική | proposed (#208) | study area map legend and details, Parameters page |
 | traffic factor; parking time (parameters `traffic_factor`, `parking_min`, OQ-53) | συντελεστής κίνησης στους χρόνους με αυτοκίνητο; χρόνος στάθμευσης του αυτοκινήτου | proposed (#208, #204) | Parameters page, run page note |
 | public transport (layer, mode `public_transport`) | δημόσιες συγκοινωνίες (στάση συγκοινωνίας, γραμμή συγκοινωνίας: for one stop or line) | proposed (#64) | study area: coverage, map, list of lines |
@@ -112,10 +115,11 @@ concept's term the same everywhere; do not translate one concept two ways.
 | service units / reference period | μονάδες υπηρεσίας / περίοδος αναφοράς | proposed | Greek docs (home) |
 | two-step floating catchment area (2SFCA) | μέθοδος κινητής περιοχής εξυπηρέτησης δύο βημάτων (2SFCA) | proposed | Greek docs (home) |
 | (Dynamic) Bayesian Network | (δυναμικό) μπεϋζιανό δίκτυο | proposed | Greek docs (home) |
-| capacity in reach (cause of the service gap, OQ-50) | δυναμικότητα σε απόσταση πρόσβασης | decided (Paper 1) | user guide (run), Paper 1 Greek text |
-| standing difficulty (OQ-50) | μόνιμη δυσκολία | proposed (#391) | user guide (run), Paper 1 Greek text |
-| what a high service gap depends on (OQ-50) | από τι εξαρτάται το αν το κενό εξυπηρέτησης είναι υψηλό | proposed (#391) | user guide (run), Paper 1 Greek text |
-| what-if guide (OQ-61) | οδηγός «τι θα γινόταν αν» | proposed (#322) | user guide (run), Paper 1 Greek text |
+| capacity in reach (cause of the service gap, OQ-50) | δυναμικότητα σε απόσταση πρόσβασης | decided (Paper 1) | run page, user guide (run), Paper 1 Greek text |
+| standing difficulty (OQ-50) | μόνιμη δυσκολία | proposed (#391) | run page, user guide (run), Paper 1 Greek text |
+| what a high service gap depends on (OQ-50) | από τι εξαρτάται το αν το κενό εξυπηρέτησης είναι υψηλό | proposed (#391) | run page, user guide (run), Paper 1 Greek text |
+| what-if guide (OQ-61) | οδηγός «τι θα γινόταν αν» | proposed (#322) | run page, user guide (run), Paper 1 Greek text |
+| cause of the service gap; unfavourable (its state: high demand, low access or capacity in reach; OQ-50) | αιτία· δυσμενής | proposed (#90) | run page, user guide (run) |
 | sensitivity analysis | ανάλυση ευαισθησίας | proposed | Greek docs (home, roadmap) |
 | expert elicitation | συλλογή της γνώμης ειδικών | proposed | Greek docs (home) |
 | operational support | επιχειρησιακή υποστήριξη | proposed | Greek docs (home) |
