@@ -4,7 +4,7 @@
 | --- | --- |
 | Status | done (v0.2) |
 | Author | SolidarityNode contributors |
-| Date | 2026-11-26 (parameter set: 2026-12-15; source of the time limit, municipalities of the network: 2026-12-25) |
+| Date | 2026-11-26 (parameter set: 2026-12-15; source of the time limit, municipalities of the network: 2026-12-25; origins: 2026-12-28) |
 | Municipality / study area | any study area registered in a hub |
 | Used in | every package published by a hub |
 | QGIS version | not used; `layers.gpkg` opens in QGIS 3.x |
@@ -27,7 +27,9 @@ The hub CRS, declared in every table of `layers.gpkg` and in the manifest.
    in both directions, keep (a) the facilities the core units reach within the study area's
    time limit and (b) the units that reach those facilities within it, plus each kept
    facility's own unit; core units and facilities are always kept
-   (`solidaritynode_core.accessibility.travel_time_buffer`). The buffer municipalities are those
+   (`solidaritynode_core.accessibility.travel_time_buffer`). A unit with origins (step 2a) counts
+   from each of their nodes and from its own node: what its residents reach is reached from where
+   they live. The buffer municipalities are those
    of the kept units and facilities, plus those step 2 adds for the network. The time limit is the first of these that exists (#307):
       1. the study area's own `buffer_time_limit_min`;
       2. the largest upper value of `T₀` in the latest version of the study area's parameter
@@ -55,6 +57,12 @@ The hub CRS, declared in every table of `layers.gpkg` and in the manifest.
    neighbour's units or facilities is kept, and it brings none of them. Such a neighbour
    without facility data gives the edge-effect warning to the core units it touches, like any
    other buffer municipality.
+2a. **Origins** (#194; OQ-51, Spec 01 R13a): when the units of the package have origins from the base
+   step (DP-003 step 6a), they become the layer `origins`, with their nodes. Every unit of the
+   package, core and buffer, needs at least one, or none has any. A package with a unit left out,
+   with shares that do not sum to 1, or with an origin on a node that the hub lacks is not published:
+   the study area shows the reason as an error before publishing. A closed origin of an earlier
+   version stays in the layer with its `valid_to` and counts no residents.
 3. **Write** `layers.gpkg` (reproducible bytes), `tables/*.csv`, `manifest.json` with
    coverage of every municipality and layer (the coverage matrix), layer licences and
    attributions, sources with checksums, `provenance` (processing records), changelog (earlier
@@ -104,6 +112,11 @@ The hub CRS, declared in every table of `layers.gpkg` and in the manifest.
 - [x] `tables/total_population.csv` has the totals of DP-001 and DP-005, and a baseline run of
       `paper1-service-gap` on the package succeeds; units without a value are in the preview and the
       report (`backend/tests/hub/test_total_population.py`)
+- [x] Origins (`backend/tests/hub/test_origins.py`): a package with the origins of DP-005 imports, and
+      its run splits the gap of A5 between the village and the hamlet; without `B2` it is refused,
+      naming it; a removed origin is closed in the next version. Buffer by hand, car minutes: with
+      residents of B2 at `N-B1`, 1 min from F4, a limit of 3 keeps B2 (5 min from its own node); with
+      residents of A3 there, a limit of 2 keeps F4 (3 min from A3's node)
 - [x] Shared features have identical ids, geometry and attributes in every package (test
       `test_shared_features_have_the_same_ids_in_every_package`)
 - [x] `travel_time` known answers on the demo: limit 45 keeps B1, B2 and F4 (and C, D, which

@@ -20,6 +20,9 @@ Expected structure per layer type (docs/data-processing/DP-003):
 * ``settlements`` (optional, OQ-58): GeoPackage with a polygon table of residential parts with
   ``settlement_code`` and ``name``, and optionally a second one of building blocks with
   ``block_code`` (and ``settlement_code``, where settlements number their blocks alike);
+* ``origins`` (optional, R13a, OQ-51): GeoPackage with a point table with ``origin_id``,
+  ``unit_id``, ``node_id`` and ``population_share`` (and optionally ``name``), the columns of the
+  package layer (ADR 0013): the places where the residents of each spatial unit live;
 * ``groups``: CSV ``group_id``, ``name``, ``definition_rule``;
 * ``services``: CSV ``service_id``, ``name``, ``service_unit``, ``max_acceptable_wait``;
 * ``transit``: a GTFS feed (``.zip``) with ``stops.txt``, ``routes.txt``, ``trips.txt``,
@@ -68,6 +71,7 @@ LAYER_TYPES = (
     "network",
     "population",
     "settlements",
+    "origins",
     "dem",
     "transit",
     "groups",
@@ -76,7 +80,7 @@ LAYER_TYPES = (
 )
 PROCESSED_TYPES = ("boundaries", "spatial_units", "network", "population", "groups", "services")
 """Layer types the base step reads (the latest registered version of each)."""
-OPTIONAL_TYPES = ("settlements",)
+OPTIONAL_TYPES = ("settlements", "origins")
 """Layer types the base step reads when one is registered."""
 
 GPKG_TABLES: dict[str, tuple[tuple[str, ...], ...]] = {
@@ -94,6 +98,7 @@ GPKG_TABLES: dict[str, tuple[tuple[str, ...], ...]] = {
         ),
     ),
     "settlements": (("settlement_code", "name"),),
+    "origins": (("origin_id", "unit_id", "node_id", "population_share"),),
 }
 OPTIONAL_GPKG_TABLES: dict[str, tuple[tuple[str, ...], ...]] = {"settlements": (("block_code",),)}
 CSV_HEADERS: dict[str, tuple[str, ...]] = {
@@ -159,6 +164,7 @@ _GEOMETRY_KINDS = {
     "boundaries": ("POLYGON", "MULTIPOLYGON"),
     "spatial_units": ("POLYGON", "MULTIPOLYGON"),
     "settlements": ("POLYGON", "MULTIPOLYGON"),
+    "origins": ("POINT",),
 }
 
 
@@ -181,6 +187,7 @@ def _inspect(layer_type: str, path: Path, file_name: str) -> dict[str, Any]:
         }
         main = {name: info for name, info in tables.items() if name not in extra}
         for i, columns in enumerate((*required, *optional)):
+            kinds: tuple[str, ...]
             if layer_type == "network":
                 kinds = ("POINT",) if i == 0 else ("LINESTRING", "MULTILINESTRING")
             else:

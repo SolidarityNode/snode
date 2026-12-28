@@ -371,12 +371,21 @@ def _check_zones(features: dict[str, dict[str, tuple[dict[str, Any], bytes]]]) -
                 )
 
 
-def _check_origins(features: dict[str, dict[str, tuple[dict[str, Any], bytes]]]) -> None:
+def _check_origins(
+    features: dict[str, dict[str, tuple[dict[str, Any], bytes]]], created: date
+) -> None:
     """Check the origins of a package (schema 2.1, optional; R13a, OQ-51; #194).
 
     Without an ``origins`` layer each unit has one node. With one, every spatial unit has at
-    least one origin, the shares of a unit sum to 1, and every origin is on a network node.
+    least one origin, the shares of a unit sum to 1, and every origin is on a network node. An
+    origin or a unit closed by the package's date (``valid_to``) stays in the package but does not
+    count, as in the model: a package whose origins are all closed has one node per unit.
     """
+
+    def is_open(props: dict[str, Any]) -> bool:
+        valid_to = props.get("valid_to")
+        return valid_to is None or date.fromisoformat(str(valid_to)) > created
+
     origins = features["origins"]
     if not origins:
         return
@@ -395,14 +404,20 @@ def _check_origins(features: dict[str, dict[str, tuple[dict[str, Any], bytes]]])
             raise PackageError(f"origins/{oid}: population_share must be a number") from None
         if not 0.0 < share <= 1.0:
             raise PackageError(f"origins/{oid}: population_share must be in (0, 1], got {share}")
-        shares[unit] = shares.get(unit, 0.0) + share
-    if missing := sorted(set(units) - set(shares)):
+        if is_open(props):
+            shares[unit] = shares.get(unit, 0.0) + share
+    if not shares:
+        return
+    open_units = {u for u, (props, _) in units.items() if is_open(props)}
+    if missing := sorted(open_units - set(shares)):
         raise PackageError(
             "origins: every spatial unit needs at least one origin when the layer is given; "
             f"missing for {', '.join(missing)}"
         )
-    if off := sorted(u for u, t in shares.items() if abs(t - 1.0) > ORIGIN_SHARE_TOLERANCE):
-        raise PackageError(f"origins: the population shares do not sum to 1 for {', '.join(off)}")
+    off = [u for u in open_units & set(shares) if abs(shares[u] - 1.0) > ORIGIN_SHARE_TOLERANCE]
+    if off:
+        named = ", ".join(sorted(off))
+        raise PackageError(f"origins: the population shares do not sum to 1 for {named}")
 
 
 def _check_slope(
@@ -835,7 +850,7 @@ def read_package(directory: Path) -> PackageContent:
         _check_slope(eid, props, nodes)
     _check_transit(tables, features["transit_stops"])
     _check_zones(features)
-    _check_origins(features)
+    _check_origins(features, date.fromisoformat(str(manifest["created"])))
     for n, row in enumerate(tables.get("hand_checks", []), start=2):
         if row.get("direction", "") not in HAND_CHECK_DIRECTIONS:
             raise PackageError(

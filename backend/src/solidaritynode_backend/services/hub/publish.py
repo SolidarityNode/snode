@@ -20,7 +20,8 @@ alternatives. Publishing a package for it is a background job that:
 2. writes the package in the format of ADR 0013 (one GeoPackage ``layers.gpkg`` in the hub CRS,
    CSV tables, ``manifest.json`` with checksums, coverage of every municipality and layer,
    licences, sources, provenance and changelog), schema ``2.1``. All residents per unit (OQ-6,
-   #309) go in ``tables/total_population.csv``; units without a value are reported;
+   #309) go in ``tables/total_population.csv``; units without a value are reported. The origins
+   of its units (R13a, OQ-51; #194) go in the layer ``origins``, for all its units or for none;
 3. reads the result back with the installation's own validator
    (:func:`solidaritynode_backend.services.packages.read_package`), so a published package
    always imports;
@@ -83,6 +84,7 @@ from solidaritynode_backend.services.hub.facilities import (
     hours_pattern,
     published_service_hours,
 )
+from solidaritynode_backend.services.hub.origins import package_origin_checks
 from solidaritynode_backend.services.hub.parameters import (
     SOURCE_LAYER_TYPE,
     PackageParameters,
@@ -184,6 +186,14 @@ LAYER_COLUMNS: dict[str, tuple[tuple[str, str], ...]] = {
         ("stop_id", "TEXT"),
         ("name", "TEXT"),
     ),
+    # Origins of the units from the latest base steps (R13a, OQ-51; #194); only when there are any.
+    "origins": (
+        ("origin_id", "TEXT"),
+        ("unit_id", "TEXT"),
+        ("name", "TEXT"),
+        ("node_id", "TEXT"),
+        ("population_share", "REAL"),
+    ),
 }
 _SOURCE_OF_LAYER = {
     "municipalities": "boundaries",
@@ -191,6 +201,7 @@ _SOURCE_OF_LAYER = {
     "network_nodes": "network",
     "network_edges": "network",
     "transit_stops": "transit",
+    "origins": "origins",
 }
 
 
@@ -278,7 +289,9 @@ def travel_buffer(
 
     Candidates are the features valid on ``on``; the selection is
     :func:`solidaritynode_core.accessibility.travel_time_buffer` with the study area's time
-    limit. Features of an earlier package version stay (a package never drops a feature).
+    limit. Where residents reach a facility from counts per origin (R13a, OQ-51): a unit with
+    origins starts from its own node and from each of theirs. Features of an earlier package
+    version stay (a package never drops a feature).
 
     Returns:
         ``spatial_units`` (core units and the kept neighbouring ones), ``facilities`` (core
@@ -337,10 +350,17 @@ def travel_buffer(
                 slope_pct=None if props.get("slope_pct") is None else float(props["slope_pct"]),
             )
         )
+    starts = {(u, str(n)): str(n) for u, (_, n) in units.items() if n}
+    for props in db.execute(
+        text(f"SELECT properties FROM hub_features WHERE layer = 'origins' AND {valid}"), params
+    ).scalars():
+        if str(props["unit_id"]) in units:
+            node = str(props["node_id"])
+            starts[str(props["unit_id"]), node] = node
     chosen = travel_time_buffer(
         edges,
-        {u: str(n) for u, (m, n) in units.items() if m in core and n},
-        {u: str(n) for u, (_, n) in units.items() if n},
+        {start: n for start, n in starts.items() if units[start[0]][0] in core},
+        starts,
         {f: str(n) for f, (_, n, _) in facilities.items() if n},
         float(area["buffer_limit"]["limit_min"]),
     )
@@ -350,7 +370,7 @@ def travel_buffer(
     # A kept facility's own unit comes too (beyond T₀ its weight is 0, so it changes nothing).
     kept_units = (
         {u for u, (m, _) in units.items() if m in core}
-        | set(chosen.origins)
+        | {u for u, _ in chosen.origins}
         | {facilities[f][2] for f in kept_facilities if facilities[f][2] in units}
     )
     with_facilities = {facilities[f][0] for f in kept_facilities}
@@ -647,7 +667,7 @@ def pending_changes(
         "coverage": coverage,
         "records": records,
         "changed": changed,
-        "checks": _package_checks(now["spatial_units"], today),
+        "checks": _package_checks(now, today),
         "changelog": "; ".join(lines),
         "parameters": parameters,
         "parameters_version": next_layer.version if next_layer else None,
@@ -713,8 +733,9 @@ def start_publish(
     """Queue the assembly of the next package version of a study area.
 
     Raises:
-        HubError: If a build is already running, a core municipality has no base data, or
-            nothing changed since the last published version.
+        HubError: If a build is already running, a core municipality has no base data,
+            nothing changed since the last published version, or the package would be refused for
+            its origins (:func:`~.origins.package_origin_checks`).
     """
     area = _study_area(db, settings, study_area_id)
     busy = db.execute(
@@ -737,6 +758,9 @@ def start_publish(
             id=study_area_id,
             version=changes["last"]["version"],
         )
+    for refused in changes["checks"]:
+        if refused["severity"] == "error":  # the package would not pass the import checks
+            raise HubError(refused["code"], status=409, **refused["params"])
     today = datetime.now(UTC).date()
     record_id = add_record(
         db,
@@ -940,7 +964,14 @@ def _selection(
             "AND u.feature_id = f.properties->>'unit_id') OR f.feature_id = ANY(:prev))",
             {"units": unit_ids},
         )
+    if origins := select(
+        "origins",
+        f"(f.properties->>'unit_id' = ANY(:units) AND {valid()} OR f.feature_id = ANY(:prev))",
+        {"units": unit_ids},
+    ):
+        out["origins"] = origins
     wanted_nodes = {u["properties"].get("centroid_node_id") for u in out["spatial_units"]}
+    wanted_nodes |= {o["properties"].get("node_id") for o in origins}
     wanted_nodes |= {f["properties"].get("node_id") for f in out["facilities"]}
     wanted_nodes |= set(chosen["network_nodes"] if chosen else [])
     out["network_nodes"] = select(
@@ -971,24 +1002,29 @@ def _selection(
     return Selection(core, buffer, out, chosen["facility_municipalities"] if chosen else [])
 
 
-def _package_checks(units: Sequence[Mapping[str, Any]], on: date) -> list[Check]:
-    """What a package lacks: spatial units open on ``on`` without all residents (OQ-6; #309)."""
+def _package_checks(features: Mapping[str, Sequence[Mapping[str, Any]]], on: date) -> list[Check]:
+    """What a package lacks on ``on``.
+
+    Errors for origins that the import would refuse (OQ-51), and a warning for open spatial units
+    without the number of all residents (OQ-6; #309).
+    """
+    checks = package_origin_checks(features, on)
     without = [
         str(u["feature_id"])
-        for u in units
+        for u in features["spatial_units"]
         if u["properties"].get(TOTAL_POPULATION) is None
         and (u["valid_to"] is None or u["valid_to"] > on)
     ]
-    if not without:
-        return []
-    return [
-        check(
-            "hub.publish.no_total_population",
-            "warning",
-            count=len(without),
-            units=", ".join(without),
+    if without:
+        checks.append(
+            check(
+                "hub.publish.no_total_population",
+                "warning",
+                count=len(without),
+                units=", ".join(without),
+            )
         )
-    ]
+    return checks
 
 
 def _csv(header: Sequence[str], rows: Sequence[Sequence[object]]) -> bytes:
@@ -1251,7 +1287,7 @@ def _publish(
             ),
         },
         checks=[
-            *_package_checks(features["spatial_units"], publish_date),
+            *_package_checks(features, publish_date),
             *(transit.checks if transit is not None else ()),
         ],
         summary=msg("hub.publish.summary", id=area["id"], version=pkg["version"]),
@@ -1316,7 +1352,9 @@ def _manifest(
             source = latest[_SOURCE_OF_LAYER[layer]]
             licence, attribution = str(source["licence"]), str(source["attribution"])
         geometry = (
-            "POINT" if layer in ("facilities", "network_nodes", "transit_stops") else "GEOMETRY"
+            "POINT"
+            if layer in ("facilities", "network_nodes", "transit_stops", "origins")
+            else "GEOMETRY"
         )
         layers[layer] = {
             "table": layer,
@@ -1334,6 +1372,8 @@ def _manifest(
         u["properties"].get("_by_settlements") for u in features["spatial_units"]
     ):  # they decided the municipality or the parts of a unit of this package (OQ-58)
         used.append(latest["settlements"])
+    if "origins" in features:
+        used.append(latest["origins"])
     records = [
         dict(r)
         for r in db.execute(

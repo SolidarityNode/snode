@@ -47,6 +47,7 @@ from solidaritynode_backend.services.hub.common import (
 )
 from solidaritynode_backend.services.hub.direction import MODES
 from solidaritynode_backend.services.hub.facilities import changeset_detail, changeset_row
+from solidaritynode_backend.services.hub.origins import with_origins
 from solidaritynode_backend.services.hub.sources import latest_sources
 
 __all__ = [
@@ -466,7 +467,8 @@ def connectivity_checks(edges: Sequence[NetworkEdge], units: Mapping[str, str]) 
 
     Args:
         edges: The network.
-        units: Spatial unit → its network node.
+        units: Spatial unit → its network node; for a further origin of a unit (OQ-51),
+            ``unit/origin`` → the origin's node (:func:`~.origins.origin_label`).
     """
     found: list[Check] = []
     codes = {
@@ -515,14 +517,18 @@ def run_network_check(
             rows = db.execute(
                 text(
                     "SELECT layer, feature_id, properties FROM hub_features "
-                    "WHERE layer IN ('network_edges', 'spatial_units') AND valid_to IS NULL "
-                    "AND municipality_id = ANY(:a)"
+                    "WHERE layer IN ('network_edges', 'spatial_units', 'origins') "
+                    "AND valid_to IS NULL AND municipality_id = ANY(:a)"
                 ),
                 {"a": area},
             )
             edges: list[NetworkEdge] = []
             units: dict[str, str] = {}
+            origins: dict[str, tuple[str, str]] = {}
             for layer, fid, props in rows:
+                if layer == "origins":
+                    origins[str(fid)] = (str(props["unit_id"]), str(props["node_id"]))
+                    continue
                 if layer == "spatial_units":
                     if props.get("centroid_node_id"):
                         units[str(fid)] = str(props["centroid_node_id"])
@@ -535,7 +541,7 @@ def run_network_check(
                     )
                 )
             ctx.progress(0.4)
-            checks = connectivity_checks(edges, units)
+            checks = connectivity_checks(edges, with_origins(units, origins))
             ctx.progress(0.9)
         except BaseException as exc:
             db.rollback()

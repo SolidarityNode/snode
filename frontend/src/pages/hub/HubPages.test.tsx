@@ -824,6 +824,29 @@ describe("parameter set of a study area (#121)", () => {
     expect(screen.queryByTestId("next-checks-study-area-b")).toBeNull();
   });
 
+  it("says which spatial units of the next package lack an origin (#194)", async () => {
+    const checks = [
+      {
+        code: "hub.publish.origins_missing",
+        severity: "error",
+        message:
+          "1 spatial unit(s) of the package have no origin, while others have: B2. Register a version of the origins source with all of them and run the base step again",
+        params: { count: 1, units: "B2" },
+      },
+    ];
+    stubApi({
+      "GET /hub/study-areas": () => [
+        { ...PENDING_AREA, pending: { ...PENDING_AREA.pending, checks } },
+      ],
+      "GET /hub/coverage": () => [],
+      "GET /hub/study-areas/[^/]+/parameter-sets": () => [SET_V2],
+    });
+    renderWithSession(<HubStudyAreasPage />, { session: { config: HUB_CONFIG, user: ADMIN } });
+    const shown = await screen.findByTestId("next-checks-study-area-a");
+    expect(shown).toHaveTextContent("Errors (1)");
+    expect(shown).toHaveTextContent("1 spatial unit(s) of the package have no origin");
+  });
+
   it("warns when the limit is larger than that of the base step, and says what to do (#368)", async () => {
     const area = { ...PENDING_AREA, buffer_limit: { ...FROM_SET, limit_min: 60 } };
     stubApi({

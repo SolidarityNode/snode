@@ -191,6 +191,10 @@ package that leaves out a unit, names a node outside the network or has shares o
 a package without it keeps one node per unit (`centroid_node_id`), with the same results. In
 the urban zone origins are grid cells of building blocks (500 m by default), elsewhere one per
 residential part (OQ-51 amendment); the preparation is recorded in the package's DP note.
+An origin closed by the package's date (`valid_to`) stays in the layer, since features are never
+dropped, and counts neither for the shares nor as an origin of its unit; a package whose origins
+are all closed has one node per unit (2026-12-28). The hub's packages carry the layer when an
+`origins` source is registered (DP-003 step 6a, DP-006 step 2a).
 
 **Schema 2.1 (2026-12-04, #162): spatial unit type.** The optional manifest key
 `spatial_unit_type` says what the spatial units are, for screens: `postal_code` (a Greek

@@ -49,4 +49,13 @@ describe("sources of the hub", () => {
       "The spatial units have no column total_population",
     );
   });
+
+  it("offers the origins of the spatial units as a layer type (#194)", async () => {
+    stubApi({ "GET /hub/sources": () => [] });
+    renderWithSession(<HubSourcesPage />, { session: { user: ADMIN } });
+    const form = await screen.findByRole("form", { name: "Register a source" });
+    const type = within(form).getByLabelText(/^Layer type/);
+    await userEvent.setup().selectOptions(type, "origins (where residents live)");
+    expect(type).toHaveValue("origins");
+  });
 });
