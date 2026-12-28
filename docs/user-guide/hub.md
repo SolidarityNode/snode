@@ -24,9 +24,19 @@ flowchart LR
 
 ![Sources](../uat/screenshots/02-hub-onboarding/03-sources.png)
 
-A **raw source** is a versioned file: boundaries, spatial units, network, population, settlements, groups, services or public transport (DEM and other files are stored but not processed). Registering it **stores** it and checks its structure; nothing is processed. Give name, layer type, version, coverage, licence, attribution and the processing note (`DP-NNN`). The same name and version with other content is refused: register a new version.
+A **raw source** is a versioned file: boundaries, spatial units, network, population, settlements, origins, groups, services or public transport (DEM and other files are stored but not processed). Registering it **stores** it and checks its structure; nothing is processed. Give name, layer type, version, coverage, licence, attribution and the processing note (`DP-NNN`). The same name and version with other content is refused: register a new version.
 
 The spatial units may have a column `total_population` with **all residents** of each unit, not only those of the groups. The accessibility model needs it, because all residents compete for the same places. A source without the column is accepted with a warning.
+
+An **origins** source is optional. It says where the residents of each spatial unit live, for example in a village and a hamlet, so that travel times start from there and not from one point per spatial unit. It is a GeoPackage of points, one per place, with these columns:
+
+| Column | Content |
+| --- | --- |
+| `origin_id` | a code of its own, the same in every version |
+| `unit_id` | the spatial unit, by its code in the hub |
+| `node_id` | the node of the road network next to the place |
+| `population_share` | the share of the spatial unit's residents who live there, above 0 and up to 1; the shares of a spatial unit sum to 1 |
+| `name` (optional) | the name of the place |
 
 A network may mark **one-way edges**, as times per direction or as a direction field ([Networks in QGIS](../data-processing/network-qgis.md)); without them, every edge has the same time both ways. **Walking times are for flat ground**: the platform adds the slope, from the elevation of the nodes. Large files can be registered from the terminal:
 
@@ -55,6 +65,8 @@ The municipality page shows the **validation report** (errors, warnings, informa
 It also warns about **facilities linked to a far node**: another node of the road network is now nearer than the one the facility was linked to when it was imported, for example because its roads were missing then. The warning gives the distance to both. The base step does not change the facility: download the **current facilities** of its municipality and import them again.
 
 A **postal code that spans two municipalities** is split at the boundary when people live on both sides: each part is a spatial unit of its own municipality, with its own residents. When the boundary crosses only uninhabited land, the postal code stays whole, in the municipality of its settlements. This needs a **settlements** source, with building blocks where there are any. The report lists the postal codes that were split and how their residents were shared; a share by residential area is an estimate ([DP-003](../data-processing/DP-003-hub-base-step.md), step 3a).
+
+With an **origins** source, the base step checks the origins and stores them. It stops when the shares of a spatial unit do not sum to 1 or when a node is not in the network. It warns about spatial units without an origin: a data package needs origins for all its spatial units or for none, and **Study areas and packages** shows as an error which ones are missing. After a postal code is split, give the origins of each part, by the code of the part. To go back to one point per spatial unit, register a version of the source without rows and run the base step again ([DP-003](../data-processing/DP-003-hub-base-step.md), step 6a).
 
 ### Correcting a road
 

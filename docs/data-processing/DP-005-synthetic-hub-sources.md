@@ -75,6 +75,13 @@ EPSG:2100, as DP-001 (fictional grid in open sea).
    source lacks; D1 lies in M-D. Exceptions by date (`calendar_dates.txt`): no weekday service
    on 25 December, and a Christmas Eve bus on line 1 (service `XMAS`) on 24 December only. The
    zip has fixed file dates and no compression, so its bytes are stable.
+3b. **Origins** (OQ-51, #194): `origins/origins.gpkg`, one point per place where residents live, in
+   the columns of the package layer. A1 to B2 have the origins of DP-001 (A5: the village `A5-1` with
+   0.8 and the hamlet `A5-2` with 0.2 of the residents); every other spatial unit has one origin on
+   its node with share 1, also each part of a split postal code, by the id of the part
+   (`90003-M-F`). `origins/origins-incomplete.gpkg` is the same without `B2`, to show how a package
+   with origins for some units only is refused. Both are registered by hand (UAT 02) and are not in
+   `sources.json`: origins are optional.
 4. `sources/sources.json` holds the registration metadata (version `2026-12`; `2026-11` for
    the groups, services and timetable, unchanged since; `DP-005`,
    quality `open_data`, `synthetic: true`).
@@ -90,14 +97,16 @@ EPSG:2100, as DP-001 (fictional grid in open sea).
    level `expert` for every value. All are placeholders.
 
 ## Output
-`data/synthetic/demo/hub/sources/` (4 GeoPackages, 3 CSV, a GTFS zip, `sources.json`) and
+`data/synthetic/demo/hub/sources/` (4 GeoPackages, 3 CSV, a GTFS zip, `sources.json`),
+`data/synthetic/demo/hub/origins/` (2 GeoPackages) and
 `data/synthetic/demo/hub/imports/` (6 CSV).
 
 ## Checks
 - [x] Running the script twice gives identical files (GeoPackages written with
       `reproducible=True`)
 - [x] The committed sources are those the script writes, byte for byte
-      (`test_the_committed_sources_are_those_the_script_writes`)
+      (`test_the_committed_sources_are_those_the_script_writes`,
+      `test_the_committed_origins_are_those_the_script_writes`)
 - [x] Onboarding E or F gives the units and residents of step 1a, computed by hand
       (`backend/tests/hub/test_split_units.py`)
 - [x] The totals of M-A and M-B in a hub package are those of DP-001

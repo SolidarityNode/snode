@@ -4,7 +4,7 @@
 | --- | --- |
 | Status | done (v0.2; to be revisited with real sources) |
 | Author | SolidarityNode contributors |
-| Date | 2026-11-26 (area of both legs, closing, facilities linked to a far node: 2026-12-26) |
+| Date | 2026-11-26 (area of both legs, closing, facilities linked to a far node: 2026-12-26; origins: 2026-12-28) |
 | Municipality / study area | any municipality onboarded in a hub, plus its buffer |
 | Used in | every package published by a hub (`processing_notes`, `provenance` of the manifest) |
 | QGIS version | not used: PostGIS in the hub database. A manual QGIS alternative may live in `data-processing/qgis/` |
@@ -27,6 +27,7 @@ The **latest registered source** of each type at the time the step is queued (se
 | `network` | GeoPackage, point table and line table | nodes: `node_code` (optional `kind`); edges: `edge_code`, `from_node`, `to_node`, `length_m`, `travel_time_walk_min`, `travel_time_car_min` (optional `closable`; optional direction, step 5a) |
 | `population` | CSV (UTF-8, comma) | `unit_code`, `group_id`, `population` (optional `settlement_code`, `block_code`: the row is then for a settlement or building block of the unit, step 4) |
 | `settlements` (optional, step 3a) | GeoPackage, polygon table, and optionally a second one of building blocks | settlements (residential areas): `settlement_code`, `name`; building blocks: `block_code` (optional `settlement_code`, needed where settlements number their blocks alike). A table with `block_code` is read as building blocks, never as settlements; a file with only such a table is refused |
+| `origins` (optional, step 6a) | GeoPackage, point table | `origin_id`, `unit_id`, `node_id`, `population_share` (optional `name`): the columns of the package layer (ADR 0013) |
 | `groups`, `services` | CSV | as the package tables of ADR 0013 |
 
 The spatial unit is **data, not an assumption**: whatever polygons the registered source holds
@@ -184,6 +185,22 @@ flowchart TD
          `provenance`; a version with corrections only is a patch version (DP-006).
 6. **Unit nodes**: `centroid_node_code` of the source if present; otherwise the network node
    nearest to `ST_PointOnSurface(unit)`. *Assumption*, reported as `hub.base.centroid_rule`.
+6a. **Origins** (#194; OQ-51, Spec 01 R13a), when an `origins` source is registered. An origin is a
+   place where residents of a spatial unit live: a network node with its share of the unit's
+   residents. Origins are prepared outside the platform (OQ-51, decision 5). The step checks them
+   and stores them as the source gives them: it computes no share and chooses no node.
+      1. Rows are chosen by `unit_id`, the id of the spatial unit in the hub, and not by position.
+         Rows of units outside the area are skipped.
+      2. The shares of a unit must sum to 1 (to within 0.000001), and every node must be in the
+         network source. Otherwise the step stops.
+      3. A part of a unit split at a municipal boundary (step 3a) has an id of its own, and its
+         origins name it (`90002-M-E`). Rows that name the whole unit are left out, with a warning
+         that gives the ids of the parts, because their shares are of the whole unit.
+      4. A unit without an origin, while others have some, is a warning here. A package needs
+         origins for all its units or for none (DP-006 step 2a), and a base step does not know yet
+         which units a package will hold.
+      5. An origin that is no longer in the source, or whose unit was closed, is closed. A version
+         of the source without rows closes them all, and the units start from their one node again.
 7. **Ids**: official codes of the source (`municipality_code`, `unit_code`, `node_code`,
    `edge_code`). A unit or edge without a code gets a hub id (`HU-…`, `HE-…`) found again by the
    SHA-256 of its source geometry. A feature already present (earlier onboarding of a
@@ -204,7 +221,7 @@ flowchart TD
 ## Output
 | Table | Content |
 | --- | --- |
-| `hub_features` | `municipalities`, `spatial_units` (with `population`, `total_population` where known, and `centroid_node_id`), `network_nodes`, `network_edges`; `quality` from the source, `processing_note` `DP-003` |
+| `hub_features` | `municipalities`, `spatial_units` (with `population`, `total_population` where known, and `centroid_node_id`), `network_nodes`, `network_edges`, `origins` (with `unit_id`, `node_id`, `population_share`, `name`); `quality` from the source, `processing_note` `DP-003` |
 | `hub_processing_records` | one record per run (kind `onboarding_base`); per approved correction of an edge, one of kind `network_changeset` and one of kind `network_check` |
 
 ## Checks
@@ -255,6 +272,14 @@ flowchart TD
       equally near, since stored coordinates are rounded to the millimetre. Known answers by hand,
       on a facility imported while its road was closed: 25,097 m to its node, 2,200 m to the
       nearest (`backend/tests/hub/test_base_area.py`)
+- [x] Origins (step 6a): a row without `origin_id` or point (`hub.base.origin_incomplete`), a share
+      that is not a number above 0 and up to 1 (`origin_share_value`), shares that do not sum to 1
+      (`origin_shares`), a repeated `origin_id` (`duplicate_code`), a node that is not in the network
+      source (`origin_node_unknown`) (errors); units without an origin (`origins_missing`), a split
+      unit named whole (`origin_unit_split`), a node outside the area of the step
+      (`origin_node_outside`) (warnings); no origin in the whole area (`no_origins`, info). An origin
+      on another node than its unit's has the connectivity check of the units, named
+      `unit/origin` (`backend/tests/hub/test_origins.py`)
 - [x] Rerun with the same sources changes nothing (test `test_rerun_is_idempotent_and_neighbours_reuse_ids`)
 - [x] The `travel_time` rule loads the candidate area: on the demo, 45 min at 130 km/h covers M-A to M-D (test `test_base_step_loads_the_candidate_area`)
 - [x] Both legs are in the package (#385), by hand on five units along a motorway: units 62.5 and
@@ -273,6 +298,8 @@ flowchart TD
 - Where the boundary and the settlements come from sources that do not fit exactly, a sliver of a settlement can fall on the other side. It makes a unit only if at least one resident is counted there; the report gives the share of each side, so check small ones.
 - The residents are those of the groups in the population source: a side with residents but none in any group makes no unit.
 - Unit nodes by nearest node (step 6) when the source gives none.
+- An origins source is not derived from the population or the settlements, and the platform does
+  not check that its shares agree with them.
 - Transit, DEM and susceptibility sources can be registered but are not processed yet; the slope comes from the elevation of the nodes (#91), a DEM along the edges with #105.
 - A changed source is detected only when the base step is run again for a municipality.
 - Both legs of a buffer are in the hub only when the municipalities of its facilities, not only
