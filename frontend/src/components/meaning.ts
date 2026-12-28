@@ -13,6 +13,8 @@ export interface MeaningContext {
   serviceUnit: string | null | undefined;
   /** Who makes the trip; `unknown` when the run does not say. */
   travels: "clients" | "staff" | "unknown";
+  /** Whose values: one spatial unit (by default), or the whole municipality (its totals, #83). */
+  area?: "municipality";
 }
 
 /** A value in words: its sentence, and what its unit of measure is (none for shares and zero). */
@@ -50,7 +52,8 @@ export function meaningOf(
 ): Meaning | null {
   if (value === null || value === undefined) return null;
   const { indicator, group, groupName, serviceName: service, serviceUnit, travels } = context;
-  const people = group === ALL_RESIDENTS ? "all" : "group";
+  const lens = group === ALL_RESIDENTS ? "all" : "group";
+  const people = context.area ? (`${context.area}_${lens}` as const) : lens;
   const names = { unit: unitName, group: groupName };
   const words = {
     service,
@@ -63,7 +66,7 @@ export function meaningOf(
   if (share in en) {
     return { text: t(share as MessageKey, { ...words, amount: num(value, lang) }), unitNote: null };
   }
-  const unitNote = `meaning.unit.${serviceUnit ?? ""}`;
+  const unitNote = `meaning.${context.area ? `unit_${context.area}` : "unit"}.${serviceUnit ?? ""}`;
   if (!(`${share}.zero` in en) || !(unitNote in en)) return null;
   // Below 0.005 the value itself is shown as 0 (`num`).
   if (value < 0.005) return { text: t(`${share}.zero` as MessageKey, words), unitNote: null };

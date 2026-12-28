@@ -1,5 +1,5 @@
 import type { Feature, FeatureCollection } from "geojson";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 
 import type { Schemas } from "../api/client";
 import { useSession } from "../app/session";
@@ -14,10 +14,20 @@ import {
   widthScale,
   type ColourScale,
 } from "../map/styles";
-import { intervalText, isProbability, label, legendUnit, num, readText, scaleEnds } from "./labels";
+import {
+  displayUnit,
+  intervalText,
+  isProbability,
+  label,
+  legendUnit,
+  num,
+  readText,
+  scaleEnds,
+} from "./labels";
 import type { MapOptionsValue } from "./MapOptions";
 import { ScaleLegend } from "./ScaleLegend";
 import type { Selection } from "./selection";
+import { UncertaintyWords } from "./UncertaintyWords";
 
 type Row = Schemas["ResultRow"];
 
@@ -29,14 +39,20 @@ export interface ResultPlaces {
   nodes: FeatureCollection | null;
 }
 
+/** The indicator whose range the uncertainty map shows, in a run that has it (Spec 01 R31). */
+const GAP_RATIO = "service_gap_ratio";
+
 /**
  * The map of the values per spatial unit with its legend and, when asked for, the map of how wide
- * their range is next to it. Shared by the page of a run and the preview in the scenario editor
+ * the range is next to it: that of the gap ratio where the run has one (Spec 01 R31, #83), so
+ * large and small spatial units compare, or that of the chosen indicator. Shared by the page of a run and the preview in the scenario editor
  * (#157). Display only.
  */
 export function ResultMaps({
   mapLabel,
   rows,
+  allRows,
+  indicators,
   selection,
   serviceName,
   indicator,
@@ -53,6 +69,9 @@ export function ResultMaps({
   mapLabel: string;
   /** The rows of the chosen group, service and indicator. */
   rows: Row[];
+  /** The rows of every group, service and indicator, where the gap ratio is found. */
+  allRows: Row[];
+  indicators: Schemas["IndicatorOut"][];
   selection: Selection;
   serviceName: string;
   indicator: Schemas["IndicatorOut"] | undefined;
@@ -73,27 +92,51 @@ export function ResultMaps({
   const { config } = useSession();
   const { units, facilities, edges, nodes } = places;
   const { quality, context } = options;
+  const [ownRange, setOwnRange] = useState(false);
+  const gapRatio = indicators.find((i) => i.id === GAP_RATIO);
+  const canChoose = gapRatio !== undefined && selection.indicator !== GAP_RATIO;
+  const showGapRatio = canChoose && !ownRange;
+  // The rows, indicator and unit of the uncertainty map.
+  const rangeRows = useMemo(
+    () =>
+      showGapRatio
+        ? allRows.filter(
+            (r) =>
+              r.group_id === selection.group &&
+              r.service_id === selection.service &&
+              r.indicator === GAP_RATIO,
+          )
+        : rows,
+    [showGapRatio, allRows, rows, selection.group, selection.service],
+  );
+  const rangeIndicator = showGapRatio ? GAP_RATIO : selection.indicator;
+  const rangeUnit = showGapRatio ? displayUnit(gapRatio.unit, null) : unitOfMeasure;
   const widths = useMemo(
-    () => rows.map((r) => intervalWidth(r.low, r.high)).filter((w): w is number => w !== null),
-    [rows],
+    () => rangeRows.map((r) => intervalWidth(r.low, r.high)).filter((w): w is number => w !== null),
+    [rangeRows],
   );
   const wScale = useMemo(() => widthScale(widths), [widths]);
 
   const layers = useMemo(() => {
     if (!units) return { values: [] as MapLayer[], widths: [] as MapLayer[] };
     const byUnit = new Map(rows.map((r) => [r.unit_id, r]));
-    const tooltip = (f: Feature) => {
-      const row = byUnit.get(String(f.id));
+    const rangeByUnit = new Map(rangeRows.map((r) => [r.unit_id, r]));
+    const describe = (f: Feature, row: Row | undefined, unit: string) => {
       if (!row) return `${String(f.id)}: ${t("results.not_reported")}`;
-      const text = intervalText(t, lang, row.median, row.low, row.high, unitOfMeasure);
+      const text = intervalText(t, lang, row.median, row.low, row.high, unit);
       const warn = row.edge_effect_warning ? ` ⚠ ${t("results.edge_effect")}` : "";
       return `${row.unit_name}: ${text}${warn}`;
     };
-    const layer = (id: string, fill: (r: Row) => string, tip = tooltip): MapLayer => ({
+    const layer = (
+      id: string,
+      shown: Map<string, Row>,
+      fill: (r: Row) => string,
+      tip: (f: Feature) => string,
+    ): MapLayer => ({
       id,
       data: units,
       style: (f: Feature) => {
-        const row = byUnit.get(String(f.id));
+        const row = shown.get(String(f.id));
         return resultStyle(!!row, row?.edge_effect_warning === true, row ? fill(row) : "");
       },
       tooltip: tip,
@@ -111,17 +154,27 @@ export function ResultMaps({
       ...routeLayers(units, edges, facilities, selectedUnit, route ?? null),
     ];
     return {
-      values: [layer("results", (r) => scaleColour(scale, r.median)), ...over],
+      values: [
+        layer(
+          "results",
+          byUnit,
+          (r) => scaleColour(scale, r.median),
+          (f) => describe(f, byUnit.get(String(f.id)), unitOfMeasure),
+        ),
+        ...over,
+      ],
       widths: [
         layer(
           "widths",
+          rangeByUnit,
           (r) => scaleColour(wScale, intervalWidth(r.low, r.high)),
           (f) => {
-            const row = byUnit.get(String(f.id));
+            const row = rangeByUnit.get(String(f.id));
+            const text = describe(f, row, rangeUnit);
             const width = row ? intervalWidth(row.low, row.high) : null;
             return width === null
-              ? tooltip(f)
-              : `${tooltip(f)} · ${t("results.width", { interval, value: num(width, lang) })}`;
+              ? text
+              : `${text} · ${t("results.width", { interval, value: num(width, lang) })}`;
           },
         ),
         ...over,
@@ -130,6 +183,8 @@ export function ResultMaps({
   }, [
     units,
     rows,
+    rangeRows,
+    rangeUnit,
     scale,
     wScale,
     quality,
@@ -177,6 +232,20 @@ export function ResultMaps({
       {options.uncertainty && (
         <div data-testid="uncertainty-map">
           <h3>{t("results.uncertainty_title", { interval })}</h3>
+          {canChoose && (
+            <label>
+              {t("uncertainty.range_of")}{" "}
+              <select
+                value={ownRange ? "own" : "ratio"}
+                onChange={(e) => {
+                  setOwnRange(e.target.value === "own");
+                }}
+              >
+                <option value="ratio">{label(t, "indicator", GAP_RATIO)}</option>
+                <option value="own">{name}</option>
+              </select>
+            </label>
+          )}
           <MapView
             label={t("results.uncertainty_map_label")}
             layers={layers.widths}
@@ -186,13 +255,13 @@ export function ResultMaps({
             testId="uncertainty-legend"
             title={t("legend.uncertainty_title", {
               interval,
-              indicator: name,
-              unit: legendUnit(t, unitOfMeasure),
+              indicator: label(t, "indicator", rangeIndicator),
+              unit: legendUnit(t, rangeUnit),
             })}
             scale={wScale}
             {...marks}
           />
-          {widths.every((w) => w === 0) && <p className="muted">{t("results.no_uncertainty")}</p>}
+          <UncertaintyWords rows={rangeRows} unit={rangeUnit} />
         </div>
       )}
     </div>

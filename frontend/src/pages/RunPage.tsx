@@ -17,6 +17,7 @@ import { PublicTransportNote } from "../components/PublicTransportNote";
 import { reuseState } from "../components/reuse";
 import { ReusedNote } from "../components/ReusedNote";
 import { SamplesPanel } from "../components/SamplesPanel";
+import { MunicipalityTotals } from "../components/MunicipalityTotals";
 import { ErrorMessage } from "../components/ErrorMessage";
 import { MapOptions, type MapOptionsValue } from "../components/MapOptions";
 import { RunStatus } from "../components/RunStatus";
@@ -486,6 +487,8 @@ function RunView() {
           <ResultMaps
             mapLabel={t("run.map_label")}
             rows={visible}
+            allRows={rows}
+            indicators={run.indicators}
             selection={selection}
             serviceName={serviceName ?? selection.service}
             indicator={indicator}
@@ -611,6 +614,12 @@ function RunView() {
           {indicator && !indicator.group_dependent && (
             <p className="muted">{t("results.group_independent")}</p>
           )}
+          <MunicipalityTotals
+            run={run}
+            context={{ ...context, service: selection.service }}
+            interval={interval}
+            unitNames={names}
+          />
           {handCheck && (
             <p data-testid="hand-check">
               {t("run.hand_check", {
