@@ -953,7 +953,7 @@ dev = [
     { name = "mypy", specifier = "==2.5.0" },
     { name = "pytest", specifier = "==9.2.0" },
     { name = "ruff", specifier = "==0.17.8" },
-    { name = "types-networkx", specifier = "==3.7.0.20261217" },
+    { name = "types-networkx", specifier = "==3.7.0.20261221" },
 ]
 
 [[package]]
