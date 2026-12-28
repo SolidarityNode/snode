@@ -1,6 +1,6 @@
 # Parameters
 
-**Parameters** shows the values the Paper 1 model draws from: the time limits of trips, demand rates, shares of residents with a car, productivity, availability and the rest. They come from the data package, and your installation may change any of them.
+**Parameters** shows the values the accessibility model draws from: the time limits of trips, demand rates, shares of residents with a car, productivity, availability and the rest. They come from the data package, and your installation may change any of them.
 
 > The demo values are placeholders: they show how the page works, not real figures.
 

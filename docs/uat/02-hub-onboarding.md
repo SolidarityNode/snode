@@ -613,8 +613,8 @@ by analysts and administrators."
 **55.** In the hub as `demo-admin`: **Study areas and packages**, card of study-area-a. ☐
 
 *Expected:* **Parameter set** says "No parameter set yet: packages of this study area have no
-parameters/ folder, and the Paper 1 model cannot run on them." The table **Package versions**
-shows "—" in the column **Parameter set**.
+parameters/ folder, and the accessibility model cannot run on them." The table **Package
+versions** shows "—" in the column **Parameter set**.
 
 **56.** Make a copy with a broken row, in the terminal:
 

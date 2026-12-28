@@ -36,6 +36,17 @@ describe("translation catalogues", () => {
     }
   });
 
+  // Users see the accessibility model, never the model "of Paper 1" (glossary, #406). Only the
+  // page Method names the papers, as parts of the method.
+  it("never call the accessibility model after the paper", () => {
+    const paper = /(?:Paper|Άρθρο[νυ]?) 1(?!\d)/;
+    const model = /Paper 1 (?:model|run)|(?:μοντέλο[υ]?|εκτ[εέ]λεσ\S*) του (?:Paper|Άρθρου) 1/;
+    for (const [key, text] of [...Object.entries(en), ...Object.entries(el)]) {
+      expect(text, key).not.toMatch(model);
+      if (!key.startsWith("method.")) expect(text, key).not.toMatch(paper);
+    }
+  });
+
   it("name the spatial unit in full in Greek", () => {
     for (const [key, text] of Object.entries(el)) {
       if (OTHER_UNIT.has(key)) continue;
