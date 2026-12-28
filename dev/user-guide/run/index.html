@@ -1051,7 +1051,7 @@
   <a href="#results-of-the-current-situation-paper-1" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Results of the current situation (Paper 1)
+        Results of the current situation
       
     </span>
   </a>
@@ -3167,7 +3167,7 @@
   <a href="#results-of-the-current-situation-paper-1" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Results of the current situation (Paper 1)
+        Results of the current situation
       
     </span>
   </a>
@@ -3306,7 +3306,7 @@
 <li><strong>A duplicated scenario</strong> is computed again, even when nothing changed in it.</li>
 </ul>
 <h3 id="run-with-the-plain-cut-off">Run with the plain cut-off<a class="headerlink" href="#run-with-the-plain-cut-off" title="Permanent link">&para;</a></h3>
-<p>In a Paper 1 run, a facility counts less the longer the trip, down to zero at the time limit T₀. To see how much the results depend on this gradual decrease, open a finished run and click <strong>Run with the plain cut-off</strong>. The same scenario runs again on the same data, seed and number of draws, with the <a href="../parameters/">parameter set</a> now in use. This time a facility counts in full up to T₀ and not at all beyond it.</p>
+<p>In a run of the accessibility model, a facility counts less the longer the trip, down to zero at the time limit T₀. To see how much the results depend on this gradual decrease, open a finished run and click <strong>Run with the plain cut-off</strong>. The same scenario runs again on the same data, seed and number of draws, with the <a href="../parameters/">parameter set</a> now in use. This time a facility counts in full up to T₀ and not at all beyond it.</p>
 <p>Such a run is for comparison only, and its page says so:</p>
 <ul>
 <li><strong>From a run of the current situation</strong>, <strong>Compare with baseline</strong> shows the plain cut-off next to the gradual decrease.</li>
@@ -3323,12 +3323,12 @@
 <p><img alt="A cancelled run" src="../../uat/screenshots/01-platform/09-run-cancelled.png" /></p>
 <h2 id="which-model-a-run-uses">Which model a run uses<a class="headerlink" href="#which-model-a-run-uses" title="Permanent link">&para;</a></h2>
 <ul>
-<li>A run of the <strong>current situation</strong> (a scenario without changes, such as "Baseline (no changes)") uses the Paper 1 model <code>paper1-service-gap</code>, when the data package has a parameter set. The import of a data package starts this run.</li>
-<li>A run of a scenario that <strong>changes something</strong> uses the same Paper 1 model, on the same draws, so <strong>Compare with baseline</strong> shows each change with its interval. With it starts a second run with the diagnostic model <code>diagnostic-v0</code>, linked as <strong>Travel times (without traffic and parking)</strong>: the minutes to the nearest facility before and after the scenario, which explain the result. The import also starts a run of the current situation with the diagnostic model, to compare these with.</li>
+<li>A run of the <strong>current situation</strong> (a scenario without changes, such as "Baseline (no changes)") uses the <strong>accessibility model</strong> <code>paper1-service-gap</code>, when the data package has a parameter set. The import of a data package starts this run.</li>
+<li>A run of a scenario that <strong>changes something</strong> uses the accessibility model too, on the same draws, so <strong>Compare with baseline</strong> shows each change with its interval. With it starts a second run with the diagnostic model <code>diagnostic-v0</code>, linked as <strong>Travel times (without traffic and parking)</strong>: the minutes to the nearest facility before and after the scenario, which explain the result. The import also starts a run of the current situation with the diagnostic model, to compare these with.</li>
 <li>Data without a parameter set run with the diagnostic model only.</li>
 <li>Only runs of the same model are compared (<a href="../compare/">Compare</a>).</li>
 </ul>
-<h2 id="results-of-the-current-situation-paper-1">Results of the current situation (Paper 1)<a class="headerlink" href="#results-of-the-current-situation-paper-1" title="Permanent link">&para;</a></h2>
+<h2 id="results-of-the-current-situation-paper-1">Results of the current situation<a class="headerlink" href="#results-of-the-current-situation-paper-1" title="Permanent link">&para;</a></h2>
 <p>A run of the current situation also checks whether the neighbouring municipalities in the data package are enough. It computes the municipality's service gap ratio again, with the neighbours chosen at 3/4 of the hub's time limit. A line under the title says <strong>The buffer is enough</strong> when the results stay within a tenth of their range. Otherwise a warning names the services: ask the hub to widen the buffer.</p>
 <p>For each spatial unit of the municipality, the run shows:</p>
 <ul>
@@ -3356,7 +3356,7 @@
 <p>A draw is one possible value of what is not known exactly, not a week. A service gap is high when more than 30 % of the demand is left unmet (provisional). The explanation says what goes together with a high service gap, not what causes it.</p>
 <p><strong>What if only one cause changed:</strong> this section is about the whole area, not one spatial unit. Choose one cause and set it low, medium or high. You see how likely a low, medium or high service gap would be, next to today. For example: "If capacity in reach were high, the probability of a high service gap would fall from 35 % to about 13 %."</p>
 <p>It is a guide to which scenario to try, not a result; only a <a href="../scenario-editor/">scenario</a> measures the change in hours or appointments. A state that never appeared in the model's draws cannot be chosen. An answer that is not accurate is in a closed section, with the reason. Where the staff travel to the residents, access with a car cannot be set alone.</p>
-<p>Runs of the diagnostic model and of earlier versions of the Paper 1 model have no explanation and no guide, and say so.</p>
+<p>Runs of the diagnostic model and of earlier versions of the accessibility model have no explanation and no guide, and say so.</p>
 <h2 id="read-the-results">Read the results<a class="headerlink" href="#read-the-results" title="Permanent link">&para;</a></h2>
 <p><img alt="Results of a run: banner, map, legend and table" src="../../uat/screenshots/01-platform/06-run-results.png" /></p>
 <ol>
@@ -3371,32 +3371,32 @@
 <p>A <strong>sentence</strong> above the table says what changes with the scenario, for example: "With the scenario, “Shortest walking time …” changes in 1 of the 6 postal codes (ΤΚ): Unit A3, from 30.28 min to 66.55 min (+36.27 min (worse)). It does not change in the other 5."</p>
 </li>
 <li>
-<p>The <strong>table</strong> gives, per postal code (ΤΚ), its name and code, the value <strong>With the scenario</strong>, the value <strong>Without the scenario</strong>, the <strong>Difference</strong> (with "better" or "worse" when the indicator has a direction, and under it a sentence on what it means, for example "on foot, people need 36.27 min more to reach the nearest facility offering Home care") and <strong>Notes</strong>: in a Paper 1 run the value in plain words, "⚠ at the municipality's edge" (<a href="../faq/#what-is-the-edge-effect">edge effect</a>) and a small mark for estimated or open data. Hover over a note for its explanation. The first column is named after the spatial units of the data package: "Postal code (ΤΚ)" in Greek municipalities, otherwise "Spatial unit".</p>
-<p>In a Paper 1 run, the value <strong>Without the scenario</strong> is that of the latest finished run of the current situation, the one <strong>Compare with baseline</strong> uses. The <strong>Difference</strong> is the difference of the two most likely values; it has no range of its own. When there is no such run, both columns show "—" and the sentence above the table says that there is no value to compare with.</p>
+<p>The <strong>table</strong> gives, per postal code (ΤΚ), its name and code, the value <strong>With the scenario</strong>, the value <strong>Without the scenario</strong>, the <strong>Difference</strong> (with "better" or "worse" when the indicator has a direction, and under it a sentence on what it means, for example "on foot, people need 36.27 min more to reach the nearest facility offering Home care") and <strong>Notes</strong>: in a run of the accessibility model the value in plain words, "⚠ at the municipality's edge" (<a href="../faq/#what-is-the-edge-effect">edge effect</a>) and a small mark for estimated or open data. Hover over a note for its explanation. The first column is named after the spatial units of the data package: "Postal code (ΤΚ)" in Greek municipalities, otherwise "Spatial unit".</p>
+<p>In a run of the accessibility model, the value <strong>Without the scenario</strong> is that of the latest finished run of the current situation, the one <strong>Compare with baseline</strong> uses. The <strong>Difference</strong> is the difference of the two most likely values; it has no range of its own. When there is no such run, both columns show "—" and the sentence above the table says that there is no value to compare with.</p>
 </li>
 </ol>
 <p><strong>Uncertainty is always shown.</strong> When an indicator is uncertain, a value reads <code>18 min (most likely 15–22)</code>: the most likely value (the median of the draws) and the range that holds it in 90 % of the draws; hover over it for the explanation. When an indicator has no uncertainty (for example a travel time on the network), the value is shown alone, and one note above the table says "This indicator is computed exactly from the data, with no uncertainty."</p>
 <p><img alt="The noise indicator with intervals" src="../../uat/screenshots/01-platform/07-run-noise-intervals.png" /></p>
 <p><strong>Map layers</strong> (both off by default):</p>
 <ul>
-<li><strong>Uncertainty</strong>: a second map, in greys, of how wide the range is: the darker a spatial unit, the less certain its value. In a Paper 1 run it shows the range of the <strong>service gap ratio</strong>, so large and small spatial units can be compared; <strong>Range of</strong> switches it to the chosen indicator. Under it, a sentence names the spatial units with the widest and the narrowest range, for example "Widest range: Unit A4, 0.55 (most likely 0–0.82), width 0.82." A wide range does not mean a large service gap;</li>
+<li><strong>Uncertainty</strong>: a second map, in greys, of how wide the range is: the darker a spatial unit, the less certain its value. In a run of the accessibility model it shows the range of the <strong>service gap ratio</strong>, so large and small spatial units can be compared; <strong>Range of</strong> switches it to the chosen indicator. Under it, a sentence names the spatial units with the widest and the narrowest range, for example "Widest range: Unit A4, 0.55 (most likely 0–0.82), width 0.82." A wide range does not mean a large service gap;</li>
 <li><strong>Data quality</strong>: hatching for estimated data, dots for open data.</li>
 </ul>
 <p>Below the table:</p>
 <ul>
-<li><strong>Totals for the municipality</strong> (Paper 1 runs): the estimated demand, the supply and the service gap of the whole municipality for the chosen group and service, each with its range, and the service gap in plain words. The range is that of the total, not the sum of the ranges of the spatial units. A service gap can remain even when the total supply is larger than the total demand, because supply left over in one spatial unit does not cover another. Shares, such as the service gap ratio, have no total. When a spatial unit has no value, the total is not given and the spatial unit is named.</li>
+<li><strong>Totals for the municipality</strong> (runs of the accessibility model): the estimated demand, the supply and the service gap of the whole municipality for the chosen group and service, each with its range, and the service gap in plain words. The range is that of the total, not the sum of the ranges of the spatial units. A service gap can remain even when the total supply is larger than the total demand, because supply left over in one spatial unit does not cover another. Shares, such as the service gap ratio, have no total. When a spatial unit has no value, the total is not given and the spatial unit is named.</li>
 <li><strong>Hand-check of travel times</strong>: the diagnostic travel times are checked against hand-computed values from the data package.</li>
 <li><strong>What the scenario changes, per postal code (ΤΚ)</strong>: each change in words, with the names of the facilities and services, for example "Community centre 1: Home care: staff from 4 to 4.8" or "network edge E02 is closed".</li>
-<li><strong>Changes applied in this run</strong> (Paper 1 runs of a scenario): each change in words, for example "F1: S-HC staff 4 -&gt; 5" and the staff hours it gives.</li>
+<li><strong>Changes applied in this run</strong> (runs of a scenario with the accessibility model): each change in words, for example "F1: S-HC staff 4 -&gt; 5" and the staff hours it gives.</li>
 <li><strong>Recorded, but not used by the results yet</strong>: changes the platform keeps but does not apply yet (<a href="../scenario-editor/#what-has-an-effect-today">Scenario editor</a>).</li>
 </ul>
 <h2 id="reproducibility">Reproducibility<a class="headerlink" href="#reproducibility" title="Permanent link">&para;</a></h2>
-<p>The <strong>Reproducibility</strong> section lists what is needed to repeat the run: scenario and data versions, code version, model and version, random seed, configuration, checksums and the software versions that executed it. A Paper 1 run also lists the <strong>form of the access weight</strong> (gradual decrease or plain cut-off), its <strong>parameter set and version</strong> (with its SHA-256) and its <strong>reference period</strong>, <code>P1W</code> (one week). An orange note marks code with local changes (<code>-dirty</code>): such a run can be repeated only on the machine that made it.</p>
+<p>The <strong>Reproducibility</strong> section lists what is needed to repeat the run: scenario and data versions, code version, model and version, random seed, configuration, checksums and the software versions that executed it. A run of the accessibility model also lists the <strong>form of the access weight</strong> (gradual decrease or plain cut-off), its <strong>parameter set and version</strong> (with its SHA-256) and its <strong>reference period</strong>, <code>P1W</code> (one week). An orange note marks code with local changes (<code>-dirty</code>): such a run can be repeated only on the machine that made it.</p>
 <h2 id="export">Export<a class="headerlink" href="#export" title="Permanent link">&para;</a></h2>
 <ul>
-<li><strong>Export CSV</strong>: a zip with <code>results.csv</code> (median, interval, mean), the model's tables (travel times and changes per spatial unit, or, for a Paper 1 run, the capacity of each facility and <a href="#why-the-service-gap-is-high">why the service gap is high</a>) and <code>metadata.json</code> with every reproducibility field. For a Paper 1 run, <code>metadata.json</code> also holds the parameter set the run drew from.</li>
+<li><strong>Export CSV</strong>: a zip with <code>results.csv</code> (median, interval, mean), the model's tables (travel times and changes per spatial unit, or, for a run of the accessibility model, the capacity of each facility and <a href="#why-the-service-gap-is-high">why the service gap is high</a>) and <code>metadata.json</code> with every reproducibility field. For a run of the accessibility model, <code>metadata.json</code> also holds the parameter set the run drew from.</li>
 <li><strong>Export GeoPackage</strong>: a <code>results</code> layer of spatial unit polygons, for QGIS or other GIS software.</li>
-<li><strong>Download samples (Parquet)</strong>: the same zip as Export CSV, plus <code>samples.parquet</code> with every Monte Carlo draw of the run, for your own analysis (other intervals, totals draw by draw). A Paper 1 run adds <code>inputs.parquet</code>: the value of every uncertain parameter in each draw, so each result can be traced back to the inputs that gave it.</li>
+<li><strong>Download samples (Parquet)</strong>: the same zip as Export CSV, plus <code>samples.parquet</code> with every Monte Carlo draw of the run, for your own analysis (other intervals, totals draw by draw). A run of the accessibility model adds <code>inputs.parquet</code>: the value of every uncertain parameter in each draw, so each result can be traced back to the inputs that gave it.</li>
 </ul>
 <h3 id="why-the-service-gap-is-high">Why the service gap is high<a class="headerlink" href="#why-the-service-gap-is-high" title="Permanent link">&para;</a></h3>
 <p>The run page shows this in the details of each spatial unit. Two tables give it for all of them, for each social group and service:</p>
