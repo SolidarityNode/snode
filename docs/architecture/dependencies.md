@@ -72,7 +72,7 @@
 | pluggy | 1.7.0 | MIT | dev only: backend, core |
 | psycopg | 3.3.10 | LGPL-3.0-only | backend |
 | psycopg-binary | 3.3.10 | LGPL-3.0-only | backend |
-| pyarrow | 26.0.1 | Apache-2.0 | backend |
+| pyarrow | 27.0.0 | Apache-2.0 | backend |
 | pyarrow-stubs | 26.0.1.20261216 | BSD-2-Clause | dev only: backend |
 | pydantic | 2.14.4 | MIT | backend |
 | pydantic-core | 2.50.5 | MIT | backend |
