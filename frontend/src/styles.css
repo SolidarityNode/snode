@@ -430,6 +430,33 @@ progress {
   overflow-x: auto;
 }
 
+/* The build report of a package: a row under its version, as wide as the visible part of the table
+   and in place when the table is scrolled sideways (#407). */
+.table-scroll--reports {
+  container-type: inline-size;
+}
+
+.report-row > td {
+  padding: 0;
+}
+
+.report-row__content {
+  position: sticky;
+  left: 0;
+  box-sizing: border-box;
+  width: 100cqi;
+  padding: 0.35rem 0.5rem;
+  overflow-wrap: anywhere;
+}
+
+.report-toggle::before {
+  content: "▸ " / "";
+}
+
+.report-toggle[aria-expanded="true"]::before {
+  content: "▾ " / "";
+}
+
 input,
 select,
 textarea {
