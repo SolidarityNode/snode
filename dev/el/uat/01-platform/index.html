@@ -3527,7 +3527,7 @@ administrator or viewer, so both stay logged in.</p>
 <tr>
 <td>14d</td>
 <td>Click <strong>Back to the run</strong></td>
-<td>Under the status: "Model: paper1-service-gap 0.15.0". <strong>Group</strong> shows <strong>All residents</strong> first and chosen, and a note says that the groups do not add up to all residents. The table gives the service gap per spatial unit with its range. Every group of the demo is computed, so none is greyed out.</td>
+<td>Under the status: "Model: paper1-service-gap 0.16.0". <strong>Group</strong> shows <strong>All residents</strong> first and chosen, and a note says that the groups do not add up to all residents. The table gives the service gap per spatial unit with its range. Every group of the demo is computed, so none is greyed out.</td>
 <td>☐</td>
 </tr>
 <tr>
@@ -3913,7 +3913,7 @@ administrator or viewer, so both stay logged in.</p>
 <tr>
 <td>33m</td>
 <td><strong>New scenario</strong>, without a name; select <strong>F1</strong>, add a capacity change S-HC staff, <strong>absolute amount</strong> <code>1</code>, and click <strong>Preview</strong></td>
-<td>Within a few seconds <strong>Preview of the changes</strong> opens under the buttons: "This is a preview: it is not saved …", "Computed with 1,000 draws, as many as a run (random seed 1, data 1.0.0)", a map, and a table where every value has its range. For <strong>Home care</strong>, <strong>All residents</strong>, <strong>Service gap</strong>, Unit A4 shows <code>6.84 hours per week (most likely 0–22.99)</code> with the scenario. If the newest runs of the current situation have the same draws, it also shows <code>8.06</code> without it.</td>
+<td>Within a few seconds <strong>Preview of the changes</strong> opens under the buttons: "This is a preview: it is not saved …", "Computed with 1,000 draws, as many as a run (random seed 1, data 1.0.0)", a map, and a table where every value has its range. For <strong>Home care</strong>, <strong>All residents</strong>, <strong>Service gap</strong>, Unit A4 shows <code>6.84 hours per week (most likely 0–22.99)</code> with the scenario. Without the scenario it shows <code>8.06 (most likely 0–24.21)</code>, and the difference is <code>−1.21 hours per week (most likely between −1.59 and 0) (better)</code>.</td>
 <td>☐</td>
 </tr>
 <tr>
@@ -3925,13 +3925,13 @@ administrator or viewer, so both stay logged in.</p>
 <tr>
 <td>33o</td>
 <td>Back in the editor, close edge <strong>E02</strong> and choose the rationing case <strong>uniform</strong>; then click <strong>Preview</strong> again</td>
-<td>First "Out of date: you changed something after this preview …". After the second click a new map: Unit A3 shows <code>11.35 hours per week (most likely 0–35.45)</code>.</td>
+<td>First "Out of date: you changed something after this preview …". After the second click a new map: Unit A3 shows <code>11.35 hours per week (most likely 0–35.45)</code>, difference <code>+4.85 (most likely between 0 and +9.79)</code>.</td>
 <td>☐</td>
 </tr>
 <tr>
 <td>33p</td>
 <td>Type the <strong>Name</strong> <code>UAT preview</code> and click <strong>Save and run</strong></td>
-<td>The run gives the same values as the last preview, for example Unit A3 <code>11.35 (most likely 0–35.45)</code>. In Ελληνικά the button is «Προεπισκόπηση».</td>
+<td>The run gives the same values as the last preview, for example Unit A3 <code>11.35 (most likely 0–35.45)</code>, with the same difference. In Ελληνικά the button is «Προεπισκόπηση».</td>
 <td>☐</td>
 </tr>
 <tr>
@@ -3999,17 +3999,41 @@ administrator or viewer, so both stay logged in.</p>
 <tr>
 <td>36c</td>
 <td>Open the run of step 26 with the accessibility model (Scenarios → status link) and click <strong>Compare with baseline</strong>; keep <strong>All residents</strong>, choose Home care and <strong>Service gap</strong></td>
-<td>No yellow banner; B is the run of the same model for <strong>Baseline (no changes)</strong>. Each value has its 90 % interval, and each difference says better or worse.</td>
+<td>No yellow banner; B is the run of the same model for <strong>Baseline (no changes)</strong>. Each value and each difference has its range, and each difference says better or worse. A line above the maps says "The two runs use the same draws, so the difference is taken in each draw …". (Numbers of steps 36c to 36g: without the parameter changes of steps 14g to 14o.)</td>
 <td>☐</td>
 </tr>
 <tr>
 <td>36d</td>
 <td>Go back to that run page and choose the same group, service and indicator, then switch to Ελληνικά and back</td>
-<td>Every unit has a value in <strong>Without the scenario</strong> and <strong>Difference</strong>, the same as in step 36c. <strong>Unit A3</strong>: <code>5.48</code> without the scenario, <code>11.66</code> with it, <code>+6.18 hours per week (worse)</code>, each value with its range. The sentence above the table says that the service gap changes in 6 of the 6 postal codes. In Greek the values are the same.</td>
+<td>Every unit has a value in <strong>Without the scenario</strong> and <strong>Difference</strong>, the same as in step 36c. <strong>Unit A3</strong>: <code>5.48</code> without the scenario, <code>11.66</code> with it, <code>+5.2 hours per week (most likely between 0 and +10.1) (worse)</code>, each value with its range. A line above the table says that the difference is taken draw by draw and may not equal one value minus the other: here 11.66 − 5.48 is 6.18 (#43). The sentence above the table says that the service gap changes in 6 of the 6 postal codes. In Greek the values are the same.</td>
 <td>☐</td>
 </tr>
 <tr>
-<td>36d</td>
+<td>36d1</td>
+<td>On the same page choose <strong>Unit A3</strong> under <strong>Details of a spatial unit</strong>; then read <strong>Totals for the municipality</strong></td>
+<td>Every value stands with the scenario, without it and as a difference, each with its range. <strong>Why the service gap is high</strong> also says in how many draws it would be high without the scenario. The totals have the columns <strong>Without the scenario</strong> and <strong>Difference</strong>; the estimated demand shows <code>no change (most likely 0–0)</code> (#43).</td>
+<td>☐</td>
+</tr>
+<tr>
+<td>36d2</td>
+<td>In <strong>Parameters</strong>, <strong>Change</strong> the row "time to park the car · urban" to the exact value <code>20</code>, with a source, and save. Open the scenario <strong>UAT close E02</strong> and click <strong>Run this version</strong>, without running the baseline</td>
+<td>The run page has the same columns and the same line, with no warning. The values <strong>Without the scenario</strong> are no longer those of step 36d: they follow the new parameter (#43).</td>
+<td>☐</td>
+</tr>
+<tr>
+<td>36d3</td>
+<td>On that run click <strong>Compare with baseline</strong></td>
+<td>The differences have no range. The line says "The difference is between the two most likely values and has no range of its own. The runs also differ in: parameter set." In Ελληνικά: «… Οι εκτελέσεις διαφέρουν και σε: σύνολο παραμέτρων.» Then undo the change in <strong>Parameters</strong> (#43).</td>
+<td>☐</td>
+</tr>
+<tr>
+<td>36d4</td>
+<td><strong>New scenario</strong> <code>UAT nothing</code>, without changes: type <strong>Random seed</strong> <code>2</code> and run it</td>
+<td>Every difference is <code>no change (most likely 0–0)</code>, for every indicator and total. The sentence says that nothing changes in any of the 6 postal codes (#43).</td>
+<td>☐</td>
+</tr>
+<tr>
+<td>36d5</td>
 <td>Scenarios → <strong>New scenario</strong> <code>UAT staff +1 on F1</code>, visibility shared. Select facility <strong>F1</strong>; under <strong>Capacity change</strong> choose service <strong>S-HC</strong>, input "staff (persons; the staff hours change in proportion)", <strong>absolute amount</strong> <code>1</code>, <strong>Add change</strong>; <strong>Save</strong>, <strong>Run this version</strong></td>
 <td>The run succeeds; <strong>Changes applied in this run</strong> lists "F1: S-HC staff 4 -&gt; 5" and "F1: S-HC staff_hours 130 -&gt; 162.5". <strong>Compare with baseline</strong>, All residents, Home care, <strong>Service gap</strong>: the gap falls in every unit, for example A1 from about 2.0 to 0 and A6 from about 6.5 to 3.4 hours a week; Social services desk does not change. <strong>Why the supply changes</strong>, Home care, All residents: each changed spatial unit says only "Hours per person at the facilities rise (…)", without the trip; <strong>Details</strong> give the whole change as capacity and 0 competition.</td>
 <td>☐</td>

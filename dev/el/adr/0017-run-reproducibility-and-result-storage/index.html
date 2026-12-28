@@ -3202,9 +3202,8 @@
   unchanged. The hash covers what is drawn, not sources or notes (ADR 0021). Implemented in #72.</li>
 <li>The comparison shows a <strong>difference of medians</strong> (labelled so in the UI, the API field
   <code>difference_of_medians</code> and its description). There is no comparison export yet; the run
-  export has no difference column.</li>
-<li>The uncertainty of a difference: decided on 2026-12-26 (#43), see "Differences"
-  below. Until #43 is implemented, the screens show the difference of medians.</li>
+  export has no difference column. Replaced by "Differences" below (#43): the fields are
+  <code>difference</code>, its bounds and <code>difference_kind</code>, also in the run export.</li>
 </ul>
 <h3 id="open-for-later-from-uat-no-code-now">Open for later (from UAT, no code now)<a class="headerlink" href="#open-for-later-from-uat-no-code-now" title="Permanent link">&para;</a></h3>
 <ul>
@@ -3273,6 +3272,13 @@ are 3, 5 and 0, with median 3; the medians are 4 and 9, which differ by 5.</p>
 <li>The run already computes access and capacity of the current situation on its own draws, for the
   causes of a change (OQ-60). The rest of the calculation is added; its cost is measured in #43.</li>
 </ul>
+<p><strong>Implemented in #43</strong> (<code>paper1-service-gap</code> 0.16.0). <code>run_results</code> and the table
+<code>municipality_totals</code> hold <code>baseline</code>, <code>difference</code> (each with its bounds) and <code>changed_share</code>;
+the tables <code>effect_shares</code> and <code>effect_facilities</code> hold the shares of draws and the coverage of
+the facilities. The API names the kind of each difference (<code>difference_kind</code>: <code>draws</code>, <code>medians</code>
+or <code>exact</code>), and <code>not_paired</code> on a comparison names why it has no interval. Two scenarios are
+compared draw by draw in the request, from the two samples files: reading and a vectorised
+subtraction, no model.</p>
 <p><strong>Rejected:</strong> the difference of medians with a draw-by-draw interval (the number is not the middle
 of its interval and can fall outside it); showing both numbers (two answers to one question);
 taking the values without the scenario from another run, with a warning when its settings differ
@@ -3370,11 +3376,8 @@ own.</p>
   it; for everyone else, administrators included, it does not exist.</li>
 <li><strong>Refusals.</strong> Changes that do not resolve against the active data are refused with the answer
   of <code>POST /runs</code>; the earlier preview then stays.</li>
-<li><strong>Difference from the current situation.</strong> Shown only when a finished run of the current
-  situation exists with the same data version, model version, parameter set, seed and
-  configuration, so both sides use the same draws. Otherwise the values have no difference.
-  Amended 2026-12-26 (#43, to be implemented there): a preview computes its own difference, as a
-  run does, so it always has one and it equals that of the run.</li>
+<li><strong>Difference from the current situation.</strong> Amended 2026-12-26 (#43): a preview computes its own
+  difference, as a run does, so it always has one and it equals that of the run.</li>
 <li><strong>Updates.</strong> A preview queued before an update of the platform fails and must be started again,
   like a run.</li>
 </ul>
