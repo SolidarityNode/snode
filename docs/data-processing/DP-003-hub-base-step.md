@@ -139,7 +139,12 @@ flowchart TD
    has a true `steps` column or the OpenStreetMap tag `highway=steps`. The slope of an edge is
    `100 × (elevation of to_node − elevation of from_node) / length_m`, in % from → to, empty
    unless both ends have an elevation; the package carries it as `slope_pct` and the steps as
-   `steps` (ADR 0013). A slope measured along the edge from a DEM is #105. An edge with no time
+   `steps` (ADR 0013). A slope measured along the edge from a DEM is #105.
+   **Walking times of a source are for flat ground**: the platform adds the slope itself, uphill
+   and downhill, once per edge and direction, and an edge without a slope counts as flat. A source
+   whose walking times already contain the slope must be converted before it is registered. An edge
+   with a slope and different walking times per direction is reported (`hub.base.slope_twice`,
+   warning), because its slope may count twice. An edge with no time
    for a mode either way is not passable by that mode (a footpath, a flight of steps); an edge
    needs a time for at least one mode.
 6. **Unit nodes**: `centroid_node_code` of the source if present; otherwise the network node
@@ -178,7 +183,9 @@ flowchart TD
 - [x] The core municipality has at least one unit (error)
 - [x] Steps found (info, `hub.base.steps`, also when none: OpenStreetMap often lacks steps,
       so check where they matter); nodes without elevation (info, `hub.base.no_elevation`: their
-      edges have no slope); an elevation that is not a number (error)
+      edges have no slope and count as flat); an elevation that is not a number (error)
+- [x] Walking times for flat ground: edges with a slope and different walking times per direction,
+      with their number and the first ten (warning, `hub.base.slope_twice`; #93)
 - [x] Network connectivity per mode, respecting one-way edges (ADR 0024): number of strongly
       connected parts (info); units whose node is outside the largest part, with whether it
       reaches the main network but cannot come back (`hub.base.unit_no_return`), can be reached

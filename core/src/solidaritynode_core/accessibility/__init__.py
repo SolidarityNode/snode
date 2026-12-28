@@ -11,9 +11,10 @@ ADR 0024, Spec 01 R13), ``T₀`` by level, car-access classes and staff-travel s
 OQ-5, OQ-52, Spec 01 R9, R11, R12), and the study-area buffer by travel time
 (:func:`travel_time_buffer`; OQ-28, Spec 01 R2), and the accessibility indicator, demand
 coverage per mode with the nearest facility (:func:`mode_weights`, :func:`demand_coverage`,
-:func:`nearest_facility`; OQ-46, Spec 01 R14). Interfaces only for the rest. Decided: group
-travel time (OQ-36), public transport from timetables (OQ-52, #94). Open: network data sources
-(ADR 0009).
+:func:`nearest_facility`; OQ-46, Spec 01 R14), and slope in walking times
+(:func:`slope_factor`, :func:`mean_both_ways`; OQ-36, Spec 01 R13). Interfaces only for the rest.
+Decided: steps for the mobility-limited group (OQ-36, #92), public transport from timetables
+(OQ-52, #94). Open: network data sources (ADR 0009).
 """
 
 from __future__ import annotations
@@ -68,6 +69,13 @@ from solidaritynode_core.accessibility.network import (
     strong_components,
     travel_times,
 )
+from solidaritynode_core.accessibility.slope import (
+    SLOPE_FUNCTION,
+    mean_both_ways,
+    slope_factor,
+    slope_may_count_twice,
+    walking_slope_record,
+)
 from solidaritynode_core.accessibility.traffic import car_travel_times
 from solidaritynode_core.accessibility.weight import (
     BASELINE_WEIGHT_FORM,
@@ -91,6 +99,7 @@ __all__ = [
     "COVERAGE_THRESHOLDS",
     "GAP_RATIO_THRESHOLDS",
     "NO_PUBLIC_TRANSPORT",
+    "SLOPE_FUNCTION",
     "WEIGHT_FORMS",
     "AccessWeight",
     "AccessibilityModel",
@@ -118,6 +127,7 @@ __all__ = [
     "demand_coverage",
     "directed_graph",
     "gaussian_weight",
+    "mean_both_ways",
     "mode_weights",
     "nearest_facility",
     "nearest_facility_draws",
@@ -125,11 +135,14 @@ __all__ = [
     "reach_problems",
     "resolve_t0",
     "shortest_route",
+    "slope_factor",
+    "slope_may_count_twice",
     "staff_weight",
     "strong_components",
     "suggest_facility",
     "travel_time_buffer",
     "travel_times",
+    "walking_slope_record",
 ]
 
 

@@ -74,6 +74,7 @@ concept's term the same everywhere; do not translate one concept two ways.
 | cut-off T₀ (OQ-3) | όριο χρόνου | decided (Paper 1) | Paper 1 Greek text; Spec 01 |
 | plain cut-off, form of the access weight (OQ-3, R10; run option `w_form`) | απλό όριο χρόνου· μορφή του βάρους πρόσβασης | proposed (#81) | run page, comparison, accessibility maps |
 | steps (OSM `highway=steps`; package `steps`, OQ-36) | σκαλοπάτια (never «σκάλα», which also reads as a map scale) | decided (maintainer, 2026-12-13) | study area map legend and details (#63) |
+| slope of a road; flat ground (OQ-36) | κλίση ενός δρόμου· επίπεδος δρόμος· uphill/downhill «ανηφόρα/κατηφόρα» | proposed (#93) | run page, accessibility maps, study area, hub reports |
 | zone for traffic and parking; zone type: urban, peri-urban, rural (OQ-53, OQ-54; package `zones`, `zone_type`) | ζώνη κίνησης και στάθμευσης (never bare «ζώνη», which is the buffer); τύπος ζώνης: αστική, περιαστική, αγροτική | proposed (#208) | study area map legend and details, Parameters page |
 | traffic factor; parking time (parameters `traffic_factor`, `parking_min`, OQ-53) | συντελεστής κίνησης στους χρόνους με αυτοκίνητο; χρόνος στάθμευσης του αυτοκινήτου | proposed (#208, #204) | Parameters page, run page note |
 | public transport (layer, mode `public_transport`) | δημόσιες συγκοινωνίες (στάση συγκοινωνίας, γραμμή συγκοινωνίας: for one stop or line) | proposed (#64) | study area: coverage, map, list of lines |

@@ -9,13 +9,16 @@ from __future__ import annotations
 
 import io
 import json
+import math
 import shutil
+import sqlite3
 import zipfile
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import numpy as np
 import pyarrow.parquet as pq
+import pytest
 from solidaritynode_core.model.messages import message
 from solidaritynode_core.uncertainty import ParameterSetSampler
 from solidaritynode_core.uncertainty.sampling import KEY_COLUMNS
@@ -26,7 +29,7 @@ from solidaritynode_backend.services.packages import import_package, read_packag
 from solidaritynode_backend.services.parameter_set import parameter_set_sha256
 from solidaritynode_backend.services.retention import expire_samples
 from solidaritynode_backend.services.samples import file_sha256
-from tests.conftest import CLOSE_E02, PACKAGES, import_version
+from tests.conftest import CLOSE_E02, PACKAGES, import_version, travel_times_run
 
 
 def _baselines(client) -> dict[str, dict]:  # type: ignore[no-untyped-def,type-arg]
@@ -41,7 +44,7 @@ def test_import_runs_the_baseline_with_paper1(as_admin, as_analyst, worker) -> N
     assert set(baselines) == {"paper1-service-gap", "diagnostic-v0"}
     main = as_analyst.get(f"/runs/{outcome['baseline_run_id']}").json()
     assert main["id"] == baselines["paper1-service-gap"]["id"]
-    assert (main["status"], main["model_version"]) == ("succeeded", "0.14.0")
+    assert (main["status"], main["model_version"]) == ("succeeded", "0.15.0")
     assert main["diagnostic"] is False
     assert main["all_residents"] is True
     assert main["parameter_set_version"] == "demo-study-area-a 1.0.0+local.0"
@@ -597,3 +600,69 @@ def test_a_package_without_the_residents_of_a_unit_fails_in_words(  # type: igno
     run = as_analyst.get(f"/runs/{outcome.baseline_run_id}").json()
     assert (run["model_id"], run["status"]) == ("paper1-service-gap", "failed")
     assert run["error"] == message("input.no_total_population", count=1, units="A1")
+
+
+def test_a_run_records_the_slope_and_says_when_roads_count_as_flat(  # type: ignore[no-untyped-def]
+    as_admin, as_analyst, db, settings, worker, tmp_path
+) -> None:
+    """#93, OQ-36: with the demo every walking road has a slope; without the column all are flat."""
+    with_slope = import_version(as_admin, "1.0.0")
+    pkg = tmp_path / "package"
+    shutil.copytree(PACKAGES / "demo-1.1.0", pkg)
+    with sqlite3.connect(pkg / "layers.gpkg") as layers:
+        layers.execute("ALTER TABLE network_edges DROP COLUMN slope_pct")
+    manifest = json.loads((pkg / "manifest.json").read_text())
+    for entry in manifest["files"]:
+        if entry["path"] == "layers.gpkg":
+            entry["sha256"] = file_sha256(pkg / "layers.gpkg")
+    (pkg / "manifest.json").write_text(json.dumps(manifest))
+    flat = import_package(db, settings, read_package(pkg), None)
+    db.commit()
+    worker.run_until_idle()
+
+    def slope(run_id: object) -> tuple[dict[str, object], dict[str, float]]:
+        run = as_analyst.get(f"/runs/{run_id}").json()
+        assert run["status"] == "succeeded"
+        rows = as_analyst.get(f"/runs/{run_id}/tables/nearest_facility").json()
+        a6 = next(
+            r for r in rows if (r["unit_id"], r["service_id"], r["mode"]) == ("A6", "S-SD", "walk")
+        )
+        return run["diagnostics"]["walking_slope"], a6
+
+    record, a6 = slope(with_slope["baseline_run_id"])
+    assert record == {"function": "tobler1993", "walking_edges": 19, "without_slope": 0}
+    assert (a6["outward_min"], a6["return_min"]) == pytest.approx((5.594, 7.939), abs=1e-3)
+    record, a6 = slope(flat.baseline_run_id)
+    assert record == {"function": "tobler1993", "walking_edges": 19, "without_slope": 19}
+    assert (a6["outward_min"], a6["return_min"]) == (6.0, 6.0)
+
+
+def test_a_new_walking_road_takes_the_slope_of_its_nodes(as_admin, as_analyst, worker) -> None:  # type: ignore[no-untyped-def]
+    """#93, OQ-36: a road from the hill village A4 (260 m) down to A1 (40 m), 2 km in a straight
+    line: 11 %. Its 24 min on flat ground are 24.85 down; F3 is 500 m further, 1 % up, 6.21 min.
+    """
+    import_version(as_admin, "1.0.0")
+    road = {
+        "edge_id": "E-NEW",
+        "from_node_id": "N-A4",
+        "to_node_id": "N-A1",
+        "travel_time_min": {"walk": 24.0},
+    }
+    created = as_analyst.post(
+        "/scenarios",
+        json={
+            "name": "New road",
+            "visibility": "shared",
+            "body": {"network_changes": {"new_edges": [road]}},
+        },
+    )
+    assert created.status_code == 201, created.text
+    run = travel_times_run(as_analyst, {"scenario_id": created.json()["id"]})
+    worker.run_until_idle()
+    times = {
+        (r["unit_id"], r["facility_id"], r["mode"]): r["after_min"]
+        for r in as_analyst.get(f"/runs/{run['id']}/tables/travel_times").json()
+    }
+    down = 24 * math.exp(3.5 * (0.06 - 0.05))
+    assert down == pytest.approx(24.85, abs=5e-3)
+    assert times["A4", "F3", "walk"] == pytest.approx(down + 6 * math.exp(3.5 * 0.01))

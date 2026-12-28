@@ -132,16 +132,22 @@ def test_network_has_walk_and_car_a_closable_edge_and_a_badly_connected_unit() -
         assert degree["N-A4"] == 1
 
 
+def _slope_factor(slope_pct: float) -> float:
+    """``k(S)`` of Spec 01 R13 (Tobler 1993; OQ-36), written out again here."""
+    return math.exp(3.5 * (abs(slope_pct / 100 + 0.05) - 0.05))
+
+
 def _shortest(mode: str, source: str, closed: set[str]) -> dict[str, float]:
     adjacency: dict[str, list[tuple[str, float]]] = {}
     for e in _edges(mode):
         if e["edge_id"] in closed:
             continue
+        slope = float(e["slope_pct"]) if mode == "walk" else 0.0  # flat minutes × factor (OQ-36)
         if e["travel_time_min"]:  # ADR 0024: from → to, then to → from; empty = not passable
-            there = float(e["travel_time_min"])
+            there = float(e["travel_time_min"]) * _slope_factor(slope)
             adjacency.setdefault(e["from_node_id"], []).append((e["to_node_id"], there))
         if e["travel_time_tf_min"]:
-            back = float(e["travel_time_tf_min"])
+            back = float(e["travel_time_tf_min"]) * _slope_factor(-slope)
             adjacency.setdefault(e["to_node_id"], []).append((e["from_node_id"], back))
     best: dict[str, float] = {}
     heap = [(0.0, source)]
@@ -173,15 +179,17 @@ def test_hand_check_table_matches_the_network() -> None:
         assert times[end] == pytest.approx(float(r["travel_time_min"])), r
 
 
-def test_a_one_way_edge_and_a_time_per_direction_change_only_the_times_from_facilities() -> None:
-    """ADR 0024 in the demo (DP-001): E11 one-way for cars, E04 slower on foot one way."""
+def test_a_one_way_edge_and_a_slope_give_different_times_per_direction() -> None:
+    """In the demo (DP-001): E11 one-way for cars (ADR 0024); E04, 2 % uphill to B1, on foot 6 min
+    on flat ground both ways, so 5.59 min down to F4 and 6.44 up (OQ-36, #93)."""
     edges = {(e["edge_id"], e["mode"]): e for e in demo.read_csv("network_edges.csv")}
     assert (edges["E11", "car"]["travel_time_min"], edges["E11", "car"]["travel_time_tf_min"]) == (
         "",
         "4",
     )
     walk = edges["E04", "walk"]
-    assert (walk["travel_time_min"], walk["travel_time_tf_min"]) == ("9", "6")
+    assert (walk["travel_time_min"], walk["travel_time_tf_min"]) == ("6", "6")
+    assert walk["slope_pct"] == "2"
     rows = demo.read_csv("hand_check_travel_times.csv")
     times = {
         (r["scenario_id"], r["mode"], r["direction"], r["unit_id"], r["facility_id"]): float(
@@ -191,8 +199,8 @@ def test_a_one_way_edge_and_a_time_per_direction_change_only_the_times_from_faci
     }
     assert times["baseline", "car", "to_facility", "B2", "F4"] == 5
     assert times["baseline", "car", "from_facility", "B2", "F4"] == pytest.approx(11.8)  # one-way
-    assert times["baseline", "walk", "to_facility", "B1", "F4"] == 6
-    assert times["baseline", "walk", "from_facility", "B1", "F4"] == 9
+    assert times["baseline", "walk", "to_facility", "B1", "F4"] == pytest.approx(5.594, abs=1e-3)
+    assert times["baseline", "walk", "from_facility", "B1", "F4"] == pytest.approx(6.435, abs=1e-3)
 
 
 def test_closing_the_edge_lengthens_some_trips() -> None:
@@ -319,15 +327,24 @@ def test_elevation_on_every_node_and_one_flight_of_steps() -> None:
 
 
 def test_avoiding_the_steps_takes_the_road() -> None:
-    """On foot A6 reaches F2 in 6 min by the steps; avoiding them, in 10.8 min by the road."""
+    """On foot A6 reaches F2 in 5.59 min down the steps; avoiding them, in 9.24 min by the road.
+
+    On flat ground these are 6 and 10.8 min; the road drops 40 m in 900 m, the steps in 500 m
+    (OQ-36). Up again: 7.94 and 12.62 min.
+    """
     times = {
         (r["scenario_id"], r["mode"], r["direction"], r["unit_id"], r["facility_id"]): float(
             r["travel_time_min"]
         )
         for r in demo.read_csv("hand_check_travel_times.csv")
     }
-    assert times["baseline", "walk", "to_facility", "A6", "F2"] == 6
-    assert times["steps_avoided", "walk", "to_facility", "A6", "F2"] == pytest.approx(10.8)
+    assert times["baseline", "walk", "to_facility", "A6", "F2"] == pytest.approx(5.594, abs=1e-3)
+    assert times["baseline", "walk", "from_facility", "A6", "F2"] == pytest.approx(7.939, abs=1e-3)
+    assert times["steps_avoided", "walk", "to_facility", "A6", "F2"] == pytest.approx(
+        9.244, abs=1e-3
+    )
+    up = times["steps_avoided", "walk", "from_facility", "A6", "F2"]
+    assert up == pytest.approx(12.618, abs=1e-3)
     assert times["baseline", "car", "to_facility", "A6", "F2"] == pytest.approx(1.8)
     assert not any(k[0] == "steps_avoided" and k[1] == "car" for k in times)
 

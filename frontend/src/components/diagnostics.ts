@@ -5,7 +5,7 @@ import type { Translate } from "../i18n/context";
 import { label } from "./labels";
 
 /** What a run, or a preview, says about its own calculation. */
-type Diagnostics = Record<string, unknown> | null | undefined;
+export type Diagnostics = Record<string, unknown> | null | undefined;
 
 /**
  * Groups with no result for a service in any spatial unit of the municipality, because a value

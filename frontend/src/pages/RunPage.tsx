@@ -44,6 +44,7 @@ import { useSelectedUnit } from "../components/useSelectedUnit";
 import { UnitRoutePanel } from "../components/UnitRoute";
 import { UnitDetails } from "../components/UnitDetails";
 import { ChangeCauses } from "../components/ChangeCauses";
+import { WalkingSlopeNote } from "../components/WalkingSlopeNote";
 import { WeightFormNote } from "../components/WeightFormNote";
 import { routeMode, usePlace, useUnitRoutes } from "../components/routes";
 import { useValueScale } from "../components/useValueScale";
@@ -363,6 +364,7 @@ function RunView() {
       </p>
       <WeightFormNote form={run.w_form} />
       <PublicTransportNote run={run} />
+      <WalkingSlopeNote diagnostics={run.diagnostics} />
       <ReusedNote version={run.scenario_version} />
       <ErrorMessage error={error} />
       {run.code_version_dirty && (

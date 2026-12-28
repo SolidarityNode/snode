@@ -7,6 +7,8 @@ a straight line: 34 min on foot at the demo's 12 min/km.
 
 from __future__ import annotations
 
+import math
+
 import pytest
 
 from solidaritynode_core.model import (
@@ -66,13 +68,19 @@ def test_network_changes_apply_in_order_and_population_is_recorded() -> None:
     assert overlay.area.units == area.units  # the population is unchanged
     assert overlay.closed_edges == frozenset({"E-NEW"})
     result = run_diagnostic(area, scenario, {"n_samples": 5}, 1, lambda _: None)
+
+    def k(slope_pct: float) -> float:  # uphill, Spec 01 R13 (OQ-36)
+        return math.exp(3.5 * slope_pct / 100)
+
     assert result.diagnostics["recorded_only"] == list(overlay.recorded)
     after = {
         (r["unit_id"], r["facility_id"]): r["after_min"]
         for r in result.tables["travel_times"]
         if r["mode"] == "walk"
     }
-    assert after[("A1", "F1")] == pytest.approx(19.2 + 6)  # E01 shorter; E-NEW closed
+    assert after[("A1", "F1")] == pytest.approx(
+        19.2 * k(0.75) + 6 * k(4)
+    )  # E01 shorter; E-NEW closed
     assert after[("A5", "F1")] == shortest_travel_times(area, WALK)[("A5", "F1")]
 
 

@@ -58,8 +58,10 @@ def test_closing_e02_from_a2_to_a3_changes_only_trips_that_way() -> None:
     both = frozenset({"E02"})
     a1_f2 = (UnitId("A1"), FacilityId("F2"))
     a3_f1 = (UnitId("A3"), FacilityId("F1"))
-    assert one_way[a1_f2] == expected[(both, *a1_f2)] > expected[(frozenset(), *a1_f2)]
-    assert one_way[a3_f1] == expected[(frozenset(), *a3_f1)] < expected[(both, *a3_f1)]
+    assert one_way[a1_f2] == pytest.approx(expected[(both, *a1_f2)])
+    assert one_way[a1_f2] > expected[(frozenset(), *a1_f2)]
+    assert one_way[a3_f1] == pytest.approx(expected[(frozenset(), *a3_f1)])
+    assert one_way[a3_f1] < expected[(both, *a3_f1)]
 
 
 def test_the_run_says_which_way_and_compares_no_hand_check_for_a_one_way_closure() -> None:

@@ -47,7 +47,7 @@ A short video of the platform on the synthetic demo data, with subtitles you can
 
 - Only the first part of the Paper 1 method, for the current situation: scenarios that change something use the diagnostic model.
 - No real data: everything is synthetic.
-- No public transport, slope or steps in travel times.
+- No public transport in travel times, and no separate walking routes for people who cannot climb steps.
 - No recording of service requests.
 
 The order in which these come is on the [roadmap](roadmap.md).
