@@ -44,6 +44,7 @@ import { useSelectedUnit } from "../components/useSelectedUnit";
 import { UnitRoutePanel } from "../components/UnitRoute";
 import { UnitDetails } from "../components/UnitDetails";
 import { ChangeCauses } from "../components/ChangeCauses";
+import { WhatIfGuide } from "../components/WhatIfGuide";
 import { WalkingSlopeNote } from "../components/WalkingSlopeNote";
 import { WeightFormNote } from "../components/WeightFormNote";
 import { routeMode, usePlace, useUnitRoutes } from "../components/routes";
@@ -546,6 +547,7 @@ function RunView() {
           )}
           {paper1 && (
             <UnitDetails
+              runId={run.id}
               rows={rows}
               units={visible.map((r) => ({ id: r.unit_id, name: r.unit_name }))}
               unit={selectedUnit}
@@ -586,6 +588,22 @@ function RunView() {
               }
               serviceName={serviceName ?? selection.service}
             />
+          )}
+          {paper1 ? (
+            <WhatIfGuide
+              runId={run.id}
+              group={selection.group}
+              service={selection.service}
+              groupName={groupName ?? selection.group}
+              serviceName={serviceName ?? selection.service}
+              baseline={run.is_baseline}
+            />
+          ) : (
+            run.diagnostic && (
+              <p className="muted" data-testid="no-explanation">
+                {t("why.diagnostic")}
+              </p>
+            )
           )}
           {indicator?.deterministic && (
             <p className="muted" data-testid="exact-note">

@@ -70,3 +70,11 @@ export function percent(value: number | null | undefined, lang: string): string 
   const p = Math.round(value * 100);
   return `${p.toLocaleString(lang === "el" ? "el-GR" : "en-GB")} %`;
 }
+
+/** A share of the draws, or a probability: one that is not 0 or 1 never reads as "0 %" or "100 %". */
+export function drawShare(value: number | null | undefined, lang: string): string {
+  if (value === null || value === undefined) return percent(value, lang);
+  if (value > 0 && value < 0.005) return "<1 %";
+  if (value < 1 && value >= 0.995) return ">99 %";
+  return percent(value, lang);
+}
