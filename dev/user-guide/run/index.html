@@ -3379,11 +3379,12 @@
 <p><img alt="The noise indicator with intervals" src="../../uat/screenshots/01-platform/07-run-noise-intervals.png" /></p>
 <p><strong>Map layers</strong> (both off by default):</p>
 <ul>
-<li><strong>Uncertainty</strong>: a second map, in blues, of the width of the 90 % interval;</li>
+<li><strong>Uncertainty</strong>: a second map, in greys, of how wide the range is: the darker a spatial unit, the less certain its value. In a Paper 1 run it shows the range of the <strong>service gap ratio</strong>, so large and small spatial units can be compared; <strong>Range of</strong> switches it to the chosen indicator. Under it, a sentence names the spatial units with the widest and the narrowest range, for example "Widest range: Unit A4, 0.55 (most likely 0–0.82), width 0.82." A wide range does not mean a large service gap;</li>
 <li><strong>Data quality</strong>: hatching for estimated data, dots for open data.</li>
 </ul>
 <p>Below the table:</p>
 <ul>
+<li><strong>Totals for the municipality</strong> (Paper 1 runs): the estimated demand, the supply and the service gap of the whole municipality for the chosen group and service, each with its range, and the service gap in plain words. The range is that of the total, not the sum of the ranges of the spatial units. A service gap can remain even when the total supply is larger than the total demand, because supply left over in one spatial unit does not cover another. Shares, such as the service gap ratio, have no total. When a spatial unit has no value, the total is not given and the spatial unit is named.</li>
 <li><strong>Hand-check of travel times</strong>: the diagnostic travel times are checked against hand-computed values from the data package.</li>
 <li><strong>What the scenario changes, per postal code (ΤΚ)</strong>: each change in words, with the names of the facilities and services, for example "Community centre 1: Home care: staff from 4 to 4.8" or "network edge E02 is closed".</li>
 <li><strong>Changes applied in this run</strong> (Paper 1 runs of a scenario): each change in words, for example "F1: S-HC staff 4 -&gt; 5" and the staff hours it gives.</li>

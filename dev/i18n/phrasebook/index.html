@@ -3234,6 +3234,16 @@
 <td>Η επιβάρυνση των δομών δεν είναι γνωστή: καμία ολοκληρωμένη εκτέλεση της υφιστάμενης κατάστασης στα ενεργά δεδομένα δεν τη δίνει. Γι' αυτό προτείνεται η πλησιέστερη.</td>
 </tr>
 <tr>
+<td>wide range on the uncertainty map (#83); never "uncertain area" or "worse"</td>
+<td>A darker spatial unit has a wider range: its value is less certain. It does not mean that the value is higher.</td>
+<td>Όσο πιο σκούρα είναι μια χωρική μονάδα, τόσο πιο φαρδύ είναι το εύρος της: η τιμή της είναι λιγότερο βέβαιη. Δεν σημαίνει ότι η τιμή είναι υψηλότερη.</td>
+</tr>
+<tr>
+<td>range of a municipality total (#83)</td>
+<td>Each range is that of the total: the spatial units are added draw by draw. It is not the sum of their ranges.</td>
+<td>Κάθε εύρος είναι του συνόλου: οι χωρικές μονάδες αθροίζονται σε κάθε κλήρωση χωριστά. Δεν είναι το άθροισμα των ευρών τους.</td>
+</tr>
+<tr>
 <td>probability of being unable to serve (Paper 1, future indicator)</td>
 <td>the probability that the service cannot serve</td>
 <td>η πιθανότητα αδυναμίας εξυπηρέτησης</td>
@@ -3339,6 +3349,7 @@
 <li><strong>Numbers are rounded</strong> to whole hours, appointments or visits; between 0 and 0.5 it says «λιγότερο από 1 ραντεβού». When the most likely value is 0, the sentence says «το πιθανότερο είναι ότι…», because the range may go higher. Shares keep two decimals.</li>
 <li><strong>{who}, {whom}</strong>: «οι κάτοικοι της χωρικής μονάδας A5», with «στην ομάδα «Ηλικιωμένοι»» when a group is chosen; the car class follows it («χωρίς αυτοκίνητο»).</li>
 <li><strong>{reach}</strong>: «τις δομές που μπορούν να φτάσουν» when people travel, «τις δομές με προσωπικό που μπορεί να πάει σε αυτούς» when the staff do.</li>
+<li><strong>The whole municipality</strong> (its totals, #83): {who} is «οι κάτοικοι του δήμου», and the line after the amount says «για όλο τον δήμο».</li>
 <li>After an amount per week, one more line says what is counted: «Είναι ραντεβού για όλη τη χωρική μονάδα, όχι για κάθε άνθρωπο. Ένα ραντεβού είναι μία επίσκεψη στη δομή.» (hours and visits: the same, in their own words; keys <code>meaning.unit.*</code>).</li>
 <li>A comparison says it for A and for B, or once («Α και Β») when both read the same.</li>
 <li>The diagnostic indicators have no such sentence: they keep their phrases for the change.</li>
