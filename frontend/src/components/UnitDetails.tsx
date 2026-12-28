@@ -1,7 +1,7 @@
 import type { Schemas } from "../api/client";
 import { useT } from "../i18n/context";
 import { GapExplanation } from "./GapExplanation";
-import { displayUnit, intervalText, label } from "./labels";
+import { changeText, displayUnit, intervalText, label } from "./labels";
 import { whoTravels } from "./meaning";
 
 type Row = Schemas["ResultRow"];
@@ -34,6 +34,7 @@ export function UnitDetails({
   serviceUnit,
   groupName,
   serviceName,
+  withScenario = false,
 }: {
   runId: string;
   rows: Row[];
@@ -46,20 +47,31 @@ export function UnitDetails({
   serviceUnit: string | null | undefined;
   groupName: string;
   serviceName: string;
+  /** Show each value also without the scenario, with the difference (#43). */
+  withScenario?: boolean;
 }) {
   const { t, lang } = useT();
   const unitOf = new Map(indicators.map((i) => [i.id, i.unit]));
+  const betterOf = new Map(indicators.map((i) => [i.id, i.better]));
   const values = new Map(
     rows
       .filter((r) => r.unit_id === unit && r.group_id === group && r.service_id === service)
       .map((r) => [r.indicator, r]),
   );
+  const measured = (id: string) => displayUnit(unitOf.get(id) ?? "", serviceUnit);
   const text = (id: string) => {
     const r = values.get(id);
-    const unitOfMeasure = displayUnit(unitOf.get(id) ?? "", serviceUnit);
     return r
-      ? intervalText(t, lang, r.median, r.low, r.high, unitOfMeasure)
+      ? intervalText(t, lang, r.median, r.low, r.high, measured(id))
       : t("result.not_available");
+  };
+  const effect = (id: string) => {
+    const r = values.get(id);
+    if (!r || r.baseline === null) return ["—", "—"];
+    return [
+      intervalText(t, lang, r.baseline, r.baseline_low, r.baseline_high, measured(id)),
+      changeText(t, lang, r, measured(id), betterOf.get(id)),
+    ];
   };
   return (
     <div className="panel" data-testid="unit-details">
@@ -85,16 +97,29 @@ export function UnitDetails({
       ) : (
         <>
           <p className="muted">{t("details.lens", { group: groupName, service: serviceName })}</p>
-          <table data-testid="unit-details-table">
-            <tbody>
-              {SHOWN.filter((id) => unitOf.has(id)).map((id) => (
-                <tr key={id}>
-                  <th scope="row">{label(t, "indicator", id)}</th>
-                  <td>{text(id)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <div className="table-scroll" tabIndex={0}>
+            <table data-testid="unit-details-table">
+              {withScenario && (
+                <thead>
+                  <tr>
+                    <th scope="col">{t("results.indicator")}</th>
+                    <th scope="col">{t("results.value")}</th>
+                    <th scope="col">{t("results.before")}</th>
+                    <th scope="col">{t("results.changed")}</th>
+                  </tr>
+                </thead>
+              )}
+              <tbody>
+                {SHOWN.filter((id) => unitOf.has(id)).map((id) => (
+                  <tr key={id}>
+                    <th scope="row">{label(t, "indicator", id)}</th>
+                    <td>{text(id)}</td>
+                    {withScenario && effect(id).map((cell, i) => <td key={i}>{cell}</td>)}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
           <p className="muted">{t("details.classes_note")}</p>
           <GapExplanation
             runId={runId}
@@ -103,6 +128,7 @@ export function UnitDetails({
             service={service}
             supply={text("supply")}
             staffTravel={whoTravels(rows, service) === "staff"}
+            withScenario={withScenario}
           />
         </>
       )}

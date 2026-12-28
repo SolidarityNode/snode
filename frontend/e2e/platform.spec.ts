@@ -74,6 +74,9 @@ test("sign in, close edge E02, run and see a changed travel time in the companio
   await expect(previewed.getByTestId("scenario-value")).toContainText("most likely");
   await expect(previewed.getByTestId("changed")).toContainText("(worse)");
   const value = (await previewed.getByTestId("scenario-value").textContent()) ?? "";
+  // The difference is taken draw by draw, with its range; the run gives the same (#43).
+  await expect(previewed.getByTestId("changed")).toContainText("most likely between");
+  const difference = (await previewed.getByTestId("changed").textContent()) ?? "";
   await expect(page.getByTestId("preview-outdated")).toHaveCount(0);
   await page.getByRole("textbox", { name: "Description" }).fill("second version");
   await saveAndRun.click();
@@ -82,6 +85,7 @@ test("sign in, close edge E02, run and see a changed travel time in the companio
   await expect(page.getByTestId("run-status")).toHaveText("succeeded");
   const run = page.getByTestId("results-table").locator('tr[data-unit="A3"]');
   await expect(run.getByTestId("scenario-value")).toHaveText(value);
+  await expect(run.getByTestId("changed")).toHaveText(difference);
 });
 
 test("the Paper 1 run of the current situation: all residents first, a unit split by car access", async ({

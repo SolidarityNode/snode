@@ -91,7 +91,7 @@ concept's term the same everywhere; do not translate one concept two ways.
 | disruption / disruption severity (DS) | διαταραχή / σοβαρότητα διαταραχής | in use | scenario editor |
 | rationing case (OQ-24) | περίπτωση κατανομής ελλείμματος | in use | scenario editor |
 | diagnostic model | διαγνωστικό μοντέλο | in use | diagnostic banner, Greek docs |
-| accessibility model (the model `paper1-service-gap`; it computes the service gap too) | μοντέλο προσβασιμότητας | decided (maintainer, 2026-12-27) | hub messages, user guide (hub) |
+| accessibility model (the model `paper1-service-gap`; it computes the service gap too) | μοντέλο προσβασιμότητας | decided (maintainer, 2026-12-27; never "Paper 1 model" / «μοντέλο του Άρθρου 1» in texts for users) | Method, Parameters, hub, messages, user guide, home, concepts |
 | random seed | σπόρος τυχαιότητας | in use | run page, reproducibility |
 | core unit / buffer unit (buffer) | χωρική μονάδα του δήμου / χωρική μονάδα γειτονικού δήμου (EN: spatial unit of the municipality / of a neighbouring municipality); the role is named by its relation to the municipality, so when the spatial unit becomes the postal code (#201) only the noun changes: ΤΚ του δήμου / ΤΚ γειτονικού δήμου | decided (2026-12-12, maintainer, #258) | study area, results, legend |
 | role (core / buffer) of a feature: municipality; spatial unit or facility | δήμος μελέτης / γειτονικός δήμος (EN: study municipality / neighbouring municipality); του δήμου / γειτονικού δήμου (EN: of the municipality / of a neighbouring municipality); never «κεντρική» / «ζώνη» | decided (2026-12-12, maintainer, #258) | study area |

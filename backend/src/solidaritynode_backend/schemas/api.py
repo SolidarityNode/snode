@@ -637,6 +637,10 @@ class RunOut(BaseModel):
     )
 
 
+DifferenceKind = Literal["draws", "medians", "exact"]
+"""How a difference was taken (ADR 0017, "Differences"; #43)."""
+
+
 class TotalRow(BaseModel):
     """Municipality total of one additive indicator for ``group × service × time`` (#82).
 
@@ -645,6 +649,9 @@ class TotalRow(BaseModel):
     §4.5; ADR 0017). Groups and services are never added together. When a core unit has no
     value for the cell, the total is not computable: the statistics are null and the unit is in
     ``missing_units``.
+
+    A run of a scenario also gives the total without it and the difference, taken between the two
+    totals of the same draw (#43); both are null for the current situation and earlier runs.
     """
 
     indicator: str
@@ -655,6 +662,35 @@ class TotalRow(BaseModel):
     median: float | None
     low: float | None
     high: float | None
+    baseline: float | None = Field(
+        default=None, description="Total without the scenario, on the same draws (median)"
+    )
+    baseline_low: float | None = Field(
+        default=None, description="Lower interval bound of the total without the scenario"
+    )
+    baseline_high: float | None = Field(
+        default=None, description="Upper interval bound of the total without the scenario"
+    )
+    difference: float | None = Field(
+        default=None, description="Median of the draw-by-draw differences of the total"
+    )
+    difference_low: float | None = Field(
+        default=None,
+        description="Lower interval bound of the draw-by-draw differences (difference_kind draws)",
+    )
+    difference_high: float | None = Field(
+        default=None, description="Upper interval bound of the draw-by-draw differences"
+    )
+    difference_kind: DifferenceKind | None = Field(
+        default=None,
+        description="draws: median and interval of the differences taken in each draw, in general "
+        "not the difference of the two medians; medians: the difference of the two medians, "
+        "without an interval; exact: the values have no uncertainty; null without a difference",
+    )
+    changed_share: float | None = Field(
+        default=None,
+        description="Share of draws, 0 to 1, in which the value changes (difference_kind draws)",
+    )
     n_samples: int | None = Field(description="Number of draws; 0 for a deterministic total")
     units: int = Field(description="Number of core units added")
     missing_units: list[str] = Field(description="Core units without a value for this cell")
@@ -688,8 +724,30 @@ class ResultRow(BaseModel):
     )
     difference: float | None = Field(
         default=None,
-        description="With the scenario minus without it (median minus baseline), where both "
-        "exist; same unit as the indicator",
+        description="With the scenario minus without it, where both exist; same unit as the "
+        "indicator. difference_kind says how it was taken",
+    )
+    difference_low: float | None = Field(
+        default=None,
+        description="Lower interval bound of the draw-by-draw differences (difference_kind draws)",
+    )
+    difference_high: float | None = Field(
+        default=None, description="Upper interval bound of the draw-by-draw differences"
+    )
+    difference_kind: DifferenceKind | None = Field(
+        default=None,
+        description="draws: median and interval of the differences taken in each draw, in general "
+        "not the difference of the two medians; medians: the difference of the two medians, "
+        "without an interval; exact: the values have no uncertainty; null without a difference",
+    )
+    changed_share: float | None = Field(
+        default=None,
+        description="Share of draws, 0 to 1, in which the value changes (difference_kind draws)",
+    )
+    changed: bool = Field(
+        default=False,
+        description="Whether the value changes with the scenario: in at least one draw when the "
+        "difference was taken draw by draw, otherwise when the difference is not 0",
     )
     edge_effect_warning: bool
 
@@ -735,11 +793,6 @@ class ScenarioPreviewOut(BaseModel):
     parameter_set_version: str | None
     parameter_set_sha256: str | None
     reference_period: str | None
-    current_situation_run_id: uuid.UUID | None = Field(
-        description="The run of the current situation the differences are taken from: same data, "
-        "parameter set, model, seed and draws; null when there is none, and then a "
-        "paper1-service-gap preview has no differences"
-    )
     indicators: list[IndicatorOut]
     diagnostics: dict[str, Any] | None = Field(
         description="As in a run, for example the changes without effect yet (recorded_only)"
@@ -762,6 +815,23 @@ class ChangedUnitOut(BaseModel):
     after_low: float | None
     after_high: float | None
     difference: float
+    difference_low: float | None = Field(
+        default=None,
+        description="Lower interval bound of the draw-by-draw differences (difference_kind draws)",
+    )
+    difference_high: float | None = Field(
+        default=None, description="Upper interval bound of the draw-by-draw differences"
+    )
+    difference_kind: DifferenceKind | None = Field(
+        default=None,
+        description="draws: median and interval of the differences taken in each draw, in general "
+        "not the difference of the two medians; medians: the difference of the two medians, "
+        "without an interval; exact: the values have no uncertainty; null without a difference",
+    )
+    changed_share: float | None = Field(
+        default=None,
+        description="Share of draws, 0 to 1, in which the value changes (difference_kind draws)",
+    )
 
 
 class NearestRouteOut(BaseModel):
@@ -799,8 +869,9 @@ class ResultSummaryOut(BaseModel):
     """What changes with the scenario for one indicator, group and service (core units only).
 
     ``after`` is the median with the scenario and ``before`` the value without it, each with its
-    interval; units are listed from the largest change to the smallest. Screens turn this into a
-    sentence.
+    interval. A unit is changed when its difference is not 0 in at least one draw; without common
+    draws, when the difference of the medians is not 0. Units are listed from the largest change
+    to the smallest. Screens turn this into a sentence.
     """
 
     indicator: str
@@ -831,14 +902,44 @@ class CompareRow(BaseModel):
     indicator: str
     a: IntervalOut
     b: IntervalOut
-    difference_of_medians: float | None = Field(
-        description="Difference of the medians, A − B (not a difference of draws; ADR 0017)"
+    difference: float | None = Field(
+        description="A − B, where both have a value; difference_kind says how it was taken"
+    )
+    difference_low: float | None = Field(
+        default=None,
+        description="Lower interval bound of the draw-by-draw differences (difference_kind draws)",
+    )
+    difference_high: float | None = Field(
+        default=None, description="Upper interval bound of the draw-by-draw differences"
+    )
+    difference_kind: DifferenceKind | None = Field(
+        default=None,
+        description="draws: median and interval of the differences taken in each draw, in general "
+        "not the difference of the two medians; medians: the difference of the two medians, "
+        "without an interval; exact: the values have no uncertainty; null without a difference",
+    )
+    changed_share: float | None = Field(
+        default=None,
+        description="Share of draws, 0 to 1, in which the value changes (difference_kind draws)",
+    )
+    changed: bool = Field(
+        default=False,
+        description="Whether A and B differ: in at least one draw, or by their medians",
     )
     edge_effect_warning: bool
 
 
 RunDifference = Literal["parameter_set", "seed", "n_samples", "model_version", "interval_quantiles"]
 """An input of a run, besides its scenario, data version and weight form, that can differ."""
+
+
+NotPaired = (
+    RunDifference
+    | Literal["data_version", "weight_form", "samples_deleted", "samples_damaged", "earlier_run"]
+)
+"""Why the draws of two runs are not paired, so their difference is that of the medians: an input
+that differs, samples that were deleted or fail their check, or a scenario run made before runs
+stored their own effect (ADR 0017, "Differences"; #43)."""
 
 
 class CompareOut(BaseModel):
@@ -852,6 +953,11 @@ class CompareOut(BaseModel):
         description="What else differs between the runs, besides the scenario, the data version "
         "and the form of the access weight. Two forms are compared by the form alone only when "
         "this is empty (Spec 01 R10; OQ-43)"
+    )
+    not_paired: list[NotPaired] = Field(
+        description="Empty when the difference was taken in each draw of the two runs. Otherwise "
+        "the difference is that of the two medians, without an interval, and this names why "
+        "(ADR 0017). Indicators without uncertainty have an exact difference either way"
     )
     rows: list[CompareRow]
 

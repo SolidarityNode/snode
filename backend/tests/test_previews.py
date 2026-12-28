@@ -37,7 +37,11 @@ STAFF: dict[str, Any] = {
 CLOSED: dict[str, Any] = CLOSE_E02["body"]  # type: ignore[assignment]
 EDITOR = str(uuid.uuid4())
 #: The summary values that a preview and a run have in common.
-VALUES = ("mean", "median", "low", "high", "baseline", "difference", "edge_effect_warning")
+VALUES = (
+    *("mean", "median", "low", "high", "baseline", "baseline_low", "baseline_high"),
+    *("difference", "difference_low", "difference_high", "difference_kind", "changed_share"),
+    *("changed", "edge_effect_warning", "unit_name"),
+)
 
 
 @pytest.fixture
@@ -107,6 +111,7 @@ def _age(engine: Engine, by: timedelta) -> None:
         (STAFF, 1, {}),
         ({**STAFF, **CLOSED}, 7, {"n_samples": 200}),
         (STAFF, 1, {"w_form": "cutoff"}),
+        ({}, 2, {"n_samples": 50}),
     ],
 )
 def test_a_preview_gives_the_numbers_of_the_run(
@@ -139,9 +144,8 @@ def test_a_preview_gives_the_numbers_of_the_run(
     of_run = _results(as_analyst, f"/runs/{run['id']}")
     assert values
     assert values.keys() == of_run.keys()
-    names = ("mean", "median", "low", "high", "edge_effect_warning", "unit_name")
     for key, row in values.items():
-        assert {n: row[n] for n in names} == {n: of_run[key][n] for n in names}, key
+        assert {n: row[n] for n in VALUES} == {n: of_run[key][n] for n in VALUES}, key
     same = ("data_version_id", "model_id", "model_version", "seed", "interval_quantiles")
     same += ("parameter_set_version", "parameter_set_sha256", "w_form", "indicators")
     same += ("diagnostics", "all_residents")
@@ -163,7 +167,6 @@ def test_every_value_has_its_range_and_the_difference_from_the_same_draws(
         for r in as_analyst.get("/runs", params={"baseline": True}).json()
         if r["model_id"] == preview["model_id"]
     )
-    assert preview["current_situation_run_id"] == baseline["id"]
     before = _results(as_analyst, f"/runs/{baseline['id']}", service="S-HC", group="ALL")
     after = _results(as_analyst, f"/previews/{preview['id']}", service="S-HC", group="ALL")
     assert after.keys() == before.keys()
@@ -176,16 +179,16 @@ def test_every_value_has_its_range_and_the_difference_from_the_same_draws(
             before[key]["low"],
             before[key]["high"],
         )
-        assert row["difference"] == row["median"] - before[key]["median"]
+        assert row["difference_kind"] == "draws"
+        assert row["difference_low"] <= row["difference"] <= row["difference_high"]
     assert any(r["difference"] > 0 for k, r in computed.items() if k[4] == "supply")
 
-    # Another seed or number of draws has no matching run: no difference instead of a noisy one.
+    # Another seed or number of draws needs no matching run: the preview computes both (#43).
     for other in ({"seed": 2}, {"config": {"n_samples": 200}}):
         preview = _start(as_analyst, STAFF, **other)
         worker.run_until_idle()
-        assert _get(as_analyst, preview)["current_situation_run_id"] is None
         rows = _results(as_analyst, f"/previews/{preview['id']}")
-        assert all(r["baseline"] is None and r["difference"] is None for r in rows.values())
+        assert all(r["difference_kind"] == "draws" for r in rows.values())
 
 
 def test_a_preview_saves_nothing_and_is_in_no_list(
@@ -449,7 +452,6 @@ def test_a_preview_on_data_without_a_parameter_set(
     preview = _get(as_analyst, preview)
     assert (preview["status"], preview["model_id"]) == ("succeeded", "diagnostic-v0")
     assert (preview["diagnostic"], preview["w_form"]) == (True, None)
-    assert preview["current_situation_run_id"] is None
     saved = as_analyst.post("/scenarios", json=CLOSE_E02).json()
     run = as_analyst.post("/runs", json={"scenario_id": saved["id"], "seed": 1}).json()
     worker.run_until_idle()

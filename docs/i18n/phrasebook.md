@@ -19,6 +19,11 @@ The texts themselves live in the UI catalogues (`frontend/src/i18n/en.json`, `el
 | most likely value (median) and its range | 18 min (most likely 15–22) | 18 λεπτά (πιθανότατα 15–22) |
 | with / without the scenario | With the scenario / Without the scenario | Με το σενάριο / Χωρίς το σενάριο |
 | difference, direction | +36 min (worse), −10 min (better), no change | +36 λεπτά (χειρότερα), −10 λεπτά (καλύτερα), καμία αλλαγή |
+| difference with its range, taken in each draw (ADR 0017, #43) | +6.52 hours per week (most likely between +0.54 and +11.07) (worse); no change (most likely 0–0) | +6,52 ώρες την εβδομάδα (πιθανότατα από +0,54 έως +11,07) (χειρότερα)· καμία αλλαγή (πιθανότατα 0–0) |
+| the most likely difference is 0, but not in every draw (#43) | 0 hours per week (most likely between −3.03 and 0), changes in 12 % of the draws | 0 ώρες την εβδομάδα (πιθανότατα από −3,03 έως 0), αλλάζει στο 12 % των κληρώσεων |
+| note on such a difference (#43); never "wrong" or "does not add up" | Its most likely value may not equal “With the scenario” minus “Without the scenario”. | Η πιθανότερη τιμή της μπορεί να μην ισούται με το «Με το σενάριο» μείον το «Χωρίς το σενάριο». |
+| difference without a range (#43): neutral, with the reason | The difference is between the two most likely values and has no range of its own. The runs also differ in: parameter set. | Η διαφορά είναι ανάμεσα στις δύο πιθανότερες τιμές και δεν έχει δικό της εύρος. Οι εκτελέσεις διαφέρουν και σε: σύνολο παραμέτρων. |
+| difference of two shares of draws (#43): no range | Without the scenario it would be high in 45 % of the draws of this spatial unit: +40.8 % of the draws (worse). | Χωρίς το σενάριο θα ήταν υψηλό στο 45 % των κληρώσεων αυτής της χωρικής μονάδας: +40,8 % των κληρώσεων (χειρότερα). |
 | more time / less time | needs 36 min more; arrives 10 min sooner | χρειάζεται 36 λεπτά περισσότερα· φτάνει 10 λεπτά νωρίτερα |
 | edge effect | at the municipality's edge | στα όρια του δήμου |
 | units reported | only the municipality's own postal codes (ΤΚ) | μόνο οι ΤΚ του δήμου |

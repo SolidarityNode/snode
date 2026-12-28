@@ -25,7 +25,7 @@ If a finished run has the same inputs, it opens at once and nothing is computed 
 
 ### Run with the plain cut-off
 
-In a Paper 1 run, a facility counts less the longer the trip, down to zero at the time limit T₀. To see how much the results depend on this gradual decrease, open a finished run and click **Run with the plain cut-off**. The same scenario runs again on the same data, seed and number of draws, with the [parameter set](parameters.md) now in use. This time a facility counts in full up to T₀ and not at all beyond it.
+In a run of the accessibility model, a facility counts less the longer the trip, down to zero at the time limit T₀. To see how much the results depend on this gradual decrease, open a finished run and click **Run with the plain cut-off**. The same scenario runs again on the same data, seed and number of draws, with the [parameter set](parameters.md) now in use. This time a facility counts in full up to T₀ and not at all beyond it.
 
 Such a run is for comparison only, and its page says so:
 
@@ -46,12 +46,12 @@ The **Status** goes **queued** → **running** (with a progress bar and "… % d
 
 ## Which model a run uses
 
-- A run of the **current situation** (a scenario without changes, such as "Baseline (no changes)") uses the Paper 1 model `paper1-service-gap`, when the data package has a parameter set. The import of a data package starts this run.
-- A run of a scenario that **changes something** uses the same Paper 1 model, on the same draws, so **Compare with baseline** shows each change with its interval. With it starts a second run with the diagnostic model `diagnostic-v0`, linked as **Travel times (without traffic and parking)**: the minutes to the nearest facility before and after the scenario, which explain the result. The import also starts a run of the current situation with the diagnostic model, to compare these with.
+- A run of the **current situation** (a scenario without changes, such as "Baseline (no changes)") uses the **accessibility model** `paper1-service-gap`, when the data package has a parameter set. The import of a data package starts this run.
+- A run of a scenario that **changes something** uses the accessibility model too, on the same draws, so its page and **Compare with baseline** show each change with its range. With it starts a second run with the diagnostic model `diagnostic-v0`, linked as **Travel times (without traffic and parking)**: the minutes to the nearest facility before and after the scenario, which explain the result. The import also starts a run of the current situation with the diagnostic model, to compare these with.
 - Data without a parameter set run with the diagnostic model only.
 - Only runs of the same model are compared ([Compare](compare.md)).
 
-## Results of the current situation (Paper 1)
+## Results of the current situation { #results-of-the-current-situation-paper-1 }
 
 A run of the current situation also checks whether the neighbouring municipalities in the data package are enough. It computes the municipality's service gap ratio again, with the neighbours chosen at 3/4 of the hub's time limit. A line under the title says **The buffer is enough** when the results stay within a tenth of their range. Otherwise a warning names the services: ask the hub to widen the buffer.
 
@@ -77,7 +77,7 @@ Public transport is not counted: residents without a car walk to the facilities.
 
 **In plain words:** the **Notes** of every row say what the number means, for example: "In a typical week, about 5 appointments for “Social services desk” that the residents of Unit A5 in the group “Older people” without a car would ask for are not covered by the facilities they can reach. These are appointments for the whole spatial unit, not per person. One appointment is one visit to the facility." The number in the sentence is rounded; the exact value and its range are next to it. When the most likely value is 0, the sentence says so, and the range shows how high the value may go.
 
-**Details of a spatial unit:** click a spatial unit on the map or in the table, or choose it under **Details of a spatial unit**, to see all its values for the chosen group and service, each with its range: estimated demand, supply, the service gap and its ratio, and the service gap of residents with a car and without a car. The service gap is the sum of those two.
+**Details of a spatial unit:** click a spatial unit on the map or in the table, or choose it under **Details of a spatial unit**, to see all its values for the chosen group and service, each with its range: estimated demand, supply, the service gap and its ratio, and the service gap of residents with a car and without a car. The service gap is the sum of those two. On a scenario run, each value also stands without the scenario, with the difference.
 
 **Why the supply changes:** on a scenario run, this section gives one sentence per spatial unit whose supply changes, for the chosen group and service. For example: "A1: the supply of Home care rises by 0.9 hours per week (most likely between +0.4 and +2.6). The trip to the facilities gets worse (−0.7), but hours per person at the facilities rise (+1.6)." The change is shared between two causes: the trip to the facilities (for home care, the staff's trip to the spatial unit) and hours per person at the facilities. A facility the scenario adds is a cause of its own, named first: "The new facility F-NEW adds (+4)." **Details** have a line for each new facility and split hours per person into capacity and competition, each with its range. The parts add up to the change in every draw.
 
@@ -85,6 +85,7 @@ Public transport is not counted: residents without a car walk to the facilities.
 
 - **Standing difficulty** names what is unfavourable, compared with the other spatial units, in at least 90 % of the draws (provisional). It shows where to act.
 - **What a high service gap depends on** names the value that best tells the draws with a high service gap from the others. It shows what is worth measuring better.
+- On a scenario run, a sentence says in how many draws the service gap would be high without the scenario, and the difference of the two shares.
 - The table says how often each cause is low, medium or high in the draws with a high service gap, next to all the draws and to the whole area.
 
 A draw is one possible value of what is not known exactly, not a week. A service gap is high when more than 30 % of the demand is left unmet (provisional). The explanation says what goes together with a high service gap, not what causes it.
@@ -93,7 +94,7 @@ A draw is one possible value of what is not known exactly, not a week. A service
 
 It is a guide to which scenario to try, not a result; only a [scenario](scenario-editor.md) measures the change in hours or appointments. A state that never appeared in the model's draws cannot be chosen. An answer that is not accurate is in a closed section, with the reason. Where the staff travel to the residents, access with a car cannot be set alone.
 
-Runs of the diagnostic model and of earlier versions of the Paper 1 model have no explanation and no guide, and say so.
+Runs of the diagnostic model and of earlier versions of the accessibility model have no explanation and no guide, and say so.
 
 ## Read the results
 
@@ -106,10 +107,14 @@ Runs of the diagnostic model and of earlier versions of the Paper 1 model have n
 
     ![The route of A3 on the run map](../uat/screenshots/01-platform/21-run-route.png)
 
-5. A **sentence** above the table says what changes with the scenario, for example: "With the scenario, “Shortest walking time …” changes in 1 of the 6 postal codes (ΤΚ): Unit A3, from 30.28 min to 66.55 min (+36.27 min (worse)). It does not change in the other 5."
-6. The **table** gives, per postal code (ΤΚ), its name and code, the value **With the scenario**, the value **Without the scenario**, the **Difference** (with "better" or "worse" when the indicator has a direction, and under it a sentence on what it means, for example "on foot, people need 36.27 min more to reach the nearest facility offering Home care") and **Notes**: in a Paper 1 run the value in plain words, "⚠ at the municipality's edge" ([edge effect](faq.md#what-is-the-edge-effect)) and a small mark for estimated or open data. Hover over a note for its explanation. The first column is named after the spatial units of the data package: "Postal code (ΤΚ)" in Greek municipalities, otherwise "Spatial unit".
+5. A **sentence** above the table says what changes with the scenario, for example: "With the scenario, “Shortest walking time …” changes in 1 of the 6 postal codes (ΤΚ): Unit A3: on foot, people need 36.27 min more to reach the nearest facility offering Home care (from 30.28 min to 66.55 min). Nothing changes in the other 5."
+6. The **table** gives, per postal code (ΤΚ), its name and code, the value **With the scenario**, the value **Without the scenario**, the **Difference** (with "better" or "worse" when the indicator has a direction, and under it a sentence on what it means, for example "on foot, people need 36.27 min more to reach the nearest facility offering Home care") and **Notes**: in a run of the accessibility model the value in plain words, "⚠ at the municipality's edge" ([edge effect](faq.md#what-is-the-edge-effect)) and a small mark for estimated or open data. Hover over a note for its explanation. The first column is named after the spatial units of the data package: "Postal code (ΤΚ)" in Greek municipalities, otherwise "Spatial unit".
 
-    In a Paper 1 run, the value **Without the scenario** is that of the latest finished run of the current situation, the one **Compare with baseline** uses. The **Difference** is the difference of the two most likely values; it has no range of its own. When there is no such run, both columns show "—" and the sentence above the table says that there is no value to compare with.
+    A run of a scenario also computes the current situation, with the same data, parameters and draws. So the value **Without the scenario** and the **Difference** are always there, and only the scenario makes the difference. It is taken in each draw and has its own range, for example "+6.52 hours per week (most likely between +0.54 and +11.07) (worse)". Its most likely value may not equal **With the scenario** minus **Without the scenario**; a line above the table says so.
+
+    A spatial unit counts as changed when its value changes in at least one draw. When the most likely difference is 0, the table says in how many draws it changes.
+
+    A run made before `paper1-service-gap` 0.16.0 shows the difference of the two most likely values, without a range. To see the range, run the scenario again.
 
 **Uncertainty is always shown.** When an indicator is uncertain, a value reads `18 min (most likely 15–22)`: the most likely value (the median of the draws) and the range that holds it in 90 % of the draws; hover over it for the explanation. When an indicator has no uncertainty (for example a travel time on the network), the value is shown alone, and one note above the table says "This indicator is computed exactly from the data, with no uncertainty."
 
@@ -117,26 +122,37 @@ Runs of the diagnostic model and of earlier versions of the Paper 1 model have n
 
 **Map layers** (both off by default):
 
-- **Uncertainty**: a second map, in greys, of how wide the range is: the darker a spatial unit, the less certain its value. In a Paper 1 run it shows the range of the **service gap ratio**, so large and small spatial units can be compared; **Range of** switches it to the chosen indicator. Under it, a sentence names the spatial units with the widest and the narrowest range, for example "Widest range: Unit A4, 0.55 (most likely 0–0.82), width 0.82." A wide range does not mean a large service gap;
+- **Uncertainty**: a second map, in greys, of how wide the range is: the darker a spatial unit, the less certain its value. In a run of the accessibility model it shows the range of the **service gap ratio**, so large and small spatial units can be compared; **Range of** switches it to the chosen indicator. Under it, a sentence names the spatial units with the widest and the narrowest range, for example "Widest range: Unit A4, 0.55 (most likely 0–0.82), width 0.82." A wide range does not mean a large service gap;
 - **Data quality**: hatching for estimated data, dots for open data.
 
 Below the table:
 
-- **Totals for the municipality** (Paper 1 runs): the estimated demand, the supply and the service gap of the whole municipality for the chosen group and service, each with its range, and the service gap in plain words. The range is that of the total, not the sum of the ranges of the spatial units. A service gap can remain even when the total supply is larger than the total demand, because supply left over in one spatial unit does not cover another. Shares, such as the service gap ratio, have no total. When a spatial unit has no value, the total is not given and the spatial unit is named.
+- **Totals for the municipality** (runs of the accessibility model): the estimated demand, the supply and the service gap of the whole municipality for the chosen group and service, each with its range, and the service gap in plain words. The range is that of the total, not the sum of the ranges of the spatial units. On a scenario run, each total also stands without the scenario, with the difference, which is taken between the two totals of each draw. A service gap can remain even when the total supply is larger than the total demand, because supply left over in one spatial unit does not cover another. Shares, such as the service gap ratio, have no total. When a spatial unit has no value, the total is not given and the spatial unit is named.
 - **Hand-check of travel times**: the diagnostic travel times are checked against hand-computed values from the data package.
 - **What the scenario changes, per postal code (ΤΚ)**: each change in words, with the names of the facilities and services, for example "Community centre 1: Home care: staff from 4 to 4.8" or "network edge E02 is closed".
-- **Changes applied in this run** (Paper 1 runs of a scenario): each change in words, for example "F1: S-HC staff 4 -> 5" and the staff hours it gives.
+- **Changes applied in this run** (runs of a scenario with the accessibility model): each change in words, for example "F1: S-HC staff 4 -> 5" and the staff hours it gives.
 - **Recorded, but not used by the results yet**: changes the platform keeps but does not apply yet ([Scenario editor](scenario-editor.md#what-has-an-effect-today)).
 
 ## Reproducibility
 
-The **Reproducibility** section lists what is needed to repeat the run: scenario and data versions, code version, model and version, random seed, configuration, checksums and the software versions that executed it. A Paper 1 run also lists the **form of the access weight** (gradual decrease or plain cut-off), its **parameter set and version** (with its SHA-256) and its **reference period**, `P1W` (one week). An orange note marks code with local changes (`-dirty`): such a run can be repeated only on the machine that made it.
+The **Reproducibility** section lists what is needed to repeat the run: scenario and data versions, code version, model and version, random seed, configuration, checksums and the software versions that executed it. A run of the accessibility model also lists the **form of the access weight** (gradual decrease or plain cut-off), its **parameter set and version** (with its SHA-256) and its **reference period**, `P1W` (one week). An orange note marks code with local changes (`-dirty`): such a run can be repeated only on the machine that made it.
 
 ## Export
 
-- **Export CSV**: a zip with `results.csv` (median, interval, mean), the model's tables (travel times and changes per spatial unit, or, for a Paper 1 run, the capacity of each facility and [why the service gap is high](#why-the-service-gap-is-high)) and `metadata.json` with every reproducibility field. For a Paper 1 run, `metadata.json` also holds the parameter set the run drew from.
+- **Export CSV**: a zip with `results.csv` (median, interval, mean and, for a scenario, the [value without it and the difference](#the-effect-of-a-scenario)), the model's tables (travel times and changes per spatial unit, or, for a run of the accessibility model, the capacity of each facility and [why the service gap is high](#why-the-service-gap-is-high)) and `metadata.json` with every reproducibility field. For a run of the accessibility model, `metadata.json` also holds the parameter set the run drew from.
 - **Export GeoPackage**: a `results` layer of spatial unit polygons, for QGIS or other GIS software.
-- **Download samples (Parquet)**: the same zip as Export CSV, plus `samples.parquet` with every Monte Carlo draw of the run, for your own analysis (other intervals, totals draw by draw). A Paper 1 run adds `inputs.parquet`: the value of every uncertain parameter in each draw, so each result can be traced back to the inputs that gave it.
+- **Download samples (Parquet)**: the same zip as Export CSV, plus `samples.parquet` with every Monte Carlo draw of the run, for your own analysis (other intervals, totals draw by draw). A run of the accessibility model adds `inputs.parquet`: the value of every uncertain parameter in each draw, so each result can be traced back to the inputs that gave it.
+
+### The effect of a scenario
+
+In `results.csv` and `municipality_totals.csv`, for a run of a scenario:
+
+- `baseline`, `baseline_low`, `baseline_high`: the value without the scenario and its range.
+- `difference`, `difference_low`, `difference_high`: with the scenario minus without it, and its range.
+- `changed_share`: the share of draws in which the value changes.
+- `difference_kind` (only in `results.csv`): `draws` when the difference was taken in each draw, `exact` for a value without uncertainty.
+
+`effect_shares.csv` gives how likely each state of the service gap and each category of the demand coverage is, with and without the scenario. `effect_facilities.csv` gives the same comparison for the coverage of each facility. The difference of two shares has no range.
 
 ### Why the service gap is high
 

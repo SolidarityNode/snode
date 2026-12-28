@@ -57,6 +57,22 @@ export type WhatIfRow = {
   cannot_be_set: string | null;
 };
 
+/**
+ * Row of the run table `effect_shares` (ADR 0017, "Differences"; #43): the share of draws in a
+ * state with and without the scenario. The difference of two shares has no range.
+ */
+export type EffectShareRow = {
+  unit_id: string;
+  group_id: string;
+  service_id: string;
+  /** `service_gap_state`, or an indicator of the demand coverage. */
+  indicator: string;
+  state: string;
+  share: number;
+  without: number;
+  difference: number;
+};
+
 /** The name of a cause. */
 export function causeName(t: Translate, cause: Cause): string {
   return t(`cause.${cause}`);

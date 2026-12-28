@@ -5,7 +5,7 @@ import { useT } from "../i18n/context";
 import { scaleColour, type ColourScale } from "../map/styles";
 import { ColourMark } from "./ColourMark";
 import { IntervalValue } from "./IntervalValue";
-import { differenceText, label, phraseText } from "./labels";
+import { changeText, label, phraseText } from "./labels";
 import { ResultWords, type WordsItem } from "./ResultWords";
 import type { Selection } from "./selection";
 import type { useSelectedUnit } from "./useSelectedUnit";
@@ -143,9 +143,10 @@ function ResultTableRow({
   withScenario: boolean;
 }) {
   const { t, lang } = useT();
-  const diff = differenceText(t, lang, r.difference, unit, better);
-  const phrase = phraseText(t, lang, indicator, r.difference, unit, service);
-  const changed = r.difference != null && Math.abs(r.difference) > 1e-9;
+  const diff = changeText(t, lang, r, unit, better);
+  // Without a most likely change the difference itself says in how many draws it changes (#43).
+  const phrase = r.difference ? phraseText(t, lang, indicator, r.difference, unit, service) : null;
+  const { changed } = r;
   const lowQuality = ["estimated", "open_data"].includes(q);
   return (
     <tr {...rowProps}>

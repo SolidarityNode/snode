@@ -94,6 +94,29 @@ describe("totals of the municipality (#83)", () => {
     expect(panel).toHaveTextContent("Supply left over in one spatial unit does not cover");
   });
 
+  it("shows each total also without the scenario, with the difference (#43)", async () => {
+    show(
+      [
+        total("supply", [140, 110, 170], {
+          baseline: 132.71,
+          baseline_low: 102.9,
+          baseline_high: 163.15,
+          difference: 7.4,
+          difference_low: 5.1,
+          difference_high: 9.8,
+          changed_share: 1,
+          difference_kind: "draws",
+        }),
+      ],
+      { run: { ...RUN, is_baseline: false } },
+    );
+    const table = await screen.findByTestId("totals-table");
+    const line = within(table).getByRole("row", { name: /^Supply/ });
+    expect(line).toHaveTextContent("132.71 hours per week (most likely 102.9–163.15)");
+    expect(line).toHaveTextContent("+7.4 hours per week (most likely between +5.1 and +9.8)");
+    expect(within(table).getByRole("columnheader", { name: "Without the scenario" })).toBeVisible();
+  });
+
   it("says the service gap of the whole municipality in words", async () => {
     show(TOTALS);
     expect(await screen.findByTestId("meaning")).toHaveTextContent(

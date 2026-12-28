@@ -88,6 +88,11 @@ function row(unit: string, extra: Partial<Schemas["ResultRow"]> = {}) {
     baseline_low: 4,
     baseline_high: 12,
     difference: -3,
+    difference_low: -4,
+    difference_high: -1,
+    difference_kind: "draws" as const,
+    changed_share: 1,
+    changed: true,
     edge_effect_warning: false,
     ...extra,
   };
@@ -173,7 +178,9 @@ describe("Preview in the scenario editor", () => {
       const cells = within(within(table).getByRole("row", { name: new RegExp(unit) }));
       const values = cells.getAllByTestId("interval").map((v) => v.textContent);
       expect(values).toEqual(["5 per week (most likely 2–9)", "8 per week (most likely 4–12)"]);
-      expect(cells.getByTestId("changed")).toHaveTextContent("−3 per week (better)");
+      expect(cells.getByTestId("changed")).toHaveTextContent(
+        "−3 per week (most likely between −4 and −1) (better)",
+      );
     }
     expect(
       recorder.current?.fill(
@@ -498,22 +505,18 @@ describe("Preview in the scenario editor", () => {
     expect(screen.queryByTestId("preview-results")).toBeNull();
   });
 
-  it("says when there is no difference to show, and what does not count yet", async () => {
-    const none = { baseline: null, baseline_low: null, baseline_high: null, difference: null };
+  it("says how the difference is taken, and what does not count yet", async () => {
     open({
       "GET /previews/[^/]+": () =>
         preview("p1", {
-          current_situation_run_id: null,
           diagnostics: { recorded_only: ["severity of F1 (recorded only)"] },
         }),
-      "GET /previews/[^/]+/results": () => [row("U1", none)],
+      "GET /previews/[^/]+/results": () => [row("U1")],
     });
     await press();
-    expect(await screen.findByTestId("preview-difference-note")).toHaveTextContent(
-      "No difference is shown: there is no finished run of the current situation",
+    expect(await screen.findByTestId("difference-note")).toHaveTextContent(
+      "The difference is taken draw by draw",
     );
-    expect(screen.queryByTestId("changed")).toBeNull();
-    expect(screen.getByTestId("interval")).toHaveTextContent("most likely 2–9");
     expect(screen.getByTestId("preview-recorded-only")).toHaveTextContent("severity of F1");
   });
 

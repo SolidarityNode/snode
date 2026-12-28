@@ -13,6 +13,7 @@ import {
 } from "../api/client";
 import { canEdit, useSession } from "../app/session";
 import { DiagnosticBanner } from "../components/DiagnosticBanner";
+import { DifferenceNote } from "../components/DifferenceNote";
 import { PublicTransportNote } from "../components/PublicTransportNote";
 import { reuseState } from "../components/reuse";
 import { ReusedNote } from "../components/ReusedNote";
@@ -27,7 +28,7 @@ import { ResultSelectors } from "../components/ResultSelectors";
 import { ALL_RESIDENTS, defaultSelection, type Selection } from "../components/selection";
 import {
   displayUnit,
-  differenceText,
+  changeText,
   intervalLabel,
   phraseText,
   intervalText,
@@ -534,6 +535,14 @@ function RunView() {
                 : []
             }
             unit={unitOfMeasure}
+            difference={
+              !run.is_baseline && selectedRow && selectedRow.difference != null
+                ? {
+                    label: t("results.changed"),
+                    text: changeText(t, lang, selectedRow, unitOfMeasure, indicator?.better),
+                  }
+                : null
+            }
           >
             {selectedRow && <ResultWords items={[wordsOf(selectedRow) ?? changeOf(selectedRow)]} />}
           </SelectedUnit>
@@ -563,6 +572,7 @@ function RunView() {
               }
               groupName={groupName ?? selection.group}
               serviceName={serviceName ?? selection.service}
+              withScenario={!run.is_baseline}
             />
           )}
           {!options.quality && lowQuality > 0 && (
@@ -613,6 +623,7 @@ function RunView() {
               {t("results.exact_note")}
             </p>
           )}
+          {!run.is_baseline && <DifferenceNote rows={visible} />}
           <p className="muted">{t("selected.table_hint")}</p>
           <ResultsTable
             rows={visible}
@@ -881,8 +892,11 @@ function summaryText(
       before: intervalText(t, lang, c.before, c.before_low, c.before_high, unit),
       after: intervalText(t, lang, c.after, c.after_low, c.after_high, unit),
       phrase:
-        phraseText(t, lang, sum.indicator, c.difference, unit, service) ??
-        differenceText(t, lang, c.difference, unit, better),
+        // A range has no place in the phrase: with one, the difference itself is given (#43).
+        (c.difference_kind === "draws"
+          ? null
+          : phraseText(t, lang, sum.indicator, c.difference, unit, service)) ??
+        changeText(t, lang, { ...c, changed: true }, unit, better),
     }),
   );
   if (sum.changed.length > 3) {

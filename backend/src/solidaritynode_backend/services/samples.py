@@ -24,7 +24,7 @@ the run row (``inputs_sha256``), checked like the samples.
 from __future__ import annotations
 
 import hashlib
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
@@ -32,7 +32,7 @@ from typing import Any
 import numpy as np
 import pyarrow as pa
 import pyarrow.parquet as pq
-from solidaritynode_core.model import ModelResult, ModelSpec
+from solidaritynode_core.model import CellSamples, ModelResult, ModelSpec
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
@@ -91,16 +91,21 @@ def as_stored(result: ModelResult, dtype: str) -> ModelResult:
     """Return ``result`` with its samples rounded to the stored precision.
 
     Summary statistics are computed from these values, so they can be reproduced exactly from
-    the file.
+    the file. The values without the scenario are rounded too: they and the differences then
+    equal those taken from the file of a run of the current situation (#43).
     """
     if dtype == "float64":
         return result
+
+    def rounded(samples: Iterable[CellSamples]) -> tuple[CellSamples, ...]:
+        return tuple(
+            replace(s, values=np.asarray(s.values, dtype=dtype).astype(np.float64)) for s in samples
+        )
+
     return replace(
         result,
-        samples=tuple(
-            replace(s, values=np.asarray(s.values, dtype=dtype).astype(np.float64))
-            for s in result.samples
-        ),
+        samples=rounded(result.samples),
+        without=rounded(result.without) if result.without is not None else None,
     )
 
 

@@ -1,7 +1,7 @@
 """Hub: the origins of the spatial units, as a source and as features (R13a, OQ-51; #194).
 
 Revision ID: 0026
-Revises: 0024
+Revises: 0025
 Create Date: 2026-12-28
 
 Only in a hub database (as migration 0011). A source of the layer type ``origins`` gives each
@@ -16,7 +16,7 @@ from alembic import op
 from solidaritynode_backend.services.installation import stored_role
 
 revision: str = "0026"
-down_revision: str | None = "0024"
+down_revision: str | None = "0025"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
