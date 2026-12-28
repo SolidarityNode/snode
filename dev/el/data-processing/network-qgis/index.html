@@ -3073,8 +3073,10 @@ The format is decided in <a href="../../adr/0024-directed-network/">ADR 0024</a>
 </tbody>
 </table>
 <p>QGIS keeps one-way edges. It does <strong>not</strong> keep a different time per direction, since it has one
-speed per edge. In QGIS you check one-way edges; times per direction (for example walking uphill
-and downhill once slope is decided, OQ-36) are checked in the platform and its hand-check table.</p>
+speed per edge. In QGIS you check one-way edges; times per direction are checked in the platform and
+its hand-check table. On foot, uphill and downhill times come from the platform: the walking times
+of a source are for flat ground and the slope of each edge is added to them (OQ-36, DP-003 step 5b),
+so walking times found in QGIS do not include it.</p>
 <h2 id="from-qgis-to-the-hub">From QGIS to the hub<a class="headerlink" href="#from-qgis-to-the-hub" title="Permanent link">&para;</a></h2>
 <p>A network source for the hub (DP-003) may carry direction as a field instead of times per
 direction: <code>oneway_walk</code>, <code>oneway_car</code>, or for cars <code>oneway</code>, <code>dir_travel</code> or <code>direction</code>. Use the

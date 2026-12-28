@@ -3412,7 +3412,7 @@ administrator or viewer, so both stay logged in.</p>
 <tr>
 <td>10</td>
 <td>Click the line <strong>E02</strong> (between A2 and A3)</td>
-<td>The panel shows edge E02 with length 2000, walking time 24, car time 4 and "Can be closed: true".</td>
+<td>The panel shows edge E02 with length 2000, walking time on flat ground 24, slope 0.75 %, car time 4 and "Can be closed: true".</td>
 <td>☐</td>
 </tr>
 <tr>
@@ -3460,7 +3460,7 @@ administrator or viewer, so both stay logged in.</p>
 <tr>
 <td>13a</td>
 <td>Click <strong>Find a service</strong>; choose <strong>Home care</strong>, starting place <strong>Unit A3</strong>, on foot, <strong>Monday</strong>, time <code>16:00</code>; then change the time to <code>20:30</code></td>
-<td>At 16:00 the suggested facility is F1 (30 min on foot) and it is open (Mon–Fri 08:00–20:00; Sat 09:00–13:00). At 20:30 F1 is closed and F3 (54 min, open until 21:00) is suggested.</td>
+<td>At 16:00 the suggested facility is F1 (30.28 min on foot) and it is open (Mon–Fri 08:00–20:00; Sat 09:00–13:00). At 20:30 F1 is closed and F3 (52.97 min, open until 21:00) is suggested.</td>
 <td>☐</td>
 </tr>
 <tr>
@@ -3503,7 +3503,13 @@ administrator or viewer, so both stay logged in.</p>
 <tr>
 <td>14b</td>
 <td>Click <strong>Unit A1</strong> on the map</td>
-<td><strong>Details</strong> give the demand coverage with its range, the most likely category with its share of the draws, and the nearest facility on foot ("Facility F1 … 30 min there, … back") and by car. Choose <strong>By car</strong>: Unit A1 is above 100 % (spare capacity), in a blue tint.</td>
+<td><strong>Details</strong> give the demand coverage with its range, the most likely category with its share of the draws, and the nearest facility on foot ("nearest facility Community centre 1 …, 32 min there, 29 min back") and by car. Choose <strong>By car</strong>: Unit A1 is above 100 % (spare capacity), in a blue tint.</td>
+<td>☐</td>
+</tr>
+<tr>
+<td>14b1</td>
+<td>Click <strong>Unit A6</strong> on the map, then open the <a href="../../data-processing/DP-001-synthetic-demo-dataset/#checks">known-answer table of DP-001</a> ("Hand-checked walking times with the slope")</td>
+<td><strong>On foot</strong>: Service desk 2, 6 min there (down the steps) and 8 min back (up them). In the table the same walk is 5.59 and 7.94 min: 6 min on flat ground × 0.9324 and × 1.3231 (slope 8 %; OQ-36, #93). A note says that the coverage counts the mean of the two. Under the title: "Walking times include the slope of each road, uphill and downhill (Tobler's function)." The run page says the same.</td>
 <td>☐</td>
 </tr>
 <tr>
@@ -3521,7 +3527,7 @@ administrator or viewer, so both stay logged in.</p>
 <tr>
 <td>14d</td>
 <td>Click <strong>Back to the run</strong></td>
-<td>Under the status: "Model: paper1-service-gap 0.14.0". <strong>Group</strong> shows <strong>All residents</strong> first and chosen, and a note says that the groups do not add up to all residents. The table gives the service gap per spatial unit with its range. Every group of the demo is computed, so none is greyed out.</td>
+<td>Under the status: "Model: paper1-service-gap 0.15.0". <strong>Group</strong> shows <strong>All residents</strong> first and chosen, and a note says that the groups do not add up to all residents. The table gives the service gap per spatial unit with its range. Every group of the demo is computed, so none is greyed out.</td>
 <td>☐</td>
 </tr>
 <tr>
@@ -3721,7 +3727,7 @@ administrator or viewer, so both stay logged in.</p>
 <tr>
 <td>27</td>
 <td>Under <strong>Show</strong> choose <strong>Group</strong> Older people, <strong>Service</strong> Home care, <strong>Indicator</strong> "Walking time to nearest facility (diagnostic)"</td>
-<td>The map colours the six A units; B units are grey and dashed ("Not reported"). A3 and A6 have a purple outline. A sentence above the legend says what the colours mean (blue is a short time, orange a long time, a shorter time is better), and the two ends of the scale are named in words ("shorter time (better)", "longer time (worse)"). The table row <strong>Unit A3</strong> shows value <code>66 min (deterministic, no uncertainty)</code>, <strong>Before the scenario</strong> <code>30</code>, <strong>Changed: changed</strong>, and "⚠ edge effect (OQ-28)".</td>
+<td>The map colours the six A units; B units are grey and dashed ("Not reported"). A3 and A6 have a purple outline. A sentence above the legend says what the colours mean (blue is a short time, orange a long time, a shorter time is better), and the two ends of the scale are named in words ("shorter time (better)", "longer time (worse)"). The table row <strong>Unit A3</strong> shows value <code>66.55 min (deterministic, no uncertainty)</code>, <strong>Before the scenario</strong> <code>30.28</code>, <strong>Changed: changed</strong>, and "⚠ edge effect (OQ-28)".</td>
 <td>☐</td>
 </tr>
 <tr>
@@ -3763,7 +3769,7 @@ administrator or viewer, so both stay logged in.</p>
 <tr>
 <td>30</td>
 <td>Look at <strong>Reproducibility</strong></td>
-<td>Scenario and version (<code>UAT close E02 (v2)</code>), data package <code>demo-study-area-a 1.0.0</code>, code version (the commit), model <code>diagnostic-v0 0.4.0</code>, seed <code>1</code>, configuration (with <code>n_samples</code>), input hash, samples file (SHA-256), environment (python, numpy, platform; not in the hash), created and finished times. If the code version ends in <code>-dirty</code> (the repository had uncommitted changes when you ran <code>make up</code>), an orange note says the run can be reproduced only on this machine; with a clean checkout there is no note.</td>
+<td>Scenario and version (<code>UAT close E02 (v2)</code>), data package <code>demo-study-area-a 1.0.0</code>, code version (the commit), model <code>diagnostic-v0 0.5.0</code>, seed <code>1</code>, configuration (with <code>n_samples</code>), input hash, samples file (SHA-256), environment (python, numpy, platform; not in the hash), created and finished times. If the code version ends in <code>-dirty</code> (the repository had uncommitted changes when you ran <code>make up</code>), an orange note says the run can be reproduced only on this machine; with a clean checkout there is no note.</td>
 <td>☐</td>
 </tr>
 <tr>
@@ -3811,19 +3817,19 @@ administrator or viewer, so both stay logged in.</p>
 <tr>
 <td>33e</td>
 <td>Click <strong>Run this version</strong>, wait for <strong>succeeded</strong>, then click <strong>Open the travel times</strong> and wait for <strong>succeeded</strong></td>
-<td>A section <strong>Recorded, no effect yet (ADR 0016)</strong> lists one line: the population change in A1 ("(recorded only)"). <strong>What changed per unit</strong> lists A1 ("new network edge E-NEW N-A1-N-A5 (walking 34 min)", "network edge E01, walking: 24 → 19.2 min", "New network edge E-NEW is closed by the same scenario: added, then closed, so it has no effect (OQ-30).", "network edge E-NEW is closed"), A2 (the E01 line) and A5 (the E-NEW lines). With Social services desk and walking, <strong>Unit A1</strong> shows <code>25.2 min</code>, <strong>Before the scenario</strong> <code>30</code>, <strong>Changed: changed</strong> (E01 is shorter); with Home care every unit shows <strong>Changed: no</strong>. The hand-check says "With the scenario: 48 of 48 match (car). Not checked with the scenario: walking. …": the package has no hand-checked times for a network with these walking changes. In Ελληνικά the lines are in Greek (for example "τμήμα δικτύου E01, πεζή: 24 → 19.2 λεπτά").</td>
+<td>A section <strong>Recorded, no effect yet (ADR 0016)</strong> lists one line: the population change in A1 ("(recorded only)"). <strong>What changed per unit</strong> lists A1 ("new network edge E-NEW N-A1-N-A5 (walking 34 min)", "network edge E01, walking: 24 → 19.2 min", "New network edge E-NEW is closed by the same scenario: added, then closed, so it has no effect (OQ-30).", "network edge E-NEW is closed"), A2 (the E01 line) and A5 (the E-NEW lines). With Social services desk and walking, <strong>Unit A1</strong> shows <code>26.61 min</code>, <strong>Before the scenario</strong> <code>31.54</code>, <strong>Changed: changed</strong> (E01 is shorter); with Home care every unit shows <strong>Changed: no</strong>. The hand-check says "With the scenario: 48 of 48 match (car). Not checked with the scenario: walking. …": the package has no hand-checked times for a network with these walking changes. In Ελληνικά the lines are in Greek (for example "τμήμα δικτύου E01, πεζή: 24 → 19.2 λεπτά").</td>
 <td>☐</td>
 </tr>
 <tr>
 <td>33f</td>
 <td>In the terminal: <code>curl -s -b /tmp/sn-cookie -H 'Content-Type: application/json' -d @docs/uat/scenarios/new-road-a4-f1.json http://127.0.0.1:8080/api/scenarios \| grep -o '"latest_version":[0-9]*'</code> (the cookie of step 33a)</td>
-<td><code>"latest_version":1</code>: the scenario <strong>UAT new road A4-F1</strong> is saved: a new road of 2.5 km from A4 to F1, 30 min on foot and 5 min by car.</td>
+<td><code>"latest_version":1</code>: the scenario <strong>UAT new road A4-F1</strong> is saved: a new road of 2.5 km from A4 to F1, 30 min on foot on flat ground and 5 min by car.</td>
 <td>☐</td>
 </tr>
 <tr>
 <td>33g</td>
 <td><strong>Scenarios</strong> → open <strong>UAT new road A4-F1</strong> → <strong>Run this version</strong>, wait for <strong>succeeded</strong>, click <strong>Open the travel times</strong> and wait again; under <strong>Show</strong> choose <strong>Social services desk</strong> and "Walking time to nearest facility (diagnostic)"</td>
-<td><strong>Unit A4</strong> shows <code>30 min</code>, <strong>Before the scenario</strong> <code>78</code>, <strong>Changed: changed</strong>; with "Car time to nearest facility (diagnostic)", <code>5 min</code> before <code>13</code>. The other units do not change. <strong>What changed per unit</strong> lists A4 and A2 (F1 is in A2): "new network edge E-A4-F1 N-A4-N-F1 (car 5 min, walking 30 min)". The hand-check says "No hand-check times exist for this scenario's network."</td>
+<td><strong>Unit A4</strong> shows <code>27.39 min</code> (30 min on flat ground; the new road falls 7.4 % from A4 to F1), <strong>Before the scenario</strong> <code>70.61</code>, <strong>Changed: changed</strong>; with "Car time to nearest facility (diagnostic)", <code>5 min</code> before <code>13</code>. The other units do not change. <strong>What changed per unit</strong> lists A4 and A2 (F1 is in A2): "new network edge E-A4-F1 N-A4-N-F1 (car 5 min, walking 30 min)". The hand-check says "No hand-check times exist for this scenario's network."</td>
 <td>☐</td>
 </tr>
 <tr>
@@ -3927,7 +3933,7 @@ administrator or viewer, so both stay logged in.</p>
 <tr>
 <td>36</td>
 <td>Choose Home care and the walking indicator</td>
-<td>Columns "A, UAT close E02: most likely value (90 % interval)", "B, Baseline (no changes): most likely value (90 % interval)" and "Difference A − B: A compared with B". Row A3: A <code>66 min</code>, B <code>30 min</code>, difference <code>+36 min (worse)</code>. Units without a change show <code>no change</code>.</td>
+<td>Columns "A, UAT close E02: most likely value (90 % interval)", "B, Baseline (no changes): most likely value (90 % interval)" and "Difference A − B: A compared with B". Row A3: A <code>66.55 min</code>, B <code>30.28 min</code>, difference <code>+36.27 min (worse)</code>. Units without a change show <code>no change</code>.</td>
 <td>☐</td>
 </tr>
 <tr>
@@ -3957,7 +3963,7 @@ administrator or viewer, so both stay logged in.</p>
 <tr>
 <td>36d</td>
 <td>Scenarios → <strong>New scenario</strong> <code>UAT staff +1 on F1</code>, visibility shared. Select facility <strong>F1</strong>; under <strong>Capacity change</strong> choose service <strong>S-HC</strong>, input "staff (persons; the staff hours change in proportion)", <strong>absolute amount</strong> <code>1</code>, <strong>Add change</strong>; <strong>Save</strong>, <strong>Run this version</strong></td>
-<td>The run succeeds; <strong>Changes applied in this run</strong> lists "F1: S-HC staff 4 -&gt; 5" and "F1: S-HC staff_hours 130 -&gt; 162.5". <strong>Compare with baseline</strong>, All residents, Home care, <strong>Service gap</strong>: the gap falls in every unit, for example A1 from about 2.1 to 0 and A6 from about 7.0 to 3.7 hours a week; Social services desk does not change. <strong>Why the supply changes</strong>, Home care, All residents: each changed spatial unit says only "Hours per person at the facilities rise (…)", without the trip; <strong>Details</strong> give the whole change as capacity and 0 competition.</td>
+<td>The run succeeds; <strong>Changes applied in this run</strong> lists "F1: S-HC staff 4 -&gt; 5" and "F1: S-HC staff_hours 130 -&gt; 162.5". <strong>Compare with baseline</strong>, All residents, Home care, <strong>Service gap</strong>: the gap falls in every unit, for example A1 from about 2.0 to 0 and A6 from about 6.5 to 3.4 hours a week; Social services desk does not change. <strong>Why the supply changes</strong>, Home care, All residents: each changed spatial unit says only "Hours per person at the facilities rise (…)", without the trip; <strong>Details</strong> give the whole change as capacity and 0 competition.</td>
 <td>☐</td>
 </tr>
 <tr>
@@ -3969,13 +3975,13 @@ administrator or viewer, so both stay logged in.</p>
 <tr>
 <td>36f</td>
 <td><strong>New scenario</strong> <code>UAT new desk</code>: open <strong>Add a new facility</strong>, <strong>Facility name</strong> <code>New desk</code>, node <strong>N-A5</strong>, service <strong>S-SD</strong>, hours open per week <code>40</code></td>
-<td><strong>Add facility</strong> stays grey and says "Choose the source level of every input you give." Choose <strong>Source level of hours open per week</strong> "regulatory data" and add the facility: <strong>Validation</strong> says "New facility F-NEW-1, S-SD: give the staff hours per week, which the service uses.". Remove it, add it again with staff hours per week <code>60</code> ("expert estimate") as well: the scenario is valid. Save and run: <strong>Compare with baseline</strong>, All residents, Social services desk, <strong>Service gap</strong>: A5 falls from about 3.8 to 0.8, A4 and A6 fall too. <strong>Why the supply changes</strong> says for A5 only "The new facility F-NEW-1 adds (+…)", about 16 appointments a week, without the trip or hours per person; <strong>Details</strong> have a line for F-NEW-1 with its range.</td>
+<td><strong>Add facility</strong> stays grey and says "Choose the source level of every input you give." Choose <strong>Source level of hours open per week</strong> "regulatory data" and add the facility: <strong>Validation</strong> says "New facility F-NEW-1, S-SD: give the staff hours per week, which the service uses.". Remove it, add it again with staff hours per week <code>60</code> ("expert estimate") as well: the scenario is valid. Save and run: <strong>Compare with baseline</strong>, All residents, Social services desk, <strong>Service gap</strong>: A5 falls from about 3.9 to 0.8, A4 and A6 fall too. <strong>Why the supply changes</strong> says for A5 only "The new facility F-NEW-1 adds (+…)", about 16 appointments a week, without the trip or hours per person; <strong>Details</strong> have a line for F-NEW-1 with its range.</td>
 <td>☐</td>
 </tr>
 <tr>
 <td>36g</td>
 <td><strong>New scenario</strong> <code>UAT town roads slower</code>, visibility shared. Open <strong>Slower roads (accessibility change, scenario D)</strong>, tick E01, E02, E03a, E07, E08a, E09a and E12 (the roads of the town), keep <strong>Travel by</strong> car and <strong>Longer by (%)</strong> <code>20</code>, click <strong>Make 7 roads slower</strong>; save and run</td>
-<td><strong>Changes relative to the baseline</strong> shows one line "Roads E01, E02, E03a, E07, E08a, E09a, E12 take 20 % longer by car". The run succeeds; <strong>Changes applied in this run</strong> says "If roads E01, E02, E03a, E07, E08a, E09a, E12 take 20 % longer by car". <strong>Compare with baseline</strong>, All residents, Home care, <strong>Service gap</strong>: the gap grows in A3 (about 5.5 → 6.4), A4 and A6, and falls in A1, A2 and A5, whose staff now compete with fewer far-off units for the same hours. Each value has its interval. In Ελληνικά: «Αν οι δρόμοι … κρατούν 20 % περισσότερο με αυτοκίνητο». On the run page, <strong>Why the supply changes</strong>, All residents, Home care: "A1 …: the supply of Home care rises by about 0.9 hours per week (most likely between … and …). The staff's trip to the spatial unit gets worse (about −0.7), but hours per person at the facilities rise (about +1.6)." The same section appears on <strong>Compare with baseline</strong>.</td>
+<td><strong>Changes relative to the baseline</strong> shows one line "Roads E01, E02, E03a, E07, E08a, E09a, E12 take 20 % longer by car". The run succeeds; <strong>Changes applied in this run</strong> says "If roads E01, E02, E03a, E07, E08a, E09a, E12 take 20 % longer by car". <strong>Compare with baseline</strong>, All residents, Home care, <strong>Service gap</strong>: the gap grows in A3 (about 5.5 → 6.3), A4 and A6, and falls in A1, A2 and A5, whose staff now compete with fewer far-off units for the same hours. Each value has its interval. In Ελληνικά: «Αν οι δρόμοι … κρατούν 20 % περισσότερο με αυτοκίνητο». On the run page, <strong>Why the supply changes</strong>, All residents, Home care: "A1 …: the supply of Home care rises by about 0.9 hours per week (most likely between … and …). The staff's trip to the spatial unit gets worse (about −0.7), but hours per person at the facilities rise (about +1.6)." The same section appears on <strong>Compare with baseline</strong>.</td>
 <td>☐</td>
 </tr>
 <tr>
@@ -4140,25 +4146,25 @@ administrator or viewer, so both stay logged in.</p>
 <tr>
 <td>48b</td>
 <td>Open <strong>Find a service</strong>; choose <strong>Home care</strong>, starting place <strong>Unit A3</strong>, on foot, <strong>Monday</strong>, time <code>15:59</code>; then change the time to <code>17:00</code></td>
-<td>At 15:59 F4 (18 min on foot) is open and suggested, with the hours of home care: Mon–Sat 08:00–16:00. At 17:00 F4 is closed, although it is open until 18:00 for its other service, and F1 (30 min) is suggested.</td>
+<td>At 15:59 F4 (18.42 min on foot) is open and suggested, with the hours of home care: Mon–Sat 08:00–16:00. At 17:00 F4 is closed, although it is open until 18:00 for its other service, and F1 (30.28 min) is suggested.</td>
 <td>☐</td>
 </tr>
 <tr>
 <td>49</td>
 <td>Open the run of step 26</td>
-<td>An orange note: "This run used data 1.0.0; the active data is 1.1.0." with <strong>Rerun on data 1.1.0</strong>. Its results are unchanged (A3 still 66).</td>
+<td>An orange note: "This run used data 1.0.0; the active data is 1.1.0." with <strong>Rerun on data 1.1.0</strong>. Its results are unchanged (A3 still 66.55).</td>
 <td>☐</td>
 </tr>
 <tr>
 <td>50</td>
 <td>Click <strong>Rerun on data 1.1.0</strong> and wait for <strong>succeeded</strong>; choose Home care and walking</td>
-<td>A3 now shows <code>18 min</code> (F4 across the border) without an edge-effect warning; A1 shows <code>30 min</code> (F3 closed, so A1 goes to F1).</td>
+<td>A3 now shows <code>18.42 min</code> (F4 across the border) without an edge-effect warning; A1 shows <code>31.54 min</code> (F3 closed, so A1 goes to F1).</td>
 <td>☐</td>
 </tr>
 <tr>
 <td>51</td>
 <td>Under <strong>Runs of this scenario</strong>, next to the 1.0.0 run, click <strong>Compare with this run</strong></td>
-<td>The comparison page says "Same scenario across data versions 1.0.0 → 1.1.0. Only allowed because both runs belong to the same scenario." Row A3: A <code>18 min (…)</code>, B <code>66 min (…)</code>, difference <code>-48</code>. Maps A and B share one legend ("one colour scale for A and B").</td>
+<td>The comparison page says "Same scenario across data versions 1.0.0 → 1.1.0. Only allowed because both runs belong to the same scenario." Row A3: A <code>18.42 min (…)</code>, B <code>66.55 min (…)</code>, difference <code>−48.12</code>. Maps A and B share one legend ("one colour scale for A and B").</td>
 <td>☐</td>
 </tr>
 <tr>
@@ -4183,6 +4189,18 @@ administrator or viewer, so both stay logged in.</p>
 <td>52c</td>
 <td>In the terminal: <code>make activate-version VERSION=1.1.0</code>, then type <code>yes</code></td>
 <td>It describes the change ("… 1.1.0 … will become active again instead of 1.0.0 …"), asks, then prints "Data version 1.1.0 is active again." and the baseline run id. The Admin screen shows 1.1.0 active. Running the same command again says "already active: nothing to do".</td>
+<td>☐</td>
+</tr>
+<tr>
+<td>52d</td>
+<td>In the terminal, make a copy of the package without slope and import it: <code>rm -rf /tmp/flat &amp;&amp; cp -r data/synthetic/packages/demo-1.1.0 /tmp/flat &amp;&amp; python3 scripts/package_without_slope.py /tmp/flat &amp;&amp; make import-package PKG=/tmp/flat</code>, then type <code>yes</code>. In the browser open the new baseline run</td>
+<td>The package is version 1.2.0. The page of the run says "The data give no slope: in walking times all roads count as flat." (#93). In <strong>Accessibility maps</strong>, Social services desk, Unit A6: 6 min there and 6 min back on foot.</td>
+<td>☐</td>
+</tr>
+<tr>
+<td>52e</td>
+<td><code>make activate-version VERSION=1.1.0</code>, then type <code>yes</code></td>
+<td>"Data version 1.1.0 is active again.": the next steps use it.</td>
 <td>☐</td>
 </tr>
 </tbody>

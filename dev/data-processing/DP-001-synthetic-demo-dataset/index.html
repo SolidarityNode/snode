@@ -3187,7 +3187,7 @@
 </tr>
 <tr>
 <td>Updated</td>
-<td>2026-12-15: zones for traffic and parking, edges split at their boundaries (#208); 2026-12-25: opening hours (#278); 2026-12-26: the stop links serve the hand checks only (#292)</td>
+<td>2026-12-15: zones for traffic and parking, edges split at their boundaries (#208); 2026-12-25: opening hours (#278); 2026-12-26: the stop links serve the hand checks only (#292); 2026-12-27: walking times for flat ground, the slope of every edge and the hand-check times with it (#93)</td>
 </tr>
 <tr>
 <td>QGIS version</td>
@@ -3233,7 +3233,8 @@ same tooling is exercised. The grid origin (130000, 3880000) lies in open sea (a
 </code></pre></div>
    The script writes the GeoPackage with the standard-library <code>sqlite3</code> module (GeoPackage 1.4
    tables and geometry encoding), the CSV tables, the scenario JSON, the hand-check table
-   (Dijkstra over the edge list, per mode, baseline and with edge E02 closed), the public
+   (Dijkstra over the edge list, per mode, on foot with the slope of each direction, baseline and
+   with edge E02 closed), the public
    transport timetable (GTFS subset in <code>gtfs/</code>, stop links, hand-checked round trips; below),
    the zones for traffic and parking with the hand-checked car times (below) and
    <code>manifest.json</code> with SHA-256 checksums.</li>
@@ -3318,7 +3319,7 @@ same tooling is exercised. The grid origin (130000, 3880000) lies in open sea (a
 </tr>
 <tr>
 <td><code>network_nodes.csv</code>, <code>network_edges.csv</code></td>
-<td>network, with a time per direction (<code>travel_time_min</code> from → to, <code>travel_time_tf_min</code> to → from, empty = not passable; ADR 0024): E11 one-way for cars (B2 → B1 only), walking E04 9 min F4 → B1 and 6 min back; placeholder <code>elevation_m</code> per node (the land rises to the north, a hill at A4; F2 lies 40 m below A6); E10 a winding road from F2 up to A6 (900 m) and E14 a straight flight of steps between them for people on foot only (500 m, 8 %, <code>steps</code> true, no car times; #63, OQ-36); <code>zone_type</code> per edge (#208): E03, E06, E08 and E09 crossed a zone boundary and are split there into parts <code>a</code> and <code>b</code>, at the nodes <code>N-Z03</code>, <code>N-Z06</code>, <code>N-Z08</code>, <code>N-Z09</code> (<code>kind</code> <code>zone_boundary</code>, elevation by the share of the length)</td>
+<td>network, with a time per direction (<code>travel_time_min</code> from → to, <code>travel_time_tf_min</code> to → from, empty = not passable; ADR 0024): E11 one-way for cars (B2 → B1 only); walking times are for flat ground, the same both ways (OQ-36, #93); placeholder <code>elevation_m</code> per node (the land rises to the north, a hill at A4; F2 lies 40 m below A6); E10 a winding road from F2 up to A6 (900 m) and E14 a straight flight of steps between them for people on foot only (500 m, 8 %, <code>steps</code> true, no car times; #63, OQ-36); <code>slope_pct</code>, the slope in % from → to, from the elevation of the two ends over the length, to three decimals; <code>zone_type</code> per edge (#208): E03, E06, E08 and E09 crossed a zone boundary and are split there into parts <code>a</code> and <code>b</code>, at the nodes <code>N-Z03</code>, <code>N-Z06</code>, <code>N-Z08</code>, <code>N-Z09</code> (<code>kind</code> <code>zone_boundary</code>, elevation by the share of the length)</td>
 <td>17 nodes, 19 edges × 2 modes (the hamlet of A5, <code>N-A5-H</code> at 150 m, joined to <code>N-A5</code> by the local road E15, 1.2 km, a dead end)</td>
 <td><code>node_id</code>, <code>edge_id</code>, <code>mode</code></td>
 </tr>
@@ -3373,17 +3374,91 @@ same tooling is exercised. The grid origin (130000, 3880000) lies in open sea (a
 <li>[x] Capacity fields (OQ-42): every facility and service has staff hours, opening hours and source levels; with the most likely productivities only F2 / S-SD delivers more than the bottleneck rule allows (min(45 h × 2, 50 h × 2) = 90 &lt; 100), the case for the R18 warning (core test <code>test_capacity_fields_and_one_facility_over_the_bottleneck_rule</code>).</li>
 <li>[x] Opening hours of facilities and services (#278; OQ-39): the hours in <code>facility_services.csv</code> are the only opening hours of the demo; a facility is open whenever one of its services is (<code>facility_hours</code>, written to the packages by DP-002). Home care is open Mo-Fr 08:00-20:00; Sa 09:00-13:00 at F1 and Mo-Fr 14:00-21:00 at F3, so that from A3 the search suggests F3 after F1 closes (backend test <code>test_demo_dataset_facility_hours_are_the_union_of_their_services_hours</code>). The desk's hours are those of #219. Opening hours are not a capacity component of home care (<code>parameters/services.csv</code>), so no known answer, gap state or hand-checked round trip changes.</li>
 <li>[x] Gap states (#219; Spec 01 R25, R26; OQ-7): with the chain of #66–#70 on the demo (2,000 joint draws, seed 2026), Low, Medium and High each occur in at least 10 % of core-unit draws for every group and service (smallest share about 12 % over ten seeds; core test <code>test_every_gap_state_occurs_in_the_demo_draws</code>). To get there the social services desk rates were halved (all residents Beta(3, 197), mean 1.5 % per week), F2 and F4 open the desk Mo-Fr 08:00-18:00 with 45 and 55 staff hours, and home care has about two thirds of its staff hours (F1 130, F3 90, F4 105) with throughputs 100, 70 and 80 below the rule. Units A1 and A4 have no desk within walking <code>T₀</code>, so the desk stays High there in every draw.</li>
-<li>[x] Elevation and steps (#63; OQ-36, R13): every node has an elevation; the only steps are E14, with no car times; on foot A6 reaches F2 in 6 min by the steps and in 10.8 min avoiding them by the road E10 (core tests <code>test_elevation_on_every_node_and_one_flight_of_steps</code>, <code>test_avoiding_the_steps_takes_the_road</code>). Walking times are unchanged (the steps keep the 500 m of the old E10); car times through E10 grow by 0.8 min (E10 is now 900 m), so the Paper 1 known answers were regenerated (<code>scripts/paper1_known_answers.py</code>) and the gap states of #219 still hold. The demo follows the rule that examples are realistic, simple and small (maintainer, 2026-12-13).</li>
-<li>[x] Settlements (#193; OQ-51, R13a): every unit has at least one origin and its shares sum to 1; one residential part per origin. <code>scripts/origins_known_answers.py</code> computes by hand, at the central values, the demand, supply and gap of every origin and their sum per unit; the core chain gives the same table (core test <code>test_demo_origins.py</code>). On foot the hamlet reaches the desk F1 in 32.4 min, beyond the 30 min <code>T₀</code>, so its residents without a car are all unmet: A5's gap for the desk is 5.15 appointments a week, against 4.32 with one point for the unit. E15 is a dead end, so no other result changes.</li>
-<li>[x] Public transport (#64; OQ-52, R11): two fictional bus lines. <strong>Line 1</strong>, the town bus A1 – A2 – community centre F1, runs every 30 minutes on weekdays (from A1 07:00–19:00, back from F1 07:15–19:15) and every hour on Saturday mornings. <strong>Line 2</strong>, the village bus from the hill village A4 down through A5 and A6 to the desk F2 and the town A3, runs on Monday, Wednesday and Friday only: down at 07:30 and 10:00, back up at 11:00 and 13:30. Riding times follow the roads (for example E13, 5 km winding, in 12 min). Each stop lies <code>walk_min</code> / 12 km from its node, so the link fits the walking speed; the village bus stops on the road below A4, 3 minutes on foot. The stops' WGS 84 positions are computed from EPSG:2100 by the inverse transverse Mercator projection and the datum shift of the CRS; the backend test compares them with PostGIS (<code>test_gtfs_stop_positions_match_the_layer</code>, within 0.2 m).</li>
-<li>[x] Hand-checked round trips (#64; OQ-52): the desk S-SD (visit 30 min) at examined times every 30 minutes from opening to closing minus the visit, at the central public transport <code>T₀</code> of 90 min (parameter set, PERT 60–90–120). The outward time runs from leaving the origin to the examined time (walk to the stop, ride, walk to the facility, any wait before the examined time); the return runs from the end of the visit to arriving home (walk to the stop, wait, ride, walk). One bus per direction, no change; the walking legs are the links of the stops at the origin's node and the facility's node. <strong>A1 → F1:</strong> at 08:00, leave home 07:29, bus 07:30, at F1 07:39 (31 min); after the visit, bus 08:45, home 08:54 (24 min); round trip 55 min, weight 0.567105. At 19:00 and 19:30 the desk is open but no bus returns after 19:15: weight 0. Week mean 22/24 × 0.567105 = 0.519846. <strong>A4 → F2:</strong> at 08:00 the return comes at 11:27 (177 min, round trip 210, weight 0); at 10:30 the round trip is 33 + 27 = 60 min, weight 0.493575; after 13:03 there is no bus back; on Tuesday and Thursday no bus runs. Week mean 3 × 0.493575 / 100 = 0.014807. The core test <code>test_demo_transit.py</code> re-derives the whole table from the GTFS files. The two <code>T₀</code> rows of public transport (residents and home-care staff) were added to the parameter set (40 rows); the Paper 1 model does not read timetables yet (#94), so no result changes.</li>
-<li>[x] Zones for traffic and parking (#208; OQ-53, OQ-54): three zones of the three types cover both municipalities without overlap; every edge lies in one zone, of the type it carries (an edge drawn across a boundary makes the generator stop); every unit centroid, facility and origin lies inside a zone, not on a boundary, and carries its type (core test <code>test_demo_car_zones.py</code>). The split parts keep their share of the length, so every travel time without traffic is unchanged (the hand-check table differs only in the paths, which pass the new nodes). Edges closed in scenarios and used by tests (E01, E02, E13, E14) are not split.</li>
-<li>[x] Hand-checked car times with traffic and parking (#208; OQ-53): the parameter set has a traffic factor and parking minutes per zone type (placeholders, PERT; most likely urban 1.3 and 5 min, peri-urban 1.1 and 2 min, rural 1.02 and 1 min). Car minutes of each edge times the factor of its zone, the shortest path on those minutes, then the parking minutes of the destination's zone once: the facility for a client trip, the unit for a staff trip. <strong>A2 → F1</strong> (town only): 1 × 1.3 + 5 = 6.3 min. <strong>A5 → F1</strong>, the route through two zones: E08b 2 min × 1.1 + E08a 1 min × 1.3 = 3.5, + 5 in town = 8.5 min. <strong>A3 → F4</strong>, into the countryside of M-B: 2 × 1.3 + 1 × 1.02 = 3.62, + 1 = 4.62 min. <strong>F3 → A4</strong>, a home-care trip of the staff: 7 min in town × 1.3 + 12 min on the slopes × 1.1 = 22.3, + 2 parked at A4 = 24.3 min. The core test re-derives the table with NetworkX. The model applies traffic and parking from #204; until then the six rows are drawn and stored with the run's inputs, and no result changes.</li>
-<li>[x] Running the generator twice gives byte-identical files.</li>
+<li>[x] Elevation and steps (#63; OQ-36, R13): every node has an elevation; the only steps are E14, with no car times; on foot A6 goes down to F2 in 5.59 min by the steps and in 9.24 min avoiding them by the road E10, and back up in 7.94 and 12.62 min; on flat ground they would take 6 and 10.8 min (core tests <code>test_elevation_on_every_node_and_one_flight_of_steps</code>, <code>test_avoiding_the_steps_takes_the_road</code>). The walking times of the data did not change then (the steps keep the 500 m of the old E10); car times through E10 grow by 0.8 min (E10 is now 900 m), so the Paper 1 known answers were regenerated (<code>scripts/paper1_known_answers.py</code>) and the gap states of #219 still hold. The demo follows the rule that examples are realistic, simple and small (maintainer, 2026-12-13).</li>
+<li>[x] Settlements (#193; OQ-51, R13a): every unit has at least one origin and its shares sum to 1; one residential part per origin. <code>scripts/origins_known_answers.py</code> computes by hand, at the central values, the demand, supply and gap of every origin and their sum per unit; the core chain gives the same table (core test <code>test_demo_origins.py</code>). On foot the hamlet is 32.56 min from the desk F1 (the mean of 29.40 down and 35.71 back up), beyond the 30 min <code>T₀</code>, so its residents without a car are all unmet: A5's gap for the desk is 5.17 appointments a week, against 4.34 with one point for the unit. E15 is a dead end, so no other result changes.</li>
+<li>[x] Hand-checked walking times with the slope (#93; OQ-36, Spec 01 R13): each edge takes its minutes on flat ground times <code>k(S) = exp(3.5·(|S + 0.05| − 0.05))</code>, with the slope <code>S</code> of the direction walked (Tobler 1993; <a href="../../specs/01-accessibility-capacity/">Spec 01, R13</a>). For access the model takes the mean of the way there and the way back.</li>
 </ul>
+<table>
+<thead>
+<tr>
+<th>Walk</th>
+<th>Flat (min)</th>
+<th>Slope there</th>
+<th>Factor there / back</th>
+<th>There (min)</th>
+<th>Back (min)</th>
+<th>Mean (min)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>E04, F4 → B1</td>
+<td>6</td>
+<td>+2 %</td>
+<td>1.0725 / 0.9324</td>
+<td>6.44</td>
+<td>5.59</td>
+<td>6.01</td>
+</tr>
+<tr>
+<td>E10, F2 → A6 by the road</td>
+<td>10.8</td>
+<td>+4.444 %</td>
+<td>1.1683 / 0.8560</td>
+<td>12.62</td>
+<td>9.24</td>
+<td>10.93</td>
+</tr>
+<tr>
+<td>E14, F2 → A6 by the steps</td>
+<td>6</td>
+<td>+8 %</td>
+<td>1.3231 / 0.9324</td>
+<td>7.94</td>
+<td>5.59</td>
+<td>6.77</td>
+</tr>
+<tr>
+<td>A1 → F3 (E12)</td>
+<td>6</td>
+<td>+1 %</td>
+<td>1.0356 / 0.9656</td>
+<td>6.21</td>
+<td>5.79</td>
+<td>6.00</td>
+</tr>
+<tr>
+<td>A5 → F1 (E08b, E08a)</td>
+<td>12 + 6</td>
+<td>−2.3 %, −2.4 %</td>
+<td>0.9227, 0.9194 / 1.0838, 1.0876</td>
+<td>16.59</td>
+<td>19.53</td>
+<td>18.06</td>
+</tr>
+<tr>
+<td>A1 → F1 (E01, E07)</td>
+<td>24 + 6</td>
+<td>+0.75 %, +4 %</td>
+<td>1.0266, 1.1503 / 0.9741, 0.8694</td>
+<td>31.54</td>
+<td>28.59</td>
+<td>30.07</td>
+</tr>
+</tbody>
+</table>
+<p>The table <code>hand_check_travel_times.csv</code> gives both directions for every unit and facility. The core tests <code>test_hand_check_table_matches_the_network</code> and <code>test_walking_slope.py</code> compute them again.
+- [x] Public transport (#64; OQ-52, R11): two fictional bus lines. <strong>Line 1</strong>, the town bus A1 – A2 – community centre F1, runs every 30 minutes on weekdays (from A1 07:00–19:00, back from F1 07:15–19:15) and every hour on Saturday mornings. <strong>Line 2</strong>, the village bus from the hill village A4 down through A5 and A6 to the desk F2 and the town A3, runs on Monday, Wednesday and Friday only: down at 07:30 and 10:00, back up at 11:00 and 13:30. Riding times follow the roads (for example E13, 5 km winding, in 12 min). Each stop lies <code>walk_min</code> / 12 km from its node, so the link fits the walking speed; the village bus stops on the road below A4, 3 minutes on foot. The stops' WGS 84 positions are computed from EPSG:2100 by the inverse transverse Mercator projection and the datum shift of the CRS; the backend test compares them with PostGIS (<code>test_gtfs_stop_positions_match_the_layer</code>, within 0.2 m).
+- [x] Hand-checked round trips (#64; OQ-52): the desk S-SD (visit 30 min) at examined times every 30 minutes from opening to closing minus the visit, at the central public transport <code>T₀</code> of 90 min (parameter set, PERT 60–90–120). The outward time runs from leaving the origin to the examined time (walk to the stop, ride, walk to the facility, any wait before the examined time); the return runs from the end of the visit to arriving home (walk to the stop, wait, ride, walk). One bus per direction, no change; the walking legs are the links of the stops at the origin's node and the facility's node. <strong>A1 → F1:</strong> at 08:00, leave home 07:29, bus 07:30, at F1 07:39 (31 min); after the visit, bus 08:45, home 08:54 (24 min); round trip 55 min, weight 0.567105. At 19:00 and 19:30 the desk is open but no bus returns after 19:15: weight 0. Week mean 22/24 × 0.567105 = 0.519846. <strong>A4 → F2:</strong> at 08:00 the return comes at 11:27 (177 min, round trip 210, weight 0); at 10:30 the round trip is 33 + 27 = 60 min, weight 0.493575; after 13:03 there is no bus back; on Tuesday and Thursday no bus runs. Week mean 3 × 0.493575 / 100 = 0.014807. The core test <code>test_demo_transit.py</code> re-derives the whole table from the GTFS files. The two <code>T₀</code> rows of public transport (residents and home-care staff) were added to the parameter set (40 rows); the Paper 1 model does not read timetables yet (#94), so no result changes.
+- [x] Zones for traffic and parking (#208; OQ-53, OQ-54): three zones of the three types cover both municipalities without overlap; every edge lies in one zone, of the type it carries (an edge drawn across a boundary makes the generator stop); every unit centroid, facility and origin lies inside a zone, not on a boundary, and carries its type (core test <code>test_demo_car_zones.py</code>). The split parts keep their share of the length, so every travel time without traffic is unchanged (the hand-check table differs only in the paths, which pass the new nodes). Edges closed in scenarios and used by tests (E01, E02, E13, E14) are not split.
+- [x] Hand-checked car times with traffic and parking (#208; OQ-53): the parameter set has a traffic factor and parking minutes per zone type (placeholders, PERT; most likely urban 1.3 and 5 min, peri-urban 1.1 and 2 min, rural 1.02 and 1 min). Car minutes of each edge times the factor of its zone, the shortest path on those minutes, then the parking minutes of the destination's zone once: the facility for a client trip, the unit for a staff trip. <strong>A2 → F1</strong> (town only): 1 × 1.3 + 5 = 6.3 min. <strong>A5 → F1</strong>, the route through two zones: E08b 2 min × 1.1 + E08a 1 min × 1.3 = 3.5, + 5 in town = 8.5 min. <strong>A3 → F4</strong>, into the countryside of M-B: 2 × 1.3 + 1 × 1.02 = 3.62, + 1 = 4.62 min. <strong>F3 → A4</strong>, a home-care trip of the staff: 7 min in town × 1.3 + 12 min on the slopes × 1.1 = 22.3, + 2 parked at A4 = 24.3 min. The core test re-derives the table with NetworkX. The model applies traffic and parking from #204; until then the six rows are drawn and stored with the run's inputs, and no result changes.
+- [x] Running the generator twice gives byte-identical files.</p>
 <h2 id="assumptions-and-limitations">Assumptions and limitations<a class="headerlink" href="#assumptions-and-limitations" title="Permanent link">&para;</a></h2>
 <ul>
-<li>Uniform placeholder speeds (walking 12 min/km, car 2 min/km); the same edges for both modes.</li>
+<li>Uniform placeholder speeds (walking 12 min/km on flat ground, car 2 min/km); the same edges for
+  both modes.</li>
+<li>The elevations are invented and the slopes mostly gentle (at most 8 %), so the demo shows how the
+  slope is counted, not how much it matters in a hilly municipality.</li>
 <li>Unit centroids are the square centres; edge E13 is longer than the straight line between its
   nodes by design (a winding road).</li>
 <li>The buffer is M-B: by the travel-time rule with the demo's 45-minute limit (OQ-28), B1, B2

@@ -3367,7 +3367,12 @@ reprojected with PostGIS <code>ST_Transform</code> while it is read; the report 
    has a true <code>steps</code> column or the OpenStreetMap tag <code>highway=steps</code>. The slope of an edge is
    <code>100 × (elevation of to_node − elevation of from_node) / length_m</code>, in % from → to, empty
    unless both ends have an elevation; the package carries it as <code>slope_pct</code> and the steps as
-   <code>steps</code> (ADR 0013). A slope measured along the edge from a DEM is #105. An edge with no time
+   <code>steps</code> (ADR 0013). A slope measured along the edge from a DEM is #105.
+   <strong>Walking times of a source are for flat ground</strong>: the platform adds the slope itself, uphill
+   and downhill, once per edge and direction, and an edge without a slope counts as flat. A source
+   whose walking times already contain the slope must be converted before it is registered. An edge
+   with a slope and different walking times per direction is reported (<code>hub.base.slope_twice</code>,
+   warning), because its slope may count twice. An edge with no time
    for a mode either way is not passable by that mode (a footpath, a flight of steps); an edge
    needs a time for at least one mode.
 6. <strong>Unit nodes</strong>: <code>centroid_node_code</code> of the source if present; otherwise the network node
@@ -3419,7 +3424,9 @@ reprojected with PostGIS <code>ST_Transform</code> while it is read; the report 
 <li>[x] The core municipality has at least one unit (error)</li>
 <li>[x] Steps found (info, <code>hub.base.steps</code>, also when none: OpenStreetMap often lacks steps,
       so check where they matter); nodes without elevation (info, <code>hub.base.no_elevation</code>: their
-      edges have no slope); an elevation that is not a number (error)</li>
+      edges have no slope and count as flat); an elevation that is not a number (error)</li>
+<li>[x] Walking times for flat ground: edges with a slope and different walking times per direction,
+      with their number and the first ten (warning, <code>hub.base.slope_twice</code>; #93)</li>
 <li>[x] Network connectivity per mode, respecting one-way edges (ADR 0024): number of strongly
       connected parts (info); units whose node is outside the largest part, with whether it
       reaches the main network but cannot come back (<code>hub.base.unit_no_return</code>), can be reached

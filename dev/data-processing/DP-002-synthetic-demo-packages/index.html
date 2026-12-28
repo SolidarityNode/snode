@@ -3262,7 +3262,8 @@ obsolete <code>crs</code> member, which RFC 7946 does not allow; schema 2.0 repl
 <li><strong>Hand-check table</strong>: copy <code>data/synthetic/demo/hand_check_travel_times.csv</code>, keep only rows
    whose facility is open in the version, and replace <code>scenario_id</code> by the set of closed edges
    (<code>""</code> for the baseline, <code>E02</code> for <code>C-DEMO-REF</code>); keep <code>direction</code> (<code>to_facility</code>,
-   <code>from_facility</code>; ADR 0024). The times are not recomputed.</li>
+   <code>from_facility</code>; ADR 0024). The times are not recomputed; on foot they include the slope of the
+   direction walked (OQ-36, DP-001), so an import that applies the slope reproduces them.</li>
 <li><strong>Public transport</strong> (#64; OQ-52): the stops of DP-001 become the layer <code>transit_stops</code>
    (point in EPSG:2100, <code>stop_id</code>, <code>name</code>, metadata as above, quality <code>open_data</code>), with no link
    to a node: the model computes the walk from the position (OQ-59, #292, #94); <code>routes.txt</code>, <code>trips.txt</code>, <code>stop_times.txt</code> and <code>calendar.txt</code> of the DP-001
@@ -3330,7 +3331,7 @@ obsolete <code>crs</code> member, which RFC 7946 does not allow; schema 2.0 repl
 </tr>
 <tr>
 <td><code>layers.gpkg</code> table <code>network_edges</code></td>
-<td>network edges; times from → to (<code>travel_time_&lt;mode&gt;_min</code>) and to → from (<code>travel_time_&lt;mode&gt;_tf_min</code>, empty = not passable; ADR 0024, schema 2.1); <code>steps</code> (E14, a flight of steps with no car times; E10 drawn with a bend as a winding road; schema 2.1, #63); <code>slope_pct</code>, the slope in % from → to from the elevation of the two ends (schema 2.1, #91); <code>zone_type</code> (#208)</td>
+<td>network edges; times from → to (<code>travel_time_&lt;mode&gt;_min</code>; on foot for flat ground, OQ-36) and to → from (<code>travel_time_&lt;mode&gt;_tf_min</code>, empty = not passable; ADR 0024, schema 2.1); <code>steps</code> (E14, a flight of steps with no car times; E10 drawn with a bend as a winding road; schema 2.1, #63); <code>slope_pct</code>, the slope in % from → to from the elevation of the two ends (schema 2.1, #91); <code>zone_type</code> (#208)</td>
 <td>19 / 19</td>
 <td><code>edge_id</code>, <code>from_node_id</code>, <code>to_node_id</code>, <code>closable</code></td>
 </tr>

@@ -3102,6 +3102,7 @@
 <p>A network change is a new edge between two nodes, or a change of the travel time or speed of an edge for one mode. Slower roads are such changes, in percent. The editor has no fields for the others yet; a scenario that contains them keeps them when you save.</p>
 <p><strong>Travel times (without traffic and parking)</strong> on the run page opens a second run of the scenario, with the diagnostic model. It shows the minutes to the nearest facility before and after the scenario, and lists each change under the spatial units it touches. Use it to see why a result changed.</p>
 <p>A change of an edge applies in both directions. A speed in km/h needs the length of the edge, and new edges have none: give such a change in percent or in minutes.</p>
+<p>Walking times are for flat ground: the platform adds the slope, uphill and downhill. A new edge takes its slope from the elevation of its two nodes, in a straight line between them; without elevations in the data it counts as flat.</p>
 <p>Other changes are <strong>recorded only</strong> (καταγράφεται μόνο): saved, listed and shown on the run page, with no effect on results:</p>
 <ul>
 <li>the disruption severity of a facility (no method turns it into lost capacity);</li>
