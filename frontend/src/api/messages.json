@@ -282,7 +282,7 @@
   "run.interrupted": "Interrupted: the worker ({worker}) stopped while this run was running ({when}). No results were stored. Start the run again.",
   "run.never_started": "never started",
   "run.no_heartbeat": "no heartbeat since {time}",
-  "run.no_parameter_set": "data version {version} has no parameter set (parameters/ layer); the Paper 1 model needs one",
+  "run.no_parameter_set": "data version {version} has no parameter set (parameters/ layer); the accessibility model needs one",
   "run.no_weight_form": "model {model} has no access weight, so the plain cut-off does not apply; it needs data with a parameter set",
   "run.queued_other_code": "This run was queued for code {queued}, but the platform now runs code {current} (it was upgraded or rebuilt before the run started). The run cannot be reproduced as recorded. Start the run again.",
   "run.queued_other_model": "This run was queued for model {model} {queued}, but the platform now has {current}. Start the run again.",

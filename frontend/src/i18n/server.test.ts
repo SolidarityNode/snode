@@ -73,6 +73,19 @@ describe("server message catalogue", () => {
     expect(serverText(greek, source)).toMatch(/^Οι χωρικές μονάδες δεν έχουν στήλη/);
   });
 
+  it("shows the missing parameter set, also as an earlier version stored it (#406)", () => {
+    const start = "data version 1.0.0 has no parameter set (parameters/ layer); ";
+    const now = `${start}the accessibility model needs one`;
+    expect(serverText(english, now)).toBe(now);
+    expect(serverText(greek, now)).toMatch(
+      /1\.0\.0 .* Το μοντέλο προσβασιμότητας το χρειάζεται\.$/,
+    );
+    // Stored with the wording before #406: no template matches, so it stays in English.
+    const before = `${start}the Paper 1 model needs one`;
+    expect(serverText(english, before)).toBe(before);
+    expect(serverText(greek, before)).toBe(before);
+  });
+
   it("recovers the code and parameters of a server text", () => {
     expect(parseServerText("edge E02: closed or missing in data 1.1.0")).toEqual({
       code: "scenario.edge_missing_in",
