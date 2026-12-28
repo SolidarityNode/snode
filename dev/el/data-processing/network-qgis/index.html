@@ -3106,6 +3106,8 @@ travelled.</p>
 </table>
 <p>A QGIS direction field with <code>forward</code> / <code>backward</code> / <code>both</code> can be kept as it is, named
 <code>oneway_car</code> or <code>oneway_walk</code>.</p>
+<p>A single wrong direction or travel time needs no new source: correct it in the hub
+(<a href="../DP-003-hub-base-step/">DP-003</a>, step 5c). New roads, split edges and moved nodes come from here.</p>
 <h2 id="from-a-data-package-to-qgis">From a data package to QGIS<a class="headerlink" href="#from-a-data-package-to-qgis" title="Permanent link">&para;</a></h2>
 <ol>
 <li>Open the package's <code>layers.gpkg</code> in QGIS and add the layer <code>network_edges</code>.</li>

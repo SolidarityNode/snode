@@ -1258,6 +1258,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Onboarding">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#correcting-a-road" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Correcting a road
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -3033,6 +3050,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Onboarding">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#correcting-a-road" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Correcting a road
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -3133,7 +3167,7 @@
 </tr>
 <tr>
 <td><strong>Analyst</strong></td>
-<td>also upload facility files and propose edits (they wait for approval)</td>
+<td>also upload facility files and propose edits of facilities and roads (they wait for approval)</td>
 </tr>
 <tr>
 <td><strong>Administrator</strong></td>
@@ -3185,6 +3219,20 @@
 <p>The municipality page shows the <strong>validation report</strong> (errors, warnings, information), the sources used, the status history and the buttons <strong>ready for review</strong> and back. The report lists, among others, one-way edges and network parts per mode, and spatial units that reach the network but cannot come back, or the reverse: check the one-way edges there. A warning names edges that have a slope and different walking times per direction, because their slope may count twice: give their walking times for flat ground.</p>
 <p>It also warns about <strong>facilities linked to a far node</strong>: another node of the road network is now nearer than the one the facility was linked to when it was imported, for example because its roads were missing then. The warning gives the distance to both. The base step does not change the facility: download the <strong>current facilities</strong> of its municipality and import them again.</p>
 <p>A <strong>postal code that spans two municipalities</strong> is split at the boundary when people live on both sides: each part is a spatial unit of its own municipality, with its own residents. When the boundary crosses only uninhabited land, the postal code stays whole, in the municipality of its settlements. This needs a <strong>settlements</strong> source, with building blocks where there are any. The report lists the postal codes that were split and how their residents were shared; a share by residential area is an estimate (<a href="../../data-processing/DP-003-hub-base-step/">DP-003</a>, step 3a).</p>
+<h3 id="correcting-a-road">Correcting a road<a class="headerlink" href="#correcting-a-road" title="Permanent link">&para;</a></h3>
+<p><strong>Road network of this municipality</strong>, on the municipality page, shows its road edges on a map and in a list. Choose one to see how it is drawn, its history and a form. For walking and for car, the form takes:</p>
+<ul>
+<li>the <strong>direction</strong>: both ways, one-way from one node to the other, or not usable;</li>
+<li>the <strong>minutes</strong> in each open direction, above 0.</li>
+</ul>
+<p>A tick says whether <strong>a scenario may close it</strong>. <strong>Create the changeset</strong> shows the old and new values, and an administrator approves or rejects them, as for facilities. This is for corrections of the data, for example a road that really is one-way. To try a closure, use a <a href="../scenario-editor/">scenario</a>.</p>
+<p>After the approval, the hub checks again whether every spatial unit can reach the network and come back, on foot and by car. The warnings appear in the changeset and on the municipality page. The study areas with this road show <strong>Update available</strong>.</p>
+<p>A correction stays when the base step runs again, also with a new version of the network. The two directions of a mode stay together as you corrected them. The report warns in two cases:</p>
+<ul>
+<li><strong>The new version changed the direction or the minutes of a mode you corrected</strong>, or whether the edge may be closed. The correction stays. Check the road, then correct it again. If the correction is still right, choose <strong>Create the changeset</strong> without changing a value: once it is approved, the warning stops.</li>
+<li><strong>The correction could not be kept</strong>, because the new version draws the edge differently or no longer has it, or because nobody could use the road any more.</li>
+</ul>
+<p>New roads, split edges and moved nodes come with a new version of the network source (<a href="../../data-processing/network-qgis/">Networks in QGIS</a>).</p>
 <h2 id="facilities">Facilities<a class="headerlink" href="#facilities" title="Permanent link">&para;</a></h2>
 <p>Choose an onboarded municipality. Download the <strong>import template</strong> (XLSX with instructions in Greek and English, CSV or GeoPackage) or the <strong>current facilities</strong>, to extend or correct them (<a href="../../data-processing/facility-import/">Facility import</a>). <strong>Facilities are organisations, not people</strong>: never enter names, personal phones or personal e-mails.</p>
 <p>For each service the template takes the <strong>places</strong>, <strong>staff</strong>, <strong>staff hours per week</strong>, opening hours when they differ from the facility's, an optional <strong>declared maximum per week</strong> and the <strong>services delivered per week</strong>. Next to each capacity value goes its <strong>source level</strong>: facility data, declared by the municipality, regulatory data or expert estimate. Services delivered per week are what the facility actually gave in a typical week: a check, not its capacity.</p>

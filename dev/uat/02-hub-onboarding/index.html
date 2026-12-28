@@ -3229,7 +3229,8 @@ rejects one and approves the other after resolving a conflict, publishes, and th
 installation downloads and imports the new version. Steps 55–59 check the <strong>parameter set</strong> of
 the study area (#121, ADR 0021): upload, refusal of a broken row, rows the package lacks, the
 <code>parameters/</code> layer and its import. Step 59d checks the warning for a limit above that of the base step
-(#368), and steps 59d-1 and 59d-2 the same warning for a neighbour's base step (#399). Step 59e publishes a study area without facilities (#366) on a fresh hub. <strong>Synthetic data only</strong>; no scientific
+(#368), and steps 59d-1 and 59d-2 the same warning for a neighbour's base step (#399). Steps 59d-3
+to 59d-7 correct a road edge (#188). Step 59e publishes a study area without facilities (#366) on a fresh hub. <strong>Synthetic data only</strong>; no scientific
 method is involved.</p>
 <p>Steps 59f–59h check postal codes that span two municipalities (OQ-58, #274). Steps 59i–59o check
 values of the parameter set proposed by the municipality (#122, ADR 0014 A10).</p>
@@ -3406,6 +3407,7 @@ centre 5 (fictional)", quality estimated, spatial unit A5.</p>
 <p><em>Expected:</em> the new facility is <strong>HF-000004</strong>. The page <strong>Facility HF-000002</strong> shows its
 <strong>History</strong>: "added in changeset 2, by demo-analyst, approved by demo-admin …" and "updated in
 changeset 3, …" with <code>notes, services.S-SD.throughput</code>, source "Synthetic municipal register".</p>
+<p>(Corrections of a road edge follow the same path: steps 59d-3 to 59d-7.)</p>
 <p><strong>20.</strong> On the <strong>Facilities</strong> page of M-A, download <strong>Current facilities in the template</strong> as
 XLSX and open it. ☐</p>
 <p><em>Expected:</em> one sheet <code>facilities</code> with the template columns and five rows (HF-000001 has two
@@ -3807,6 +3809,33 @@ and, in a yellow box, "The limit of 60 min is larger than the limit of the base 
 In Greek the box says the same.</p>
 <p><strong>59d-2.</strong> Run the base step of <strong>M-B</strong> again in the same way. ☐</p>
 <p><em>Expected:</em> the yellow box is gone. Set the limit back to 45 in <code>.env</code> and run <code>make hub-up</code>.</p>
+<p><strong>59d-3.</strong> Correct a road edge (#188). As <code>demo-analyst</code>: <strong>Onboarding</strong> → <strong>M-A</strong> → <strong>Road network of
+this municipality</strong>. Click the road between <strong>A4</strong> and <strong>A5</strong> on the map, or type <code>N-A4</code> in <strong>Find by
+code of the edge or a node</strong> and click <strong>E13</strong>. ☐</p>
+<p><em>Expected:</em> the road is highlighted, with its two ends named <strong>N-A4</strong> and <strong>N-A5</strong>. "Drawn from
+N-A4 to N-A5 · 5000 m". The form says "both ways" for both modes: 60 and 60 minutes on foot, 10 and 10
+by car.</p>
+<p><strong>59d-4.</strong> Under <strong>By car</strong>, type <code>0</code> in <strong>Minutes from N-A4 to N-A5</strong> and click <strong>Create the
+changeset</strong>. ☐</p>
+<p><em>Expected:</em> the report has one error: "Edge E13, car: give the minutes as drawn (first node to
+second), a number above 0." As <code>demo-admin</code>, the changeset can only be rejected; reject it.</p>
+<p><strong>59d-5.</strong> As <code>demo-analyst</code>, on the same road: under <strong>By car</strong>, minutes <code>10</code> again and <strong>Direction</strong>
+"one-way, from N-A4 to N-A5"; tick <strong>A scenario may close it</strong>; comment <code>one-way sign</code>; <strong>Create the
+changeset</strong>. ☐</p>
+<p><em>Expected:</em> "pending · correction of a road edge · by demo-analyst · corrections" and the preview
+"car, from N-A5 to N-A4: 10 min → not passable" and "Can be closed: no → yes". There is no
+<strong>Approve</strong> button for the analyst.</p>
+<p><strong>59d-6.</strong> As <code>demo-admin</code>: <strong>Facilities</strong> → <strong>M-A</strong> → <strong>Changesets</strong> → open it and <strong>Approve</strong>. ☐</p>
+<p><em>Expected:</em> "approved", then under <strong>Connectivity after the correction</strong> a progress bar and, after a
+few seconds, "Connectivity check of M-A after a correction: 3 warning(s)." The warnings name A4,
+C1 and C2 by car: from their nodes the main network can be reached, but the way back is
+missing. The page of M-A shows the same, and <strong>E13</strong> has the correction in its history. <strong>Study areas
+and packages</strong>: study-area-a is under <strong>Update available</strong> with "network_edges changed: E13".</p>
+<p><strong>59d-7.</strong> <strong>Onboarding</strong> → <strong>M-A</strong> → <strong>Run the base step again</strong>, wait for <strong>succeeded</strong> and open the
+road again. Then switch <strong>Language</strong> to Ελληνικά. ☐</p>
+<p><em>Expected:</em> the report says "1 road edge(s) corrected in the hub keep their correction (DP-003)." and has
+the three warnings by car. The road is still one-way for cars. In Greek the form says «μονόδρομος, από
+N-A4 προς N-A5» and no English text is left except names and the texts of the package history.</p>
 <p><strong>59e.</strong> A study area without facilities (#366). It needs an empty hub: run <code>make uat-hub</code> again
 (type <code>yes</code>). As <code>demo-admin</code>, click <strong>Start onboarding of M-A</strong>, wait for <strong>succeeded</strong>, and do
 the same for <strong>M-B</strong>. Import no facility. Create the study area of step 21 and click

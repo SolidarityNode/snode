@@ -3375,6 +3375,41 @@ reprojected with PostGIS <code>ST_Transform</code> while it is read; the report 
    warning), because its slope may count twice. An edge with no time
    for a mode either way is not passable by that mode (a footpath, a flight of steps); an edge
    needs a time for at least one mode.
+5c. <strong>Corrections made in the hub</strong> (#188, ADR 0014, ADR 0024). The direction and the minutes of an
+   edge per mode, and whether a scenario may close it (<code>closable</code>), can be corrected in the hub
+   without a new source: <strong>Road network of this municipality</strong> on the municipality page. The form
+   makes a changeset of kind <code>edge</code>. An administrator approves it, as for facility edits (DP-004).
+   Geometry, length and nodes change only with a new version of the network source
+   (<a href="../network-qgis/">Networks in QGIS</a>).
+      1. <em>Checks of the form</em> (errors): an open direction needs minutes above 0; a closed one has
+         none; at least one mode can use the edge.
+      2. <em>Approval</em> writes the values to the edge and a processing record (kind
+         <code>network_changeset</code>). It is refused if the edge changed after the preview or while a base
+         step updates the network. The edge keeps the source's values next to the corrected ones. The two
+         directions of a mode are one correction, also when only one of them was changed;
+         <code>closable</code> is another.
+      3. <em>Connectivity</em> (ADR 0024) is checked again in the background (record kind
+         <code>network_check</code>), as in the checks below, on the hub's network of the municipalities that
+         the municipality's latest base step covered.
+      4. <em>The next base steps</em> put the corrected values back on the edge that the source gives,
+         before the checks (<code>hub.base.corrections_kept</code>, info). Other values follow the source. When
+         the source changes either direction of a corrected mode, or a corrected <code>closable</code>, the
+         correction stays as it was approved, with a warning in every base step
+         (<code>hub.base.correction_source_changed</code>). A corrected direction is never combined with a new
+         value of the other direction, because the two together could close a road that is open in
+         the source and in the correction. The warning ends when the edge is corrected again, or
+         when a changeset with the same values is approved: it confirms the correction and changes
+         no data. When the source comes to agree with a correction in both directions, the source's
+         values are used from then on.
+      5. <em>A correction is not kept</em>, with a warning, in three cases. (a) The source gives the edge
+         other nodes or turns it round: a correction belongs to the edge as drawn
+         (<code>hub.base.correction_dropped</code>). (b) With the source's new values no mode could use the
+         corrected edge (<code>hub.base.correction_no_mode</code>). (c) The edge is no longer in the source
+         and is closed (<code>hub.base.correction_closed</code>). An edge without an <code>edge_code</code> is known by
+         its geometry (step 7), so one that is redrawn, even slightly, is closed and a new edge
+         takes its place. Give edges a code to avoid this.
+      6. The network keeps the licence of its source. The package names the changeset under
+         <code>provenance</code>; a version with corrections only is a patch version (DP-006).
 6. <strong>Unit nodes</strong>: <code>centroid_node_code</code> of the source if present; otherwise the network node
    nearest to <code>ST_PointOnSurface(unit)</code>. <em>Assumption</em>, reported as <code>hub.base.centroid_rule</code>.
 7. <strong>Ids</strong>: official codes of the source (<code>municipality_code</code>, <code>unit_code</code>, <code>node_code</code>,
@@ -3408,7 +3443,7 @@ reprojected with PostGIS <code>ST_Transform</code> while it is read; the report 
 </tr>
 <tr>
 <td><code>hub_processing_records</code></td>
-<td>one record per run (kind <code>onboarding_base</code>)</td>
+<td>one record per run (kind <code>onboarding_base</code>); per approved correction of an edge, one of kind <code>network_changeset</code> and one of kind <code>network_check</code></td>
 </tr>
 </tbody>
 </table>
@@ -3433,6 +3468,13 @@ reprojected with PostGIS <code>ST_Transform</code> while it is read; the report 
       but has no way out (<code>hub.base.unit_no_exit</code>) or neither (<code>hub.base.unit_disconnected</code>)
       (warnings, not errors: data near the edge of an area has such cases). The package import
       preview repeats the check for units and facilities.</li>
+<li>[x] Corrections of edges (step 5c). Known answer by hand on the demo: E13 (N-A4 → N-A5) made
+      one-way for cars as drawn leaves A4, C1 and C2, which lie behind it, with no way back by car;
+      base steps with the same source, with changed values, with the edge turned round, redrawn
+      without a code, one-way the other way, and closed to the only mode left. By hand: corrected
+      to 10 min as drawn and closed the other way, with the source now closed as drawn and 10 min
+      the other way, it stays 10 min as drawn
+      (<code>backend/tests/hub/test_edges.py</code>)</li>
 <li>[x] Units split at a municipal boundary, with the residents of each part and how they were
       shared (<code>hub.base.unit_split</code>, <code>residents_by_settlement</code>, <code>residents_by_block</code>,
       <code>residents_by_area</code>, <code>residents_unit_by_area</code>; info); units a boundary crosses only over

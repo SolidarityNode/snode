@@ -3185,6 +3185,17 @@ installations import. Code: <code>backend/src/solidaritynode_backend/services/hu
     API--&gt;&gt;UI: approved changeset (history of every facility)</code></pre>
 <p>A manual edit (<code>POST /hub/facilities/edits</code>) is turned into template rows and follows the same
 path, as changeset kind <code>manual</code>.</p>
+<p>A correction of a network edge (<code>POST /hub/edges/edits</code>, <code>services/hub/edges.py</code>, migration 0024;
+DP-003 step 5c) is a changeset of kind <code>edge</code> with its own checks. Approving it queues the
+connectivity check of ADR 0024. The correction stays on the edge, and every base step applies it
+again to what the source gives. An advisory lock keeps an approval and a base step apart.</p>
+<pre class="mermaid"><code>flowchart LR
+    F["Form: direction, minutes,&lt;br/&gt;closable"] --&gt; CS["Changeset, kind edge&lt;br/&gt;(pending)"]
+    CS --&gt;|reject| X["History of changesets"]
+    CS --&gt;|approve| E[("hub_features&lt;br/&gt;edge + its correction")]
+    E --&gt; J["Job hub_network_check:&lt;br/&gt;connectivity per mode"] --&gt; R[("processing record&lt;br/&gt;network_check")]
+    E --&gt; U["Study areas with the edge:&lt;br/&gt;update available"]
+    B["Base step"] --&gt;|"source values,&lt;br/&gt;correction applied again"| E</code></pre>
 <h2 id="publishing-and-propagation">Publishing and propagation<a class="headerlink" href="#publishing-and-propagation" title="Permanent link">&para;</a></h2>
 <pre class="mermaid"><code>sequenceDiagram
     actor A as Administrator (hub)
@@ -3313,7 +3324,7 @@ the request and the offline file, refuses them.</p>
     PKG --&gt;|"download, make import-package"| INST["municipal installation"]</code></pre>
 <h2 id="notes">Notes<a class="headerlink" href="#notes" title="Permanent link">&para;</a></h2>
 <ul>
-<li>Long work (base step, package assembly) runs in the worker (ADR 0006) with progress and
+<li>Long work (base step, connectivity check, package assembly) runs in the worker (ADR 0006) with progress and
   cancellation; a cancelled or failed job stores nothing (one transaction).</li>
 <li>Sources are copied and hashed in 1 MiB chunks; GeoPackages are read row by row with a
   bounding-box prefilter; CSV sources are streamed. Nothing loads a national file whole.</li>
