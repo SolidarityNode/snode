@@ -64,6 +64,8 @@ concept's term the same everywhere; do not translate one concept two ways.
 | median | διάμεσος | in use | results, comparison |
 | interval | διάστημα | in use | results, comparison |
 | uncertainty | αβεβαιότητα | in use | results, comparison, map layers |
+| wide / narrow range, width of a range (uncertainty map, #83) | φαρδύ / στενό εύρος, πλάτος του εύρους | proposed (#83) | run page, scenario preview |
+| totals for the municipality (Spec 01 §4.5) | σύνολα του δήμου | proposed (#83) | run page |
 | indicator | δείκτης | in use | results |
 | capacity | δυναμικότητα | in use | scenario editor, study area |
 | physical / functional capacity (OQ-42) | φυσική / λειτουργική δυναμικότητα | decided (Paper 1) | Paper 1 Greek text; Spec 01 |
