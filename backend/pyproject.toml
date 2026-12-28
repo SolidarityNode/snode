@@ -27,7 +27,7 @@ dev = [
   "pyarrow-stubs==26.0.1.20261224",
   "pytest==9.2.0",
   "ruff==0.17.8",
-  "types-openpyxl==3.1.5.20261204",
+  "types-openpyxl==3.1.5.20261223",
 ]
 
 [tool.uv.sources]
