@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 from pathlib import Path
 
 import pytest
@@ -298,7 +299,9 @@ def test_placeholder_references_are_checked_and_recorded_on_runs(
         (r["unit_id"], r["facility_id"], r["mode"]): r["after_min"]
         for r in as_analyst.get(f"/runs/{run['id']}/tables/travel_times").json()
     }
-    assert times[("A1", "F1", "walk")] == pytest.approx(25.2)  # E01 24 -> 19.2, then E07 6
+    assert times[("A1", "F1", "walk")] == pytest.approx(
+        19.2 * math.exp(3.5 * 0.0075) + 6 * math.exp(3.5 * 0.04)
+    )  # E01 24 -> 19.2 at 0.75 % uphill, then E07 6 at 4 % (OQ-36)
 
 
 def test_an_edge_added_and_closed_by_the_same_scenario_is_reported(

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type SyntheticEvent } from "react";
+import { Fragment, useCallback, useEffect, useState, type SyntheticEvent } from "react";
 
 import { unwrap } from "../../api/client";
 import { hubApi, hubUrl, type StudyArea } from "../../api/hub";
@@ -24,6 +24,7 @@ export function HubStudyAreasPage() {
   const [error, setError] = useState<unknown>(null);
   const [jobs, setJobs] = useState<Record<string, string>>({});
   const [comments, setComments] = useState<Record<string, string>>({});
+  const [openReports, setOpenReports] = useState<ReadonlySet<number>>(new Set());
   const load = useCallback(() => {
     unwrap(hubApi.GET("/hub/study-areas")).then(setAreas).catch(setError);
   }, []);
@@ -42,6 +43,14 @@ export function HubStudyAreasPage() {
     } catch (e) {
       setError(e);
     }
+  }
+
+  function toggleReport(packageId: number) {
+    setOpenReports((open) => {
+      const next = new Set(open);
+      if (!next.delete(packageId)) next.add(packageId);
+      return next;
+    });
   }
 
   const updates = areas.filter((a) => a.update_available);
@@ -145,7 +154,7 @@ export function HubStudyAreasPage() {
             />
           )}
           <HubParameterSet area={a} isAdmin={isAdmin} onSaved={load} />
-          <div className="table-scroll" tabIndex={0}>
+          <div className="table-scroll table-scroll--reports" tabIndex={0}>
             <table data-testid="package-list">
               <caption>{t("hub.areas.packages")}</caption>
               <thead>
@@ -159,37 +168,73 @@ export function HubStudyAreasPage() {
                 </tr>
               </thead>
               <tbody>
-                {a.packages.map((p) => (
-                  <tr key={p.id}>
-                    <th scope="row">{p.version}</th>
-                    <td>
-                      {label(t, "hub.package_status", p.status)}
-                      {p.error && <span className="error"> {serverText(t, p.error)}</span>}
-                      {(p.checks ?? []).length > 0 && (
-                        <details>
-                          <summary>{t("hub.areas.report")}</summary>
-                          <ChecksList checks={p.checks ?? []} />
-                        </details>
+                {a.packages.map((p) => {
+                  const checks = p.checks ?? [];
+                  const open = checks.length > 0 && openReports.has(p.id);
+                  const id = `package-${String(p.id)}`;
+                  return (
+                    <Fragment key={p.id}>
+                      <tr>
+                        <th scope="row" id={`${id}-version`}>
+                          {p.version}
+                        </th>
+                        <td>
+                          {label(t, "hub.package_status", p.status)}
+                          {p.error && <span className="error"> {serverText(t, p.error)}</span>}
+                          {checks.length > 0 && (
+                            <div>
+                              <button
+                                type="button"
+                                className="report-toggle"
+                                id={`${id}-toggle`}
+                                aria-expanded={open}
+                                aria-controls={open ? `${id}-report` : undefined}
+                                onClick={() => {
+                                  toggleReport(p.id);
+                                }}
+                              >
+                                {t("hub.areas.report")}
+                              </button>
+                            </div>
+                          )}
+                        </td>
+                        <td>{formatDateTime(lang, p.published_at)}</td>
+                        <td>
+                          {p.parameter_set_version != null
+                            ? t("hub.params.version", { version: p.parameter_set_version })
+                            : "—"}
+                        </td>
+                        <td>
+                          {p.archive_sha256 ? <code>{p.archive_sha256.slice(0, 12)}…</code> : "—"}
+                        </td>
+                        <td>
+                          {p.status === "published" && (
+                            <a
+                              href={hubUrl(
+                                `/hub/study-areas/${a.id}/packages/${p.version}/download`,
+                              )}
+                            >
+                              {t("hub.areas.download", { version: p.version })}
+                            </a>
+                          )}
+                        </td>
+                      </tr>
+                      {open && (
+                        <tr id={`${id}-report`} className="report-row">
+                          <td colSpan={6}>
+                            <div
+                              role="group"
+                              aria-labelledby={`${id}-toggle ${id}-version`}
+                              className="report-row__content"
+                            >
+                              <ChecksList checks={checks} />
+                            </div>
+                          </td>
+                        </tr>
                       )}
-                    </td>
-                    <td>{formatDateTime(lang, p.published_at)}</td>
-                    <td>
-                      {p.parameter_set_version != null
-                        ? t("hub.params.version", { version: p.parameter_set_version })
-                        : "—"}
-                    </td>
-                    <td>
-                      {p.archive_sha256 ? <code>{p.archive_sha256.slice(0, 12)}…</code> : "—"}
-                    </td>
-                    <td>
-                      {p.status === "published" && (
-                        <a href={hubUrl(`/hub/study-areas/${a.id}/packages/${p.version}/download`)}>
-                          {t("hub.areas.download", { version: p.version })}
-                        </a>
-                      )}
-                    </td>
-                  </tr>
-                ))}
+                    </Fragment>
+                  );
+                })}
               </tbody>
             </table>
           </div>

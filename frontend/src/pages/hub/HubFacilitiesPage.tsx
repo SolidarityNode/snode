@@ -256,8 +256,8 @@ export function HubFacilitiesPage() {
                     municipality: municipalityLabel(c.municipality_id, c.municipality_name),
                   })}
                 </Link>{" "}
-                · {label(t, "hub.changeset_status", c.status)} · {c.file_name ?? ""} ·{" "}
-                {c.created_by_name ?? ""}
+                · {label(t, "hub.changeset_status", c.status)} ·{" "}
+                {c.file_name ?? label(t, "hub.changeset_kind", c.kind)} · {c.created_by_name ?? ""}
               </li>
             ))}
           </ul>

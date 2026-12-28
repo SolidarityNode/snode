@@ -139,9 +139,49 @@ flowchart TD
    has a true `steps` column or the OpenStreetMap tag `highway=steps`. The slope of an edge is
    `100 × (elevation of to_node − elevation of from_node) / length_m`, in % from → to, empty
    unless both ends have an elevation; the package carries it as `slope_pct` and the steps as
-   `steps` (ADR 0013). A slope measured along the edge from a DEM is #105. An edge with no time
+   `steps` (ADR 0013). A slope measured along the edge from a DEM is #105.
+   **Walking times of a source are for flat ground**: the platform adds the slope itself, uphill
+   and downhill, once per edge and direction, and an edge without a slope counts as flat. A source
+   whose walking times already contain the slope must be converted before it is registered. An edge
+   with a slope and different walking times per direction is reported (`hub.base.slope_twice`,
+   warning), because its slope may count twice. An edge with no time
    for a mode either way is not passable by that mode (a footpath, a flight of steps); an edge
    needs a time for at least one mode.
+5c. **Corrections made in the hub** (#188, ADR 0014, ADR 0024). The direction and the minutes of an
+   edge per mode, and whether a scenario may close it (`closable`), can be corrected in the hub
+   without a new source: **Road network of this municipality** on the municipality page. The form
+   makes a changeset of kind `edge`. An administrator approves it, as for facility edits (DP-004).
+   Geometry, length and nodes change only with a new version of the network source
+   ([Networks in QGIS](network-qgis.md)).
+      1. *Checks of the form* (errors): an open direction needs minutes above 0; a closed one has
+         none; at least one mode can use the edge.
+      2. *Approval* writes the values to the edge and a processing record (kind
+         `network_changeset`). It is refused if the edge changed after the preview or while a base
+         step updates the network. The edge keeps the source's values next to the corrected ones. The two
+         directions of a mode are one correction, also when only one of them was changed;
+         `closable` is another.
+      3. *Connectivity* (ADR 0024) is checked again in the background (record kind
+         `network_check`), as in the checks below, on the hub's network of the municipalities that
+         the municipality's latest base step covered.
+      4. *The next base steps* put the corrected values back on the edge that the source gives,
+         before the checks (`hub.base.corrections_kept`, info). Other values follow the source. When
+         the source changes either direction of a corrected mode, or a corrected `closable`, the
+         correction stays as it was approved, with a warning in every base step
+         (`hub.base.correction_source_changed`). A corrected direction is never combined with a new
+         value of the other direction, because the two together could close a road that is open in
+         the source and in the correction. The warning ends when the edge is corrected again, or
+         when a changeset with the same values is approved: it confirms the correction and changes
+         no data. When the source comes to agree with a correction in both directions, the source's
+         values are used from then on.
+      5. *A correction is not kept*, with a warning, in three cases. (a) The source gives the edge
+         other nodes or turns it round: a correction belongs to the edge as drawn
+         (`hub.base.correction_dropped`). (b) With the source's new values no mode could use the
+         corrected edge (`hub.base.correction_no_mode`). (c) The edge is no longer in the source
+         and is closed (`hub.base.correction_closed`). An edge without an `edge_code` is known by
+         its geometry (step 7), so one that is redrawn, even slightly, is closed and a new edge
+         takes its place. Give edges a code to avoid this.
+      6. The network keeps the licence of its source. The package names the changeset under
+         `provenance`; a version with corrections only is a patch version (DP-006).
 6. **Unit nodes**: `centroid_node_code` of the source if present; otherwise the network node
    nearest to `ST_PointOnSurface(unit)`. *Assumption*, reported as `hub.base.centroid_rule`.
 7. **Ids**: official codes of the source (`municipality_code`, `unit_code`, `node_code`,
@@ -165,7 +205,7 @@ flowchart TD
 | Table | Content |
 | --- | --- |
 | `hub_features` | `municipalities`, `spatial_units` (with `population`, `total_population` where known, and `centroid_node_id`), `network_nodes`, `network_edges`; `quality` from the source, `processing_note` `DP-003` |
-| `hub_processing_records` | one record per run (kind `onboarding_base`) |
+| `hub_processing_records` | one record per run (kind `onboarding_base`); per approved correction of an edge, one of kind `network_changeset` and one of kind `network_check` |
 
 ## Checks
 - [x] CRS of every source table is an EPSG code (error otherwise); reprojection reported
@@ -178,13 +218,22 @@ flowchart TD
 - [x] The core municipality has at least one unit (error)
 - [x] Steps found (info, `hub.base.steps`, also when none: OpenStreetMap often lacks steps,
       so check where they matter); nodes without elevation (info, `hub.base.no_elevation`: their
-      edges have no slope); an elevation that is not a number (error)
+      edges have no slope and count as flat); an elevation that is not a number (error)
+- [x] Walking times for flat ground: edges with a slope and different walking times per direction,
+      with their number and the first ten (warning, `hub.base.slope_twice`; #93)
 - [x] Network connectivity per mode, respecting one-way edges (ADR 0024): number of strongly
       connected parts (info); units whose node is outside the largest part, with whether it
       reaches the main network but cannot come back (`hub.base.unit_no_return`), can be reached
       but has no way out (`hub.base.unit_no_exit`) or neither (`hub.base.unit_disconnected`)
       (warnings, not errors: data near the edge of an area has such cases). The package import
       preview repeats the check for units and facilities.
+- [x] Corrections of edges (step 5c). Known answer by hand on the demo: E13 (N-A4 → N-A5) made
+      one-way for cars as drawn leaves A4, C1 and C2, which lie behind it, with no way back by car;
+      base steps with the same source, with changed values, with the edge turned round, redrawn
+      without a code, one-way the other way, and closed to the only mode left. By hand: corrected
+      to 10 min as drawn and closed the other way, with the source now closed as drawn and 10 min
+      the other way, it stays 10 min as drawn
+      (`backend/tests/hub/test_edges.py`)
 - [x] Units split at a municipal boundary, with the residents of each part and how they were
       shared (`hub.base.unit_split`, `residents_by_settlement`, `residents_by_block`,
       `residents_by_area`, `residents_unit_by_area`; info); units a boundary crosses only over

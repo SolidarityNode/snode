@@ -73,7 +73,7 @@
 | psycopg | 3.3.10 | LGPL-3.0-only | backend |
 | psycopg-binary | 3.3.10 | LGPL-3.0-only | backend |
 | pyarrow | 26.0.1 | Apache-2.0 | backend |
-| pyarrow-stubs | 26.0.1.20261216 | BSD-2-Clause | dev only: backend |
+| pyarrow-stubs | 26.0.1.20261224 | BSD-2-Clause | dev only: backend |
 | pydantic | 2.14.4 | MIT | backend |
 | pydantic-core | 2.50.5 | MIT | backend |
 | pydantic-settings | 2.16.4 | MIT | backend |
@@ -97,7 +97,7 @@
 | threadpoolctl | 3.8.0 | BSD-3-Clause | backend, core |
 | tqdm | 4.70.1 | MPL-2.0 AND MIT | backend, core |
 | truststore | 0.10.5 | MIT | backend, core |
-| types-networkx | 3.7.0.20261217 | Apache-2.0 | dev only: core |
+| types-networkx | 3.7.0.20261221 | Apache-2.0 | dev only: core |
 | types-openpyxl | 3.1.5.20261223 | Apache-2.0 | dev only: backend |
 | typing-extensions | 4.16.0 | PSF-2.0 | backend, core |
 | typing-inspection | 0.4.5 | MIT | backend |

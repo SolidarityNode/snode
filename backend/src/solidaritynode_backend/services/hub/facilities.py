@@ -1724,7 +1724,12 @@ def manual_changeset(
     )
 
 
-def _changeset_row(db: Session, changeset_id: int, lock: bool = False) -> RowMapping:
+def changeset_row(db: Session, changeset_id: int, lock: bool = False) -> RowMapping:
+    """Return a changeset with the names of its people and municipality; ``lock`` it to decide.
+
+    Raises:
+        HubError: If it does not exist (404).
+    """
     row = (
         db.execute(
             text(
@@ -1757,14 +1762,14 @@ def _require_review_started(cs: RowMapping) -> None:
 
 def changeset_detail(db: Session, changeset_id: int) -> dict[str, Any]:
     """Return a changeset with its report and items (the preview)."""
-    row = dict(_changeset_row(db, changeset_id))
+    row = dict(changeset_row(db, changeset_id))
     row["summary"] = row["report"].get("summary")
     row["errors"] = row["report"].get("errors")
     row["items"] = [
         dict(i)
         for i in db.execute(
             text(
-                "SELECT item_no, action, facility_id, label, rows, before, after, fields, "
+                "SELECT item_no, action, facility_id, edge_id, label, rows, before, after, fields, "
                 "conflict, resolution "
                 "FROM hub_changeset_items WHERE changeset_id = :c ORDER BY item_no"
             ),
@@ -1822,7 +1827,7 @@ def approve_changeset(
             confirmed with the number of facilities to close, a conflict is not resolved, or a
             facility changed since the preview (upload the file again).
     """
-    cs = _changeset_row(db, changeset_id, lock=True)
+    cs = changeset_row(db, changeset_id, lock=True)
     if cs["status"] != "pending":
         raise HubError(
             "hub.error.changeset_decided", status=409, id=changeset_id, state=cs["status"]
@@ -1996,7 +2001,7 @@ def _write_facility(
 
 def reject_changeset(db: Session, changeset_id: int, user_id: int, comment: str) -> None:
     """Reject a pending changeset (nothing is applied; it stays in the history)."""
-    cs = _changeset_row(db, changeset_id, lock=True)
+    cs = changeset_row(db, changeset_id, lock=True)
     if cs["status"] != "pending":
         raise HubError(
             "hub.error.changeset_decided", status=409, id=changeset_id, state=cs["status"]
@@ -2067,7 +2072,7 @@ REPORT_COLUMNS = ("severity", "row", "column", "code", "message")
 
 def report_export(db: Session, changeset_id: int, kind: str) -> tuple[bytes, str, str]:
     """Return the validation report of a changeset as CSV or XLSX (formulas escaped)."""
-    cs = _changeset_row(db, changeset_id)
+    cs = changeset_row(db, changeset_id)
     rows: list[Sequence[Cell]] = [
         (
             e["severity"],

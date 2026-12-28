@@ -12,8 +12,9 @@ as accessibility, need, vulnerability or resilience. It does three things:
 2. **Shortest-path travel times** on the package network, before and after the scenario, from
    every unit centroid to every open facility, per mode, checked against the package's
    hand-check table (DP-002). This is a plain shortest path on the directed graph of the edge
-   times (ADR 0024: one-way edges and a time per direction): no access
-   weight (OQ-3), no car-access classes (OQ-5), no group travel times (OQ-36); it is not the
+   times (ADR 0024: one-way edges and a time per direction; on foot with the slope, OQ-36, one
+   direction at a time and not the mean of both): no access
+   weight (OQ-3), no car-access classes (OQ-5), no times per group; it is not the
    Paper 1 §5 accessibility model.
 3. **Seeded noise** ``diagnostic_noise`` per ``unit × group × service``, so uncertainty display,
    totals and reproducibility (same seed, same output) can be tested. It means nothing. Draws
@@ -34,7 +35,9 @@ directions; ``closed_directions`` in the diagnostics. Version 0.4.0: new edges a
 of a scenario change the network (#79); each spatial unit lists the network changes that touch
 it, and the hand-check with the scenario is skipped for the modes whose network the scenario changes
 (the package's hand-checked times are for its own network); a scenario without network changes gives
-the same values as 0.3.2.
+the same values as 0.3.2. Version 0.5.0: walking times include the slope of each edge, uphill and
+downhill (OQ-36, #93); ``walking_slope`` in the diagnostics. Without slope data the values are the
+same as 0.4.0.
 """
 
 from __future__ import annotations
@@ -53,6 +56,7 @@ from solidaritynode_core.accessibility.network import (
     shortest_route,
     travel_times,
 )
+from solidaritynode_core.accessibility.slope import walking_slope_record
 from solidaritynode_core.model.entities import (
     EdgeChange,
     NewEdge,
@@ -72,7 +76,7 @@ from solidaritynode_core.model.registry import (
     ResultCell,
 )
 from solidaritynode_core.model.study_area import NetworkEdge, NodeId, StudyArea
-from solidaritynode_core.scenarios.overlay import apply_overlay
+from solidaritynode_core.scenarios.overlay import apply_overlay, open_edges
 
 __all__ = [
     "DIAGNOSTIC_LABEL",
@@ -88,7 +92,7 @@ __all__ = [
 ]
 
 DIAGNOSTIC_MODEL_ID = "diagnostic-v0"
-DIAGNOSTIC_MODEL_VERSION = "0.4.0"
+DIAGNOSTIC_MODEL_VERSION = "0.5.0"
 DIAGNOSTIC_LABEL = "Diagnostic model: not a research result"
 MODES: tuple[TransportMode, ...] = (TransportMode.WALK, TransportMode.CAR)
 _TOLERANCE = 1e-6
@@ -397,6 +401,7 @@ def run_diagnostic(
         "closed_edges": sorted(overlay.closed_edges),
         "closed_directions": dict(sorted(overlay.closed_directions.items())),
         "closed_modes": sorted(m.value for m in overlay.closed_modes),
+        "walking_slope": walking_slope_record(open_edges(overlay)),
     }
     if overlay.recorded:
         # Placeholders without behaviour (ADR 0016): listed so the run shows they were not

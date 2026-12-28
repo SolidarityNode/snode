@@ -9,6 +9,7 @@ const HUB = process.env.E2E_HUB_URL ?? "http://127.0.0.1:8180";
 const SCREENS = [
   "/",
   "/onboarding/M-A",
+  "/onboarding/M-A/edges?edge=E13",
   "/sources",
   "/coverage",
   "/facilities",

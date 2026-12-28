@@ -49,7 +49,8 @@ class NetworkEdge:
 
     The edge is drawn from ``from_node`` to ``to_node``. ``travel_time_min`` is the time in that
     direction (ArcGIS "FT"); ``reverse_travel_time_min`` the time from ``to_node`` back to
-    ``from_node`` (ArcGIS "TF", pgRouting ``reverse_cost``).
+    ``from_node`` (ArcGIS "TF", pgRouting ``reverse_cost``). Walking times are for **flat
+    ground**: the slope is added when the network is searched (Spec 01 R13; OQ-36).
 
     Attributes:
         id: Stable edge id, the same in every package version.
@@ -67,6 +68,9 @@ class NetworkEdge:
         zone_type: Zone type for traffic and parking (``urban``, ``peri_urban``, ``rural``) of
             the zone the edge lies in, or ``None`` when the package has no zone layer (OQ-53,
             OQ-54; #208). An edge that crosses a zone boundary is split there in the data.
+        slope_pct: Slope in % from ``from_node`` to ``to_node`` (rise over horizontal distance;
+            the opposite sign on the way back), or ``None`` when unknown: the edge then counts
+            as flat (OQ-36).
     """
 
     id: str
@@ -77,9 +81,12 @@ class NetworkEdge:
     reverse_travel_time_min: Mapping[TransportMode, float | None] | None = None
     length_m: float | None = None
     zone_type: str | None = None
+    slope_pct: float | None = None
 
     def __post_init__(self) -> None:
-        """Validate non-negative finite times and length, and freeze the mappings."""
+        """Validate finite non-negative times, length and slope, and freeze the mappings."""
+        if self.slope_pct is not None and not math.isfinite(self.slope_pct):
+            raise ValueError(f"edge {self.id!r}: slope must be a finite number")
         if self.length_m is not None and not (math.isfinite(self.length_m) and self.length_m > 0):
             raise ValueError(f"edge {self.id!r}: length must be > 0 metres")
         for mode, minutes in self.travel_time_min.items():
@@ -100,6 +107,8 @@ class NetworkEdge:
 
     def minutes(self, mode: TransportMode, *, forward: bool = True) -> float | None:
         """Return the minutes to traverse the edge by ``mode`` in one direction (ADR 0024).
+
+        As given in the data: on foot, the minutes on flat ground (OQ-36).
 
         Args:
             mode: Transport mode.
@@ -238,6 +247,10 @@ class StudyArea:
         paper1: Inputs of the Paper 1 model, when the caller provides them (#72).
         origins: The places residents start from (R13a, OQ-51); empty when the package has no
             origins layer, and then each unit's node is its one origin.
+        node_elevations: Elevation in metres of the network nodes that have one (OQ-36).
+        node_positions: Position ``(x, y)`` in metres of the network nodes, in the projected
+            reference system of the package. With the elevations they give the slope of a new
+            walking edge of a scenario (OQ-36); both are empty when the caller has none.
     """
 
     package_id: str
@@ -255,6 +268,8 @@ class StudyArea:
     hand_checks: tuple[HandCheck, ...] = field(default=())
     paper1: Paper1Inputs | None = None
     origins: tuple[Origin, ...] = field(default=())
+    node_elevations: Mapping[NodeId, float] = field(default_factory=dict)
+    node_positions: Mapping[NodeId, tuple[float, float]] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
         """Check that every unit and facility is placed on the network."""
@@ -277,10 +292,42 @@ class StudyArea:
                 raise ValueError(f"units without an origin: {sorted(missing)}")
             if off := sorted(u for u, t in shares.items() if abs(t - 1.0) > ORIGIN_SHARE_TOLERANCE):
                 raise ValueError(f"origin shares do not sum to 1 for units {off}")
-        for name in ("unit_roles", "unit_nodes", "facility_nodes", "facility_units", "node_units"):
+        for name in (
+            "unit_roles",
+            "unit_nodes",
+            "facility_nodes",
+            "facility_units",
+            "node_units",
+            "node_elevations",
+            "node_positions",
+        ):
             object.__setattr__(self, name, MappingProxyType(dict(getattr(self, name))))
 
     @property
     def core_units(self) -> tuple[SpatialUnit, ...]:
         """Return the core units, the only ones results are reported for (OQ-28)."""
         return tuple(u for u in self.units if self.unit_roles[u.id] == "core")
+
+    def slope_between(self, start: NodeId, end: NodeId) -> float | None:
+        """Return the slope in % from ``start`` to ``end``, from the elevation of the two nodes.
+
+        For an edge a scenario adds, which has no slope of its own (OQ-36, 2026-12-26): the
+        difference of the elevations over the horizontal distance between the nodes in a
+        straight line, as the new edge is drawn.
+
+        Args:
+            start: Network node.
+            end: Network node.
+
+        Returns:
+            Percent, positive uphill; ``None`` when an elevation or a position is unknown or the
+            two nodes lie at the same place, and the edge counts as flat.
+
+        Spec: Spec 01 R13; OQ-36.
+        """
+        if not all(n in self.node_elevations and n in self.node_positions for n in (start, end)):
+            return None
+        distance = math.dist(self.node_positions[start], self.node_positions[end])
+        if distance == 0:
+            return None
+        return 100 * (self.node_elevations[end] - self.node_elevations[start]) / distance

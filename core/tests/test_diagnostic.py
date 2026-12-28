@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import dataclasses
+import math
 
 import numpy as np
 import pytest
@@ -76,11 +77,12 @@ def test_reproduces_hand_check_travel_times(version: str) -> None:
 def test_worked_examples_from_the_demo_readme() -> None:
     area = packages.load("1.0.0")
     walk = shortest_travel_times(area, WALK)
-    assert walk[(UnitId("A1"), FacilityId("F3"))] == 6
-    assert walk[(UnitId("A1"), FacilityId("F2"))] == 66
+    # Flat minutes times the slope factor of each edge (OQ-36): 6 min at 1 % uphill, 66 in all.
+    assert walk[(UnitId("A1"), FacilityId("F3"))] == pytest.approx(6.214, abs=1e-3)
+    assert walk[(UnitId("A1"), FacilityId("F2"))] == pytest.approx(67.918, abs=1e-3)
     assert shortest_travel_times(area, CAR)[(UnitId("A4"), FacilityId("F2"))] == pytest.approx(15.8)
     closed = shortest_travel_times(area, WALK, frozenset({"E02"}))
-    assert closed[(UnitId("A1"), FacilityId("F2"))] == 78
+    assert closed[(UnitId("A1"), FacilityId("F2"))] == pytest.approx(81.304, abs=1e-3)
 
 
 def test_closing_e02_changes_exactly_the_expected_times() -> None:
@@ -110,13 +112,20 @@ def test_closing_e02_changes_exactly_the_expected_times() -> None:
 def test_nearest_facility_time_changes_where_expected() -> None:
     result = run_diagnostic(packages.load("1.0.0"), close_e02(), {"n_samples": 10}, 1, _noop)
     a3 = _cell(result, "A3", "S-HC", "travel_time_walk_min")
-    assert (a3.baseline, a3.value, a3.low, a3.high) == (30, 66, 66, 66)
+    assert a3.baseline == pytest.approx(30.280, abs=1e-3)
+    assert a3.value == a3.low == a3.high == pytest.approx(66.547, abs=1e-3)
     assert _cell(result, "A3", "S-HC", "closed_edges").value == 1
-    assert _cell(result, "A1", "S-HC", "travel_time_walk_min").value == 6  # F3, unaffected
+    assert _cell(result, "A1", "S-HC", "travel_time_walk_min").value == pytest.approx(
+        6.214, abs=1e-3
+    )  # F3, unaffected
     # 1.1.0: F3 closed (A1 now goes to F1) and F4 added (A3 reaches it across the border).
     rerun = run_diagnostic(packages.load("1.1.0"), close_e02(), {"n_samples": 10}, 1, _noop)
-    assert _cell(rerun, "A1", "S-HC", "travel_time_walk_min").value == 30
-    assert _cell(rerun, "A3", "S-HC", "travel_time_walk_min").value == 18
+    assert _cell(rerun, "A1", "S-HC", "travel_time_walk_min").value == pytest.approx(
+        31.540, abs=1e-3
+    )
+    assert _cell(rerun, "A3", "S-HC", "travel_time_walk_min").value == pytest.approx(
+        18.425, abs=1e-3
+    )
 
 
 def test_results_only_for_core_units_and_every_cell() -> None:
@@ -216,7 +225,7 @@ def test_registry_holds_the_diagnostic_and_paper1_models() -> None:
     assert registry.ids() == ("diagnostic-v0", "paper1-service-gap")
     spec = registry.get("diagnostic-v0")
     assert spec.diagnostic is True
-    assert spec.version == "0.4.0"
+    assert spec.version == "0.5.0"
     with pytest.raises(KeyError):
         registry.get("vulnerability")
 
@@ -275,19 +284,26 @@ def test_hand_check_says_which_modes_were_not_checked() -> None:
 
 
 def _route_minutes(area, mode: TransportMode, start: str, edge_ids: tuple[str, ...]) -> float:
-    """Minutes along a route from ``start``, edge by edge, each in its direction of travel."""
+    """Minutes along a route from ``start``, edge by edge, each in its direction of travel.
+
+    On foot with the slope of that direction (OQ-36), the factor of Spec 01 R13 written out here.
+    """
+
+    def k(slope_pct: float) -> float:
+        return math.exp(3.5 * (abs(slope_pct / 100 + 0.05) - 0.05)) if mode is WALK else 1.0
+
     edges = {e.id: e for e in area.edges}
     node, total = start, 0.0
     for eid in edge_ids:
         e = edges[eid]
         if node == e.from_node:
-            total += e.travel_time_min[mode]
+            total += e.travel_time_min[mode] * k(e.slope_pct)
             node = e.to_node
         else:
             assert node == e.to_node
             back = (e.reverse_travel_time_min or {}).get(mode, e.travel_time_min[mode])
             assert back is not None
-            total += back
+            total += back * k(-e.slope_pct)
             node = e.from_node
     return total
 
@@ -303,17 +319,24 @@ def test_nearest_routes_match_the_run_times() -> None:
             cell = _cell(result, r.unit_id, "S-HC", f"travel_time_{mode.value}_min")
             assert r.baseline is not None
             assert r.scenario is not None
-            assert r.baseline.travel_time_min == cell.baseline
-            assert r.scenario.travel_time_min == cell.value
+            assert r.baseline.travel_time_min == pytest.approx(cell.baseline)
+            assert r.scenario.travel_time_min == pytest.approx(cell.value)
             start = area.unit_nodes[r.unit_id]
             # The minutes along each route equal the run's time (hand-check, DP-002).
-            assert _route_minutes(area, mode, start, r.baseline.edge_ids) == cell.baseline
-            assert _route_minutes(area, mode, start, r.scenario.edge_ids) == cell.value
+            assert _route_minutes(area, mode, start, r.baseline.edge_ids) == pytest.approx(
+                cell.baseline
+            )
+            assert _route_minutes(area, mode, start, r.scenario.edge_ids) == pytest.approx(
+                cell.value
+            )
     a3 = {r.unit_id: r for r in nearest_routes(area, close_e02(), ServiceId("S-HC"), WALK)}["A3"]
     assert a3.baseline is not None
     assert a3.scenario is not None
-    assert (a3.baseline.facility_id, a3.baseline.travel_time_min) == ("F1", 30)
-    assert a3.scenario.travel_time_min == 66
+    assert (a3.baseline.facility_id, a3.baseline.travel_time_min) == (
+        "F1",
+        pytest.approx(30.280, abs=1e-3),
+    )
+    assert a3.scenario.travel_time_min == pytest.approx(66.547, abs=1e-3)
     assert "E02" in a3.baseline.edge_ids
     assert "E02" not in a3.scenario.edge_ids
 

@@ -176,6 +176,17 @@ def load_study_area(db: Session, data_version_id: int, override_set: int = 0) ->
     ):
         records.setdefault(table, []).append(props)
 
+    positions = {
+        str(node): (float(x), float(y))
+        for node, x, y in db.execute(
+            text(
+                "SELECT feature_id, ST_X(geom), ST_Y(geom) FROM data_features "
+                "WHERE data_version_id = :dv AND layer = 'network_nodes'"
+            ),
+            {"dv": data_version_id},
+        )
+    }
+
     units = [u for u in layers.get("spatial_units", []) if is_open(u, dv.created)]
     facilities = [f for f in layers.get("facilities", []) if is_open(f, dv.created)]
     nodes = [n for n in layers.get("network_nodes", []) if is_open(n, dv.created)]
@@ -251,9 +262,15 @@ def load_study_area(db: Session, data_version_id: int, override_set: int = 0) ->
                 _reverse(e),
                 _num(e.get("length_m")) or None,
                 e.get("zone_type") or None,
+                _num(e.get("slope_pct")),
             )
             for e in edges
         ),
+        # For the slope of a new walking edge of a scenario (OQ-36).
+        node_elevations={
+            n["node_id"]: float(n["elevation_m"]) for n in nodes if n.get("elevation_m") is not None
+        },
+        node_positions={n["node_id"]: positions[n["node_id"]] for n in nodes},
         hand_checks=tuple(
             HandCheck(
                 frozenset(filter(None, str(r["closed_edges"]).split(";"))),
