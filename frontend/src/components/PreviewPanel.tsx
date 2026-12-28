@@ -267,6 +267,8 @@ function PreviewResults({
       <ResultMaps
         mapLabel={t("preview.map_label")}
         rows={visible}
+        allRows={rows}
+        indicators={indicators}
         selection={selection}
         serviceName={serviceName}
         indicator={indicator}

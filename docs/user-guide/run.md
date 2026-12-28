@@ -117,11 +117,12 @@ Runs of the diagnostic model and of earlier versions of the Paper 1 model have n
 
 **Map layers** (both off by default):
 
-- **Uncertainty**: a second map, in blues, of the width of the 90 % interval;
+- **Uncertainty**: a second map, in greys, of how wide the range is: the darker a spatial unit, the less certain its value. In a Paper 1 run it shows the range of the **service gap ratio**, so large and small spatial units can be compared; **Range of** switches it to the chosen indicator. Under it, a sentence names the spatial units with the widest and the narrowest range, for example "Widest range: Unit A4, 0.55 (most likely 0–0.82), width 0.82." A wide range does not mean a large service gap;
 - **Data quality**: hatching for estimated data, dots for open data.
 
 Below the table:
 
+- **Totals for the municipality** (Paper 1 runs): the estimated demand, the supply and the service gap of the whole municipality for the chosen group and service, each with its range, and the service gap in plain words. The range is that of the total, not the sum of the ranges of the spatial units. A service gap can remain even when the total supply is larger than the total demand, because supply left over in one spatial unit does not cover another. Shares, such as the service gap ratio, have no total. When a spatial unit has no value, the total is not given and the spatial unit is named.
 - **Hand-check of travel times**: the diagnostic travel times are checked against hand-computed values from the data package.
 - **What the scenario changes, per postal code (ΤΚ)**: each change in words, with the names of the facilities and services, for example "Community centre 1: Home care: staff from 4 to 4.8" or "network edge E02 is closed".
 - **Changes applied in this run** (Paper 1 runs of a scenario): each change in words, for example "F1: S-HC staff 4 -> 5" and the staff hours it gives.

@@ -102,6 +102,11 @@ test("the Paper 1 run of the current situation: all residents first, a unit spli
   await expect(page.getByTestId("run-model")).toContainText("paper1-service-gap");
   await expect(page.getByRole("combobox", { name: "Group" })).toHaveValue("ALL");
   await expect(page.getByText(/do not add up to those of all residents/)).toBeVisible();
+  // The uncertainty map of the gap ratio and the municipality's totals (#83; UAT 01, 14e3, 14e5).
+  await page.getByRole("checkbox", { name: /^Uncertainty/ }).check();
+  await expect(page.getByTestId("uncertainty-words")).toContainText("Widest range: Unit A4");
+  await expect(page.getByTestId("totals-table")).toContainText("Estimated demand");
+  await page.getByRole("checkbox", { name: /^Uncertainty/ }).uncheck();
 
   await page.getByRole("combobox", { name: "Service" }).selectOption("S-SD");
   const details = page.getByTestId("unit-details");

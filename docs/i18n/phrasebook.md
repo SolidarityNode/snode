@@ -37,6 +37,8 @@ The texts themselves live in the UI catalogues (`frontend/src/i18n/en.json`, `el
 | suggested facility chosen for its burden (OQ-57) | It is less burdened than the nearest one. (badge: less burdened; never "has places", no coverage number) | Είναι λιγότερο επιβαρυμένη από την πλησιέστερη. (ένδειξη: λιγότερο επιβαρυμένη· ποτέ «έχει θέσεις», χωρίς αριθμό κάλυψης) |
 | limits of the burden (OQ-57) | The burden of a facility is an estimate for a typical week, not today's queue. If everyone goes to the same facility, its picture changes. | Η επιβάρυνση μιας δομής είναι εκτίμηση για μια τυπική εβδομάδα, όχι η σημερινή ουρά. Αν όλοι πάνε στην ίδια δομή, η εικόνα της αλλάζει. |
 | no finished run of the current situation that gives the facility coverage (OQ-57) | The burden of the facilities is not known: no finished run of the current situation on the active data gives it. So the nearest one is suggested. | Η επιβάρυνση των δομών δεν είναι γνωστή: καμία ολοκληρωμένη εκτέλεση της υφιστάμενης κατάστασης στα ενεργά δεδομένα δεν τη δίνει. Γι' αυτό προτείνεται η πλησιέστερη. |
+| wide range on the uncertainty map (#83); never "uncertain area" or "worse" | A darker spatial unit has a wider range: its value is less certain. It does not mean that the value is higher. | Όσο πιο σκούρα είναι μια χωρική μονάδα, τόσο πιο φαρδύ είναι το εύρος της: η τιμή της είναι λιγότερο βέβαιη. Δεν σημαίνει ότι η τιμή είναι υψηλότερη. |
+| range of a municipality total (#83) | Each range is that of the total: the spatial units are added draw by draw. It is not the sum of their ranges. | Κάθε εύρος είναι του συνόλου: οι χωρικές μονάδες αθροίζονται σε κάθε κλήρωση χωριστά. Δεν είναι το άθροισμα των ευρών τους. |
 | probability of being unable to serve (Paper 1, future indicator) | the probability that the service cannot serve | η πιθανότητα αδυναμίας εξυπηρέτησης |
 
 ## Phrases per indicator
@@ -68,6 +70,7 @@ Next to the number, a sentence says **whose** result it is and **what** is count
 - **Numbers are rounded** to whole hours, appointments or visits; between 0 and 0.5 it says «λιγότερο από 1 ραντεβού». When the most likely value is 0, the sentence says «το πιθανότερο είναι ότι…», because the range may go higher. Shares keep two decimals.
 - **{who}, {whom}**: «οι κάτοικοι της χωρικής μονάδας A5», with «στην ομάδα «Ηλικιωμένοι»» when a group is chosen; the car class follows it («χωρίς αυτοκίνητο»).
 - **{reach}**: «τις δομές που μπορούν να φτάσουν» when people travel, «τις δομές με προσωπικό που μπορεί να πάει σε αυτούς» when the staff do.
+- **The whole municipality** (its totals, #83): {who} is «οι κάτοικοι του δήμου», and the line after the amount says «για όλο τον δήμο».
 - After an amount per week, one more line says what is counted: «Είναι ραντεβού για όλη τη χωρική μονάδα, όχι για κάθε άνθρωπο. Ένα ραντεβού είναι μία επίσκεψη στη δομή.» (hours and visits: the same, in their own words; keys `meaning.unit.*`).
 - A comparison says it for A and for B, or once («Α και Β») when both read the same.
 - The diagnostic indicators have no such sentence: they keep their phrases for the change.
