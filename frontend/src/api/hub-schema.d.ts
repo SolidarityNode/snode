@@ -386,6 +386,8 @@ export interface paths {
     /**
      * Approve
      * @description Apply a changeset (administrators); a complete list needs the number to close.
+     *
+     *     Approving a correction of an edge also queues the connectivity check (``network_check``).
      */
     post: operations["approve_hub_changesets__changeset_id__approve_post"];
     delete?: never;
@@ -468,6 +470,66 @@ export interface paths {
      * @description Coverage matrix: municipalities × layers with onboarding status (the onboarding list).
      */
     get: operations["coverage_hub_coverage_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/hub/edges": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Edges
+     * @description List the open network edges of a municipality, for the map and the list.
+     */
+    get: operations["edges_hub_edges_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/hub/edges/edits": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Edge Edit
+     * @description Propose a correction of an edge: direction and minutes per mode, closable (pending).
+     */
+    post: operations["edge_edit_hub_edges_edits_post"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/hub/edges/{edge_id}/history": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Edge History
+     * @description Every approved correction of an edge, with author, date and approver.
+     */
+    get: operations["edge_history_hub_edges__edge_id__history_get"];
     put?: never;
     post?: never;
     delete?: never;
@@ -2046,7 +2108,7 @@ export interface components {
     };
     /**
      * ChangesetItemOut
-     * @description One change: a facility added, updated (with the changed fields) or closed.
+     * @description One change: a facility added, updated (with the changed fields) or closed, or an edge.
      */
     ChangesetItemOut: {
       /**
@@ -2069,6 +2131,11 @@ export interface components {
       conflict?: {
         [key: string]: unknown;
       } | null;
+      /**
+       * Edge Id
+       * @description Of a correction of a network edge
+       */
+      edge_id?: string | null;
       /** Facility Id */
       facility_id: string | null;
       /** Fields */
@@ -2126,13 +2193,15 @@ export interface components {
        * Kind
        * @enum {string}
        */
-      kind: "import" | "manual" | "submission";
+      kind: "import" | "manual" | "submission" | "edge";
       /** Licence */
       licence: string;
       /** Municipality Id */
       municipality_id: string;
       /** Municipality Name */
       municipality_name?: string | null;
+      /** @description The connectivity check after an approved correction of an edge (ADR 0024) */
+      network_check?: components["schemas"]["RecordOut"] | null;
       /**
        * Offline
        * @default false
@@ -2198,7 +2267,7 @@ export interface components {
        * Kind
        * @enum {string}
        */
-      kind: "import" | "manual" | "submission";
+      kind: "import" | "manual" | "submission" | "edge";
       /** Municipality Id */
       municipality_id: string;
       /** Municipality Name */
@@ -2466,6 +2535,95 @@ export interface components {
       quantity: "travel_time" | "speed";
     };
     /**
+     * EdgeEditIn
+     * @description A correction of one network edge; what is left out keeps its value.
+     */
+    EdgeEditIn: {
+      /** Closable */
+      closable?: boolean | null;
+      /**
+       * Comment
+       * @default
+       */
+      comment: string;
+      /** Edge Id */
+      edge_id: string;
+      /** Modes */
+      modes?: {
+        [key: string]: components["schemas"]["EdgeModeIn"];
+      };
+    };
+    /**
+     * EdgeModeIn
+     * @description How one mode uses an edge; an open direction needs minutes above 0.
+     */
+    EdgeModeIn: {
+      /**
+       * Direction
+       * @description forward: one-way as drawn (from → to); backward: one-way against the drawing (to → from); none: not usable by this mode
+       * @enum {string}
+       */
+      direction: "both" | "forward" | "backward" | "none";
+      /** From To Min */
+      from_to_min?: number | null;
+      /** To From Min */
+      to_from_min?: number | null;
+    };
+    /**
+     * EdgeOut
+     * @description An open network edge with the attributes a correction may change (ADR 0024).
+     */
+    EdgeOut: {
+      /**
+       * Closable
+       * @description Whether a scenario may close it
+       */
+      closable: boolean;
+      /**
+       * Corrected Fields
+       * @description Fields whose value is a correction of the hub, not the source's
+       */
+      corrected_fields: string[];
+      /** Edge Id */
+      edge_id: string;
+      /** From Node Id */
+      from_node_id: string;
+      /**
+       * Geometry
+       * @description GeoJSON geometry, EPSG:4326
+       */
+      geometry: {
+        [key: string]: unknown;
+      };
+      /** Length M */
+      length_m: number | null;
+      /** Municipality Id */
+      municipality_id: string;
+      /**
+       * Quality
+       * @enum {string}
+       */
+      quality: "open_data" | "estimated" | "verified_by_municipality";
+      /** Steps */
+      steps: boolean;
+      /** To Node Id */
+      to_node_id: string;
+      /** Travel Time Car Min */
+      travel_time_car_min: number | null;
+      /** Travel Time Car Tf Min */
+      travel_time_car_tf_min: number | null;
+      /**
+       * Travel Time Walk Min
+       * @description Minutes as drawn (from → to); null: not passable that way
+       */
+      travel_time_walk_min: number | null;
+      /**
+       * Travel Time Walk Tf Min
+       * @description Minutes against the drawing (to → from); null: not passable that way
+       */
+      travel_time_walk_tf_min: number | null;
+    };
+    /**
      * FacilityEditIn
      * @description A manual edit from the admin form: add, update or close one facility.
      */
@@ -2577,7 +2735,7 @@ export interface components {
     };
     /**
      * HistoryEntryOut
-     * @description One approved change of a facility.
+     * @description One approved change of a facility or a network edge.
      */
     HistoryEntryOut: {
       /** Action */
@@ -5766,6 +5924,101 @@ export interface operations {
         };
         content: {
           "application/json": components["schemas"]["CoverageRowOut"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  edges_hub_edges_get: {
+    parameters: {
+      query: {
+        municipality: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["EdgeOut"][];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  edge_edit_hub_edges_edits_post: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["EdgeEditIn"];
+      };
+    };
+    responses: {
+      /** @description Successful Response */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ChangesetOut"];
+        };
+      };
+      /** @description Validation Error */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HTTPValidationError"];
+        };
+      };
+    };
+  };
+  edge_history_hub_edges__edge_id__history_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        edge_id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Successful Response */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["HistoryEntryOut"][];
         };
       };
       /** @description Validation Error */

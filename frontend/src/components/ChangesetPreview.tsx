@@ -3,6 +3,7 @@ import { Link } from "react-router";
 
 import { useT } from "../i18n/context";
 import { fieldValue, show } from "./changesetFields";
+import { edgeChange } from "./edges";
 import { label } from "./labels";
 
 /**
@@ -13,6 +14,8 @@ export interface PreviewItem {
   item_no?: number;
   action: "add" | "update" | "close";
   facility_id: string | null;
+  /** Of a correction of a network edge (hub only, #188). */
+  edge_id?: string | null;
   label: string;
   rows: number[];
   before: Record<string, unknown> | null;
@@ -24,19 +27,22 @@ export interface PreviewItem {
 
 /**
  * The preview of a changeset: facilities added, updated (each changed field with its old and
- * new value) and closed. `facilityLink` turns a facility id into a link (hub only); `extra`
+ * new value) and closed, or a corrected network edge. `facilityLink` and `edgeLink` turn an id
+ * into a link (hub only); `extra`
  * renders something under an item (for example a conflict and its resolution).
  */
 export function ChangesetPreview({
   items,
   facilityLink,
+  edgeLink,
   extra,
 }: {
   items: PreviewItem[];
   facilityLink?: (id: string) => string;
+  edgeLink?: (id: string) => string;
   extra?: (item: PreviewItem) => ReactNode;
 }) {
-  const { t } = useT();
+  const { t, lang } = useT();
   if (items.length === 0) return <p>{t("hub.preview.nothing")}</p>;
   return (
     <div className="table-scroll" tabIndex={0}>
@@ -45,7 +51,7 @@ export function ChangesetPreview({
         <thead>
           <tr>
             <th scope="col">{t("hub.preview.action")}</th>
-            <th scope="col">{t("hub.facility")}</th>
+            <th scope="col">{t(items[0]?.edge_id ? "hub.edge" : "hub.facility")}</th>
             <th scope="col">{t("hub.preview.rows")}</th>
             <th scope="col">{t("hub.preview.changes")}</th>
           </tr>
@@ -57,7 +63,13 @@ export function ChangesetPreview({
                 {label(t, "hub.action", i.action)}
               </td>
               <th scope="row">
-                {i.facility_id ? (
+                {i.edge_id ? (
+                  edgeLink ? (
+                    <Link to={edgeLink(i.edge_id)}>{i.edge_id}</Link>
+                  ) : (
+                    i.edge_id
+                  )
+                ) : i.facility_id ? (
                   facilityLink ? (
                     <Link to={facilityLink(i.facility_id)}>{i.facility_id}</Link>
                   ) : (
@@ -74,7 +86,13 @@ export function ChangesetPreview({
                   <ul className="diff">
                     {i.fields.map((f) => (
                       <li key={f}>
-                        <code>{f}</code>: {fieldValue(i.before, f)} → {fieldValue(i.after, f)}
+                        {i.edge_id ? (
+                          edgeChange(t, lang, f, i.before, i.after)
+                        ) : (
+                          <>
+                            <code>{f}</code>: {fieldValue(i.before, f)} → {fieldValue(i.after, f)}
+                          </>
+                        )}
                       </li>
                     ))}
                   </ul>

@@ -22,6 +22,7 @@ import { StudyAreaPage } from "./pages/StudyAreaPage";
 import { SubmissionEditPage, SubmissionPage, SubmissionsPage } from "./pages/SubmissionsPage";
 import { HubCoveragePage } from "./pages/hub/HubCoveragePage";
 import { HubChangesetPage, HubFacilitiesPage } from "./pages/hub/HubFacilitiesPage";
+import { HubEdgesPage } from "./pages/hub/HubEdgesPage";
 import { HubFacilityPage } from "./pages/hub/HubFacilityPage";
 import { HubInstallationsPage } from "./pages/hub/HubInstallationsPage";
 import { HubMunicipalityPage } from "./pages/hub/HubMunicipalityPage";
@@ -38,6 +39,7 @@ function hubRoutes() {
     <>
       <Route index element={auth(<HubOnboardingPage />)} />
       <Route path="onboarding/:municipalityId" element={auth(<HubMunicipalityPage />)} />
+      <Route path="onboarding/:municipalityId/edges" element={auth(<HubEdgesPage />)} />
       <Route path="sources" element={auth(<HubSourcesPage />)} />
       <Route path="coverage" element={auth(<HubCoveragePage />)} />
       <Route path="facilities" element={auth(<HubFacilitiesPage />)} />
