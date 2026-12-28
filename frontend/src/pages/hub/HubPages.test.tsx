@@ -571,8 +571,8 @@ describe("propagation list", () => {
     // Dates in the UI language (en-GB), not the browser's default.
     expect(screen.getByRole("row", { name: /^1\.0\.0/ })).toHaveTextContent("26/11/2026");
     // The build report of a package (#195): stops left out of the public transport.
-    expect(screen.getByText("Build report")).toBeInTheDocument();
-    expect(screen.getByRole("row", { name: /^1\.0\.0/ })).toHaveTextContent(
+    await userEvent.click(screen.getByRole("button", { name: "Build report" }));
+    expect(screen.getByRole("group", { name: "Build report 1.0.0" })).toHaveTextContent(
       "Stops farther than 400 m from the walking network, left out: 1 (ST-IND (700 m)).",
     );
     expect(screen.getByRole("button", { name: "Publish 1.1.0" })).toBeInTheDocument();
@@ -580,6 +580,96 @@ describe("propagation list", () => {
       "href",
       "/api/hub/study-areas/study-area-a/packages/1.0.0/download",
     );
+  });
+});
+
+describe("build report of a package (#407)", () => {
+  const pack = (id: number, version: string, unit: string | null) => ({
+    id,
+    version,
+    status: "published",
+    bump: "minor",
+    created: "2026-11-26",
+    published_at: "2026-11-26T10:00:00Z",
+    archive_sha256: "b".repeat(64),
+    bytes: 1000,
+    error: null,
+    job_id: null,
+    requested_at: "2026-11-26T10:00:00Z",
+    checks: unit
+      ? [{ code: "test.unit", severity: "warning", message: `Check of ${unit}`, params: {} }]
+      : [],
+  });
+
+  async function renderPackages() {
+    stubApi({
+      "GET /hub/study-areas": () => [
+        {
+          id: "study-area-a",
+          name: "Study area A",
+          core_municipalities: ["M-A"],
+          buffer_rule: "whole_neighbouring_municipalities",
+          buffer_distance_m: null,
+          buffer_municipalities: [],
+          last_version: "1.2.0",
+          update_available: false,
+          pending: { changed: false, changelog: "", bump: "minor", next_version: "1.3.0" },
+          packages: [pack(3, "1.2.0", "A3"), pack(2, "1.1.0", "A2"), pack(1, "1.0.0", null)],
+        },
+      ],
+      "GET /hub/coverage": () => [],
+      "GET /hub/study-areas/[^/]+/parameter-sets": () => [],
+    });
+    renderWithSession(<HubStudyAreasPage />, { session: { config: HUB_CONFIG, user: ADMIN } });
+    const row = await screen.findByRole("row", { name: /^1\.2\.0/ });
+    const button = (version: RegExp) =>
+      within(screen.getByRole("row", { name: version })).getByRole("button", {
+        name: "Build report",
+      });
+    return { row, first: button(/^1\.2\.0/), second: button(/^1\.1\.0/) };
+  }
+
+  it("opens in a row under its version and closes, with the keyboard", async () => {
+    const { row, first } = await renderPackages();
+    const user = userEvent.setup();
+    const below = row.nextElementSibling;
+    expect(first).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByText("Check of A3")).not.toBeInTheDocument();
+
+    while (document.activeElement !== first) await user.tab();
+    await user.keyboard("{Enter}");
+    expect(first).toHaveFocus();
+    expect(first).toHaveAttribute("aria-expanded", "true");
+    const report = row.nextElementSibling;
+    expect(report).toHaveTextContent("Check of A3");
+    expect(report).toHaveAttribute("id", first.getAttribute("aria-controls"));
+    // One cell across all the columns.
+    expect(report?.querySelector("td")?.colSpan).toBe(row.children.length);
+    expect(row).not.toHaveTextContent("Check of A3");
+
+    await user.keyboard("{Enter}");
+    expect(first).toHaveFocus();
+    expect(first).toHaveAttribute("aria-expanded", "false");
+    expect(row.nextElementSibling).toBe(below);
+  });
+
+  it("opens the report of its own version, and none for a version without one", async () => {
+    const { first, second } = await renderPackages();
+    const user = userEvent.setup();
+    expect(screen.getAllByRole("button", { name: "Build report" })).toHaveLength(2);
+
+    await user.click(second);
+    expect(screen.getByRole("group", { name: "Build report 1.1.0" })).toHaveTextContent(
+      "Check of A2",
+    );
+    expect(screen.queryByText("Check of A3")).not.toBeInTheDocument();
+    await user.click(first);
+    expect(screen.getByRole("group", { name: "Build report 1.2.0" })).toHaveTextContent(
+      "Check of A3",
+    );
+    await user.click(second);
+    expect(screen.queryByText("Check of A2")).not.toBeInTheDocument();
+    expect(screen.getByText("Check of A3")).toBeInTheDocument();
   });
 });
 

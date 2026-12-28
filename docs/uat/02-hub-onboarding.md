@@ -227,8 +227,9 @@ version)". **Update available** says "No study area has changes since its last p
 **22.** Click **Publish 1.0.0**. ☐
 
 *Expected:* a progress bar until **succeeded**, then **Package versions** lists **1.0.0**
-"published" with today's date, a SHA-256 and **Download 1.0.0 (.zip)**. **Build report** under
-it says "Public transport: 10 stops, 3 lines and 70 trips in the package." (ST-D1 is in: D1
+"published" with today's date, a SHA-256 and **Download 1.0.0 (.zip)**. **Build report** opens a
+row under it, over the full width of the table (on a phone, of the screen: its text is read without
+scrolling sideways; #407), and closes again, also with Tab and Enter. It says "Public transport: 10 stops, 3 lines and 70 trips in the package." (ST-D1 is in: D1
 is within the buffer's 45 minutes), lists ST-IND (700 m) as farther than 400 m from the walking
 network (no road or path near it; the distance to a junction does not count, OQ-59, #292), and 1 trip that runs only on given dates (#195, DP-007). **Onboarding**: M-A is now "published".
 

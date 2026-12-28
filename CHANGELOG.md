@@ -94,6 +94,7 @@ Every pull request that changes behaviour adds a line under **Unreleased** (AGEN
 - Hub: the warning about the time limit (#368) also names the neighbours that have a facility in the buffer and whose base step ran with a smaller limit (#399, OQ-28 decision 1, DP-006). Until now it looked at the study area's own municipalities only, so spatial units that compete for a neighbour's facility could be missing without a warning.
 - A language chosen while a page is still loading stays and is saved in the account of the signed-in user (#359). At sign-in the account's own language still wins over one chosen before it.
 - The results table of a scenario run of the Paper 1 model fills **Without the scenario** and **Difference** (#356), with the values of the baseline run that **Compare with baseline** uses and their ranges, and the sentence above it counts the spatial units that change. Without a baseline run the table shows "—" and the sentence says that there is no value to compare with, not that nothing changes. The API adds the ranges: `baseline_low` and `baseline_high` in `GET /runs/{id}/results`, `before_low`, `before_high`, `after_low` and `after_high` in `GET /runs/{id}/summary`. Calculated values do not change; no need to run scenarios again.
+- Hub: the **Build report** of a package opens in a row under its version, over the full visible width of the table, so it is read on a phone without scrolling sideways (#407). Until now it opened inside the narrow column **Status**.
 
 ## [0.2.1] - 2026-12-13
 
