@@ -30,6 +30,9 @@ transaction**:
   uninhabited land stays whole, in the municipality of its settlements.
 * **all residents** (OQ-6): the optional column ``total_population`` of the spatial units goes
   with each unit; the parts of a split unit share it by residential area.
+* **origins** (R13a, OQ-51; :mod:`.origins`): with a registered ``origins`` source, the places where
+  the residents of each unit live, with their node and their share, are checked and stored as the
+  source gives them.
 * **direction** (ADR 0024, :mod:`.direction`): times per direction, or a direction field per
   mode or for cars (OSM, ArcGIS, INSPIRE or QGIS values); without one, the same time both ways
   (reported).
@@ -91,6 +94,7 @@ from solidaritynode_backend.services.hub.edges import (
     connectivity_checks,
     network_edge,
 )
+from solidaritynode_backend.services.hub.origins import OriginRow, read_origins, with_origins
 from solidaritynode_backend.services.hub.sources import (
     OPTIONAL_TYPES,
     PROCESSED_TYPES,
@@ -341,6 +345,7 @@ class _Sources:
     groups: dict[str, Any]
     services: dict[str, Any]
     settlements: dict[str, Any] | None = None
+    origins: dict[str, Any] | None = None
 
 
 def _load_sources(db: Session, record_id: int) -> tuple[_Sources, dict[str, Any]]:
@@ -358,7 +363,9 @@ def _load_sources(db: Session, record_id: int) -> tuple[_Sources, dict[str, Any]
         by_type[str(source["layer_type"])] = dict(source)
     return (
         _Sources(
-            **{t: by_type[t] for t in PROCESSED_TYPES}, settlements=by_type.get("settlements")
+            **{t: by_type[t] for t in PROCESSED_TYPES},
+            settlements=by_type.get("settlements"),
+            origins=by_type.get("origins"),
         ),
         dict(row.parameters),
     )
@@ -757,7 +764,11 @@ def _base(
         )
     ):
         out.checks.append(check("hub.base.unit_without_node", "error", id=code))
-    out.checks.extend(_connectivity(db))
+    # 5a. Origins of the units (R13a, OQ-51), as the source gives them.
+    origins: list[OriginRow] = []
+    if sources.origins is not None:
+        origins = _origins(db, settings, sources.origins, sources.network, hub, split, out)
+    out.checks.extend(_connectivity(db, origins))
     ctx.progress(0.7)
 
     if out.errors:
@@ -765,7 +776,7 @@ def _base(
 
     # 6. Upsert into the curated store, assigning stable ids.
     today = datetime.now(UTC).date()
-    upsert = _Upsert(db, today, out)
+    upsert = _Upsert(db, today, out, origins=sources.origins is not None)
     quality = {
         "municipalities": str(sources.boundaries["quality"]),
         "spatial_units": str(sources.spatial_units["quality"]),
@@ -786,6 +797,7 @@ def _base(
         )
         ensure_municipality(db, code, name)
     unit_ids: dict[str, str] = {}
+    unit_mun: dict[str, str] = {}
     for code, key, name, mun, centroid, geom in db.execute(
         text(
             "SELECT code, key, name, mun, centroid, ST_AsEWKB(geom) FROM hb_unit "
@@ -809,6 +821,9 @@ def _base(
         if quality["population"] == "estimated" or (code or key) in split.estimated:
             unit_quality = "estimated"
         upsert.feature("spatial_units", fid, mun, props, bytes(geom), unit_quality)
+        unit_mun[fid] = str(mun)
+    if sources.origins is not None:
+        _store_origins(db, upsert, origins, unit_mun, sources.origins, hub)
     ctx.progress(0.8)
     node_mun = {
         str(code): (str(mun), str(unit) if unit else None)
@@ -923,6 +938,8 @@ def _base(
                 if props.get("_corrected"):  # gone, or redrawn without a code to know it by
                     out.checks.append(check("hub.base.correction_closed", "warning", id=fid))
                 out.affected.add(str(mun))
+    if sources.origins is not None:
+        _close_origins(db, out, {o.id for o in origins}, set(unit_mun), today)
     if relinked := _relink_facilities(db, out):
         out.checks.append(check("hub.base.facilities_relinked", "info", count=relinked))
     out.checks.extend(_far_nodes(db))
@@ -1044,6 +1061,135 @@ def _load_settlements(
     return has_blocks
 
 
+def _origins(
+    db: Session,
+    settings: Settings,
+    source: Mapping[str, Any],
+    network: Mapping[str, Any],
+    hub: int,
+    split: SplitResult,
+    out: BaseOutcome,
+) -> list[OriginRow]:
+    """Read and check the origins of the units in ``hb_unit`` (DP-003 step 6a).
+
+    The source is read row by row and its rows are chosen by ``unit_id``, not by position, so an
+    origin drawn in the wrong place is not lost silently.
+    """
+    keys = [(code, key) for code, key in db.execute(text("SELECT code, key FROM hb_unit"))]
+    # A unit without a code has a hub id, known only once an earlier base step has given it.
+    assigned = {
+        str(k): str(f)
+        for k, f in db.execute(
+            text(
+                "SELECT properties->>'_source_key', feature_id FROM hub_features "
+                "WHERE layer = 'spatial_units' AND properties->>'_source_key' = ANY(:k)"
+            ),
+            {"k": [key for code, key in keys if not code]},
+        )
+    }
+    table, srid = _table(source)
+    origins, checks = read_origins(
+        _stream_gpkg(source_path(settings, source), table, None),
+        [str(code or assigned.get(key, key)) for code, key in keys],
+        split.parts,
+    )
+    out.checks.extend(checks)
+    if srid != hub:
+        out.checks.append(
+            check(
+                "hub.base.reprojected",
+                "info",
+                source=source["name"],
+                source_crs=f"EPSG:{srid}",
+                crs=f"EPSG:{hub}",
+            )
+        )
+    known = {
+        str(r[0])
+        for r in db.execute(
+            text(
+                "SELECT code FROM hb_node UNION SELECT feature_id FROM hub_features "
+                "WHERE layer = 'network_nodes' AND valid_to IS NULL AND feature_id = ANY(:n)"
+            ),
+            {"n": sorted({o.node for o in origins})},
+        )
+    }
+    if elsewhere := [o for o in origins if o.node not in known]:
+        # Not read with this area: in the network source farther away, or in no network at all.
+        wanted = {o.node for o in elsewhere}
+        (n_table, _), _ = _network_tables(network)
+        in_source = {
+            code
+            for attrs, _ in _stream_gpkg(source_path(settings, network), n_table, None)
+            if (code := str(attrs.get("node_code") or "").strip()) in wanted
+        }
+        for o in elsewhere:
+            if o.node not in in_source:
+                out.checks.append(
+                    check(
+                        "hub.base.origin_node_unknown",
+                        "error",
+                        id=o.id,
+                        unit=o.unit,
+                        node=o.node or "-",
+                    )
+                )
+        if far := [o.id for o in elsewhere if o.node in in_source]:
+            out.checks.append(
+                check(
+                    "hub.base.origin_node_outside",
+                    "warning",
+                    count=len(far),
+                    origins=", ".join(far),
+                )
+            )
+    return origins
+
+
+def _store_origins(
+    db: Session,
+    upsert: _Upsert,
+    origins: Collection[OriginRow],
+    municipalities: Mapping[str, str],
+    source: Mapping[str, Any],
+    hub: int,
+) -> None:
+    """Store the origins with the municipality of their unit."""
+    _, srid = _table(source)
+    to_hub = text(f"SELECT ST_AsEWKB({_geom_sql(srid, hub)})")
+    for o in origins:
+        props = {
+            "origin_id": o.id,
+            "unit_id": o.unit,
+            "name": o.name,
+            "node_id": o.node,
+            "population_share": o.share,
+        }
+        geom = bytes(db.execute(to_hub, {"g": o.wkb}).scalar_one())
+        upsert.feature("origins", o.id, municipalities[o.unit], props, geom, str(source["quality"]))
+
+
+def _close_origins(
+    db: Session, out: BaseOutcome, kept: Collection[str], units: Collection[str], today: date
+) -> None:
+    """Close the origins of the area's units, and of its closed units, that are not in ``kept``."""
+    for fid, mun in db.execute(
+        text(
+            "UPDATE hub_features SET valid_to = :d, updated_at = now() "
+            "WHERE layer = 'origins' AND valid_to IS NULL AND feature_id <> ALL(:kept) "
+            "AND properties->>'unit_id' = ANY(:units) RETURNING feature_id, municipality_id"
+        ),
+        {
+            "d": today,
+            "kept": sorted(kept),
+            "units": sorted({*units, *out.layers["spatial_units"]["closed"]}),
+        },
+    ).all():
+        out.layers["origins"]["closed"].append(str(fid))
+        out.affected.add(str(mun))
+    out.layers["origins"]["closed"].sort()
+
+
 def _relink_facilities(db: Session, out: BaseOutcome) -> int:
     """Move the open facilities of closed units to the open unit that now covers them."""
     moved = db.execute(
@@ -1122,11 +1268,14 @@ def population_totals(
 class _Upsert:
     """Insert or update curated features; record added, changed and unchanged ids."""
 
-    def __init__(self, db: Session, today: date, out: BaseOutcome) -> None:
+    def __init__(
+        self, db: Session, today: date, out: BaseOutcome, *, origins: bool = False
+    ) -> None:
         self.db = db
         self.today = today
         self.out = out
-        for layer in ("municipalities", "spatial_units", "network_nodes", "network_edges"):
+        layers = ["municipalities", "spatial_units", "network_nodes", "network_edges"]
+        for layer in [*layers, "origins"] if origins else layers:
             out.layers[layer] = {"added": [], "changed": [], "closed": [], "unchanged": 0}
 
     def assigned(self, layer: str, key: str, prefix: str) -> str:
@@ -1240,8 +1389,11 @@ def _is_steps(attrs: Mapping[str, Any]) -> bool:
     return str(attrs.get("highway") or "").strip().lower() == "steps"
 
 
-def _connectivity(db: Session) -> list[Check]:
-    """Check the strongly connected components per mode of the edges and units read (ADR 0024)."""
+def _connectivity(db: Session, origins: Collection[OriginRow] = ()) -> list[Check]:
+    """Check the strongly connected components per mode of the edges and units read (ADR 0024).
+
+    With origins (OQ-51), those on another node than their unit's are checked too.
+    """
     edges = [
         network_edge(
             str(code or key),
@@ -1262,7 +1414,9 @@ def _connectivity(db: Session) -> list[Check]:
             text("SELECT coalesce(code, key), centroid FROM hb_unit WHERE centroid IS NOT NULL")
         )
     }
-    return connectivity_checks(edges, units)
+    return connectivity_checks(
+        edges, with_origins(units, {o.id: (o.unit, o.node) for o in origins})
+    )
 
 
 def _csv_rows(

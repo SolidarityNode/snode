@@ -16,6 +16,7 @@ const LAYER_TYPES = [
   "network",
   "population",
   "settlements",
+  "origins",
   "groups",
   "services",
   "dem",

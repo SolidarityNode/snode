@@ -167,6 +167,35 @@ HUB_MESSAGES: Final[Mapping[str, str]] = MappingProxyType(
             "stays whole, in the municipality of its source (OQ-58)"
         ),
         "hub.base.settlement_without_code": "{layer}: a settlement or building block has no code",
+        "hub.base.origin_incomplete": (
+            "origins of spatial unit {unit}: a row has no origin_id or no point"
+        ),
+        "hub.base.origin_share_value": (
+            "origin {id} of spatial unit {unit}: population_share {value} is not a number above 0 "
+            "and up to 1"
+        ),
+        "hub.base.origin_shares": (
+            "origins of spatial unit {unit}: their population shares sum to {total}, not to 1"
+        ),
+        "hub.base.origin_node_unknown": (
+            "origin {id} of spatial unit {unit}: node {node} is not in the network source"
+        ),
+        "hub.base.origin_node_outside": (
+            "{count} origin(s) on a network node outside the area of this base step: {origins}; "
+            "run the base step of the municipality of that node before a package holds them"
+        ),
+        "hub.base.origin_unit_split": (
+            "spatial unit {id} was split at a municipal boundary, so the origins given for the "
+            "whole unit were not used; give the origins of each part: {parts}"
+        ),
+        "hub.base.origins_missing": (
+            "{count} spatial unit(s) have no origin in the origins source, while others have: "
+            "{units}; a data package needs origins for all its spatial units or for none"
+        ),
+        "hub.base.no_origins": (
+            "the origins source has no origin for the spatial units of this area: travel times "
+            "start from one node per spatial unit"
+        ),
         "hub.base.unit_split": (
             "spatial unit {id} has residents in more than one municipality and was split at the "
             "boundary: {parts}"
@@ -400,6 +429,18 @@ HUB_MESSAGES: Final[Mapping[str, str]] = MappingProxyType(
         "hub.publish.no_total_population": (
             "spatial units without the number of all residents: {count} ({units}). The "
             "accessibility model cannot run on this package"
+        ),
+        "hub.publish.origins_missing": (
+            "{count} spatial unit(s) of the package have no origin, while others have: {units}. "
+            "Register a version of the origins source with all of them and run the base step again"
+        ),
+        "hub.publish.origin_shares": (
+            "the population shares of the origins do not sum to 1 for spatial units {units}. Run "
+            "the base step again for their municipalities"
+        ),
+        "hub.publish.origin_nodes": (
+            "origins on a network node that the hub does not have or has closed: {origins}. Run "
+            "the base step of the municipality of that node, or correct the origins source"
         ),
         "hub.publish.failed": "publishing failed; nothing was published: {detail}",
         "hub.publish.invalid": "the assembled package does not pass the import checks: {detail}",

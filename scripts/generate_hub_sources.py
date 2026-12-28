@@ -22,6 +22,11 @@ Writes ``data/synthetic/demo/hub/``:
     B1 on a road the network lacks, plus exceptions by date (#195);
   - ``sources.json``: the metadata used to register each file (``make uat-hub``).
 
+* ``origins/``: two versions of the optional origins source (table ``origins``: ``origin_id``,
+  ``unit_id``, ``name``, ``node_id``, ``population_share``; R13a, OQ-51, #194), registered by hand
+  (UAT 02): ``origins.gpkg`` for every spatial unit, and ``origins-incomplete.gpkg`` without B2.
+  They are not in ``sources.json``, since a package without origins is the usual case;
+
 * ``imports/``: facility files for the import screen: a valid file for each of M-A, M-B and M-E, a
   file with deliberate errors, a file with personal-data columns, and an update of M-A.
 
@@ -121,6 +126,19 @@ POSTAL_NODES = {
     "N-OIK-6E": ((163.85, 1), 90),
     "N-OIK-6F": ((164.1, 1), 88),
 }
+# Origins of the postal codes: each village on its node. A split postal code has origins for each
+# part, by the id the hub gives the part (DP-003 step 3a). (origin id, spatial unit, node)
+POSTAL_ORIGINS = [
+    ("90001-1", "90001", "N-OIK-1"),
+    ("90002-M-E-1", "90002-M-E", "N-OIK-2"),
+    ("90002-M-F-1", "90002-M-F", "N-OIK-3"),
+    ("90003-M-E-1", "90003-M-E", "N-OIK-4E"),
+    ("90003-M-F-1", "90003-M-F", "N-OIK-4F"),
+    ("90004-1", "90004", "N-OIK-5"),
+    ("90005-M-E-1", "90005-M-E", "N-OIK-6E"),
+    ("90005-M-F-1", "90005-M-F", "N-OIK-6F"),
+]
+WITHOUT_ORIGIN = "B2"  # the unit that origins-incomplete.gpkg leaves out
 UNITS = [
     *((uid, mun, box) for uid, mun, _, box in demo.UNITS),
     ("C1", "M-C", (0, 4, 1.5, 6)),
@@ -543,6 +561,63 @@ def write_sources(out: Path) -> None:
     (out / "sources.json").write_text(json.dumps(metadata, indent=1) + "\n", encoding="utf-8")
 
 
+def origin_rows() -> list[tuple[str, str, str, str, float]]:
+    """Origins of every spatial unit: ``(origin_id, unit_id, name, node_id, population_share)``.
+
+    A and B have the demo's settlements (DP-001: A5 has a village and a hamlet); every other unit
+    has one origin, on its node, with all its residents.
+    """
+    rows = [
+        (oid, uid, name, node, share) for oid, uid, name, node, _, _, share, _ in demo.SETTLEMENTS
+    ]
+    rows += [
+        (f"{uid}-1", uid, f"Settlement {uid} (fictional)", f"N-{uid}", 1.0)
+        for uid in ("C1", "C2", "D1", "D2")
+    ]
+    village = dict(zip(POSTAL_NODES, _village_names(), strict=True))
+    rows += [(oid, uid, village[node], node, 1.0) for oid, uid, node in POSTAL_ORIGINS]
+    return rows
+
+
+def _village_names() -> list[str]:
+    """Name of the settlement at each node of :data:`POSTAL_NODES` (N-OIK-4E: OIK-4)."""
+    names = {code: name for code, name, _ in SETTLEMENT_AREAS}
+    return [names[node.removeprefix("N-").rstrip("EF")] for node in POSTAL_NODES]
+
+
+def write_origins(out: Path) -> None:
+    """Write the two versions of the origins source (#194)."""
+    out.mkdir(parents=True, exist_ok=True)
+    nodes = _nodes()
+    for file, left_out in (("origins.gpkg", None), ("origins-incomplete.gpkg", WITHOUT_ORIGIN)):
+        write_geopackage(
+            out / file,
+            [demo.GREEK_GRID],
+            [
+                (
+                    "origins",
+                    "POINT",
+                    demo.SRID,
+                    "Synthetic origins of the spatial units",
+                    (
+                        ("origin_id", "TEXT"),
+                        ("unit_id", "TEXT"),
+                        ("name", "TEXT"),
+                        ("node_id", "TEXT"),
+                        ("population_share", "REAL"),
+                    ),
+                    [
+                        ({"type": "Point", "coordinates": list(_xy(*nodes[row[3]]))}, list(row))
+                        for row in origin_rows()
+                        if row[1] != left_out
+                    ],
+                )
+            ],
+            f"{GENERATED}T00:00:00.000Z",
+            reproducible=True,
+        )
+
+
 def _facility_rows(
     facilities: Iterable[tuple[str, str, str, str, tuple[float, float]]],
     *,
@@ -674,8 +749,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--out", type=Path, default=OUT)
     args = parser.parse_args(argv)
     write_sources(args.out / "sources")
+    write_origins(args.out / "origins")
     write_imports(args.out / "imports")
-    print(f"wrote {args.out}/sources and {args.out}/imports")
+    print(f"wrote {args.out}/sources, {args.out}/origins and {args.out}/imports")
     return 0
 
 
