@@ -64,7 +64,12 @@ from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any
 
-from solidaritynode_core.accessibility import directed_graph, reach_problems, strong_components
+from solidaritynode_core.accessibility import (
+    directed_graph,
+    reach_problems,
+    slope_may_count_twice,
+    strong_components,
+)
 from solidaritynode_core.model import TransportMode
 from solidaritynode_core.model.study_area import NetworkEdge
 from sqlalchemy import Engine, text
@@ -843,6 +848,7 @@ def _base(
     out.checks.append(check("hub.base.steps", "info", count=steps))
     if missing := sum(1 for e in node_elevation.values() if e is None):
         out.checks.append(check("hub.base.no_elevation", "info", count=missing))
+    twice: list[str] = []
     for code, key, a, b, length, walk, car, walk_tf, car_tf, closable, is_steps, geom in edges:
         ea, eb = node_elevation.get(str(a)), node_elevation.get(str(b))
         # Slope in % from → to (to → from: the same with the other sign), from the elevation of
@@ -853,6 +859,8 @@ def _base(
             else None
         )
         fid = code or upsert.assigned("network_edges", key, "HE")
+        if slope_may_count_twice(slope, _float(walk), _float(walk_tf)):
+            twice.append(str(fid))
         props = {
             "edge_id": fid,
             "from_node_id": a,
@@ -871,6 +879,10 @@ def _base(
         upsert.feature(
             "network_edges", fid, node_mun[str(a)][0], props, bytes(geom), quality["network"]
         )
+    if twice:
+        # Walking times are for flat ground: the model adds the slope (OQ-36, #93).
+        named = ", ".join(twice[:_EDGES_NAMED]) + (", …" if len(twice) > _EDGES_NAMED else "")
+        out.checks.append(check("hub.base.slope_twice", "warning", count=len(twice), edges=named))
     ctx.progress(0.9)
 
     # 7. Close what disappeared from the source within the selected municipalities. The network
@@ -1206,6 +1218,8 @@ def _optional_float(value: object) -> float | None:
     return number
 
 
+_EDGES_NAMED = 10
+"""Edges named in one check; the rest are counted."""
 _TRUE = frozenset({"1", "true", "yes"})
 
 

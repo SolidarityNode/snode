@@ -99,6 +99,15 @@ describe("RunPage results map", () => {
     expect(screen.queryByTestId("quality-hidden")).not.toBeInTheDocument();
     expect(screen.getByTestId("value-legend")).toHaveTextContent("Quality: estimated (hatched)");
   });
+
+  it("says that a diagnostic run has no explanation and no guide (#90)", async () => {
+    renderWithSession(<RunPage />, { path: "/runs/r1", route: "/runs/:runId" });
+    expect(await screen.findByTestId("no-explanation")).toHaveTextContent(
+      "This run has no explanation of the service gap and no what-if guide: the diagnostic model does not compute them.",
+    );
+    expect(screen.queryByTestId("what-if")).toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
 });
 
 describe("RunPage legend (#252)", () => {
@@ -583,7 +592,7 @@ describe("RunPage Paper 1 results (#73)", () => {
         value("U1", "service_gap_car", 1),
         value("U1", "service_gap_no_car", 8),
       ],
-      "GET /runs/r1/tables/unit_changes": () => [],
+      "GET /runs/r1/tables/.*": () => [],
     });
   });
 
@@ -642,6 +651,20 @@ describe("RunPage Paper 1 results (#73)", () => {
     expect(
       within(details).getByText(/sum of the gaps of residents with a car and without/),
     ).toBeVisible();
+  });
+
+  it("has the unit's explanation in its details and the area's guide apart (#90)", async () => {
+    renderWithSession(<RunPage />, { path: "/runs/r1", route: "/runs/:runId" });
+    const details = await screen.findByTestId("unit-details");
+    // This run was made before the tables existed: both say so, without an error.
+    expect(await screen.findByText(/This run has no what-if guide/)).toBeVisible();
+    expect(details).not.toContainElement(screen.getByTestId("what-if"));
+    await userEvent.selectOptions(within(details).getByRole("combobox"), "U1");
+    expect(
+      await within(details).findByText(/This run has no explanation of the service gap/),
+    ).toBeVisible();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.queryByTestId("no-explanation")).toBeNull();
   });
 });
 

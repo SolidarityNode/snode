@@ -19,6 +19,7 @@ import { ALL_RESIDENTS, defaultSelection, type Selection } from "./selection";
 import type { Preview, ScenarioPreview } from "./useScenarioPreview";
 import { useSelectedUnit } from "./useSelectedUnit";
 import { useValueScale } from "./useValueScale";
+import { WalkingSlopeNote } from "./WalkingSlopeNote";
 
 type Row = Schemas["ResultRow"];
 
@@ -251,6 +252,7 @@ function PreviewResults({
           {t("results.car_time_defaults", { what: carDefaults })}
         </p>
       )}
+      <WalkingSlopeNote diagnostics={diagnostics} />
       {disabled !== undefined && (
         <p className="banner banner--warning" role="note">
           {t("results.group_disabled", { group: groupName, reason: disabled })}

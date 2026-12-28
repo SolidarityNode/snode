@@ -15,6 +15,7 @@ The **Study area** page shows the **active data version** (ενεργή έκδο
     - **facilities** (dots), **network edges** (lines) and **network nodes** (small dots);
     - **public transport**: stops (white dots ringed in green) and lines (green dashes, drawn from stop to stop);
     - **steps**: an edge drawn as short thick rungs is a flight of steps on foot; people who cannot climb steps cannot use it;
+    - **slope**: the details of an edge give its slope and its walking time on flat ground; the travel times of the results add the slope;
     - **zones for traffic and parking**, when the data package has them: an outline per zone, red and solid for urban, orange and dashed for peri-urban, green and dotted for rural. Traffic slows car trips more in towns, and parking takes longer there;
     - **quality patterns**: hatched = estimated, dotted = open data, plain = verified by the municipality;
     - **purple outline**: edge-effect warning ([FAQ](faq.md#what-is-the-edge-effect));

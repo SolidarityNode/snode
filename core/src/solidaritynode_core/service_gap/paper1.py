@@ -2,7 +2,8 @@
 
 One run draws the parameter set jointly (R23, R24; ADR 0021) and, on all draws at once:
 
-1. travel times per mode on the directed network (R13, first slice: the same for all groups):
+1. travel times per mode on the directed network (R13; the same for all groups): on foot the
+   mean of the way there and the way back, each with the slope of its direction (OQ-36); by car
    unit → facility for services residents travel to, facility → unit for staff-travel services;
    car times with traffic per edge by zone type, before the shortest path, and parking minutes
    by the zone type of the destination, both drawn (R11; OQ-53, OQ-54);
@@ -63,10 +64,12 @@ from solidaritynode_core.accessibility import (
     coverage_category,
     demand_coverage,
     directed_graph,
+    mean_both_ways,
     mode_weights,
     nearest_facility_draws,
     travel_time_buffer,
     travel_times,
+    walking_slope_record,
 )
 from solidaritynode_core.accessibility.weight import WeightFunction
 from solidaritynode_core.capacity import (
@@ -135,7 +138,7 @@ __all__ = [
 
 PAPER1_MODEL_ID = "paper1-service-gap"
 """Model id recorded on every run (Spec 01 §8.2)."""
-PAPER1_MODEL_VERSION = "0.14.0"
+PAPER1_MODEL_VERSION = "0.15.0"
 """Model version: bump whenever outputs can change (Spec 01 §8.2)."""
 
 _MAX_SAMPLES = 10_000
@@ -236,6 +239,7 @@ def _times(
     """Shortest times per demand point, facility and mode, ``inf`` where unreachable (R13).
 
     A demand point is an origin of a unit (R13a), or the unit itself without an origins layer.
+    Walking times are those of ``direction`` alone, with its slopes (OQ-36).
     """
     units = list(points)
     values = np.full((len(units), len(facilities), len(_MODES)), np.inf)
@@ -292,13 +296,16 @@ def _car_times(
 ) -> tuple[
     dict[TravelDirection, IndexedValues], dict[TravelDirection, IndexedValues], list[dict[str, Any]]
 ]:
-    """Travel times per draw with traffic and parking in the car times (R11; OQ-53, OQ-54).
+    """Travel times per draw: those the access weights take, and those of each direction alone.
 
     Returns:
-        Per direction: the times of each trip with parking at its destination (``to_facility``:
-        the facility's zone type, a client trip; ``from_facility``: the unit's, a staff trip),
-        the same times without parking (for the way back, where nobody parks at the facility),
-        and the parameters and zone types that had no value (factor 1, 0 minutes).
+        Per direction of travel, the times that become access weights: by car with traffic and
+        parking at the destination (``to_facility``: the facility's zone type, a client trip;
+        ``from_facility``: the unit's, a staff trip; R11, OQ-53, OQ-54), on foot the mean of
+        both ways, the same for residents and staff (R13, OQ-36). Then the times of each
+        direction alone: by car without parking (for the way back, where nobody parks at the
+        facility), on foot with the slopes of that direction. Last, the traffic and parking
+        parameters and zone types that had no value (factor 1, 0 minutes).
     """
     units = list(points)
     unit_zone = dict(point_zone)
@@ -312,8 +319,18 @@ def _car_times(
     origins = dict(points)
     targets = {f: area.facility_nodes[FacilityId(f)] for f in facilities}
     walk_k, car_k = (_MODES.index(TransportMode.WALK), _MODES.index(TransportMode.CAR))
-    parked: dict[TravelDirection, IndexedValues] = {}
-    plain: dict[TravelDirection, IndexedValues] = {}
+    on_foot = {
+        d: np.asarray(
+            t.to_dataarray()
+            .transpose(Dim.UNIT.value, Dim.FACILITY.value, Dim.MODE.value)
+            .values[:, :, walk_k],
+            dtype=np.float64,
+        )
+        for d, t in times.items()
+    }
+    walk_mean = mean_both_ways(on_foot["to_facility"], on_foot["from_facility"])
+    access: dict[TravelDirection, IndexedValues] = {}
+    one_way: dict[TravelDirection, IndexedValues] = {}
     for direction in ("to_facility", "from_facility"):
         car = car_travel_times(area.edges, origins, targets, direction, traffic)
         park = (
@@ -321,13 +338,10 @@ def _car_times(
             if direction == "to_facility"
             else park_at_unit[:, np.newaxis, :]
         )
-        network = (
-            times[direction]
-            .to_dataarray()
-            .transpose(Dim.UNIT.value, Dim.FACILITY.value, Dim.MODE.value)
-        )
-        walk = np.asarray(network.values, dtype=np.float64)[:, :, walk_k]
-        for out, extra in ((plain, 0.0), (parked, park)):
+        for out, extra, walk in (
+            (one_way, 0.0, on_foot[direction]),
+            (access, park, walk_mean),
+        ):
             values = np.empty((len(units), len(facilities), len(_MODES), draws.n))
             values[:, :, walk_k, :] = walk[:, :, np.newaxis]
             values[:, :, car_k, :] = car + extra
@@ -347,7 +361,7 @@ def _car_times(
         for parameter, zones in (("traffic_factor", no_traffic), ("parking_min", no_parking))
         for zone in zones
     ]
-    return parked, plain, defaults
+    return access, one_way, defaults
 
 
 def _t0(draws: ParameterDraws, lenses: Sequence[str], services: Sequence[str]) -> dict[T0Key, Any]:
@@ -1316,8 +1330,8 @@ def _pooled_nearest(
 
 
 def _nearest(
-    parked: Mapping[TravelDirection, IndexedValues],
-    plain: Mapping[TravelDirection, IndexedValues],
+    access: Mapping[TravelDirection, IndexedValues],
+    one_way: Mapping[TravelDirection, IndexedValues],
     travel: Mapping[str, ServiceTravel],
     offered: Sequence[tuple[str, str]],
     core: Sequence[str],
@@ -1330,12 +1344,14 @@ def _nearest(
     unit (R12). The way back is the reverse direction (one-way streets, slope; OQ-36). Car
     times vary by draw (traffic and parking, OQ-53): the facility is the nearest in the most
     draws, with the median and 5th–95th percentile of its minutes (maintainer, 2026-12-15). The
-    way there includes parking at its destination; the way back does not.
+    way there includes parking at its destination; the way back does not. On foot each way has the
+    slopes of its own direction (OQ-36).
 
     With several origins (OQ-51 amended 2026-12-16) the facility is the nearest for the most
     residents, each origin weighted by its share, and ``origin_id`` names the origin the route
     starts from. ``beyond_share`` is the share of residents (over draws) who reach no facility
-    within the all-residents ``T₀`` of the mode (``t0_staff`` for staff-travel services).
+    within the all-residents ``T₀`` of the mode (``t0_staff`` for staff-travel services), by the
+    time the access weight takes: on foot the mean of both ways.
     """
     rows = []
     for service, how in travel.items():
@@ -1346,7 +1362,8 @@ def _nearest(
             out_dir, back_dir = "to_facility", "from_facility"
         else:
             out_dir, back_dir = "from_facility", "to_facility"
-        there, back = parked[out_dir].to_dataarray(), plain[back_dir].to_dataarray()
+        reach = access[out_dir].to_dataarray()
+        there, back = one_way[out_dir].to_dataarray(), one_way[back_dir].to_dataarray()
         for unit in core:
             own = [p for p, o in points.items() if o.unit == unit]
             for mode in _MODES:
@@ -1355,12 +1372,24 @@ def _nearest(
                 else:
                     t0 = draws.find("t0_staff", mode=mode.value, service=service)
                 limit = draws.draws[t0.label] if t0 is not None else None
-                outward = {
+                weighed = {
                     p: _by_facility(
-                        there, {Dim.UNIT.value: p, Dim.MODE.value: mode.value}, facilities
+                        reach, {Dim.UNIT.value: p, Dim.MODE.value: mode.value}, facilities
                     )
                     for p in own
                 }
+                # By car the way there is the time the weight takes, parking included; on foot
+                # the weight takes the mean of both ways and the way there is shown alone.
+                outward = (
+                    {
+                        p: _by_facility(
+                            there, {Dim.UNIT.value: p, Dim.MODE.value: mode.value}, facilities
+                        )
+                        for p in own
+                    }
+                    if mode is TransportMode.WALK
+                    else weighed
+                )
                 returns = {
                     p: _by_facility(
                         back, {Dim.UNIT.value: p, Dim.MODE.value: mode.value}, facilities
@@ -1371,7 +1400,7 @@ def _nearest(
                 if limit is not None and facilities:
                     total = 0.0
                     for p in own:
-                        best = np.min(np.stack([outward[p][f] for f in facilities]), axis=0)
+                        best = np.min(np.stack([weighed[p][f] for f in facilities]), axis=0)
                         total += points[p].share * float(np.mean(~(best <= limit)))
                     beyond = round(total, 6)
                 row: dict[str, Any] = {
@@ -1463,6 +1492,8 @@ def run_paper1_service_gap(
         median and 5th–95th percentile; OQ-60);
         diagnostics with the parameter-set version, ``P1W``, the weight
         form, the traffic and parking parameters without a value (``car_time_defaults``),
+        the slope function with the number of walking edges and of those without a slope, which
+        count as flat (``walking_slope``; OQ-36),
         cells not computed, groups above all residents (R7), unreached facilities (R20),
         throughput warnings (R18) and the public transport note.
 
@@ -1474,7 +1505,7 @@ def run_paper1_service_gap(
         MissingParameterError: When all residents lack a parameter row they need (OQ-6).
 
     Spec: Spec 01 R1, R4–R12, R14–R23, §8.2; ADR 0021; OQ-2, OQ-3, OQ-5, OQ-6, OQ-28,
-    OQ-42, OQ-43, OQ-46, OQ-49, OQ-60.
+    OQ-36, OQ-42, OQ-43, OQ-46, OQ-49, OQ-60.
     """
     inputs = area.paper1
     if inputs is None:
@@ -1554,7 +1585,7 @@ def run_paper1_service_gap(
     network: dict[TravelDirection, IndexedValues] = {
         d: _times(area, d, point_nodes, facilities) for d in ("to_facility", "from_facility")
     }
-    times, plain, car_defaults = _car_times(
+    times, one_way, car_defaults = _car_times(
         area, inputs, draws, point_nodes, point_zone, facilities, network
     )
     weights = _weights(times, draws, travel, lenses, weight)
@@ -1771,7 +1802,9 @@ def run_paper1_service_gap(
         tables={
             "capacity": tuple(explanations),
             "facility_coverage": tuple(_facility_coverage(allocation.ratio, offered, unreached)),
-            "nearest_facility": tuple(_nearest(times, plain, travel, offered, core, points, draws)),
+            "nearest_facility": tuple(
+                _nearest(times, one_way, travel, offered, core, points, draws)
+            ),
             "coverage_categories": tuple(_coverage_categories(coverage, skipped_cells)),
             **explanation_tables,
             **(
@@ -1797,6 +1830,8 @@ def run_paper1_service_gap(
             "public_transport": NO_PUBLIC_TRANSPORT,
             # Parameters and zone types without a value: factor 1, parking 0 minutes (OQ-53).
             "car_time_defaults": car_defaults,
+            # Slope function of walking times and the walking edges that count as flat (OQ-36).
+            "walking_slope": walking_slope_record(area.edges),
             "not_computed": [
                 {"unit_id": u, "group_id": g, "service_id": s, "parameter": p}
                 for (u, g, s), p in sorted(skipped.items())

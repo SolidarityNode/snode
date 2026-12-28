@@ -138,6 +138,13 @@ sign), computed by the hub (DP-003). Where both ends have an elevation, the impo
 flatter than their difference over the length; a steeper one is accepted, so that a slope
 measured along the edge from a DEM (#105) fits. Optional: without it, no slope.
 
+**Walking times are for flat ground (2026-12-27, #93; OQ-36).** `travel_time_walk_min` and
+`travel_time_walk_tf_min` give the minutes on flat ground. The platform adds the slope
+(`slope_pct`) once, uphill and downhill; an edge without a slope counts as flat, and a run records
+how many do. The import warns, without refusing, about edges with a slope and different walking
+times per direction, because their slope may count twice. The format does not change. The hand-check
+table gives walking times with the slope, as people walk them.
+
 **Schema 2.1 (2026-12-13, #63; OQ-36): elevation and steps.** `network_nodes` may carry
 `elevation_m`, the elevation of the node in metres (empty: unknown), and `network_edges` may
 carry `steps`, true when walking along the edge means climbing a flight of steps (Spec 01 R13:

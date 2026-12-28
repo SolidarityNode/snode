@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import pytest
+
 from tests.conftest import CLOSE_E02, import_version, travel_times_run
 
 
@@ -38,10 +40,13 @@ def test_routes_take_the_run_minutes_with_and_without_the_scenario(
         f"/runs/{run['id']}/routes", params={"service": "S-HC", "mode": "walk"}
     ).json()
     a3 = next(u for u in walk["units"] if u["unit_id"] == "A3")
-    assert (a3["baseline"]["facility_id"], a3["baseline"]["travel_time_min"]) == ("F1", 30)
+    assert (a3["baseline"]["facility_id"], a3["baseline"]["travel_time_min"]) == (
+        "F1",
+        pytest.approx(30.280, abs=1e-3),
+    )
     assert a3["baseline"]["facility_name"]
     assert "E02" in a3["baseline"]["edge_ids"]
-    assert a3["scenario"]["travel_time_min"] == 66
+    assert a3["scenario"]["travel_time_min"] == pytest.approx(66.547, abs=1e-3)
     assert "E02" not in a3["scenario"]["edge_ids"]
 
 

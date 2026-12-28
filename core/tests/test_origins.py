@@ -57,8 +57,8 @@ def test_the_hamlet_adds_to_the_gap_of_its_unit(area: StudyArea) -> None:
     with_origins = _cells(_central_area(area))
     one_point = _cells(_central_area(dataclasses.replace(area, origins=())))
     key = ("A5", "ALL", "S-SD", "service_gap")
-    assert with_origins[key] == pytest.approx(4.630112, abs=1e-6)
-    assert one_point[key] == pytest.approx(3.686414, abs=1e-6)
+    assert with_origins[key] == pytest.approx(4.645780, abs=1e-6)
+    assert one_point[key] == pytest.approx(3.705599, abs=1e-6)
 
 
 def test_a_package_without_origins_gives_the_results_of_before(area: StudyArea) -> None:
@@ -83,7 +83,11 @@ def test_every_unit_needs_origins_whose_shares_sum_to_one(area: StudyArea) -> No
 
 def test_the_nearest_facility_is_that_of_most_residents(area: StudyArea) -> None:
     """OQ-51 amended: A5's nearest desk on foot is the village's; the hamlet, 20 % of the
-    residents, reaches none within the walking T₀ and widens the range."""
+    residents, reaches none within the walking T₀ and widens the range.
+
+    With the slope (OQ-36) the village walks 16.59 min down to F1 and 19.53 back up, the hamlet
+    29.40 and 35.71. The hamlet is beyond the 30 min of T₀ by the mean of both ways, 32.56, not by
+    the way there alone."""
     result = run_paper1_service_gap(_central_area(area), None, {"n_samples": 3}, 1, lambda _: None)
     row = next(
         r
@@ -91,6 +95,8 @@ def test_the_nearest_facility_is_that_of_most_residents(area: StudyArea) -> None
         if (r["unit_id"], r["service_id"], r["mode"]) == ("A5", "S-SD", "walk")
     )
     assert (row["facility_id"], row["origin_id"]) == ("F1", "A5-1")
-    assert row["outward_min"] == pytest.approx(18.0)
-    assert row["outward_high_min"] == pytest.approx(32.4)
+    assert row["outward_min"] == pytest.approx(16.588, abs=1e-3)
+    assert row["return_min"] == pytest.approx(19.532, abs=1e-3)
+    assert row["outward_high_min"] == pytest.approx(29.403, abs=1e-3)
+    assert row["return_high_min"] == pytest.approx(35.713, abs=1e-3)
     assert row["beyond_share"] == pytest.approx(0.2)

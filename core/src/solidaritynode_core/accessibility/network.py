@@ -7,6 +7,10 @@ drawing order. Travel times always name their direction: services where the clie
 ``to_facility`` (unit → facility), services where the staff travels use ``from_facility``
 (facility → unit; OQ-5, Spec 01 R13).
 
+Walking times in the data are for flat ground. The graph multiplies each walking edge's minutes
+by the slope factor of the direction walked (:func:`~.slope.slope_factor`; OQ-36), once, so
+every search on foot includes the slope: travel times, routes and the buffer.
+
 Searches start from the facilities, which are few: towards a facility they run on the reversed
 graph, so one search per facility gives the time from every node.
 """
@@ -19,6 +23,7 @@ from typing import Literal
 
 import networkx as nx
 
+from solidaritynode_core.accessibility.slope import slope_factor
 from solidaritynode_core.model.entities import TransportMode
 from solidaritynode_core.model.study_area import NetworkEdge, NodeId
 
@@ -56,6 +61,9 @@ def directed_graph(
 ) -> nx.DiGraph[NodeId]:
     """Return the directed graph of ``mode`` with edge weights in minutes (ADR 0024).
 
+    On foot each edge takes its minutes on flat ground times the slope factor of the direction
+    walked, uphill or downhill; an edge without a slope counts as flat (Spec 01 R13; OQ-36).
+
     Args:
         edges: Network edges.
         mode: Transport mode whose times are used.
@@ -74,17 +82,20 @@ def directed_graph(
         graph.add_nodes_from((edge.from_node, edge.to_node))
         shut = closures.get(edge.id)
         arcs = (
-            (edge.from_node, edge.to_node, edge.minutes(mode), shut in _FORWARD_CLOSED),
+            (edge.from_node, edge.to_node, edge.minutes(mode), shut in _FORWARD_CLOSED, 1),
             (
                 edge.to_node,
                 edge.from_node,
                 edge.minutes(mode, forward=False),
                 shut in _BACKWARD_CLOSED,
+                -1,
             ),
         )
-        for start, end, minutes, is_closed in arcs:
+        for start, end, minutes, is_closed, way in arcs:
             if minutes is None or is_closed:
                 continue
+            if mode is TransportMode.WALK and edge.slope_pct is not None:
+                minutes *= slope_factor(way * edge.slope_pct / 100)
             if graph.has_edge(start, end) and graph.edges[start, end]["weight"] <= minutes:
                 continue  # a parallel edge that is at least as quick stays
             graph.add_edge(start, end, weight=minutes, edge_id=edge.id)

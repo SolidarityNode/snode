@@ -90,7 +90,17 @@ def _edges() -> list[NetworkEdge]:
             TransportMode(m): float(e["travel_time_tf_min"]) if e["travel_time_tf_min"] else None
             for m, e in per_mode.items()
         }
-        out.append(NetworkEdge(eid, first["from_node_id"], first["to_node_id"], there, False, back))
+        out.append(
+            NetworkEdge(
+                eid,
+                first["from_node_id"],
+                first["to_node_id"],
+                there,
+                False,
+                back,
+                slope_pct=float(first["slope_pct"]),
+            )
+        )
     return out
 
 
@@ -120,7 +130,14 @@ def chain() -> dict[str, xr.DataArray]:
     def times(direction: TravelDirection) -> IndexedValues:
         values = np.full((len(points), len(facilities), len(MODES)), np.inf)
         for k, mode in enumerate(MODES):
-            found = travel_times(directed_graph(edges, mode), nodes, facility_nodes, direction)
+            graph = directed_graph(edges, mode)
+            found = travel_times(graph, nodes, facility_nodes, direction)
+            if mode is TransportMode.WALK:  # the mean of both ways (R13, OQ-36)
+                other: TravelDirection = (
+                    "from_facility" if direction == "to_facility" else "to_facility"
+                )
+                back = travel_times(graph, nodes, facility_nodes, other)
+                found = {pair: (minutes + back[pair]) / 2 for pair, minutes in found.items()}
             for (p, f), minutes in found.items():
                 values[points.index(p), facilities.index(f), k] = minutes
         return IndexedValues(
