@@ -3139,7 +3139,11 @@ spatial unit has at least one origin and the shares of a unit sum to 1; the impo
 package that leaves out a unit, names a node outside the network or has shares off 1. Optional:
 a package without it keeps one node per unit (<code>centroid_node_id</code>), with the same results. In
 the urban zone origins are grid cells of building blocks (500 m by default), elsewhere one per
-residential part (OQ-51 amendment); the preparation is recorded in the package's DP note.</p>
+residential part (OQ-51 amendment); the preparation is recorded in the package's DP note.
+An origin closed by the package's date (<code>valid_to</code>) stays in the layer, since features are never
+dropped, and counts neither for the shares nor as an origin of its unit; a package whose origins
+are all closed has one node per unit (2026-12-28). The hub's packages carry the layer when an
+<code>origins</code> source is registered (DP-003 step 6a, DP-006 step 2a).</p>
 <p><strong>Schema 2.1 (2026-12-04, #162): spatial unit type.</strong> The optional manifest key
 <code>spatial_unit_type</code> says what the spatial units are, for screens: <code>postal_code</code> (a Greek
 postal code, ΤΚ, ταχυδρομικός κώδικας; #201), <code>local_community</code> (a Τοπική Κοινότητα, valid for

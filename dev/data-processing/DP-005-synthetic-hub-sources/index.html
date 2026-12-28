@@ -3318,6 +3318,13 @@ tested; plus facility files for the import screen.</p>
    source lacks; D1 lies in M-D. Exceptions by date (<code>calendar_dates.txt</code>): no weekday service
    on 25 December, and a Christmas Eve bus on line 1 (service <code>XMAS</code>) on 24 December only. The
    zip has fixed file dates and no compression, so its bytes are stable.
+3b. <strong>Origins</strong> (OQ-51, #194): <code>origins/origins.gpkg</code>, one point per place where residents live, in
+   the columns of the package layer. A1 to B2 have the origins of DP-001 (A5: the village <code>A5-1</code> with
+   0.8 and the hamlet <code>A5-2</code> with 0.2 of the residents); every other spatial unit has one origin on
+   its node with share 1, also each part of a split postal code, by the id of the part
+   (<code>90003-M-F</code>). <code>origins/origins-incomplete.gpkg</code> is the same without <code>B2</code>, to show how a package
+   with origins for some units only is refused. Both are registered by hand (UAT 02) and are not in
+   <code>sources.json</code>: origins are optional.
 4. <code>sources/sources.json</code> holds the registration metadata (version <code>2026-12</code>; <code>2026-11</code> for
    the groups, services and timetable, unchanged since; <code>DP-005</code>,
    quality <code>open_data</code>, <code>synthetic: true</code>).
@@ -3332,14 +3339,16 @@ tested; plus facility files for the import screen.</p>
    own (Mo-Fr 08:00-14:00). Day centre 5, which DP-001 does not have, has 35 staff hours and the
    level <code>expert</code> for every value. All are placeholders.</p>
 <h2 id="output">Output<a class="headerlink" href="#output" title="Permanent link">&para;</a></h2>
-<p><code>data/synthetic/demo/hub/sources/</code> (4 GeoPackages, 3 CSV, a GTFS zip, <code>sources.json</code>) and
+<p><code>data/synthetic/demo/hub/sources/</code> (4 GeoPackages, 3 CSV, a GTFS zip, <code>sources.json</code>),
+<code>data/synthetic/demo/hub/origins/</code> (2 GeoPackages) and
 <code>data/synthetic/demo/hub/imports/</code> (6 CSV).</p>
 <h2 id="checks">Checks<a class="headerlink" href="#checks" title="Permanent link">&para;</a></h2>
 <ul>
 <li>[x] Running the script twice gives identical files (GeoPackages written with
       <code>reproducible=True</code>)</li>
 <li>[x] The committed sources are those the script writes, byte for byte
-      (<code>test_the_committed_sources_are_those_the_script_writes</code>)</li>
+      (<code>test_the_committed_sources_are_those_the_script_writes</code>,
+      <code>test_the_committed_origins_are_those_the_script_writes</code>)</li>
 <li>[x] Onboarding E or F gives the units and residents of step 1a, computed by hand
       (<code>backend/tests/hub/test_split_units.py</code>)</li>
 <li>[x] The totals of M-A and M-B in a hub package are those of DP-001

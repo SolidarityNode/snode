@@ -3922,6 +3922,34 @@ same source → save. ☐</p>
 values: the second takes along the two time limits it needs. In the hub, the second can be
 approved without the first. Both show the source, "Decision of the service (fictional)", under
 the proposed configuration.</p>
+<p><strong>59p.</strong> Origins of the spatial units (#194; R13a, OQ-51). It needs an empty hub: run <code>make uat-hub</code>
+again (type <code>yes</code>). As <code>demo-admin</code>: <strong>Sources</strong> → <strong>Register a source</strong>: the file
+<code>data/synthetic/demo/hub/origins/origins-incomplete.gpkg</code>, name <code>Synthetic national origins</code>, layer
+type <strong>origins (where residents live)</strong>, version <code>incomplete</code>, licence <code>AGPL-3.0-or-later</code>,
+attribution <code>test</code>, processing note <code>DP-005</code>, quality <strong>estimated</strong>. Click <strong>Register</strong>. ☐</p>
+<p><em>Expected:</em> "Source Synthetic national origins incomplete registered." and a row in the table with
+layer type "origins (where residents live)".</p>
+<p><strong>59q.</strong> <strong>Onboarding</strong> → <strong>Start onboarding of M-A</strong>, wait for <strong>succeeded</strong> and read the
+<strong>Validation report of the base step</strong>. ☐</p>
+<p><em>Expected:</em> no errors. Under <strong>Warnings (1)</strong>: "1 spatial unit(s) have no origin in the origins
+source, while others have: B2. A data package needs origins for all its spatial units or for none."</p>
+<p><strong>59r.</strong> Import <code>facilities-M-A.csv</code> and approve it (as in section D), create the study area of step
+21 and look at its card. Then click <strong>Publish 1.0.0</strong>. ☐</p>
+<p><em>Expected:</em> the card has, under <strong>Errors (1)</strong>, "1 spatial unit(s) of the package have no origin,
+while others have: B2. Register a version of the origins source with all of them and run the base
+step again." Publishing answers with the same sentence, and <strong>Package versions</strong> stays empty. With the UI in Greek:
+«Χωρικές μονάδες του πακέτου χωρίς αφετηρία, ενώ άλλες έχουν: 1 (B2). …».</p>
+<p><strong>59s.</strong> Register <code>data/synthetic/demo/hub/origins/origins.gpkg</code> as in step 59p, version <code>2026-12</code>.
+<strong>Onboarding</strong> → <strong>M-A</strong> → <strong>Run the base step again</strong> and wait for <strong>succeeded</strong>. In the study area,
+upload the parameter set of step 57, <strong>Save as version 1</strong> and <strong>Publish 1.0.0</strong>. ☐</p>
+<p><em>Expected:</em> the report has no warning. The error of the card is gone and the package is published.</p>
+<p><strong>59t.</strong> Click <strong>Download 1.0.0 (.zip)</strong>. In the municipal installation, which <code>make uat-hub</code> left
+empty, as <code>demo-admin</code>: <strong>Admin</strong> → <strong>Or upload a package archive</strong> → the downloaded file →
+<strong>Confirm import</strong>. When the baseline run has <strong>succeeded</strong>, open
+<code>http://127.0.0.1:8280/api/runs/&lt;run id&gt;/tables/origin_gaps</code> in the same browser. ☐</p>
+<p><em>Expected:</em> the preview adds 13 origins. The table has rows for A5 only, with <code>origin_id</code> <code>A5-1</code>
+(<code>population_share</code> 0.8) and <code>A5-2</code> (0.2). For <code>group_id</code> <code>ALL</code> and <code>service_id</code> <code>S-SD</code>,
+<code>gap_share_median</code> of <code>A5-2</code> is above 0.2: the hamlet has more of the gap than of the residents.</p>
 <h2 id="k-finish">K. Finish<a class="headerlink" href="#k-finish" title="Permanent link">&para;</a></h2>
 <p><strong>60.</strong> Stop the UAT stacks (their volumes are kept until the next <code>make uat-hub</code>):</p>
 <div class="highlight"><pre><span></span><code>make<span class="w"> </span>hub-down

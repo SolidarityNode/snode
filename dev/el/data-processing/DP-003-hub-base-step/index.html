@@ -3175,7 +3175,7 @@
 </tr>
 <tr>
 <td>Date</td>
-<td>2026-11-26 (area of both legs, closing, facilities linked to a far node: 2026-12-26)</td>
+<td>2026-11-26 (area of both legs, closing, facilities linked to a far node: 2026-12-26; origins: 2026-12-28)</td>
 </tr>
 <tr>
 <td>Municipality / study area</td>
@@ -3236,6 +3236,11 @@ SHA-256, parameters, outputs, checks) that cites this note.</p>
 <td><code>settlements</code> (optional, step 3a)</td>
 <td>GeoPackage, polygon table, and optionally a second one of building blocks</td>
 <td>settlements (residential areas): <code>settlement_code</code>, <code>name</code>; building blocks: <code>block_code</code> (optional <code>settlement_code</code>, needed where settlements number their blocks alike). A table with <code>block_code</code> is read as building blocks, never as settlements; a file with only such a table is refused</td>
+</tr>
+<tr>
+<td><code>origins</code> (optional, step 6a)</td>
+<td>GeoPackage, point table</td>
+<td><code>origin_id</code>, <code>unit_id</code>, <code>node_id</code>, <code>population_share</code> (optional <code>name</code>): the columns of the package layer (ADR 0013)</td>
 </tr>
 <tr>
 <td><code>groups</code>, <code>services</code></td>
@@ -3412,6 +3417,22 @@ reprojected with PostGIS <code>ST_Transform</code> while it is read; the report 
          <code>provenance</code>; a version with corrections only is a patch version (DP-006).
 6. <strong>Unit nodes</strong>: <code>centroid_node_code</code> of the source if present; otherwise the network node
    nearest to <code>ST_PointOnSurface(unit)</code>. <em>Assumption</em>, reported as <code>hub.base.centroid_rule</code>.
+6a. <strong>Origins</strong> (#194; OQ-51, Spec 01 R13a), when an <code>origins</code> source is registered. An origin is a
+   place where residents of a spatial unit live: a network node with its share of the unit's
+   residents. Origins are prepared outside the platform (OQ-51, decision 5). The step checks them
+   and stores them as the source gives them: it computes no share and chooses no node.
+      1. Rows are chosen by <code>unit_id</code>, the id of the spatial unit in the hub, and not by position.
+         Rows of units outside the area are skipped.
+      2. The shares of a unit must sum to 1 (to within 0.000001), and every node must be in the
+         network source. Otherwise the step stops.
+      3. A part of a unit split at a municipal boundary (step 3a) has an id of its own, and its
+         origins name it (<code>90002-M-E</code>). Rows that name the whole unit are left out, with a warning
+         that gives the ids of the parts, because their shares are of the whole unit.
+      4. A unit without an origin, while others have some, is a warning here. A package needs
+         origins for all its units or for none (DP-006 step 2a), and a base step does not know yet
+         which units a package will hold.
+      5. An origin that is no longer in the source, or whose unit was closed, is closed. A version
+         of the source without rows closes them all, and the units start from their one node again.
 7. <strong>Ids</strong>: official codes of the source (<code>municipality_code</code>, <code>unit_code</code>, <code>node_code</code>,
    <code>edge_code</code>). A unit or edge without a code gets a hub id (<code>HU-…</code>, <code>HE-…</code>) found again by the
    SHA-256 of its source geometry. A feature already present (earlier onboarding of a
@@ -3439,7 +3460,7 @@ reprojected with PostGIS <code>ST_Transform</code> while it is read; the report 
 <tbody>
 <tr>
 <td><code>hub_features</code></td>
-<td><code>municipalities</code>, <code>spatial_units</code> (with <code>population</code>, <code>total_population</code> where known, and <code>centroid_node_id</code>), <code>network_nodes</code>, <code>network_edges</code>; <code>quality</code> from the source, <code>processing_note</code> <code>DP-003</code></td>
+<td><code>municipalities</code>, <code>spatial_units</code> (with <code>population</code>, <code>total_population</code> where known, and <code>centroid_node_id</code>), <code>network_nodes</code>, <code>network_edges</code>, <code>origins</code> (with <code>unit_id</code>, <code>node_id</code>, <code>population_share</code>, <code>name</code>); <code>quality</code> from the source, <code>processing_note</code> <code>DP-003</code></td>
 </tr>
 <tr>
 <td><code>hub_processing_records</code></td>
@@ -3496,6 +3517,14 @@ reprojected with PostGIS <code>ST_Transform</code> while it is read; the report 
       equally near, since stored coordinates are rounded to the millimetre. Known answers by hand,
       on a facility imported while its road was closed: 25,097 m to its node, 2,200 m to the
       nearest (<code>backend/tests/hub/test_base_area.py</code>)</li>
+<li>[x] Origins (step 6a): a row without <code>origin_id</code> or point (<code>hub.base.origin_incomplete</code>), a share
+      that is not a number above 0 and up to 1 (<code>origin_share_value</code>), shares that do not sum to 1
+      (<code>origin_shares</code>), a repeated <code>origin_id</code> (<code>duplicate_code</code>), a node that is not in the network
+      source (<code>origin_node_unknown</code>) (errors); units without an origin (<code>origins_missing</code>), a split
+      unit named whole (<code>origin_unit_split</code>), a node outside the area of the step
+      (<code>origin_node_outside</code>) (warnings); no origin in the whole area (<code>no_origins</code>, info). An origin
+      on another node than its unit's has the connectivity check of the units, named
+      <code>unit/origin</code> (<code>backend/tests/hub/test_origins.py</code>)</li>
 <li>[x] Rerun with the same sources changes nothing (test <code>test_rerun_is_idempotent_and_neighbours_reuse_ids</code>)</li>
 <li>[x] The <code>travel_time</code> rule loads the candidate area: on the demo, 45 min at 130 km/h covers M-A to M-D (test <code>test_base_step_loads_the_candidate_area</code>)</li>
 <li>[x] Both legs are in the package (#385), by hand on five units along a motorway: units 62.5 and
@@ -3515,6 +3544,8 @@ reprojected with PostGIS <code>ST_Transform</code> while it is read; the report 
 <li>Where the boundary and the settlements come from sources that do not fit exactly, a sliver of a settlement can fall on the other side. It makes a unit only if at least one resident is counted there; the report gives the share of each side, so check small ones.</li>
 <li>The residents are those of the groups in the population source: a side with residents but none in any group makes no unit.</li>
 <li>Unit nodes by nearest node (step 6) when the source gives none.</li>
+<li>An origins source is not derived from the population or the settlements, and the platform does
+  not check that its shares agree with them.</li>
 <li>Transit, DEM and susceptibility sources can be registered but are not processed yet; the slope comes from the elevation of the nodes (#91), a DEM along the edges with #105.</li>
 <li>A changed source is detected only when the base step is run again for a municipality.</li>
 <li>Both legs of a buffer are in the hub only when the municipalities of its facilities, not only
