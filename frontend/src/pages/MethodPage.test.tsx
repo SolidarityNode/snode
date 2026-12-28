@@ -15,7 +15,9 @@ describe("MethodPage", () => {
     expect(screen.getByRole("heading", { name: "The method" })).toBeVisible();
     const model = screen.getByTestId("method-model");
     expect(model).toHaveTextContent(
-      "Runs of the current situation use the model paper1-service-gap, version 0.1.0",
+      "Runs of the current situation use the accessibility model (paper1-service-gap, version 0.1.0). " +
+        "The accessibility model computes the demand, the supply and the service gap, and it is the " +
+        "method of Paper 1.",
     );
     expect(model).not.toHaveTextContent("not research results");
     const scenarios = screen.getByTestId("method-scenario-model");
@@ -45,6 +47,9 @@ describe("MethodPage", () => {
   it("is in Greek, with Greek user-guide links, when Greek is chosen", () => {
     localStorage.setItem("sn-lang", "el");
     renderWithSession(<MethodPage />);
+    expect(screen.getByTestId("method-model")).toHaveTextContent(
+      "χρησιμοποιούν το μοντέλο προσβασιμότητας (paper1-service-gap, έκδοση 0.1.0)",
+    );
     expect(screen.getByRole("heading", { name: "Επόμενα βήματα" })).toBeVisible();
     expect(screen.getAllByRole("link", { name: "πορεία ανάπτυξης" })[0]).toHaveAttribute(
       "href",
