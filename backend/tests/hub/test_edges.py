@@ -5,6 +5,8 @@ from __future__ import annotations
 import json
 import shutil
 import sqlite3
+import struct
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -250,75 +252,254 @@ def _new_network(tmp_path: Path, version: str, *statements: str) -> Path:
     return target
 
 
-def test_a_correction_outlives_the_base_step(
-    hub_db: Session,
-    hub_settings: Any,
-    hub_worker: Any,
-    onboarded: None,
-    analyst: TestClient,
-    hub_admin: TestClient,
-    tmp_path: Path,
-) -> None:
+@pytest.fixture
+def rerun(
+    hub_db: Session, hub_settings: Any, hub_worker: Any, onboarded: None, tmp_path: Path
+) -> Callable[..., dict[str, Any]]:
+    """Run the base step of M-A again, first with a new network when a version is given.
+
+    Returns the record, with ``found``: the checks about corrections, by code.
+    """
     from solidaritynode_backend.services.hub.sources import register_from_metadata
 
-    def rerun(version: str | None = None, *statements: str) -> dict[str, dict[str, Any]]:
+    def run(version: str | None = None, *statements: str) -> dict[str, Any]:
         if version:
             directory = _new_network(tmp_path, version, *statements)
             register_from_metadata(hub_db, hub_settings, directory, None)
             hub_db.commit()
         record = onboard(hub_db, hub_settings, hub_worker, "M-A")
         assert record["status"] == "succeeded", record["checks"]
-        rerun.layers = record["outputs"]["layers"]  # type: ignore[attr-defined]
-        return {c["code"]: c for c in record["checks"] if "correction" in c["code"]} | {
-            f"{c['code']}:{c['params'].get('id')}": c
-            for c in record["checks"]
-            if c["code"] == "hub.base.unit_no_return"
-        }
+        found = {c["code"]: c for c in record["checks"] if "correction" in c["code"]}
+        return {**record, "found": found}
 
-    def times() -> tuple[Any, Any]:
-        props = _props(hub_db, "E13")
-        hub_db.rollback()
-        return props["travel_time_car_min"], props["travel_time_car_tf_min"]
+    return run
 
+
+def _car(db: Session, edge: str = "E13") -> tuple[Any, Any]:
+    props = _props(db, edge)
+    db.rollback()
+    return props["travel_time_car_min"], props["travel_time_car_tf_min"]
+
+
+def test_a_correction_outlives_the_base_step(
+    hub_db: Session,
+    hub_worker: Any,
+    analyst: TestClient,
+    hub_admin: TestClient,
+    rerun: Callable[..., dict[str, Any]],
+) -> None:
     _correct(analyst, hub_admin, "E13", CAR_AS_DRAWN)
     hub_worker.run_until_idle()
 
     # 1. The same source: the correction stays, nothing changes, and the report counts it. The
     # connectivity check of the base step sees the corrected edge.
-    found = rerun()
-    assert times() == (10.0, None)
-    assert rerun.layers["network_edges"]["changed"] == []  # type: ignore[attr-defined]
+    record = rerun()
+    found = record["found"]
+    assert _car(hub_db) == (10.0, None)
+    assert record["outputs"]["layers"]["network_edges"]["changed"] == []
     assert found["hub.base.corrections_kept"]["params"] == {"count": 1}
-    assert "hub.base.unit_no_return:A4" in found
+    no_return = [c for c in record["checks"] if c["code"] == "hub.base.unit_no_return"]
+    assert "A4" in {c["params"]["id"] for c in no_return}
     assert "hub.base.correction_source_changed" not in found
 
     # 2. A new source with another walking time: taken over; the corrected direction stays.
     rerun("v2", "UPDATE edges SET travel_time_walk_min = 55 WHERE edge_code = 'E13'")
-    assert times() == (10.0, None)
+    assert _car(hub_db) == (10.0, None)
     assert _props(hub_db, "E13")["travel_time_walk_min"] == 55.0
     hub_db.rollback()
 
-    # 3. The source changes the corrected value: kept, with a warning in every base step.
+    # 3. The source changes the car minutes: both directions of the correction are kept, with a
+    # warning in every base step.
     slower = "UPDATE edges SET travel_time_car_min = 12 WHERE edge_code = 'E13'"
-    assert "hub.base.correction_source_changed" in rerun("v3", slower)
-    assert times() == (12.0, None)
-    assert "hub.base.correction_source_changed" in rerun()
+    assert "hub.base.correction_source_changed" in rerun("v3", slower)["found"]
+    assert _car(hub_db) == (10.0, None)
+    assert "hub.base.correction_source_changed" in rerun()["found"]
 
     # 4. The source agrees with the correction: it carries it from now on.
     oneway = "UPDATE edges SET oneway_car = 'yes' WHERE edge_code = 'E13'"
-    assert not {c for c in rerun("v4", oneway) if "correction" in c}
-    assert times() == (10.0, None)
+    assert rerun("v4", oneway)["found"] == {}
+    assert _car(hub_db) == (10.0, None)
     assert "_corrected" not in _props(hub_db, "E13")
     hub_db.rollback()
 
     # 5. Drawn the other way round: "as drawn" no longer means the same, so it is not kept.
     _correct(analyst, hub_admin, "E13", {"closable": True})
     turned = "UPDATE edges SET from_node = 'N-A5', to_node = 'N-A4' WHERE edge_code = 'E13'"
-    found = rerun("v5", turned)
+    found = rerun("v5", turned)["found"]
     assert found["hub.base.correction_dropped"]["severity"] == "warning"
     props = _props(hub_db, "E13")
     assert (props["closable"], props["from_node_id"]) == (False, "N-A5")
     assert "_corrected" not in props
+
+
+REVERSED = "UPDATE edges SET oneway_car = '-1' WHERE edge_code = 'E13'"
+"""The source now says one-way for cars from N-A5 to N-A4."""
+
+
+def test_a_corrected_direction_never_mixes_with_a_new_one_of_the_source(
+    hub_db: Session,
+    analyst: TestClient,
+    hub_admin: TestClient,
+    rerun: Callable[..., dict[str, Any]],
+) -> None:
+    """Corrected (10, closed), source now (closed, 10): by hand, never closed both ways."""
+    _correct(analyst, hub_admin, "E13", CAR_AS_DRAWN)
+    listed = {e["edge_id"]: e for e in analyst.get("/hub/edges?municipality=M-A").json()}
+    assert listed["E13"]["corrected_fields"] == ["travel_time_car_tf_min"]
+    found = rerun("v2", REVERSED)["found"]
+    assert _car(hub_db) == (10.0, None)
+    warning = found["hub.base.correction_source_changed"]
+    assert (warning["severity"], warning["params"]) == ("warning", {"id": "E13"})
+    # Only the direction that was not corrected gets a new value: this warns too.
+    _correct(analyst, hub_admin, "E13", {"modes": {"car": {"direction": "none"}}})
+    backward = {"modes": {"car": {"direction": "backward", "to_from_min": 7}}}
+    _correct(analyst, hub_admin, "E13", backward)
+    assert "hub.base.correction_source_changed" not in rerun()["found"]
+    both = "UPDATE edges SET travel_time_car_min = 10, oneway_car = 'no' WHERE edge_code = 'E13'"
+    assert "hub.base.correction_source_changed" in rerun("v3", both)["found"]
+    assert _car(hub_db) == (None, 7.0)
+
+
+def test_a_correction_with_walking_closed_does_not_stop_the_base_step(
+    hub_db: Session,
+    analyst: TestClient,
+    hub_admin: TestClient,
+    rerun: Callable[..., dict[str, Any]],
+) -> None:
+    no_walk = {"modes": {**CAR_AS_DRAWN["modes"], "walk": {"direction": "none"}}}
+    _correct(analyst, hub_admin, "E13", no_walk)
+    assert "hub.base.correction_source_changed" in rerun("v2", REVERSED)["found"]
+    props = _props(hub_db, "E13")
+    assert (props["travel_time_walk_min"], props["travel_time_walk_tf_min"]) == (None, None)
+    hub_db.rollback()
+    assert _car(hub_db) == (10.0, None)
+
+
+def test_a_correction_that_would_leave_no_mode_is_not_kept(
+    hub_db: Session,
+    analyst: TestClient,
+    hub_admin: TestClient,
+    rerun: Callable[..., dict[str, Any]],
+) -> None:
+    """Only walking was corrected (not usable); then the source closes the edge to cars."""
+    _correct(analyst, hub_admin, "E13", {"modes": {"walk": {"direction": "none"}}})
+    no_car = "UPDATE edges SET travel_time_car_min = NULL WHERE edge_code = 'E13'"
+    found = rerun("v2", no_car)["found"]
+    assert set(found) == {"hub.base.correction_no_mode"}
+    assert found["hub.base.correction_no_mode"]["severity"] == "warning"
+    props = _props(hub_db, "E13")
+    assert (props["travel_time_walk_min"], props["travel_time_walk_tf_min"]) == (60.0, 60.0)
+    assert "_corrected" not in props
+
+
+def test_a_corrected_edge_that_the_base_step_closes_is_reported(
+    hub_db: Session,
+    analyst: TestClient,
+    hub_admin: TestClient,
+    rerun: Callable[..., dict[str, Any]],
+) -> None:
+    """Without a code an edge is known by its geometry: redrawn slightly, it is another edge."""
+    no_code = "UPDATE edges SET edge_code = NULL WHERE edge_code = 'E13'"
+    _correct(analyst, hub_admin, "E13", CAR_AS_DRAWN)
+    # Found again by its geometry, it keeps its id and its correction.
+    assert set(rerun("v2", no_code)["found"]) == {"hub.base.corrections_kept"}
+
+    with sqlite3.connect(SOURCES / "network.gpkg") as db:
+        wkb = db.execute("SELECT geom FROM edges WHERE edge_code = 'E13'").fetchone()[0]
+    # The last eight bytes are the northing of the end: move it by a metre.
+    moved = wkb[:-8] + struct.pack("<d", struct.unpack("<d", wkb[-8:])[0] + 1)
+    redrawn = f"UPDATE edges SET geom = X'{moved.hex()}' WHERE edge_code = 'E13'"
+    found = rerun("v3", redrawn, no_code)["found"]
+    assert set(found) == {"hub.base.correction_closed"}
+    assert found["hub.base.correction_closed"]["severity"] == "warning"
+    assert found["hub.base.correction_closed"]["params"] == {"id": "E13"}
+    second = _open_edge(hub_db, "N-A4", "N-A5")
+    assert second.startswith("HE-")
+    assert _car(hub_db, second) == (10.0, 10.0)
+
+
+def _open_edge(db: Session, start: str, end: str) -> str:
+    found = db.execute(
+        text(
+            "SELECT feature_id FROM hub_features WHERE layer = 'network_edges' "
+            "AND valid_to IS NULL AND properties->>'from_node_id' = :a "
+            "AND properties->>'to_node_id' = :b"
+        ),
+        {"a": start, "b": end},
+    ).scalar_one()
+    db.rollback()
+    return str(found)
+
+
+def test_a_correction_is_confirmed_after_the_source_changed(
+    hub_db: Session,
+    hub_worker: Any,
+    analyst: TestClient,
+    hub_admin: TestClient,
+    rerun: Callable[..., dict[str, Any]],
+) -> None:
+    same = {"modes": CAR_AS_DRAWN["modes"], "closable": False}
+    _correct(analyst, hub_admin, "E13", CAR_AS_DRAWN)
+    body = {"edge_id": "E13", **same}
+    assert analyst.post("/hub/edges/edits", json=body).status_code == 422  # nothing to confirm
+    rerun("v2", REVERSED)
+
+    # Prepared before the source changed once more: that source was not seen, so not confirmed.
+    early = _propose(analyst, "E13", same)
+    slower = "UPDATE edges SET travel_time_car_min = 12 WHERE edge_code = 'E13'"
+    rerun("v3", REVERSED, slower)
+    assert hub_admin.post(f"/hub/changesets/{early['id']}/approve", json={}).status_code == 409
+
+    cs = _propose(analyst, "E13", same)
+    assert (cs["errors"], cs["items"][0]["fields"]) == (0, [])
+    assert [(e["code"], e["severity"]) for e in cs["report"]["entries"]] == [
+        ("hub.edge.confirms", "info")
+    ]
+    _approve(hub_admin, cs)
+    hub_worker.run_until_idle()
+    records = analyst.get("/hub/onboarding/M-A").json()["records"]
+    record = next(r for r in records if r["kind"] == "network_changeset")
+    assert record["changed"] is False  # no study area gets an update from it
+    assert "correction of edge E13 confirmed" in record["summary"]
+    assert _car(hub_db) == (10.0, None)
+    assert set(rerun()["found"]) == {"hub.base.corrections_kept"}
+    assert analyst.post("/hub/edges/edits", json=body).status_code == 422
+    # A later change of the source warns again.
+    twelve = "UPDATE edges SET travel_time_car_min = 12 WHERE edge_code = 'E13'"
+    assert "hub.base.correction_source_changed" in rerun("v4", twelve)["found"]
+
+
+def test_an_edge_outside_the_package_is_not_among_its_changes(
+    hub_db: Session,
+    hub_settings: Any,
+    hub_worker: Any,
+    onboarded: None,
+    analyst: TestClient,
+    hub_admin: TestClient,
+) -> None:
+    """E23 (B1 → D1) is of M-B, in the buffer of M-A, but its end lies in M-D, outside it."""
+    from solidaritynode_backend.services.hub.publish import create_study_area, pending_changes
+
+    _import_facilities(hub_db, hub_settings, "M-A", "facilities-M-A.csv")
+    onboard(hub_db, hub_settings, hub_worker, "M-B")
+    create_study_area(hub_db, hub_settings, "study-area-a", "study-area-a", ["M-A"], None, None, 1)
+    hub_db.commit()
+    _publish(hub_db, hub_settings, hub_worker, "study-area-a")
+
+    def pending() -> Any:
+        found = pending_changes(hub_db, hub_settings, "study-area-a")
+        hub_db.rollback()
+        return found
+
+    outside = _correct(analyst, hub_admin, "E23", {"closable": True})
+    assert outside["municipality_id"] == "M-B"
+    assert "M-B" in pending()["buffer"]
+    assert (pending()["changed"], pending()["records"]) == (False, [])
+    inside = _correct(analyst, hub_admin, "E13", CAR_AS_DRAWN)
+    assert [r["summary"] for r in pending()["records"]] == [
+        f"changeset {inside['id']} (M-A): edge E13 corrected"
+    ]
+    assert "E23" not in pending()["changelog"]
 
 
 @pytest.mark.usefixtures("onboarded")

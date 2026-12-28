@@ -912,6 +912,8 @@ def _base(
                     {"d": today, "l": layer, "f": fid},
                 )
                 out.layers[layer]["closed"].append(fid)
+                if props.get("_corrected"):  # gone, or redrawn without a code to know it by
+                    out.checks.append(check("hub.base.correction_closed", "warning", id=fid))
                 out.affected.add(str(mun))
     if relinked := _relink_facilities(db, out):
         out.checks.append(check("hub.base.facilities_relinked", "info", count=relinked))

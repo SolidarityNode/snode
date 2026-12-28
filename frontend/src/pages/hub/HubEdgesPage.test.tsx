@@ -154,6 +154,24 @@ describe("road network of a municipality in the hub", () => {
     expect(screen.getByText(/Waiting for an administrator/)).toBeInTheDocument();
   });
 
+  it("says that a changeset without new values confirms the correction", async () => {
+    const item = { ...PROPOSED.items[0], fields: [], after: { ...E13 } };
+    const message =
+      "edge E13: no value changes; approving confirms the correction after the source changed";
+    const entry = { code: "hub.edge.confirms", severity: "info", message, params: { id: "E13" } };
+    stubApi({
+      "GET /hub/edges": () => [E13],
+      "GET /hub/edges/E13/history": () => [],
+      "POST /hub/edges/edits": () => ({ ...PROPOSED, items: [item], report: { entries: [entry] } }),
+    });
+    renderWithSession(<HubEdgesPage />, { ...route, path: "/onboarding/M-A/edges?edge=E13" });
+    await userEvent.click(await screen.findByRole("button", { name: "Create the changeset" }));
+    expect(await screen.findByTestId("changeset-preview")).toHaveTextContent("no value changes");
+    expect(screen.getByTestId("validation-report")).toHaveTextContent(
+      "Approving confirms the correction after the source changed.",
+    );
+  });
+
   it("shows the new values in the form after an approval", async () => {
     let approved = false;
     stubApi({

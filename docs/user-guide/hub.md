@@ -67,7 +67,12 @@ A tick says whether **a scenario may close it**. **Create the changeset** shows 
 
 After the approval, the hub checks again whether every spatial unit can reach the network and come back, on foot and by car. The warnings appear in the changeset and on the municipality page. The study areas with this road show **Update available**.
 
-A correction stays when the base step runs again, also with a new version of the network. The report warns when the new version changed the same value, or draws the edge differently and the correction could not be kept. New roads, split edges and moved nodes come with a new version of the network source ([Networks in QGIS](../data-processing/network-qgis.md)).
+A correction stays when the base step runs again, also with a new version of the network. The two directions of a mode stay together as you corrected them. The report warns in two cases:
+
+- **The new version changed the direction or the minutes of a mode you corrected**, or whether the edge may be closed. The correction stays. Check the road, then correct it again. If the correction is still right, choose **Create the changeset** without changing a value: once it is approved, the warning stops.
+- **The correction could not be kept**, because the new version draws the edge differently or no longer has it, or because nobody could use the road any more.
+
+New roads, split edges and moved nodes come with a new version of the network source ([Networks in QGIS](../data-processing/network-qgis.md)).
 
 ## Facilities
 

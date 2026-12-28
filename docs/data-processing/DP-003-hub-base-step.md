@@ -152,18 +152,30 @@ flowchart TD
          none; at least one mode can use the edge.
       2. *Approval* writes the values to the edge and a processing record (kind
          `network_changeset`). It is refused if the edge changed after the preview or while a base
-         step updates the network. The edge keeps the source's value next to the corrected one.
+         step updates the network. The edge keeps the source's values next to the corrected ones. The two
+         directions of a mode are one correction, also when only one of them was changed;
+         `closable` is another.
       3. *Connectivity* (ADR 0024) is checked again in the background (record kind
          `network_check`), as in the checks below, on the hub's network of the municipalities that
          the municipality's latest base step covered.
       4. *The next base steps* put the corrected values back on the edge that the source gives,
-         before the checks (`hub.base.corrections_kept`, info). Other values follow the source. A
-         corrected value that the source changed stays, with a warning in every base step until
-         the edge is corrected again (`hub.base.correction_source_changed`). When the source comes
-         to agree with a correction, the source's value is used from then on. A correction belongs
-         to the edge as drawn: if the source gives it other nodes or turns it round, the correction
-         is not kept (`hub.base.correction_dropped`, warning).
-      5. The network keeps the licence of its source. The package names the changeset under
+         before the checks (`hub.base.corrections_kept`, info). Other values follow the source. When
+         the source changes either direction of a corrected mode, or a corrected `closable`, the
+         correction stays as it was approved, with a warning in every base step
+         (`hub.base.correction_source_changed`). A corrected direction is never combined with a new
+         value of the other direction, because the two together could close a road that is open in
+         the source and in the correction. The warning ends when the edge is corrected again, or
+         when a changeset with the same values is approved: it confirms the correction and changes
+         no data. When the source comes to agree with a correction in both directions, the source's
+         values are used from then on.
+      5. *A correction is not kept*, with a warning, in three cases. (a) The source gives the edge
+         other nodes or turns it round: a correction belongs to the edge as drawn
+         (`hub.base.correction_dropped`). (b) With the source's new values no mode could use the
+         corrected edge (`hub.base.correction_no_mode`). (c) The edge is no longer in the source
+         and is closed (`hub.base.correction_closed`). An edge without an `edge_code` is known by
+         its geometry (step 7), so one that is redrawn, even slightly, is closed and a new edge
+         takes its place. Give edges a code to avoid this.
+      6. The network keeps the licence of its source. The package names the changeset under
          `provenance`; a version with corrections only is a patch version (DP-006).
 6. **Unit nodes**: `centroid_node_code` of the source if present; otherwise the network node
    nearest to `ST_PointOnSurface(unit)`. *Assumption*, reported as `hub.base.centroid_rule`.
@@ -210,7 +222,10 @@ flowchart TD
       preview repeats the check for units and facilities.
 - [x] Corrections of edges (step 5c). Known answer by hand on the demo: E13 (N-A4 → N-A5) made
       one-way for cars as drawn leaves A4, C1 and C2, which lie behind it, with no way back by car;
-      base steps with the same source, with changed values and with the edge turned round
+      base steps with the same source, with changed values, with the edge turned round, redrawn
+      without a code, one-way the other way, and closed to the only mode left. By hand: corrected
+      to 10 min as drawn and closed the other way, with the source now closed as drawn and 10 min
+      the other way, it stays 10 min as drawn
       (`backend/tests/hub/test_edges.py`)
 - [x] Units split at a municipal boundary, with the residents of each part and how they were
       shared (`hub.base.unit_split`, `residents_by_settlement`, `residents_by_block`,

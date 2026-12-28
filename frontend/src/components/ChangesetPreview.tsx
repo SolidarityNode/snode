@@ -82,7 +82,9 @@ export function ChangesetPreview({
               </th>
               <td>{i.rows.join(", ") || "—"}</td>
               <td>
-                {i.action === "update" ? (
+                {i.edge_id && i.fields.length === 0 ? (
+                  t("hub.edge.no_value_changes")
+                ) : i.action === "update" ? (
                   <ul className="diff">
                     {i.fields.map((f) => (
                       <li key={f}>

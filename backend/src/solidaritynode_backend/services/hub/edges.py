@@ -11,9 +11,12 @@ from the network source only. The flow is that of a facility edit (DP-004):
    **reject** (:func:`~solidaritynode_backend.services.hub.facilities.reject_changeset`).
 
 **Corrections outlive the base step.** The edge keeps, in its internal property ``_corrected``,
-each corrected value with the value of the source. Every base step puts the corrected
-values back on the edge it read (:func:`apply_corrections`), as long as the edge joins the same two
-nodes in the same drawing order. It warns when it cannot, or when the source's own value changed.
+the corrected values with those of the source. The two directions of a mode are one correction: they
+are kept, compared with the source and given up together, so a corrected direction never mixes with
+the source's other one. Every base step puts the corrected values back on the edge it read
+(:func:`apply_corrections`), as long as the edge joins the same two nodes in the same drawing order
+and some mode can still use it. It warns when it cannot, or when the source's own values changed,
+until a new changeset corrects the edge again or confirms the correction (same values).
 """
 
 from __future__ import annotations
@@ -75,6 +78,11 @@ FIELDS = (
 )
 """What a correction may change; everything else on an edge comes from the source."""
 _ENDS = ("from_node_id", "to_node_id")
+_GROUPS = {
+    **{mode: (f"travel_time_{mode}_min", f"travel_time_{mode}_tf_min") for mode in MODES},
+    "closable": ("closable",),
+}
+"""Values that are one correction: both directions of a mode together; ``closable`` by itself."""
 _COLUMNS = {
     "travel_time_walk_min": "walk",
     "travel_time_walk_tf_min": "walk_tf",
@@ -109,6 +117,17 @@ def _state(props: Mapping[str, Any]) -> dict[str, Any]:
         out[back] = props.get(back, props.get(there))  # onboarded before ADR 0024: both ways alike
     out["closable"] = bool(props.get("closable"))
     return out
+
+
+def _seen(props: Mapping[str, Any]) -> dict[str, Any]:
+    """The state a changeset is prepared on: the values, and the correction with its source."""
+    return {**_state(props), "_corrected": props.get("_corrected")}
+
+
+def _corrected_fields(props: Mapping[str, Any]) -> list[str]:
+    """The fields whose value differs from the source's because of a correction."""
+    corrected = props.get("_corrected") or {"values": {}, "source": {}}
+    return sorted(f for f, v in corrected["values"].items() if v != corrected["source"][f])
 
 
 def lock_corrections(db: Session, *, exclusive: bool) -> bool:
@@ -149,7 +168,7 @@ def list_edges(db: Session, municipality_id: str) -> list[dict[str, Any]]:
             **_state(r["properties"]),
             "length_m": r["properties"].get("length_m"),
             "steps": bool(r["properties"].get("steps")),
-            "corrected_fields": sorted((r["properties"].get("_corrected") or {}).get("values", {})),
+            "corrected_fields": _corrected_fields(r["properties"]),
             "geometry": json.loads(r["geometry"]),
         }
         for r in rows
@@ -213,6 +232,9 @@ def edge_changeset(
 ) -> int:
     """Create a pending changeset with a correction of one edge; return its id.
 
+    The same values again are accepted only while the base step warns that the source changed a
+    corrected value: approving them confirms the correction.
+
     Args:
         db: Session (the caller commits).
         edge_id: The edge; it must be open.
@@ -255,7 +277,9 @@ def edge_changeset(
         report.append(check("hub.edge.no_mode", "error", id=edge_id))
     fields = [f for f in FIELDS if before[f] != after[f]]
     if not fields and not report:
-        raise HubError("hub.edge.no_changes", id=edge_id)
+        if not (row.properties.get("_corrected") or {}).get("source_changed"):
+            raise HubError("hub.edge.no_changes", id=edge_id)
+        report.append(check("hub.edge.confirms", "info", id=edge_id))
     errors = sum(1 for c in report if c["severity"] == "error")
     network = latest_sources(db).get("network")
     # JSON has no NaN or infinity; such a value is an error of the report already.
@@ -297,7 +321,7 @@ def edge_changeset(
             "c": changeset_id,
             "e": edge_id,
             "l": f"{before['from_node_id']} → {before['to_node_id']}",
-            "b": jsonb(before),
+            "b": jsonb(_seen(row.properties)),
             "a": jsonb(shown),
             "f": fields,
         },
@@ -345,16 +369,18 @@ def approve_edge_changeset(
         ),
         {"e": edge_id},
     ).one_or_none()
-    if row is None or row.valid_to is not None or _state(row.properties) != item["before"]:
+    if row is None or row.valid_to is not None or _seen(row.properties) != item["before"]:
         raise HubError("hub.edge.stale", status=409, id=edge_id)
     before, after = item["before"], item["after"]
-    corrected = row.properties.get("_corrected") or {}
-    values, source = dict(corrected.get("values", {})), dict(corrected.get("source", {}))
-    for name in item["fields"]:
-        source.setdefault(name, before[name])
-        values[name] = after[name]
-        if values[name] == source[name]:  # back to what the source says: nothing to keep
-            del values[name], source[name]
+    earlier = (row.properties.get("_corrected") or {}).get("source", {})
+    values: dict[str, Any] = {}
+    source: dict[str, Any] = {}
+    for names in _GROUPS.values():
+        given = {f: earlier.get(f, before[f]) for f in names}
+        wanted = {f: after[f] for f in names}
+        if wanted != given:  # otherwise it is what the source says: nothing to keep
+            values |= wanted
+            source |= given
     props = {**row.properties, **{f: after[f] for f in FIELDS}}
     props.pop("_corrected", None)
     if values:
@@ -367,6 +393,7 @@ def approve_edge_changeset(
         {"p": jsonb(props), "e": edge_id},
     )
     inputs = [{"changeset_id": changeset_id, "kind": "edge", "source": cs["source"]}]
+    changes = bool(item["fields"])  # none: the correction is confirmed, the data stay as they are
     record_id = add_record(
         db,
         "network_changeset",
@@ -379,11 +406,14 @@ def approve_edge_changeset(
         db,
         record_id,
         status="succeeded",
-        outputs={"updated": [edge_id], "fields": item["fields"]},
-        affected=[municipality],
-        changed=True,
+        outputs={"updated": [edge_id] if changes else [], "fields": item["fields"]},
+        affected=[municipality] if changes else [],
+        changed=changes,
         summary=msg(
-            "hub.edge.summary", changeset=changeset_id, municipality=municipality, id=edge_id
+            "hub.edge.summary" if changes else "hub.edge.confirm_summary",
+            changeset=changeset_id,
+            municipality=municipality,
+            id=edge_id,
         ),
     )
     db.execute(
@@ -547,17 +577,18 @@ def apply_corrections(db: Session) -> tuple[dict[str, dict[str, Any]], list[Chec
 
     Returns:
         Edge id → its ``_corrected`` property for the curated store, and the checks: how many
-        corrected edges were kept (info), corrections that no longer fit because the source draws
-        the edge between other nodes or the other way round, and source values that changed since
-        the correction (warnings). A correction the source now agrees with is dropped: the source
-        carries it.
+        corrected edges were kept (info); and, as warnings, corrections that were not kept (the
+        source draws the edge between other nodes or the other way round, or no mode could use
+        the edge any more) and source values that changed since the correction. Both directions
+        of a mode are judged together. A correction the source now agrees with is dropped: the
+        source carries it.
     """
     lock_corrections(db, exclusive=False)
     kept: dict[str, dict[str, Any]] = {}
     checks: list[Check] = []
     rows = db.execute(
         text(
-            "SELECT f.feature_id, f.properties, e.key, e.a, e.b, e.walk, e.walk_tf, e.car, "
+            "SELECT f.feature_id, f.properties, e.code, e.key, e.a, e.b, e.walk, e.walk_tf, e.car, "
             "e.car_tf, e.closable FROM hub_features f JOIN hb_edge e ON e.code = f.feature_id "
             "OR (e.code IS NULL AND e.key = f.properties->>'_source_key') "
             "WHERE f.layer = 'network_edges' AND f.properties ? '_corrected' "
@@ -570,21 +601,38 @@ def apply_corrections(db: Session) -> tuple[dict[str, dict[str, Any]], list[Chec
             checks.append(check("hub.base.correction_dropped", "warning", id=edge_id))
             continue
         old = props["_corrected"]
-        now = {f: row[_COLUMNS[f]] for f in old["values"]}
-        values = {f: v for f, v in old["values"].items() if now[f] != v}
+        now = {f: row[_COLUMNS[f]] for f in FIELDS}
+        values: dict[str, Any] = {}
+        source: dict[str, Any] = {}
+        changed: list[str] = []
+        for group, names in _GROUPS.items():
+            if names[0] not in old["values"]:
+                continue
+            wanted = {f: old["values"][f] for f in names}
+            given = {f: now[f] for f in names}
+            if wanted == given:
+                continue
+            values |= wanted
+            source |= given
+            if group in old.get("source_changed", ()) or any(
+                given[f] != old["source"][f] for f in names
+            ):
+                changed.append(group)
         if not values:
             continue
-        kept[edge_id] = {"values": values, "source": {f: now[f] for f in values}}
-        # The warning stays in every base step until someone corrects the edge again.
-        if old.get("source_changed") or any(now[f] != old["source"][f] for f in values):
-            kept[edge_id]["source_changed"] = True
+        if all(_direction({**now, **values}, mode) == "none" for mode in MODES):
+            checks.append(check("hub.base.correction_no_mode", "warning", id=edge_id))
+            continue
+        kept[edge_id] = {"values": values, "source": source}
+        if changed:  # the warning stays until someone corrects the edge again or confirms it
+            kept[edge_id]["source_changed"] = changed
             checks.append(check("hub.base.correction_source_changed", "warning", id=edge_id))
         db.execute(
             text(
                 f"UPDATE hb_edge SET {', '.join(f'{_COLUMNS[f]} = :{f}' for f in values)} "
-                "WHERE key = :key AND a = :a AND b = :b"
+                "WHERE key = :key AND a = :a AND b = :b AND code IS NOT DISTINCT FROM :code"
             ),
-            {**values, "key": row["key"], "a": row["a"], "b": row["b"]},
+            {**values, "key": row["key"], "a": row["a"], "b": row["b"], "code": row["code"]},
         )
     if kept:
         checks.append(check("hub.base.corrections_kept", "info", count=len(kept)))

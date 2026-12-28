@@ -209,8 +209,17 @@ HUB_MESSAGES: Final[Mapping[str, str]] = MappingProxyType(
             "its correction in the hub was not kept; check the edge and correct it again if needed"
         ),
         "hub.base.correction_source_changed": (
-            "edge {id}: the source changed a value that was corrected in the hub; the correction "
-            "was kept, so check the edge"
+            "edge {id}: the source has new values where the hub has a correction; the correction "
+            "was kept, so check the edge, then correct it again or propose the same values to "
+            "confirm the correction"
+        ),
+        "hub.base.correction_no_mode": (
+            "edge {id}: with its correction in the hub and the source's new values no mode could "
+            "use it, so the correction was not kept; check the edge and correct it again if needed"
+        ),
+        "hub.base.correction_closed": (
+            "edge {id}, corrected in the hub, is no longer in the source, so it was closed and its "
+            "correction is not used; if the source now draws it as another edge, correct that edge"
         ),
         "hub.base.population_unknown_place": (
             "population of spatial unit {unit}: not found inside it in the settlements source: "
@@ -345,6 +354,10 @@ HUB_MESSAGES: Final[Mapping[str, str]] = MappingProxyType(
         "hub.edge.not_found": "edge {id} not found",
         "hub.edge.closed": "edge {id} is closed and cannot be corrected",
         "hub.edge.no_changes": "nothing changes on edge {id}",
+        "hub.edge.confirms": (
+            "edge {id}: no value changes; approving confirms the correction after the source "
+            "changed"
+        ),
         "hub.edge.minutes_from_to": (
             "edge {id}, {mode}: give the minutes as drawn (from → to), a number above 0"
         ),
@@ -361,6 +374,9 @@ HUB_MESSAGES: Final[Mapping[str, str]] = MappingProxyType(
             "a base step is updating the network now; approve the correction when it ends"
         ),
         "hub.edge.summary": "changeset {changeset} ({municipality}): edge {id} corrected",
+        "hub.edge.confirm_summary": (
+            "changeset {changeset} ({municipality}): correction of edge {id} confirmed"
+        ),
         "hub.edge.check_summary": (
             "connectivity check of {municipality} after a correction: {count} warning(s)"
         ),
