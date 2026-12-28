@@ -19,7 +19,9 @@ One run draws the parameter set jointly (R23, R24; ADR 0021) and, on all draws a
 8. for a scenario, why the supply of each unit changes: steps 1, 2 and 4 again for the current
    situation on the same draws, and the change shared between the trip to the facilities and
    hours per person at the facilities by the symmetric rule, with the supply of a facility the
-   scenario adds as a cause of its own (Spec 01 §8.4; OQ-60 and its amendment);
+   scenario adds as a cause of its own (Spec 01 §8.4; OQ-60 and its amendment). The allocation,
+   the gap and the coverage of the current situation are computed on them too, so every result
+   has its value without the scenario in each draw (ADR 0017, "Differences"; #43);
 9. why the gap is high, counted in the draws: the explanation per unit and area, and the two
    statements about each unit (R26; OQ-50 and its amendments); and the what-if guide of the area,
    how likely each gap state would be if only one cause were set (OQ-61).
@@ -37,7 +39,7 @@ no draws (R1).
 from __future__ import annotations
 
 import dataclasses
-from collections.abc import Hashable, Mapping, Sequence
+from collections.abc import Collection, Hashable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
@@ -73,6 +75,7 @@ from solidaritynode_core.accessibility import (
 )
 from solidaritynode_core.accessibility.weight import WeightFunction
 from solidaritynode_core.capacity import (
+    Allocation,
     CapacityComponent,
     FacilityServiceInputs,
     SourceLevel,
@@ -112,22 +115,29 @@ from solidaritynode_core.scenarios import apply_overlay, open_edges, slower_road
 from solidaritynode_core.service_gap.explanation import (
     CAUSES,
     GAP_STATE,
+    GAP_STATES,
     STATEMENT_LIMITS,
     CauseDraws,
     explain,
+    gap_states,
     state_causes,
 )
-from solidaritynode_core.service_gap.gap import service_gap
+from solidaritynode_core.service_gap.gap import ServiceGap, service_gap
 from solidaritynode_core.service_gap.what_if import LEFT_OUT_LIMIT, what_if
 from solidaritynode_core.uncertainty import (
     DEFAULT_INTERVAL,
     MissingParameterError,
     ParameterDraws,
     ParameterSetSampler,
+    difference_of_shares,
     expert_sigma,
+    summarise,
+    summarise_difference,
 )
 
 __all__ = [
+    "EFFECT_FACILITIES",
+    "EFFECT_SHARES",
     "FACILITY_INDICATORS",
     "INDICATORS",
     "PAPER1_MODEL_ID",
@@ -138,7 +148,7 @@ __all__ = [
 
 PAPER1_MODEL_ID = "paper1-service-gap"
 """Model id recorded on every run (Spec 01 §8.2)."""
-PAPER1_MODEL_VERSION = "0.15.0"
+PAPER1_MODEL_VERSION = "0.16.0"
 """Model version: bump whenever outputs can change (Spec 01 §8.2)."""
 
 _MAX_SAMPLES = 10_000
@@ -588,33 +598,161 @@ def _capacity(
     return IndexedValues.from_dataarray(functional), explanations, warnings, estimated
 
 
-def _cells(
-    name: str,
-    values: xr.DataArray,
-    skipped: set[tuple[str, str, str]],
-    cells: list[ResultCell],
-    samples: list[CellSamples],
-) -> None:
-    """Summaries (mean, 5th–95th percentile) and draws of one indicator (R23)."""
-    for unit in values.coords[Dim.UNIT.value].values.tolist():
-        for group in values.coords[Dim.GROUP.value].values.tolist():
-            for service in values.coords[Dim.SERVICE.value].values.tolist():
-                if (unit, group, service) in skipped:
-                    continue
-                draws = np.asarray(
-                    values.sel(
-                        {Dim.UNIT.value: unit, Dim.GROUP.value: group, Dim.SERVICE.value: service}
-                    ).values,
-                    dtype=np.float64,
-                )
-                samples.append(CellSamples(unit, group, service, STATIC_TIME, name, draws))
-                if np.isfinite(draws).all():
-                    low, high = np.quantile(draws, DEFAULT_INTERVAL)
-                    value: float | None = float(draws.mean())
-                    bounds: tuple[float | None, float | None] = (float(low), float(high))
-                else:  # gap ratio with D = 0 in some draw: not computable (R21)
-                    value, bounds = None, (None, None)
-                cells.append(ResultCell(unit, group, service, STATIC_TIME, name, value, *bounds))
+type NamedValues = Sequence[tuple[str, xr.DataArray]]
+"""Values of several indicators, by indicator id: unit × group × service × sample."""
+
+
+def _reported(gap: ServiceGap, coverage: NamedValues) -> NamedValues:
+    """The values of every indicator of the run, for one situation (Spec 01 §8.2)."""
+    klass = Dim.CAR_ACCESS_CLASS.value
+    by_class = gap.gap_by_class.to_dataarray()
+    return (
+        ("estimated_demand", gap.demand_by_class.to_dataarray().sum(klass)),
+        ("supply", gap.supply_by_class.to_dataarray().sum(klass)),
+        ("service_gap", gap.gap.to_dataarray()),
+        ("service_gap_ratio", gap.gap_ratio.to_dataarray()),
+        ("service_gap_car", by_class.sel({klass: "car"})),
+        ("service_gap_no_car", by_class.sel({klass: "no_car"})),
+        *coverage,
+    )
+
+
+def _samples(
+    reported: NamedValues, skipped: Collection[tuple[str, str, str]]
+) -> tuple[CellSamples, ...]:
+    """The draws of every reported cell (R23)."""
+    dims = (Dim.UNIT.value, Dim.GROUP.value, Dim.SERVICE.value)
+    out = []
+    for name, values in reported:
+        ordered = values.transpose(*dims, Dim.SAMPLE.value)
+        draws = np.asarray(ordered.values, dtype=np.float64)
+        units, groups, services = (ordered.coords[d].values.tolist() for d in dims)
+        for i, unit in enumerate(units):
+            for j, group in enumerate(groups):
+                for k, service in enumerate(services):
+                    if (unit, group, service) not in skipped:
+                        out.append(
+                            CellSamples(unit, group, service, STATIC_TIME, name, draws[i, j, k])
+                        )
+    return tuple(out)
+
+
+def _cell(s: CellSamples) -> ResultCell:
+    """Summary of one cell from its draws: mean and 5th–95th percentile (R23)."""
+    value: float | None = None  # gap ratio with D = 0 in some draw: not computable (R21)
+    bounds: tuple[float | None, float | None] = (None, None)
+    if np.isfinite(s.values).all():
+        low, high = np.quantile(s.values, DEFAULT_INTERVAL)
+        value, bounds = float(s.values.mean()), (float(low), float(high))
+    return ResultCell(s.unit, s.group, s.service, s.time, s.indicator, value, *bounds)
+
+
+EFFECT_SHARES = "effect_shares"
+"""Run table of a scenario: shares of draws with and without it, per core unit (#43)."""
+EFFECT_FACILITIES = "effect_facilities"
+"""Run table of a scenario: the coverage of each facility with and without it (#43)."""
+GAP_STATE_INDICATOR = "service_gap_state"
+"""Name of the gap states in the table ``effect_shares``."""
+
+
+@dataclass(frozen=True)
+class _Situation:
+    """What a run compares between the scenario and the current situation (#43)."""
+
+    gap: ServiceGap
+    coverage: NamedValues
+    ratio: IndexedValues
+    offered: Sequence[tuple[str, str]]
+    unreached: Collection[tuple[str, str]]
+
+
+def _share_of_states(
+    situation: _Situation,
+) -> dict[tuple[str, str, str, str], dict[str, float] | None]:
+    """Share of draws in each gap state and coverage category, per cell and indicator."""
+    out: dict[tuple[str, str, str, str], dict[str, float] | None] = {}
+    values = (
+        (GAP_STATE_INDICATOR, situation.gap.gap_ratio.to_dataarray()),
+        *situation.coverage,
+    )
+    for s in _samples(values, ()):
+        shares: dict[str, float] | None = None
+        if s.indicator == GAP_STATE_INDICATOR:
+            states = gap_states(s.values)
+            if (n := int((states >= 0).sum())) > 0:  # draws without demand have no state (R25)
+                shares = {g: float((states == i).sum() / n) for i, g in enumerate(GAP_STATES)}
+        elif (category := coverage_category(s.values)) is not None:
+            shares = dict(zip(COVERAGE_CATEGORIES, category.shares, strict=True))
+        out[(s.unit, s.group, s.service, s.indicator)] = shares
+    return out
+
+
+def _effect_shares(
+    after: _Situation, before: _Situation, skipped: Collection[tuple[str, str, str]]
+) -> list[dict[str, Any]]:
+    """Rows of ``effect_shares``: how likely each gap state and coverage category is (#43).
+
+    Per core unit, lens, service, indicator (``service_gap_state`` or an ``accessibility_*``) and
+    state: the share of draws with the scenario, without it, and the difference of the two
+    shares, which has no interval (ADR 0017, "Differences").
+    """
+    without = _share_of_states(before)
+    rows: list[dict[str, Any]] = []
+    for (unit, group, service, indicator), shares in _share_of_states(after).items():
+        other = without.get((unit, group, service, indicator))
+        if (unit, group, service) in skipped or shares is None or other is None:
+            continue
+        rows.extend(
+            {
+                "unit_id": unit,
+                "group_id": group,
+                "service_id": service,
+                "indicator": indicator,
+                "state": state,
+                "share": share,
+                "without": other[state],
+                "difference": difference_of_shares(share, other[state]),
+            }
+            for state, share in shares.items()
+        )
+    return rows
+
+
+def _effect_facilities(after: _Situation, before: _Situation) -> list[dict[str, Any]]:
+    """Rows of ``effect_facilities``: the coverage ``R_{f,s}`` with and without the scenario (#43).
+
+    Per facility and service: the median and 5th–95th percentile without the scenario and of the
+    draw-by-draw differences, the share of draws in which it changes, and the share of draws in
+    each coverage category without the scenario with the difference of the shares. A facility the
+    scenario adds, and one without demand on a side, has no difference.
+    """
+
+    def draws(situation: _Situation, key: tuple[str, str]) -> npt.NDArray[np.float64] | None:
+        if key not in situation.offered or key in situation.unreached:
+            return None
+        at = {Dim.FACILITY.value: key[0], Dim.SERVICE.value: key[1]}
+        values = situation.ratio.to_dataarray().sel(at).values
+        return np.atleast_1d(np.asarray(values, dtype=np.float64))
+
+    rows = []
+    for facility, service in after.offered:
+        a, b = draws(after, (facility, service)), draws(before, (facility, service))
+        without = summarise(b) if b is not None else None
+        difference = summarise_difference(a, b) if a is not None and b is not None else None
+        categories_a = _category_columns(coverage_category(a) if a is not None else None)
+        categories_b = _category_columns(coverage_category(b) if b is not None else None)
+        row: dict[str, Any] = {"facility_id": facility, "service_id": service}
+        for name, s in (("without", without), ("difference", difference)):
+            row[f"{name}_median"] = s.median if s else None
+            row[f"{name}_low"] = s.low if s else None
+            row[f"{name}_high"] = s.high if s else None
+        row["changed_share"] = difference.changed_share if difference else None
+        for name in COVERAGE_CATEGORIES:
+            p = f"p_{name}"
+            row[f"{p}_without"] = categories_b[p]
+            row[f"{p}_difference"] = difference_of_shares(categories_a[p], categories_b[p])
+        rows.append({**row, "unit": "coverage"})
+    return rows
 
 
 CHANGE_CAUSES = ("change", "trip", "hours", "capacity", "competition", "new_facility")
@@ -1221,7 +1359,7 @@ def _coverage_categories(
 def _facility_coverage(
     ratio: IndexedValues,
     offered: Sequence[tuple[str, str]],
-    unreached: set[tuple[str, str]],
+    unreached: Collection[tuple[str, str]],
 ) -> list[dict[str, Any]]:
     """Facility coverage ``R_{f,s}`` per facility and service, summarised over draws (R14, R20).
 
@@ -1489,7 +1627,12 @@ def run_paper1_service_gap(
         on the same draws, shared by the symmetric rule into the trip to the facilities and
         hours per person at the facilities, these split into capacity and competition, and the
         supply of the facilities the scenario adds, together and one by one, each with its
-        median and 5th–95th percentile; OQ-60);
+        median and 5th–95th percentile; OQ-60). With a scenario, also one without changes, the
+        draws of every cell in the current situation (``without``; ADR 0017, "Differences") and
+        the tables ``effect_shares`` (per cell: the share of draws in each gap state and
+        coverage category with and without the scenario, and their difference) and
+        ``effect_facilities`` (per facility and service: the coverage without the scenario and
+        the draw-by-draw differences);
         diagnostics with the parameter-set version, ``P1W``, the weight
         form, the traffic and parking parameters without a value (``car_time_defaults``),
         the slope function with the number of walking edges and of those without a slope, which
@@ -1505,8 +1648,9 @@ def run_paper1_service_gap(
         MissingParameterError: When all residents lack a parameter row they need (OQ-6).
 
     Spec: Spec 01 R1, R4–R12, R14–R23, §8.2; ADR 0021; OQ-2, OQ-3, OQ-5, OQ-6, OQ-28,
-    OQ-36, OQ-42, OQ-43, OQ-46, OQ-49, OQ-60.
+    OQ-36, OQ-42, OQ-43, OQ-46, OQ-49, OQ-60; ADR 0017 ("Differences").
     """
+    given = scenario is not None
     inputs = area.paper1
     if inputs is None:
         raise ValueError(
@@ -1659,27 +1803,47 @@ def run_paper1_service_gap(
     functional, explanations, warnings, estimated = _capacity(
         area, inputs, draws, services_cfg, facilities, changed, added
     )
-    allocation = TwoStepAllocator().allocate(functional, by_class, weights)
-    gap = service_gap(
-        by_class, allocation.supply, unit_of=dict(point_unit.items()), core_units=core
-    )
-    # Demand coverage per origin, then the population-weighted mean per unit (OQ-46 decision 4).
-    coverage = [
-        (name, _mean_by_unit(values, point_unit, point_share, core))
-        for name, values in _coverage(
-            allocation.ratio,
-            weights,
-            times["to_facility"],
-            draws,
-            travel,
-            lenses,
-            core_points,
-            weight,
+
+    def situation(
+        capacity: IndexedValues,
+        w: IndexedValues,
+        minutes: Mapping[TravelDirection, IndexedValues],
+        offers: Sequence[Mapping[str, Any]],
+    ) -> tuple[_Situation, Allocation]:
+        """Allocation, gap and coverage of one situation on the draws of the run."""
+        shared_out = TwoStepAllocator().allocate(capacity, by_class, w)
+        # Demand coverage per origin, then the population-weighted mean per unit (OQ-46 dec. 4).
+        covered = [
+            (name, _mean_by_unit(values, point_unit, point_share, core))
+            for name, values in _coverage(
+                shared_out.ratio,
+                w,
+                minutes["to_facility"],
+                draws,
+                travel,
+                lenses,
+                core_points,
+                weight,
+            )
+        ]
+        found = _Situation(
+            gap=service_gap(
+                by_class, shared_out.supply, unit_of=dict(point_unit.items()), core_units=core
+            ),
+            coverage=covered,
+            ratio=shared_out.ratio,
+            offered=sorted({(e["facility_id"], e["service_id"]) for e in offers}),
+            unreached={(str(f), str(s)) for f, s in shared_out.unreached},
         )
-    ]
+        return found, shared_out
+
+    now, allocation = situation(functional, weights, times, explanations)
+    gap = now.gap
+    before = now  # a scenario without changes is the current situation: differences of 0 (#43)
     causes: list[dict[str, Any]] = []
     if overlay is not None:
-        # Why the supply changes (OQ-60): the current situation on the same draws gives w, C.
+        # The current situation on the same draws: why the supply changes (OQ-60), and every
+        # result without the scenario (ADR 0017, "Differences"; #43).
         base_facilities = [str(f.id) for f in sorted(base_area.facilities, key=lambda f: f.id)]
         base_network: dict[TravelDirection, IndexedValues] = {
             d: _times(base_area, d, point_nodes, base_facilities)
@@ -1688,40 +1852,18 @@ def run_paper1_service_gap(
         base_times, _, _ = _car_times(
             base_area, base_inputs, draws, point_nodes, point_zone, base_facilities, base_network
         )
-        base_capacity, _, _, _ = _capacity(
+        base_capacity, base_offers, _, _ = _capacity(
             base_area, base_inputs, draws, services_cfg, base_facilities
         )
-        shared = share_supply_change(
-            by_class,
-            base_capacity,
-            _weights(base_times, draws, travel, lenses, weight),
-            functional,
-            weights,
-        )
+        base_weights = _weights(base_times, draws, travel, lenses, weight)
+        shared = share_supply_change(by_class, base_capacity, base_weights, functional, weights)
         causes = _change_causes(_sum_causes_by_unit(shared, point_unit), core, set(skipped), travel)
-    offered = sorted({(e["facility_id"], e["service_id"]) for e in explanations})
-    unreached = {(str(f), str(s)) for f, s in allocation.unreached}
+        before, _ = situation(base_capacity, base_weights, base_times, base_offers)
     progress(0.8)
 
     skipped_cells = set(skipped)
-    cells: list[ResultCell] = []
-    samples: list[CellSamples] = []
-    for name, values in (
-        ("estimated_demand", gap.demand_by_class.to_dataarray().sum(Dim.CAR_ACCESS_CLASS.value)),
-        ("supply", gap.supply_by_class.to_dataarray().sum(Dim.CAR_ACCESS_CLASS.value)),
-        ("service_gap", gap.gap.to_dataarray()),
-        ("service_gap_ratio", gap.gap_ratio.to_dataarray()),
-        (
-            "service_gap_car",
-            gap.gap_by_class.to_dataarray().sel({Dim.CAR_ACCESS_CLASS.value: "car"}),
-        ),
-        (
-            "service_gap_no_car",
-            gap.gap_by_class.to_dataarray().sel({Dim.CAR_ACCESS_CLASS.value: "no_car"}),
-        ),
-        *coverage,
-    ):
-        _cells(name, values, skipped_cells, cells, samples)
+    reported = _samples(_reported(gap, now.coverage), skipped_cells)
+    without = _samples(_reported(before.gap, before.coverage), skipped_cells) if given else None
 
     explanation_tables, cause_samples, explanation_diagnostics = _explanations(
         area,
@@ -1744,7 +1886,7 @@ def run_paper1_service_gap(
         point_share,
         travel,
     )
-    samples.extend(cause_samples)
+    samples = (*reported, *cause_samples)
 
     above = [
         {
@@ -1797,15 +1939,16 @@ def run_paper1_service_gap(
         model_id=PAPER1_MODEL_ID,
         model_version=PAPER1_MODEL_VERSION,
         indicators=INDICATORS,
-        cells=tuple(cells),
-        samples=tuple(samples),
+        cells=tuple(_cell(s) for s in reported),
+        samples=samples,
+        without=without,
         tables={
             "capacity": tuple(explanations),
-            "facility_coverage": tuple(_facility_coverage(allocation.ratio, offered, unreached)),
+            "facility_coverage": tuple(_facility_coverage(now.ratio, now.offered, now.unreached)),
             "nearest_facility": tuple(
-                _nearest(times, one_way, travel, offered, core, points, draws)
+                _nearest(times, one_way, travel, now.offered, core, points, draws)
             ),
-            "coverage_categories": tuple(_coverage_categories(coverage, skipped_cells)),
+            "coverage_categories": tuple(_coverage_categories(now.coverage, skipped_cells)),
             **explanation_tables,
             **(
                 {
@@ -1818,6 +1961,14 @@ def run_paper1_service_gap(
             ),
             **({"edge_effect_test": tuple(edge_rows)} if edge_summary else {}),
             **({"change_causes": tuple(causes)} if overlay is not None else {}),
+            **(
+                {
+                    EFFECT_SHARES: tuple(_effect_shares(now, before, skipped_cells)),
+                    EFFECT_FACILITIES: tuple(_effect_facilities(now, before)),
+                }
+                if given
+                else {}
+            ),
         },
         input_draws=tuple(
             InputDraws(row.parameter, dict(row.key), draws.draws[row.label]) for row in draws.rows
