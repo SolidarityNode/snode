@@ -16,6 +16,10 @@ under ``results_dir`` (ADR 0008), model tables in ``run_tables``. Totals across 
 are computed from the samples, never by adding medians: the municipality totals of the additive
 indicators (Spec 01 §4.5) are stored with the run as the table ``municipality_totals``, so they
 stay available after the samples are deleted.
+
+A scenario run of the Paper 1 model also gives its own effect: next to every value and total, the
+value without the scenario on the same draws, and the median and interval of the draw-by-draw
+differences (ADR 0017, "Differences"; #43).
 Results are stored for **core units only** (OQ-28); units with an edge-effect warning are
 flagged.
 """
@@ -30,7 +34,7 @@ import secrets
 import time
 import uuid
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -39,7 +43,16 @@ from solidaritynode_core.accessibility import BASELINE_WEIGHT_FORM
 from solidaritynode_core.model import ModelResult, ModelSpec, StudyArea, UnitId, get_registry
 from solidaritynode_core.model import Scenario as CoreScenario
 from solidaritynode_core.scenarios import check_references
-from solidaritynode_core.uncertainty import DEFAULT_INTERVAL, summarise_result, summarise_totals
+from solidaritynode_core.service_gap.paper1 import EFFECT_FACILITIES, EFFECT_SHARES
+from solidaritynode_core.uncertainty import (
+    DEFAULT_INTERVAL,
+    CellEffect,
+    TotalEffect,
+    summarise_effects,
+    summarise_result,
+    summarise_total_effects,
+    summarise_totals,
+)
 from sqlalchemy import Engine, Select, func, select, text
 from sqlalchemy.orm import Session
 
@@ -64,6 +77,7 @@ __all__ = [
     "BASELINE_MODEL_ID",
     "DEFAULT_MODEL_ID",
     "DEFAULT_SEED",
+    "EFFECT_COLUMNS",
     "RUN_JOB_KIND",
     "TOTALS_TABLE",
     "CreatedRun",
@@ -73,23 +87,42 @@ __all__ = [
     "choose_model",
     "create_run",
     "execute_run",
+    "gives_own_effect",
     "input_hash",
     "model_output",
     "needs_companion",
     "new_facility_problems",
     "parameter_rows",
     "reference_problems",
+    "result_diagnostics",
+    "result_interval",
     "run_inputs",
+    "same_content",
     "same_content_versions",
     "summary_rows",
+    "total_rows",
     "weight_form",
 ]
 
 DEFAULT_MODEL_ID = "diagnostic-v0"
-TOTALS_TABLE = "municipality_totals"
-"""Run table of the municipality totals of the additive indicators (Spec 01 §4.5)."""
 """Model of runs on packages without a parameter set, and of the companion runs that give the
 travel times of a scenario (#78)."""
+TOTALS_TABLE = "municipality_totals"
+"""Run table of the municipality totals of the additive indicators (Spec 01 §4.5)."""
+EFFECT_COLUMNS = (
+    "baseline",
+    "baseline_low",
+    "baseline_high",
+    "difference",
+    "difference_low",
+    "difference_high",
+    "changed_share",
+)
+"""What a scenario run stores next to a value or a total (ADR 0017, "Differences"; #43): the
+median and interval without the scenario, those of the draw-by-draw differences, and the share
+of draws that change."""
+OWN_EFFECT = "scenario_effect"
+"""Key of a run's diagnostics: the run computed the effect of its scenario itself (#43)."""
 BASELINE_MODEL_ID = "paper1-service-gap"
 """Model of every run on a package with a parameter set, with or without scenario changes
 (#72, #78)."""
@@ -132,6 +165,14 @@ def same_content_versions(scenario_id: uuid.UUID, version: int) -> Select[int]:
     return select(ScenarioVersion.version).where(
         ScenarioVersion.scenario_id == scenario_id, ScenarioVersion.body == body
     )
+
+
+def same_content(db: Session, a: Run, b: Run) -> bool:
+    """Whether two runs of one scenario are of versions with the same body (ADR 0017)."""
+    if a.is_baseline:  # every version of the current situation is the same empty overlay (ADR 0016)
+        return True
+    versions = db.scalars(same_content_versions(a.scenario_id, a.scenario_version))
+    return b.scenario_version in versions.all()
 
 
 def reference_problems(db: Session, body: ScenarioBody, data_version_id: int) -> list[str]:
@@ -498,6 +539,20 @@ class ModelOutput:
     config: Mapping[str, Any]
     metadata: Mapping[str, str]
 
+    @property
+    def own_effect(self) -> bool:
+        """Whether the result holds the current situation on the same draws (#43)."""
+        return self.result.without is not None
+
+
+def gives_own_effect(diagnostics: Mapping[str, Any] | None) -> bool:
+    """Whether a run or preview with these diagnostics stores the effect of its scenario (#43).
+
+    Runs of the current situation, of ``diagnostic-v0`` (which stores exact values without the
+    scenario) and of earlier versions of the Paper 1 model do not.
+    """
+    return bool((diagnostics or {}).get(OWN_EFFECT))
+
 
 def warned_units(db: Session, data_version_id: int) -> frozenset[str]:
     """The units of a data version with an edge-effect warning (OQ-28)."""
@@ -520,10 +575,13 @@ def model_output(
     *,
     warned: frozenset[str],
     metadata: Mapping[str, str],
+    is_baseline: bool = False,
 ) -> ModelOutput:
     """Execute ``model`` on ``area`` with ``scenario``, reporting progress to ``ctx``.
 
     The one place where the worker calls a model: for runs, samples recomputes and previews.
+    ``is_baseline``: a run of the current situation itself, which has no scenario and so no
+    effect of one; a scenario without changes has differences of 0 (#43).
     """
     delay = float(config.get("step_delay_s", 0))
 
@@ -533,14 +591,31 @@ def model_output(
             time.sleep(delay)
 
     model_config = {k: v for k, v in config.items() if k in model.default_config}
+    result = model.run(area, scenario, model_config, seed, progress)
+    if is_baseline:
+        tables = {k: v for k, v in result.tables.items() if k not in _EFFECT_TABLES}
+        result = replace(result, without=None, tables=tables)
     return ModelOutput(
-        result=model.run(area, scenario, model_config, seed, progress),
+        result=result,
         model=model,
         area_roles={str(u): str(r) for u, r in area.unit_roles.items()},
         warned=warned,
         config=config,
         metadata=metadata,
     )
+
+
+_EFFECT_TABLES = (EFFECT_FACILITIES, EFFECT_SHARES)
+
+
+def _effect_values(effect: CellEffect | TotalEffect) -> dict[str, float | None]:
+    """The :data:`EFFECT_COLUMNS` of a value or a total."""
+    b, d = effect.without, effect.difference
+    values = (
+        *((b.median, b.low, b.high) if b else (None,) * 3),
+        *((d.median, d.low, d.high, d.changed_share) if d else (None,) * 4),
+    )
+    return dict(zip(EFFECT_COLUMNS, values, strict=True))
 
 
 def result_interval(config: Mapping[str, Any]) -> tuple[float, ...]:
@@ -559,7 +634,20 @@ def summary_rows(out: ModelOutput, stored: ModelResult) -> list[dict[str, Any]]:
         stored: Its result with the samples at their stored precision
             (:func:`~solidaritynode_backend.services.samples.as_stored`), so the statistics can
             be reproduced exactly from the samples file.
+
+    A scenario run also gives the :data:`EFFECT_COLUMNS` of every value (#43); other runs give
+    only ``baseline``, when their model computes it.
     """
+    interval = result_interval(out.config)
+    if out.own_effect:
+        summaries = [
+            (x.cell, x.summary, _effect_values(e)) for x, e in summarise_effects(stored, interval)
+        ]
+    else:
+        summaries = [
+            (x.cell, x.summary, {**dict.fromkeys(EFFECT_COLUMNS), "baseline": x.cell.baseline})
+            for x in summarise_result(stored, interval)
+        ]
     return [
         {
             "unit_id": c.unit,
@@ -571,14 +659,56 @@ def summary_rows(out: ModelOutput, stored: ModelResult) -> list[dict[str, Any]]:
             "median": s.median if s else None,
             "low": s.low if s else None,
             "high": s.high if s else None,
-            "baseline": c.baseline,
+            **effect,
             "edge_effect_warning": c.unit in out.warned,
         }
-        for c, s in (
-            (x.cell, x.summary) for x in summarise_result(stored, result_interval(out.config))
-        )
+        for c, s, effect in summaries
         if out.area_roles.get(c.unit) == "core"
     ]
+
+
+def total_rows(out: ModelOutput, stored: ModelResult) -> list[dict[str, Any]]:
+    """Municipality totals, draw by draw over the core units (Spec 01 §4.5; ADR 0017).
+
+    A scenario run also gives the :data:`EFFECT_COLUMNS` of every total: the units are summed in
+    each draw, then the difference is taken (#43). ``stored`` as in :func:`summary_rows`.
+    """
+    core = sorted(UnitId(u) for u, role in out.area_roles.items() if role == "core")
+    if not core:
+        return []
+    interval = result_interval(out.config)
+    if out.own_effect:
+        totals = [
+            (x.total, _effect_values(x)) for x in summarise_total_effects(stored, core, interval)
+        ]
+    else:
+        totals = [(t, {}) for t in summarise_totals(stored, core, interval)]
+    return [
+        {
+            "indicator": t.indicator,
+            "group_id": t.group,
+            "service_id": t.service,
+            "time_label": t.time,
+            "mean": t.summary.mean if t.summary else None,
+            "median": t.summary.median if t.summary else None,
+            "low": t.summary.low if t.summary else None,
+            "high": t.summary.high if t.summary else None,
+            **effect,
+            "n_samples": t.summary.n_samples if t.summary else None,
+            "units": len(t.units),
+            "missing_units": list(t.missing_units),
+        }
+        for t, effect in totals
+    ]
+
+
+def result_diagnostics(out: ModelOutput) -> dict[str, Any]:
+    """The diagnostics of an execution, as stored with a run or a preview."""
+    return {
+        **out.result.diagnostics,
+        "diagnostic_model": out.model.diagnostic,
+        **({OWN_EFFECT: True} if out.own_effect else {}),
+    }
 
 
 def indicator_rows(result: ModelResult) -> list[dict[str, Any]]:
@@ -634,6 +764,7 @@ def run_model(
         data_version_id = run.data_version_id
         body = ScenarioBody.model_validate(version.body)
         code_version, model_version = run.code_version, run.model_version
+        is_baseline = run.is_baseline
     if require_same_code and code_version != settings.git_commit:
         raise RuntimeError(
             msg("run.queued_other_code", queued=code_version, current=settings.git_commit)
@@ -664,6 +795,7 @@ def run_model(
             "package_version": package_version,
             "data_version_id": str(data_version_id),
         },
+        is_baseline=is_baseline,
     )
 
 
@@ -687,11 +819,9 @@ def execute_run(
 
     # Summary statistics come from the samples, at the run's recorded quantile levels (ADR 0017)
     # and at their stored precision (ADR 0008), so they can be reproduced exactly from the file.
-    interval = result_interval(out.config)
     stored_result = as_stored(result, model.sample_dtype)
     rows = [{"run_id": run_id, **row} for row in summary_rows(out, stored_result)]
-    core_units = sorted(UnitId(u) for u, role in out.area_roles.items() if role == "core")
-    totals = summarise_totals(stored_result, core_units, interval) if core_units else ()
+    totals = total_rows(out, stored_result)
     samples_path = samples_file(settings, run_id)
     samples_sha256 = None
     inputs_sha256 = None
@@ -704,31 +834,17 @@ def execute_run(
             db.execute(
                 text(
                     "INSERT INTO run_results (run_id, unit_id, group_id, service_id, time_label, "
-                    "indicator, mean, median, low, high, baseline, edge_effect_warning) VALUES "
+                    f"indicator, mean, median, low, high, {', '.join(EFFECT_COLUMNS)}, "
+                    "edge_effect_warning) VALUES "
                     "(:run_id, :unit_id, :group_id, :service_id, :time_label, :indicator, :mean, "
-                    ":median, :low, :high, :baseline, :edge_effect_warning)"
+                    f":median, :low, :high, {', '.join(f':{c}' for c in EFFECT_COLUMNS)}, "
+                    ":edge_effect_warning)"
                 ),
                 rows,
             )
         tables = dict(result.tables)
         if totals:
-            # Municipality totals, draw by draw over the core units (Spec 01 §4.5; ADR 0017).
-            tables[TOTALS_TABLE] = tuple(
-                {
-                    "indicator": t.indicator,
-                    "group_id": t.group,
-                    "service_id": t.service,
-                    "time_label": t.time,
-                    "mean": t.summary.mean if t.summary else None,
-                    "median": t.summary.median if t.summary else None,
-                    "low": t.summary.low if t.summary else None,
-                    "high": t.summary.high if t.summary else None,
-                    "n_samples": t.summary.n_samples if t.summary else None,
-                    "units": len(t.units),
-                    "missing_units": list(t.missing_units),
-                }
-                for t in totals
-            )
+            tables[TOTALS_TABLE] = tuple(totals)
         for table, table_rows in tables.items():
             db.execute(
                 text(
@@ -740,7 +856,7 @@ def execute_run(
         stored = db.get(Run, run_id)
         assert stored is not None
         stored.indicators = indicator_rows(result)
-        stored.diagnostics = {**result.diagnostics, "diagnostic_model": model.diagnostic}
+        stored.diagnostics = result_diagnostics(out)
         stored.samples_path = str(samples_path) if result.samples else None
         stored.environment = execution_environment()
         stored.samples_sha256 = samples_sha256

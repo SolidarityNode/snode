@@ -712,8 +712,8 @@ export interface paths {
      * Get Preview Results
      * @description Summary values with their range, as ``GET /runs/{id}/results`` (core units only).
      *
-     *     The value without the changes and the difference come from ``current_situation_run_id`` and
-     *     are empty without one; ``diagnostic-v0`` computes both situations itself.
+     *     Each value has the value without the changes and the difference, computed in the preview on
+     *     the same draws, equal to those of a run of the same changes (ADR 0017).
      */
     get: operations["get_preview_results_previews__preview_id__results_get"];
     put?: never;
@@ -824,7 +824,11 @@ export interface paths {
      * @description Compare a run with the baseline run of its data version, or with another run.
      *
      *     Only runs of the same model are compared: the baseline is the latest succeeded baseline run
-     *     of the run's model (#72).
+     *     of the run's model with the same settings, or else the latest one (#72, #43).
+     *
+     *     When only the scenarios of the two runs differ, the difference is taken in each draw: its
+     *     median and interval. Otherwise it is the difference of the two medians, without an interval,
+     *     and ``not_paired`` names why (ADR 0017, "Differences").
      *
      *     Runs with different forms of the access weight are compared only for the same scenario with
      *     the same content on the same data version (OQ-43). ``other_differences`` names what else
@@ -878,8 +882,10 @@ export interface paths {
      * Run Results
      * @description Summary values per ``unit × group × service × time`` (core units only).
      *
-     *     A scenario run also gives the value without the scenario and the difference. For the Paper 1
-     *     model they are those of ``GET /runs/{id}/compare`` and are empty when no baseline run exists.
+     *     A scenario run also gives the value without the scenario, computed in the same run on the
+     *     same draws, and the median and interval of the draw-by-draw differences (``difference_kind``
+     *     ``draws``; ADR 0017). A Paper 1 run made before 0.16.0 takes them from the baseline run of
+     *     ``GET /runs/{id}/compare``, with the difference of the medians, or leaves them empty.
      */
     get: operations["run_results_runs__run_id__results_get"];
     put?: never;
@@ -968,7 +974,8 @@ export interface paths {
      * Run Summary
      * @description Which core units change with the scenario, for one indicator, group and service.
      *
-     *     A unit changes when its median with the scenario differs from its value without it. Units
+     *     A unit changes when its difference is not 0 in at least one draw (ADR 0017); in a run without
+     *     draw-by-draw differences, when its median differs from the value without the scenario. Units
      *     without a value without the scenario are counted apart (``without_baseline``).
      */
     get: operations["run_summary_runs__run_id__summary_get"];
@@ -995,7 +1002,10 @@ export interface paths {
      *     ``capacity``, ``facility_coverage``, ``nearest_facility`` and ``coverage_categories`` of
      *     ``paper1-service-gap`` (Spec 01 R14, R15–R18; OQ-46); ``change_causes`` of its scenario runs
      *     (why the supply changes: the trip, hours per person and each new facility, Spec 01 §8.4;
-     *     OQ-60); ``gap_explanations`` (per core unit and gap state, how often each cause is in each
+     *     OQ-60), and ``effect_shares`` (per core unit, the share of draws in each gap state and coverage
+     *     category with and without the scenario, and their difference) and ``effect_facilities`` (the
+     *     coverage of each facility without the scenario and the draw-by-draw differences; ADR 0017,
+     *     #43); ``gap_explanations`` (per core unit and gap state, how often each cause is in each
      *     state in the unit's draws and in the draws of all core units) and ``gap_statements`` (per core
      *     unit and cause, whether it is a standing difficulty and whether a high gap depends on it, with
      *     the measures; Spec 01 §4.4, R26; OQ-50); ``gap_what_if`` (for the whole area, how likely each
@@ -1030,7 +1040,8 @@ export interface paths {
      *     Computed by the worker, draw by draw over the core units (ADR 0017 ``summarise_total``), and
      *     stored with the run, so they stay available after its samples are deleted. Only indicators
      *     in service units per period are added (``additive``); shares and coverages have no total.
-     *     A run made before totals were stored answers 409.
+     *     A run made before totals were stored answers 409. A scenario run also gives each total
+     *     without the scenario and the difference, taken in each draw (#43).
      */
     get: operations["run_totals_runs__run_id__totals_get"];
     put?: never;
@@ -1591,8 +1602,28 @@ export interface components {
       before_high: number | null;
       /** Before Low */
       before_low: number | null;
+      /**
+       * Changed Share
+       * @description Share of draws, 0 to 1, in which the value changes (difference_kind draws)
+       */
+      changed_share?: number | null;
       /** Difference */
       difference: number;
+      /**
+       * Difference High
+       * @description Upper interval bound of the draw-by-draw differences
+       */
+      difference_high?: number | null;
+      /**
+       * Difference Kind
+       * @description draws: median and interval of the differences taken in each draw, in general not the difference of the two medians; medians: the difference of the two medians, without an interval; exact: the values have no uncertainty; null without a difference
+       */
+      difference_kind?: ("draws" | "medians" | "exact") | null;
+      /**
+       * Difference Low
+       * @description Lower interval bound of the draw-by-draw differences (difference_kind draws)
+       */
+      difference_low?: number | null;
       /** Unit Id */
       unit_id: string;
       /** Unit Name */
@@ -1607,6 +1638,14 @@ export interface components {
       cross_data_version: boolean;
       /** Label */
       label: string;
+      /**
+       * Not Paired
+       * @description Empty when the difference was taken in each draw of the two runs. Otherwise the difference is that of the two medians, without an interval, and this names why (ADR 0017). Indicators without uncertainty have an exact difference either way
+       */
+      not_paired: (
+        | ("parameter_set" | "seed" | "n_samples" | "model_version" | "interval_quantiles")
+        | ("data_version" | "weight_form" | "samples_deleted" | "samples_damaged" | "earlier_run")
+      )[];
       /**
        * Other Differences
        * @description What else differs between the runs, besides the scenario, the data version and the form of the access weight. Two forms are compared by the form alone only when this is empty (Spec 01 R10; OQ-43)
@@ -1627,10 +1666,36 @@ export interface components {
       a: components["schemas"]["IntervalOut"];
       b: components["schemas"]["IntervalOut"];
       /**
-       * Difference Of Medians
-       * @description Difference of the medians, A − B (not a difference of draws; ADR 0017)
+       * Changed
+       * @description Whether A and B differ: in at least one draw, or by their medians
+       * @default false
        */
-      difference_of_medians: number | null;
+      changed: boolean;
+      /**
+       * Changed Share
+       * @description Share of draws, 0 to 1, in which the value changes (difference_kind draws)
+       */
+      changed_share?: number | null;
+      /**
+       * Difference
+       * @description A − B, where both have a value; difference_kind says how it was taken
+       */
+      difference: number | null;
+      /**
+       * Difference High
+       * @description Upper interval bound of the draw-by-draw differences
+       */
+      difference_high?: number | null;
+      /**
+       * Difference Kind
+       * @description draws: median and interval of the differences taken in each draw, in general not the difference of the two medians; medians: the difference of the two medians, without an interval; exact: the values have no uncertainty; null without a difference
+       */
+      difference_kind?: ("draws" | "medians" | "exact") | null;
+      /**
+       * Difference Low
+       * @description Lower interval bound of the draw-by-draw differences (difference_kind draws)
+       */
+      difference_low?: number | null;
       /** Edge Effect Warning */
       edge_effect_warning: boolean;
       /** Group Id */
@@ -2568,10 +2633,36 @@ export interface components {
        */
       baseline_low?: number | null;
       /**
+       * Changed
+       * @description Whether the value changes with the scenario: in at least one draw when the difference was taken draw by draw, otherwise when the difference is not 0
+       * @default false
+       */
+      changed: boolean;
+      /**
+       * Changed Share
+       * @description Share of draws, 0 to 1, in which the value changes (difference_kind draws)
+       */
+      changed_share?: number | null;
+      /**
        * Difference
-       * @description With the scenario minus without it (median minus baseline), where both exist; same unit as the indicator
+       * @description With the scenario minus without it, where both exist; same unit as the indicator. difference_kind says how it was taken
        */
       difference?: number | null;
+      /**
+       * Difference High
+       * @description Upper interval bound of the draw-by-draw differences
+       */
+      difference_high?: number | null;
+      /**
+       * Difference Kind
+       * @description draws: median and interval of the differences taken in each draw, in general not the difference of the two medians; medians: the difference of the two medians, without an interval; exact: the values have no uncertainty; null without a difference
+       */
+      difference_kind?: ("draws" | "medians" | "exact") | null;
+      /**
+       * Difference Low
+       * @description Lower interval bound of the draw-by-draw differences (difference_kind draws)
+       */
+      difference_low?: number | null;
       /** Edge Effect Warning */
       edge_effect_warning: boolean;
       /** Group Id */
@@ -2600,8 +2691,9 @@ export interface components {
      * @description What changes with the scenario for one indicator, group and service (core units only).
      *
      *     ``after`` is the median with the scenario and ``before`` the value without it, each with its
-     *     interval; units are listed from the largest change to the smallest. Screens turn this into a
-     *     sentence.
+     *     interval. A unit is changed when its difference is not 0 in at least one draw; without common
+     *     draws, when the difference of the medians is not 0. Units are listed from the largest change
+     *     to the smallest. Screens turn this into a sentence.
      */
     ResultSummaryOut: {
       /** Changed */
@@ -3108,11 +3200,6 @@ export interface components {
        * Format: date-time
        */
       created_at: string;
-      /**
-       * Current Situation Run Id
-       * @description The run of the current situation the differences are taken from: same data, parameter set, model, seed and draws; null when there is none, and then a paper1-service-gap preview has no differences
-       */
-      current_situation_run_id: string | null;
       /** Data Version Id */
       data_version_id: number;
       /** Diagnostic */
@@ -3799,8 +3886,51 @@ export interface components {
      *     §4.5; ADR 0017). Groups and services are never added together. When a core unit has no
      *     value for the cell, the total is not computable: the statistics are null and the unit is in
      *     ``missing_units``.
+     *
+     *     A run of a scenario also gives the total without it and the difference, taken between the two
+     *     totals of the same draw (#43); both are null for the current situation and earlier runs.
      */
     TotalRow: {
+      /**
+       * Baseline
+       * @description Total without the scenario, on the same draws (median)
+       */
+      baseline?: number | null;
+      /**
+       * Baseline High
+       * @description Upper interval bound of the total without the scenario
+       */
+      baseline_high?: number | null;
+      /**
+       * Baseline Low
+       * @description Lower interval bound of the total without the scenario
+       */
+      baseline_low?: number | null;
+      /**
+       * Changed Share
+       * @description Share of draws, 0 to 1, in which the value changes (difference_kind draws)
+       */
+      changed_share?: number | null;
+      /**
+       * Difference
+       * @description Median of the draw-by-draw differences of the total
+       */
+      difference?: number | null;
+      /**
+       * Difference High
+       * @description Upper interval bound of the draw-by-draw differences
+       */
+      difference_high?: number | null;
+      /**
+       * Difference Kind
+       * @description draws: median and interval of the differences taken in each draw, in general not the difference of the two medians; medians: the difference of the two medians, without an interval; exact: the values have no uncertainty; null without a difference
+       */
+      difference_kind?: ("draws" | "medians" | "exact") | null;
+      /**
+       * Difference Low
+       * @description Lower interval bound of the draw-by-draw differences (difference_kind draws)
+       */
+      difference_low?: number | null;
       /** Group Id */
       group_id: string;
       /** High */
@@ -5561,6 +5691,8 @@ export interface operations {
           | "nearest_facility"
           | "coverage_categories"
           | "change_causes"
+          | "effect_shares"
+          | "effect_facilities"
           | "gap_explanations"
           | "gap_statements"
           | "gap_what_if"

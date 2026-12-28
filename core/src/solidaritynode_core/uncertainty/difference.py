@@ -44,6 +44,7 @@ __all__ = [
     "TotalEffect",
     "difference_of_shares",
     "summarise_difference",
+    "summarise_differences",
     "summarise_effects",
     "summarise_total_effects",
 ]
@@ -120,19 +121,53 @@ def summarise_difference(
     """
     a = np.asarray(with_scenario, dtype=np.float64)
     b = np.asarray(without, dtype=np.float64)
-    if a.shape != b.shape:
+    if a.ndim != 1 or a.shape != b.shape or a.size == 0:
         raise ValueError("a draw-by-draw difference needs the same draws on both sides")
-    differences = a - b
+    (difference,) = summarise_differences(a[np.newaxis], b[np.newaxis], interval)
+    if difference is None:
+        raise ValueError("draws must be finite")
+    return difference
+
+
+def summarise_differences(
+    with_scenario: npt.NDArray[np.float64],
+    without: npt.NDArray[np.float64],
+    interval: Sequence[float] = DEFAULT_INTERVAL,
+) -> tuple[DifferenceSummary | None, ...]:
+    """:func:`summarise_difference` for many values at once (ADR 0017; #43).
+
+    Args:
+        with_scenario: Draws with the scenario, one row per value and one column per joint draw.
+        without: Draws without it, same rows, columns and units.
+        interval: Quantile levels of the interval bounds.
+
+    Returns:
+        One summary per row; ``None`` for a row with a draw that is not finite on either side
+        (a value that is not computable).
+
+    Raises:
+        ValueError: If the shapes differ or there are no draws.
+    """
+    levels = check_interval(interval)
+    if with_scenario.ndim != 2 or with_scenario.shape != without.shape:
+        raise ValueError("draw-by-draw differences need the same draws on both sides")
+    if with_scenario.shape[0] == 0:
+        return ()
+    finite = np.isfinite(with_scenario).all(axis=1) & np.isfinite(without).all(axis=1)
+    differences = with_scenario[finite] - without[finite]
     differences[np.abs(differences) <= CHANGE_TOLERANCE] = 0.0
-    s = summarise(differences, interval)
-    return DifferenceSummary(
-        median=s.median,
-        low=s.low,
-        high=s.high,
-        interval=s.interval,
-        changed_share=float(np.count_nonzero(differences) / differences.size),
-        n_samples=s.n_samples,
-    )
+    n = differences.shape[1]
+    low, median, high = np.quantile(differences, [levels[0], 0.5, levels[1]], axis=1)
+    changed = np.count_nonzero(differences, axis=1) / n
+    found = iter(zip(median, low, high, changed, strict=True))
+    out: list[DifferenceSummary | None] = []
+    for ok in finite:
+        if not ok:
+            out.append(None)
+            continue
+        m, lo, hi, share = (float(x) for x in next(found))
+        out.append(DifferenceSummary(m, lo, hi, levels, share, n))
+    return tuple(out)
 
 
 def difference_of_shares(with_scenario: float | None, without: float | None) -> float | None:
@@ -183,8 +218,8 @@ def summarise_effects(
             :func:`~.summary.summarise_result`.
     """
     levels = check_interval(interval)
-    after = _by_cell(result.samples)
     before = _by_cell(_current_situation(result).samples)
+    after = _by_cell(result.samples)
     out = []
     for summary in summarise_result(result, levels):
         cell = summary.cell

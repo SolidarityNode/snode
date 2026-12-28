@@ -29,7 +29,7 @@ from solidaritynode_backend.services.packages import import_package, read_packag
 from solidaritynode_backend.services.parameter_set import parameter_set_sha256
 from solidaritynode_backend.services.retention import expire_samples
 from solidaritynode_backend.services.samples import file_sha256
-from tests.conftest import CLOSE_E02, PACKAGES, import_version, travel_times_run
+from tests.conftest import CLOSE_E02, PACKAGES, import_version, make_earlier_run, travel_times_run
 
 
 def _baselines(client) -> dict[str, dict]:  # type: ignore[no-untyped-def,type-arg]
@@ -44,7 +44,7 @@ def test_import_runs_the_baseline_with_paper1(as_admin, as_analyst, worker) -> N
     assert set(baselines) == {"paper1-service-gap", "diagnostic-v0"}
     main = as_analyst.get(f"/runs/{outcome['baseline_run_id']}").json()
     assert main["id"] == baselines["paper1-service-gap"]["id"]
-    assert (main["status"], main["model_version"]) == ("succeeded", "0.15.0")
+    assert (main["status"], main["model_version"]) == ("succeeded", "0.16.0")
     assert main["diagnostic"] is False
     assert main["all_residents"] is True
     assert main["parameter_set_version"] == "demo-study-area-a 1.0.0+local.0"
@@ -133,7 +133,7 @@ def test_scenarios_with_changes_run_paper1_with_a_diagnostic_companion(
     gap = [r for r in compared["rows"] if r["indicator"] == "service_gap"]
     assert gap
     assert all(r["a"]["low"] is not None and r["a"]["high"] is not None for r in gap)
-    assert any(r["difference_of_medians"] != 0 for r in gap)
+    assert any(r["difference"] != 0 for r in gap)
 
     # The companion compares with the diagnostic baseline, never across models.
     diag = as_analyst.get(f"/runs/{companion['id']}/compare").json()
@@ -174,8 +174,8 @@ def test_staff_plus_one_lowers_the_home_care_gap(as_admin, as_analyst, worker) -
     home_care = [
         r for r in compared["rows"] if r["indicator"] == "service_gap" and r["service_id"] == "S-HC"
     ]
-    assert all(r["difference_of_medians"] <= 1e-9 for r in home_care)
-    assert any(r["difference_of_medians"] < 0 for r in home_care)
+    assert all(r["difference"] <= 1e-9 for r in home_care)
+    assert any(r["difference"] < 0 for r in home_care)
 
 
 def test_a_new_facility_needs_the_source_level_of_each_input(as_analyst) -> None:  # type: ignore[no-untyped-def]
@@ -343,15 +343,21 @@ def test_a5_has_two_origins_and_their_gaps(as_admin, as_analyst, worker) -> None
 GAP = {"group": "ALL", "service": "S-HC", "indicator": "service_gap"}
 
 
+@pytest.mark.parametrize("earlier", [False, True])
 def test_the_run_page_and_the_comparison_agree_on_the_values_without_the_scenario(
-    as_admin, as_analyst, worker
+    as_admin, as_analyst, worker, engine, earlier
 ) -> None:  # type: ignore[no-untyped-def]
-    """#356: same value without the scenario and same difference, for every row of the run."""
+    """#356, #43: same value without the scenario and same difference, for every row of the run.
+
+    A run made before 0.16.0 takes them from a run of the current situation.
+    """
     outcome = import_version(as_admin, "1.0.0")
     worker.run_until_idle()
     sid = as_analyst.post("/scenarios", json=CLOSE_E02).json()["id"]
     run = as_analyst.post("/runs", json={"scenario_id": sid, "seed": 1}).json()
     worker.run_until_idle()
+    if earlier:
+        make_earlier_run(engine, run["id"])
 
     def check() -> str:
         compared = as_analyst.get(f"/runs/{run['id']}/compare").json()
@@ -366,16 +372,21 @@ def test_the_run_page_and_the_comparison_agree_on_the_values_without_the_scenari
                 c["b"]["low"],
                 c["b"]["high"],
             )
-            assert r["difference"] == c["difference_of_medians"]
+            for name in ("difference", "difference_low", "difference_high", "changed"):
+                assert r[name] == c[name]
+            assert (
+                r["difference_kind"] == c["difference_kind"] == ("medians" if earlier else "draws")
+            )
 
         gap = as_analyst.get(f"/runs/{run['id']}/results", params=GAP).json()
         assert {r["unit_id"] for r in gap} == {"A1", "A2", "A3", "A4", "A5", "A6"}
-        assert all(r["difference"] == r["median"] - r["baseline"] for r in gap)
+        if earlier:
+            assert all(r["difference"] == r["median"] - r["baseline"] for r in gap)
         assert all(r["baseline_low"] <= r["baseline"] <= r["baseline_high"] for r in gap)
 
-        # The sentence counts the units whose difference is not zero, with both ranges.
+        # The sentence counts the units that change, with both ranges.
         summary = as_analyst.get(f"/runs/{run['id']}/summary", params=GAP).json()
-        changed = {r["unit_id"]: r for r in gap if abs(r["difference"]) > 1e-9}
+        changed = {r["unit_id"]: r for r in gap if r["changed"]}
         assert "A3" in changed
         assert {c["unit_id"] for c in summary["changed"]} == set(changed)
         assert summary["unchanged"] == 6 - len(changed)
@@ -396,19 +407,20 @@ def test_the_run_page_and_the_comparison_agree_on_the_values_without_the_scenari
 
     assert check() == outcome["baseline_run_id"]
 
-    # After a newer run of the current situation, both follow that one.
+    # A newer run of the current situation with another seed changes nothing: both keep to the
+    # run with the same settings (#43).
     baseline = as_analyst.get(f"/runs/{outcome['baseline_run_id']}").json()
     again = as_admin.post("/runs", json={"scenario_id": baseline["scenario_id"], "seed": 2}).json()
     worker.run_until_idle()
-    assert check() == again["id"] != baseline["id"]
+    assert check() == baseline["id"] != again["id"]
 
     # A run of the current situation has no scenario to compare with.
     rows = as_analyst.get(f"/runs/{again['id']}/results", params=GAP).json()
     assert all(r["baseline"] is None and r["difference"] is None for r in rows)
 
 
-def test_without_a_baseline_run_the_values_without_the_scenario_stay_empty(
-    as_admin, as_analyst, worker
+def test_without_a_baseline_run_an_earlier_run_has_no_values_without_the_scenario(
+    as_admin, as_analyst, worker, engine
 ) -> None:  # type: ignore[no-untyped-def]
     outcome = import_version(as_admin, "1.0.0")
     assert as_admin.post(f"/runs/{outcome['baseline_run_id']}/cancel").status_code == 200
@@ -416,6 +428,10 @@ def test_without_a_baseline_run_the_values_without_the_scenario_stay_empty(
     run = as_analyst.post("/runs", json={"scenario_id": sid, "seed": 1}).json()
     worker.run_until_idle()
     assert as_analyst.get(f"/runs/{run['id']}/compare").status_code == 409
+    # The run needs no other run for its own effect (#43).
+    rows = as_analyst.get(f"/runs/{run['id']}/results", params=GAP).json()
+    assert all(r["difference_kind"] == "draws" for r in rows)
+    make_earlier_run(engine, run["id"])
     rows = as_analyst.get(f"/runs/{run['id']}/results", params=GAP).json()
     assert len(rows) == 6
     assert all(r["median"] is not None for r in rows)
@@ -453,9 +469,9 @@ def test_the_plain_cutoff_is_recorded_hashed_and_reaches_the_model(
     rows = [r for r in compared["rows"] if r["group_id"] == "ALL" and r["service_id"] == "S-SD"]
     demand = [r for r in rows if r["indicator"] == "estimated_demand"]
     assert demand
-    assert all(r["difference_of_medians"] == 0 for r in demand)
+    assert all(r["difference"] == 0 for r in demand)
     car = {r["unit_id"]: r for r in rows if r["indicator"] == "accessibility_car"}
-    assert car["A4"]["difference_of_medians"] > 0  # far by car: the curve gives it a low weight
+    assert car["A4"]["difference"] > 0  # far by car: the curve gives it a low weight
 
     # The export names the form; asking again for either form reuses its own run.
     archive = zipfile.ZipFile(io.BytesIO(as_analyst.get(f"/runs/{cutoff['id']}/export").content))

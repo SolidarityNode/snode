@@ -9,6 +9,7 @@ data version, or between two runs of the same scenario across data versions (lab
 from __future__ import annotations
 
 import uuid
+from collections.abc import Iterable, Mapping
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
@@ -30,13 +31,13 @@ from solidaritynode_backend.schemas.api import (
     ChangedUnitOut,
     CompareOut,
     CompareRow,
+    DifferenceKind,
     IndicatorOut,
     IntervalOut,
     KeepIn,
     NearestRouteOut,
     ResultRow,
     ResultSummaryOut,
-    RunDifference,
     RunIn,
     RunOut,
     TotalRow,
@@ -44,6 +45,11 @@ from solidaritynode_backend.schemas.api import (
     UnitRoutesOut,
 )
 from solidaritynode_backend.schemas.scenario import ScenarioBody
+from solidaritynode_backend.services.differences import (
+    cell_key,
+    other_differences,
+    run_differences,
+)
 from solidaritynode_backend.services.export import export_csv, export_gpkg, with_samples
 from solidaritynode_backend.services.parameter_overrides import effective_set
 from solidaritynode_backend.services.parameter_set import buffer_limit_warning
@@ -51,11 +57,14 @@ from solidaritynode_backend.services.retention import expires_at, request_recomp
 from solidaritynode_backend.services.runs import (
     BASELINE_MODEL_ID,
     DEFAULT_MODEL_ID,
+    EFFECT_COLUMNS,
     TOTALS_TABLE,
     RunInputError,
     baseline_runs,
     create_run,
+    gives_own_effect,
     needs_companion,
+    same_content,
     same_content_versions,
     weight_form,
 )
@@ -362,55 +371,94 @@ def _require_succeeded(db: Session, run: Run) -> None:
 def _baseline_run(db: Session, run: Run) -> Run | None:
     """The run without the scenario that ``run`` is compared with; ``None`` when there is none.
 
-    The latest succeeded baseline run of the same model on the same data version (#72). The
-    comparison and the run page both use it, so they show the same values (#356).
+    Among the succeeded baseline runs of the same model on the same data version (#72), the
+    latest one with the same parameter set, seed, draws and model version, or else the latest
+    one (#43). The page of a run that does not store its own effect uses it too (#356).
 
     A run with the plain cut-off (Spec 01 R10) never stands for the current situation of other
     runs. A scenario run is compared with a run of its own weight form, so the difference shows
     the scenario; a cut-off run of the current situation with the Gaussian one, so the
-    difference shows the form (OQ-43 decision 5): the latest one with the same parameter set,
-    seed and draws, or else the latest one, and the comparison then names what else differs.
+    difference shows the form (OQ-43 decision 5).
     """
     form = BASELINE_WEIGHT_FORM if run.is_baseline else weight_form(run) or BASELINE_WEIGHT_FORM
-    newest_first = baseline_runs(run.data_version_id, run.model_id, form)
-    if run.is_baseline and weight_form(run) not in (None, form):
-        candidates = db.scalars(newest_first).all()
-        same = (c for c in candidates if not _other_differences(run, c))
-        return next(same, candidates[0] if candidates else None)
-    return db.scalar(newest_first.limit(1))
+    candidates = db.scalars(baseline_runs(run.data_version_id, run.model_id, form)).all()
+    same = (c for c in candidates if not other_differences(run, c))
+    return next(same, candidates[0] if candidates else None)
 
 
-def _other_differences(a: Run, b: Run) -> list[RunDifference]:
-    """What differs between two runs besides scenario, data version and weight form (R10).
+def _difference_kind(deterministic: bool, paired: bool) -> DifferenceKind:
+    """How a difference is taken (ADR 0017, "Differences"): ``paired`` when the draws are."""
+    if deterministic:
+        return "exact"
+    return "draws" if paired else "medians"
 
-    The parameter set is compared by the SHA-256 of what is drawn, so a change of a source only
-    is no difference (ADR 0021).
+
+_NO_CHANGE = 1e-9
+"""Smallest difference that is shown as a change, where the draws are not compared."""
+
+
+def difference_fields(
+    kind: DifferenceKind,
+    a: float | None,
+    b: float | None,
+    drawn: Mapping[str, float | None] | None = None,
+) -> dict[str, Any]:
+    """The fields of a difference in the API (ADR 0017, "Differences"; #43).
+
+    Args:
+        kind: How it is taken; ``draws`` reads ``drawn``, the others subtract the medians.
+        a: Median with the scenario (or of run A).
+        b: Median without it (or of run B).
+        drawn: ``difference``, its bounds and ``changed_share`` of the draw-by-draw difference.
     """
-    config_a, config_b = a.config or {}, b.config or {}
-    differs: dict[RunDifference, bool] = {
-        "parameter_set": a.parameter_set_sha256 != b.parameter_set_sha256,
-        "seed": a.seed != b.seed,
-        "n_samples": config_a.get("n_samples") != config_b.get("n_samples"),
-        "model_version": a.model_version != b.model_version,
-        "interval_quantiles": config_a.get("interval_quantiles")
-        != config_b.get("interval_quantiles"),
+    empty = dict.fromkeys(("difference_low", "difference_high", "changed_share"))
+    if kind == "draws":
+        if drawn is None or drawn["difference"] is None:
+            return {**empty, "difference": None, "difference_kind": None, "changed": False}
+        return {
+            **{k: drawn[k] for k in ("difference", *empty)},
+            "difference_kind": kind,
+            "changed": bool(drawn["changed_share"]),
+        }
+    if a is None or b is None:
+        return {**empty, "difference": None, "difference_kind": None, "changed": False}
+    return {
+        **empty,
+        "difference": a - b,
+        "difference_kind": kind,
+        "changed": abs(a - b) > _NO_CHANGE,
     }
-    return [name for name, different in differs.items() if different]
 
 
-def _same_content(db: Session, a: Run, b: Run) -> bool:
-    """Whether two runs of one scenario are of versions with the same body (ADR 0017)."""
-    if a.is_baseline:  # every version of the current situation is the same empty overlay (ADR 0016)
-        return True
-    versions = db.scalars(same_content_versions(a.scenario_id, a.scenario_version))
-    return b.scenario_version in versions.all()
+def stored_rows(
+    rows: Iterable[Mapping[str, Any]],
+    indicators: Iterable[Mapping[str, Any]] | None,
+    diagnostics: Mapping[str, Any] | None,
+) -> list[ResultRow]:
+    """The stored values of a run or a preview, with the difference its scenario makes.
 
-
-def difference_of_medians(with_scenario: float | None, without: float | None) -> float | None:
-    """Difference of medians, the displayed central values (ADR 0017)."""
-    if with_scenario is None or without is None:
-        return None
-    return with_scenario - without
+    Args:
+        rows: Rows with the columns of ``run_results`` and ``unit_name``.
+        indicators: The indicators stored with it.
+        diagnostics: Its diagnostics.
+    """
+    exact = {i["id"] for i in indicators or [] if i["deterministic"]}
+    own = gives_own_effect(diagnostics)
+    out = []
+    for row in rows:
+        values = {k: v for k, v in row.items() if k not in EFFECT_COLUMNS}
+        b = row["baseline"]  # an exact value without the scenario has no range of its own
+        kind = _difference_kind(row["indicator"] in exact, own)
+        out.append(
+            ResultRow(
+                **values,
+                baseline=b,
+                baseline_low=b if row["baseline_low"] is None else row["baseline_low"],
+                baseline_high=b if row["baseline_high"] is None else row["baseline_high"],
+                **difference_fields(kind, row["median"], b, row),
+            )
+        )
+    return out
 
 
 def _results(
@@ -422,11 +470,10 @@ def _results(
 ) -> list[ResultRow]:
     rows = db.execute(
         text(
-            """
+            f"""
             SELECT r.unit_id, coalesce(f.properties->>'name', r.unit_id) AS unit_name,
                    r.group_id, r.service_id, r.time_label, r.indicator, r.mean, r.median, r.low,
-                   r.high,
-                   r.baseline, r.baseline AS baseline_low, r.baseline AS baseline_high,
+                   r.high, {", ".join(f"r.{c}" for c in EFFECT_COLUMNS)},
                    r.edge_effect_warning
             FROM run_results r
             LEFT JOIN data_features f ON f.data_version_id = :dv AND f.layer = 'spatial_units'
@@ -440,10 +487,7 @@ def _results(
         ),
         {"run": run.id, "dv": run.data_version_id, "g": group, "s": service, "i": indicator},
     ).mappings()
-    return [
-        ResultRow(**row, difference=difference_of_medians(row["median"], row["baseline"]))
-        for row in rows
-    ]
+    return stored_rows([dict(r) for r in rows], run.indicators, run.diagnostics)
 
 
 def _results_with_baseline(
@@ -455,25 +499,14 @@ def _results_with_baseline(
 ) -> list[ResultRow]:
     """The rows of ``run`` with the values without the scenario, as its screens show them (#356).
 
-    ``diagnostic-v0`` computes both situations in one run and stores the value without the
-    scenario. The Paper 1 model computes one situation per run, so for a scenario run the values
-    come from the baseline run of :func:`compare_runs`; without one they stay empty.
+    A run computes both situations and stores them (ADR 0017, "Differences"; #43). A Paper 1 run
+    made before that computed one: its values without the scenario come from the baseline run of
+    :func:`compare_runs`, with the difference of the medians; without one they stay empty.
     """
     rows = _results(db, run, group, service, indicator)
-    if run.is_baseline or run.model_id != BASELINE_MODEL_ID:
+    if run.is_baseline or run.model_id != BASELINE_MODEL_ID or gives_own_effect(run.diagnostics):
         return rows
-    return with_current_situation(db, rows, _baseline_run(db, run), group, service, indicator)
-
-
-def with_current_situation(
-    db: Session,
-    rows: list[ResultRow],
-    baseline: Run | None,
-    group: str | None = None,
-    service: str | None = None,
-    indicator: str | None = None,
-) -> list[ResultRow]:
-    """``rows`` with the values of the run ``baseline`` and the difference (unchanged if none)."""
+    baseline = _baseline_run(db, run)
     if baseline is None:
         return rows
     without = {
@@ -489,7 +522,7 @@ def with_current_situation(
                     "baseline": b.median,
                     "baseline_low": b.low,
                     "baseline_high": b.high,
-                    "difference": difference_of_medians(r.median, b.median),
+                    **difference_fields("medians", r.median, b.median),
                 }
             )
         filled.append(r)
@@ -507,8 +540,10 @@ def run_results(
 ) -> list[ResultRow]:
     """Summary values per ``unit × group × service × time`` (core units only).
 
-    A scenario run also gives the value without the scenario and the difference. For the Paper 1
-    model they are those of ``GET /runs/{id}/compare`` and are empty when no baseline run exists.
+    A scenario run also gives the value without the scenario, computed in the same run on the
+    same draws, and the median and interval of the draw-by-draw differences (``difference_kind``
+    ``draws``; ADR 0017). A Paper 1 run made before 0.16.0 takes them from the baseline run of
+    ``GET /runs/{id}/compare``, with the difference of the medians, or leaves them empty.
     """
     run = get_visible_run(db, run_id, user)
     _require_succeeded(db, run)
@@ -533,7 +568,8 @@ def run_totals(
     Computed by the worker, draw by draw over the core units (ADR 0017 ``summarise_total``), and
     stored with the run, so they stay available after its samples are deleted. Only indicators
     in service units per period are added (``additive``); shares and coverages have no total.
-    A run made before totals were stored answers 409.
+    A run made before totals were stored answers 409. A scenario run also gives each total
+    without the scenario and the difference, taken in each draw (#43).
     """
     run = get_visible_run(db, run_id, user)
     _require_succeeded(db, run)
@@ -546,7 +582,7 @@ def run_totals(
             raise HTTPException(status.HTTP_409_CONFLICT, msg("error.no_totals"))
         return []  # no additive indicator, so no total (for example the diagnostic model)
     return [
-        TotalRow(**row)
+        TotalRow(**row, difference_kind=None if row.get("difference") is None else "draws")
         for row in rows
         if (group is None or row["group_id"] == group)
         and (service is None or row["service_id"] == service)
@@ -565,7 +601,8 @@ def run_summary(
 ) -> ResultSummaryOut:
     """Which core units change with the scenario, for one indicator, group and service.
 
-    A unit changes when its median with the scenario differs from its value without it. Units
+    A unit changes when its difference is not 0 in at least one draw (ADR 0017); in a run without
+    draw-by-draw differences, when its median differs from the value without the scenario. Units
     without a value without the scenario are counted apart (``without_baseline``).
     """
     run = get_visible_run(db, run_id, user)
@@ -583,14 +620,18 @@ def run_summary(
                 after_low=r.low,
                 after_high=r.high,
                 difference=r.difference,
+                difference_low=r.difference_low,
+                difference_high=r.difference_high,
+                difference_kind=r.difference_kind,
+                changed_share=r.changed_share,
             )
             for r in rows
-            if r.difference is not None
+            if r.changed
+            and r.difference is not None
             and r.baseline is not None
             and r.median is not None
-            and abs(r.difference) > 1e-9
         ),
-        key=lambda c: (-abs(c.difference), c.unit_id),
+        key=lambda c: (-abs(c.difference), -(c.changed_share or 0), c.unit_id),
     )
     without = sum(1 for r in rows if r.difference is None)
     return ResultSummaryOut(
@@ -615,6 +656,8 @@ def run_table(
         "nearest_facility",
         "coverage_categories",
         "change_causes",
+        "effect_shares",
+        "effect_facilities",
         "gap_explanations",
         "gap_statements",
         "gap_what_if",
@@ -632,7 +675,10 @@ def run_table(
     ``capacity``, ``facility_coverage``, ``nearest_facility`` and ``coverage_categories`` of
     ``paper1-service-gap`` (Spec 01 R14, R15–R18; OQ-46); ``change_causes`` of its scenario runs
     (why the supply changes: the trip, hours per person and each new facility, Spec 01 §8.4;
-    OQ-60); ``gap_explanations`` (per core unit and gap state, how often each cause is in each
+    OQ-60), and ``effect_shares`` (per core unit, the share of draws in each gap state and coverage
+    category with and without the scenario, and their difference) and ``effect_facilities`` (the
+    coverage of each facility without the scenario and the draw-by-draw differences; ADR 0017,
+    #43); ``gap_explanations`` (per core unit and gap state, how often each cause is in each
     state in the unit's draws and in the draws of all core units) and ``gap_statements`` (per core
     unit and cause, whether it is a standing difficulty and whether a high gap depends on it, with
     the measures; Spec 01 §4.4, R26; OQ-50); ``gap_what_if`` (for the whole area, how likely each
@@ -714,7 +760,11 @@ def compare_runs(
     """Compare a run with the baseline run of its data version, or with another run.
 
     Only runs of the same model are compared: the baseline is the latest succeeded baseline run
-    of the run's model (#72).
+    of the run's model with the same settings, or else the latest one (#72, #43).
+
+    When only the scenarios of the two runs differ, the difference is taken in each draw: its
+    median and interval. Otherwise it is the difference of the two medians, without an interval,
+    and ``not_paired`` names why (ADR 0017, "Differences").
 
     Runs with different forms of the access weight are compared only for the same scenario with
     the same content on the same data version (OQ-43). ``other_differences`` names what else
@@ -752,13 +802,18 @@ def compare_runs(
             msg("error.compare_data_versions", a=a.package_version, b=b.package_version),
         )
     if weight_form(a) != weight_form(b) and (
-        cross or a.scenario_id != b.scenario_id or not _same_content(db, a, b)
+        cross or a.scenario_id != b.scenario_id or not same_content(db, a, b)
     ):
         raise HTTPException(status.HTTP_409_CONFLICT, msg("error.compare_weight_forms"))
-    rows_b = {(r.unit_id, r.group_id, r.service_id, r.indicator): r for r in _results(db, b)}
+    results_a, results_b = _results(db, a), _results(db, b)
+    drawn = run_differences(db, a, b, results_a, results_b)
+    rows_b = {cell_key(r): r for r in results_b}
+    exact = {i["id"] for i in a.indicators or [] if i["deterministic"]}
     rows = []
-    for r in _results(db, a):
-        o = rows_b.get((r.unit_id, r.group_id, r.service_id, r.indicator))
+    for r in results_a:
+        o = rows_b.get(cell_key(r))
+        d = drawn.by_cell.get(cell_key(r))
+        kind = _difference_kind(r.indicator in exact, paired=not drawn.not_paired)
         rows.append(
             CompareRow(
                 unit_id=r.unit_id,
@@ -773,7 +828,19 @@ def compare_runs(
                     low=o.low if o else None,
                     high=o.high if o else None,
                 ),
-                difference_of_medians=difference_of_medians(r.median, o.median if o else None),
+                **difference_fields(
+                    kind,
+                    r.median,
+                    o.median if o else None,
+                    None
+                    if d is None
+                    else {
+                        "difference": d.median,
+                        "difference_low": d.low,
+                        "difference_high": d.high,
+                        "changed_share": d.changed_share,
+                    },
+                ),
                 edge_effect_warning=r.edge_effect_warning or bool(o and o.edge_effect_warning),
             )
         )
@@ -787,7 +854,8 @@ def compare_runs(
         run_b=run_out(db, b, user),
         cross_data_version=cross,
         label=label,
-        other_differences=_other_differences(a, b),
+        other_differences=other_differences(a, b),
+        not_paired=drawn.not_paired,
         rows=rows,
     )
 

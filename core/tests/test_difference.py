@@ -30,6 +30,7 @@ from solidaritynode_core.uncertainty import (
     difference_of_shares,
     summarise,
     summarise_difference,
+    summarise_differences,
     summarise_effects,
     summarise_total_effects,
 )
@@ -79,6 +80,16 @@ def test_a_value_that_changes_in_fewer_than_half_of_the_draws_is_changed() -> No
 def test_the_draws_must_be_the_same() -> None:
     with pytest.raises(ValueError, match="same draws"):
         summarise_difference([1.0, 2.0], [1.0])
+
+
+def test_many_values_at_once_equal_one_by_one() -> None:
+    rng = np.random.default_rng(3)
+    after, before = rng.normal(size=(4, 101)), rng.normal(size=(4, 101))
+    before[2, 5] = np.nan
+    rows = summarise_differences(after, before, (0.1, 0.8))
+    assert rows[2] is None
+    for i in (0, 1, 3):
+        assert rows[i] == summarise_difference(after[i], before[i], (0.1, 0.8))
 
 
 def test_a_probability_is_the_difference_of_two_shares() -> None:

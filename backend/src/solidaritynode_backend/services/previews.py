@@ -29,18 +29,19 @@ from datetime import timedelta
 from typing import Any
 
 from solidaritynode_core.model import get_registry
-from sqlalchemy import Engine, RowMapping, select, text
+from sqlalchemy import Engine, RowMapping, text
 from sqlalchemy.orm import Session
 
 from solidaritynode_backend.config import Settings
 from solidaritynode_backend.jobs import JobCancelledError, JobContext, PostgresJobRunner
 from solidaritynode_backend.messages import msg
-from solidaritynode_backend.orm import DataVersion, Job, Run
+from solidaritynode_backend.orm import DataVersion
 from solidaritynode_backend.schemas.scenario import ScenarioBody
 from solidaritynode_backend.services.runs import (
-    BASELINE_MODEL_ID,
+    EFFECT_COLUMNS,
     indicator_rows,
     model_output,
+    result_diagnostics,
     run_inputs,
     summary_rows,
     warned_units,
@@ -53,7 +54,6 @@ __all__ = [
     "PREVIEW_JOB_KIND",
     "PREVIEW_KEEP",
     "create_preview",
-    "current_situation_run",
     "delete_preview",
     "execute_preview",
     "expire_previews",
@@ -180,16 +180,17 @@ def preview_results(
         dict(row)
         for row in db.execute(
             text(
-                """
+                f"""
                 SELECT r.unit_id, coalesce(f.properties->>'name', r.unit_id) AS unit_name,
                        r.group_id, r.service_id, r.time_label, r.indicator, r.mean, r.median,
-                       r.low, r.high, r.baseline, r.baseline AS baseline_low,
-                       r.baseline AS baseline_high, r.edge_effect_warning
+                       r.low, r.high, {", ".join(f"r.{c}" for c in EFFECT_COLUMNS)},
+                       r.edge_effect_warning
                 FROM jobs j
                 CROSS JOIN LATERAL jsonb_to_recordset(j.payload->'results') AS r(
                     unit_id text, group_id text, service_id text, time_label text,
                     indicator text, mean float8, median float8, low float8, high float8,
-                    baseline float8, edge_effect_warning boolean)
+                    {", ".join(f"{c} float8" for c in EFFECT_COLUMNS)},
+                    edge_effect_warning boolean)
                 LEFT JOIN data_features f ON f.data_version_id = :dv
                      AND f.layer = 'spatial_units' AND f.feature_id = r.unit_id
                 WHERE j.id = :id
@@ -202,38 +203,6 @@ def preview_results(
             {"id": preview_id, "dv": data_version_id, "g": group, "s": service, "i": indicator},
         ).mappings()
     ]
-
-
-def current_situation_run(db: Session, inputs: Mapping[str, Any]) -> Run | None:
-    """The newest finished run of the current situation computed like this preview, or ``None``.
-
-    Same data version, model and version, parameter set (by the SHA-256 of what is drawn), seed
-    and configuration (number of draws, weight form, quantiles), so the difference shows only the
-    changes: both sides use the same draws (Spec 01 R28). ``None`` for ``diagnostic-v0``, which
-    computes both situations itself.
-    """
-    if inputs["model_id"] != BASELINE_MODEL_ID:
-        return None
-
-    def settings_of(config: Mapping[str, Any]) -> dict[str, Any]:
-        return {k: v for k, v in config.items() if k != "step_delay_s"}  # a pause, no result
-
-    candidates = db.scalars(
-        select(Run)
-        .join(Job, Job.id == Run.job_id)
-        .where(
-            Run.is_baseline,
-            Run.data_version_id == inputs["data_version_id"],
-            Run.model_id == inputs["model_id"],
-            Run.model_version == inputs["model_version"],
-            Run.parameter_set_sha256.is_not_distinct_from(inputs.get("parameter_set_sha256")),
-            Run.seed == inputs["seed"],
-            Job.status == "succeeded",
-        )
-        .order_by(Run.created_at.desc())
-    )
-    wanted = settings_of(inputs["config"])
-    return next((run for run in candidates if settings_of(run.config) == wanted), None)
 
 
 def execute_preview(
@@ -265,7 +234,7 @@ def execute_preview(
     )
     results = {
         "indicators": indicator_rows(out.result),
-        "diagnostics": {**out.result.diagnostics, "diagnostic_model": model.diagnostic},
+        "diagnostics": result_diagnostics(out),
         "results": summary_rows(out, as_stored(out.result, model.sample_dtype)),
     }
     with engine.begin() as conn:

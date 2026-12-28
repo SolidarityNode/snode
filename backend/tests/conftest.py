@@ -232,3 +232,21 @@ def travel_times_run(client: TestClient, body: dict[str, Any]) -> dict[str, Any]
     companion = created.json()["travel_times_run_id"]
     assert companion is not None, created.json()
     return dict(client.get(f"/runs/{companion}").json())
+
+
+def make_earlier_run(engine: Engine, run_id: str) -> None:
+    """Turn a scenario run into one made before runs stored their own effect (#43)."""
+    empty = ("baseline", "baseline_low", "baseline_high", "changed_share")
+    empty += ("difference", "difference_low", "difference_high")
+    with engine.begin() as conn:
+        conn.execute(
+            text(
+                f"UPDATE run_results SET {', '.join(f'{c} = NULL' for c in empty)} "
+                "WHERE run_id = :r"
+            ),
+            {"r": run_id},
+        )
+        conn.execute(
+            text("UPDATE runs SET diagnostics = diagnostics - 'scenario_effect' WHERE id = :r"),
+            {"r": run_id},
+        )

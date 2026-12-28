@@ -21,6 +21,7 @@ from solidaritynode_core.uncertainty.difference import (
     TotalEffect,
     difference_of_shares,
     summarise_difference,
+    summarise_differences,
     summarise_effects,
     summarise_total_effects,
 )
@@ -84,6 +85,7 @@ __all__ = [
     "run_monte_carlo",
     "summarise",
     "summarise_difference",
+    "summarise_differences",
     "summarise_effects",
     "summarise_result",
     "summarise_total",
