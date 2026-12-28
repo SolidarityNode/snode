@@ -115,9 +115,8 @@ Spec 00 §3: a **run** is one **immutable** execution of a scenario and records 
   unchanged. The hash covers what is drawn, not sources or notes (ADR 0021). Implemented in #72.
 - The comparison shows a **difference of medians** (labelled so in the UI, the API field
   `difference_of_medians` and its description). There is no comparison export yet; the run
-  export has no difference column.
-- The uncertainty of a difference: decided on 2026-12-26 (#43), see "Differences"
-  below. Until #43 is implemented, the screens show the difference of medians.
+  export has no difference column. Replaced by "Differences" below (#43): the fields are
+  `difference`, its bounds and `difference_kind`, also in the run export.
 
 ### Open for later (from UAT, no code now)
 
@@ -191,6 +190,14 @@ An interval for the change between two data versions is a separate question and 
   the causes of a change (OQ-60). This choice is one of consistency; the sources do not prescribe it.
 - The run already computes access and capacity of the current situation on its own draws, for the
   causes of a change (OQ-60). The rest of the calculation is added; its cost is measured in #43.
+
+**Implemented in #43** (`paper1-service-gap` 0.16.0). `run_results` and the table
+`municipality_totals` hold `baseline`, `difference` (each with its bounds) and `changed_share`;
+the tables `effect_shares` and `effect_facilities` hold the shares of draws and the coverage of
+the facilities. The API names the kind of each difference (`difference_kind`: `draws`, `medians`
+or `exact`), and `not_paired` on a comparison names why it has no interval. Two scenarios are
+compared draw by draw in the request, from the two samples files: reading and a vectorised
+subtraction, no model.
 
 **Rejected:** the difference of medians with a draw-by-draw interval (the number is not the middle
 of its interval and can fall outside it); showing both numbers (two answers to one question);
@@ -294,11 +301,8 @@ The scope was decided by the maintainer (OQ-61). Implemented: the job and the AP
   it; for everyone else, administrators included, it does not exist.
 - **Refusals.** Changes that do not resolve against the active data are refused with the answer
   of `POST /runs`; the earlier preview then stays.
-- **Difference from the current situation.** Shown only when a finished run of the current
-  situation exists with the same data version, model version, parameter set, seed and
-  configuration, so both sides use the same draws. Otherwise the values have no difference.
-  Amended 2026-12-26 (#43, to be implemented there): a preview computes its own difference, as a
-  run does, so it always has one and it equals that of the run.
+- **Difference from the current situation.** Amended 2026-12-26 (#43): a preview computes its own
+  difference, as a run does, so it always has one and it equals that of the run.
 - **Updates.** A preview queued before an update of the platform fails and must be started again,
   like a run.
 
