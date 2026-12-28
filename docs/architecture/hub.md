@@ -55,6 +55,21 @@ sequenceDiagram
 A manual edit (`POST /hub/facilities/edits`) is turned into template rows and follows the same
 path, as changeset kind `manual`.
 
+A correction of a network edge (`POST /hub/edges/edits`, `services/hub/edges.py`, migration 0024;
+DP-003 step 5c) is a changeset of kind `edge` with its own checks. Approving it queues the
+connectivity check of ADR 0024. The correction stays on the edge, and every base step applies it
+again to what the source gives. An advisory lock keeps an approval and a base step apart.
+
+```mermaid
+flowchart LR
+    F["Form: direction, minutes,<br/>closable"] --> CS["Changeset, kind edge<br/>(pending)"]
+    CS -->|reject| X["History of changesets"]
+    CS -->|approve| E[("hub_features<br/>edge + its correction")]
+    E --> J["Job hub_network_check:<br/>connectivity per mode"] --> R[("processing record<br/>network_check")]
+    E --> U["Study areas with the edge:<br/>update available"]
+    B["Base step"] -->|"source values,<br/>correction applied again"| E
+```
+
 ## Publishing and propagation
 
 ```mermaid
@@ -204,7 +219,7 @@ flowchart LR
 
 ## Notes
 
-- Long work (base step, package assembly) runs in the worker (ADR 0006) with progress and
+- Long work (base step, connectivity check, package assembly) runs in the worker (ADR 0006) with progress and
   cancellation; a cancelled or failed job stores nothing (one transaction).
 - Sources are copied and hashed in 1 MiB chunks; GeoPackages are read row by row with a
   bounding-box prefilter; CSV sources are streamed. Nothing loads a national file whole.

@@ -142,6 +142,29 @@ flowchart TD
    `steps` (ADR 0013). A slope measured along the edge from a DEM is #105. An edge with no time
    for a mode either way is not passable by that mode (a footpath, a flight of steps); an edge
    needs a time for at least one mode.
+5c. **Corrections made in the hub** (#188, ADR 0014, ADR 0024). The direction and the minutes of an
+   edge per mode, and whether a scenario may close it (`closable`), can be corrected in the hub
+   without a new source: **Road network of this municipality** on the municipality page. The form
+   makes a changeset of kind `edge`. An administrator approves it, as for facility edits (DP-004).
+   Geometry, length and nodes change only with a new version of the network source
+   ([Networks in QGIS](network-qgis.md)).
+      1. *Checks of the form* (errors): an open direction needs minutes above 0; a closed one has
+         none; at least one mode can use the edge.
+      2. *Approval* writes the values to the edge and a processing record (kind
+         `network_changeset`). It is refused if the edge changed after the preview or while a base
+         step updates the network. The edge keeps the source's value next to the corrected one.
+      3. *Connectivity* (ADR 0024) is checked again in the background (record kind
+         `network_check`), as in the checks below, on the hub's network of the municipalities that
+         the municipality's latest base step covered.
+      4. *The next base steps* put the corrected values back on the edge that the source gives,
+         before the checks (`hub.base.corrections_kept`, info). Other values follow the source. A
+         corrected value that the source changed stays, with a warning in every base step until
+         the edge is corrected again (`hub.base.correction_source_changed`). When the source comes
+         to agree with a correction, the source's value is used from then on. A correction belongs
+         to the edge as drawn: if the source gives it other nodes or turns it round, the correction
+         is not kept (`hub.base.correction_dropped`, warning).
+      5. The network keeps the licence of its source. The package names the changeset under
+         `provenance`; a version with corrections only is a patch version (DP-006).
 6. **Unit nodes**: `centroid_node_code` of the source if present; otherwise the network node
    nearest to `ST_PointOnSurface(unit)`. *Assumption*, reported as `hub.base.centroid_rule`.
 7. **Ids**: official codes of the source (`municipality_code`, `unit_code`, `node_code`,
@@ -165,7 +188,7 @@ flowchart TD
 | Table | Content |
 | --- | --- |
 | `hub_features` | `municipalities`, `spatial_units` (with `population`, `total_population` where known, and `centroid_node_id`), `network_nodes`, `network_edges`; `quality` from the source, `processing_note` `DP-003` |
-| `hub_processing_records` | one record per run (kind `onboarding_base`) |
+| `hub_processing_records` | one record per run (kind `onboarding_base`); per approved correction of an edge, one of kind `network_changeset` and one of kind `network_check` |
 
 ## Checks
 - [x] CRS of every source table is an EPSG code (error otherwise); reprojection reported
@@ -185,6 +208,10 @@ flowchart TD
       but has no way out (`hub.base.unit_no_exit`) or neither (`hub.base.unit_disconnected`)
       (warnings, not errors: data near the edge of an area has such cases). The package import
       preview repeats the check for units and facilities.
+- [x] Corrections of edges (step 5c). Known answer by hand on the demo: E13 (N-A4 → N-A5) made
+      one-way for cars as drawn leaves A4, C1 and C2, which lie behind it, with no way back by car;
+      base steps with the same source, with changed values and with the edge turned round
+      (`backend/tests/hub/test_edges.py`)
 - [x] Units split at a municipal boundary, with the residents of each part and how they were
       shared (`hub.base.unit_split`, `residents_by_settlement`, `residents_by_block`,
       `residents_by_area`, `residents_unit_by_area`; info); units a boundary crosses only over
