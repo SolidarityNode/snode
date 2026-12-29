@@ -704,7 +704,7 @@ Future-work notes (`N-…`): N-2a 3SFCA, N-2b constrained allocation for sensiti
 
 - **Proposal.**
   1. **Method in v0.3, values in v0.4.** v0.3 fixes the formulas, the rules and the relations between quantities. v0.4 sets the values and ranges of the parameters, from sources and experts. No parameter is fitted to observed results: Paper 1 has no observations of the service gap (OQ-4), and comparison with service records stays in Paper 4 (Spec 01 §2, point 13). The step is called **setting the parameters**, not calibration.
-  2. **Fixed in v0.3:** 2SFCA as the baseline allocation (OQ-2), and the relations between the causes of the gap (OQ-50) once the domain expert has commented on them within v0.3. Neither waits for real data.
+  2. **Fixed in v0.3:** 2SFCA as the baseline allocation (OQ-2), and the relations between the causes of the gap (OQ-50), on the basis of the literature. Neither waits for real data or for experts.
   3. **Order in v0.4.** All values and ranges are set, with their source, and stored as a version of the parameter set before the results of the study area are read. The version and the date are in the run record (ADR 0017).
   4. **Criteria**, fixed now:
 
@@ -715,14 +715,15 @@ Future-work notes (`N-…`): N-2a 3SFCA, N-2b constrained allocation for sensiti
      | Limit of a standing difficulty, 90 % (OQ-50) | step 2 of OQ-50: chosen with experts on half of the units, checked on the other half | as OQ-50 states |
      | Range of estimated neighbour facilities, ±50 % (OQ-28) | each known facility is hidden and estimated (#376); it uses capacities, not results | about 9 in 10 do not fall inside their 90 % range |
      | 2SFCA as the baseline (OQ-2) | if the three-step alternative is adopted (#351), both are run and the difference in the gap and its states is reported per unit | not in v0.4; a large difference is reported as a limitation |
-     | Relations between the causes (OQ-50) | the expert review of the results records disagreements (#115) | not in v0.4, except as in point 5 |
+     | Relations between the causes (OQ-50) | the experts of the study area comment on them, and disagreements are recorded (#115) | not in v0.4, except as in point 5 |
 
   5. **When a result looks implausible.** First the data and the values are checked against their sources. A value changes only if its source was wrong or a better one is found, never because the result is unexpected. If the method itself is at fault, the OQ is amended, the model gets a new version, and the results before and after are both reported.
   6. **What the results may claim.** v0.4 shows whether the results are plausible and how uncertain they are. It does not show that the estimated service gap equals the real one, and every presentation of the results says so.
 - **Rationale.** Values and criteria chosen after the results are seen can be fitted to them, and the check then shows nothing. Separating method from values lets v0.4 change its inputs without a new model.
 - **Options not proposed.** Fitting parameters to recorded totals: several combinations of demand, `T₀` and productivity can give the same total, so the fitted values may not be identifiable. A check against recorded totals that were not used for the inputs: such totals show served demand, not need, and the comparison belongs to Paper 4. Leaving the baseline allocation open until real data exist: without observations, real data show how much two allocations differ, not which is closer to reality.
 - **Limitation.** The criteria are a judgement, without a source. A plausible result can still be wrong.
-- **To confirm.** Whether the expert comment is enough to fix the relations of OQ-50, or the sources that OQ-50 lists as unread are needed first; who the experts are, and how many (#429).
+- **Experts** are found with the first municipality, in v0.4 (maintainer, 2026-12-29). v0.3 rests on the literature: the sources a method decision needs are found and read before it is decided.
+- **To confirm.** Points 3 to 6; which of the sources that OQ-50 lists as unread are needed to fix its relations.
 - **When decided.** Amend OQ-2 (N-2a) and OQ-50 ("Provisional until"), Spec 01 §2, §7.1 and §9; add the Paper 1 §14 row to `paper-revisions.md`.
 
 ## Paper 2 (hidden need)
