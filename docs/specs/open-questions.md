@@ -69,6 +69,7 @@
 | OQ-59 | public transport stops: link to the walking network, stops a trip may use, changes, §5 | decided (2026-12-14) |
 | OQ-60 | why a scenario changes the service gap, in words: the trip to the facilities and hours per person, §9, §12 | decided (2026-12-15) |
 | OQ-61 | what-if guide of the area to scenarios, Paper 1 §9, §10 | decided (2026-12-15; amended 2026-12-26) |
+| OQ-63 | what v0.3 fixes and what v0.4 sets; criteria fixed before the results, Paper 1 §14 | proposed (2026-12-29) |
 
 Future-work notes (`N-…`): N-2a 3SFCA, N-2b constrained allocation for sensitivity, N-2c constrained allocation in Paper 4, N-8a intensity of hidden need, N-8b small area estimation, N-8c direct validation of hidden need, N-24a severity weighting, N-24b breadth as BN parent.
 
@@ -698,6 +699,31 @@ Future-work notes (`N-…`): N-2a 3SFCA, N-2b constrained allocation for sensiti
 - **Rationale.** Nobody is sent more than `X` minutes further than the nearest facility, so the rule never trades much travel for a small gain; categories rather than numbers, because coverage has an interval; `X` = 0 keeps today's behaviour until the municipality chooses.
 - **Rejected.** The nearest only (ignores burden); one score of travel time plus expected wait (needs waiting times per facility, which Paper 1 does not give).
 - **Spec impact.** ADR 0025; Spec 01 R19 (coverage); implemented in #241.
+
+**OQ-63 (what v0.3 fixes and what v0.4 sets, §14; raised 2026-12-29 by the maintainer).** v0.3 completes the method of Paper 1 on synthetic data; v0.4 applies it to a first municipality. Several choices are provisional and were to be looked at again with real data. Which of them may still change in v0.4, on what grounds, and when are the criteria fixed? **Status: proposed (2026-12-29): points 1 and 2 are the maintainer's direction, points 3 to 6 wait for confirmation.** (#428)
+
+- **Proposal.**
+  1. **Method in v0.3, values in v0.4.** v0.3 fixes the formulas, the rules and the relations between quantities. v0.4 sets the values and ranges of the parameters, from sources and experts. No parameter is fitted to observed results: Paper 1 has no observations of the service gap (OQ-4), and comparison with service records stays in Paper 4 (Spec 01 §2, point 13). The step is called **setting the parameters**, not calibration.
+  2. **Fixed in v0.3:** 2SFCA as the baseline allocation (OQ-2), and the relations between the causes of the gap (OQ-50) once the domain expert has commented on them within v0.3. Neither waits for real data.
+  3. **Order in v0.4.** All values and ranges are set, with their source, and stored as a version of the parameter set before the results of the study area are read. The version and the date are in the run record (ADR 0017).
+  4. **Criteria**, fixed now:
+
+     | Choice | What is done | When it changes |
+     | --- | --- | --- |
+     | Demand rates, intensity, `T₀`, car access, productivity, availability | set from sources, else from experts (OQ-45, #98, #113) | a better source, whatever its effect on the results |
+     | Gap thresholds 10 % and 30 % (OQ-7) | experts say from which unmet share a gap is medium or high, on invented examples, without seeing results | only before the results are read; afterwards the ±5 point sensitivity is reported |
+     | Limit of a standing difficulty, 90 % (OQ-50) | step 2 of OQ-50: chosen with experts on half of the units, checked on the other half | as OQ-50 states |
+     | Range of estimated neighbour facilities, ±50 % (OQ-28) | each known facility is hidden and estimated (#376); it uses capacities, not results | about 9 in 10 do not fall inside their 90 % range |
+     | 2SFCA as the baseline (OQ-2) | if the three-step alternative is adopted (#351), both are run and the difference in the gap and its states is reported per unit | not in v0.4; a large difference is reported as a limitation |
+     | Relations between the causes (OQ-50) | the expert review of the results records disagreements (#115) | not in v0.4, except as in point 5 |
+
+  5. **When a result looks implausible.** First the data and the values are checked against their sources. A value changes only if its source was wrong or a better one is found, never because the result is unexpected. If the method itself is at fault, the OQ is amended, the model gets a new version, and the results before and after are both reported.
+  6. **What the results may claim.** v0.4 shows whether the results are plausible and how uncertain they are. It does not show that the estimated service gap equals the real one, and every presentation of the results says so.
+- **Rationale.** Values and criteria chosen after the results are seen can be fitted to them, and the check then shows nothing. Separating method from values lets v0.4 change its inputs without a new model.
+- **Options not proposed.** Fitting parameters to recorded totals: several combinations of demand, `T₀` and productivity can give the same total, so the fitted values may not be identifiable. A check against recorded totals that were not used for the inputs: such totals show served demand, not need, and the comparison belongs to Paper 4. Leaving the baseline allocation open until real data exist: without observations, real data show how much two allocations differ, not which is closer to reality.
+- **Limitation.** The criteria are a judgement, without a source. A plausible result can still be wrong.
+- **To confirm.** Whether the expert comment is enough to fix the relations of OQ-50, or the sources that OQ-50 lists as unread are needed first; who the experts are, and how many (#429).
+- **When decided.** Amend OQ-2 (N-2a) and OQ-50 ("Provisional until"), Spec 01 §2, §7.1 and §9; add the Paper 1 §14 row to `paper-revisions.md`.
 
 ## Paper 2 (hidden need)
 
