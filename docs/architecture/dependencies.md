@@ -149,7 +149,7 @@
 | @humanfs/types | 0.15.0 | Apache-2.0 | dev only: frontend |
 | @humanwhocodes/module-importer | 1.0.1 | Apache-2.0 | dev only: frontend |
 | @humanwhocodes/retry | 0.4.3 | Apache-2.0 | dev only: frontend |
-| @isaacs/nonrecursive-glob-match | 1.1.9 | BlueOak-1.0.0 | dev only: frontend |
+| @isaacs/nonrecursive-glob-match | 1.1.14 | BlueOak-1.0.0 | dev only: frontend |
 | @jridgewell/gen-mapping | 0.3.13 | MIT | dev only: frontend |
 | @jridgewell/remapping | 2.3.5 | MIT | dev only: frontend |
 | @jridgewell/resolve-uri | 3.1.3 | MIT | dev only: frontend |
@@ -210,7 +210,7 @@
 | bcp-47 | 3.0.1 | MIT | dev only: frontend |
 | bcp-47-match | 3.0.0 | MIT | dev only: frontend |
 | brace-expansion | 2.1.8 | MIT | dev only: frontend |
-| brace-expansion | 5.0.13 | MIT | dev only: frontend |
+| brace-expansion | 5.1.6 | MIT | dev only: frontend |
 | browserslist | 4.29.6 | MIT | dev only: frontend |
 | cacheable | 2.5.0 | MIT | dev only: frontend |
 | caniuse-lite | 1.0.30001826 | CC-BY-4.0 | dev only: frontend |
@@ -299,7 +299,7 @@
 | lz-string | 1.5.0 | MIT | dev only: frontend |
 | magic-string | 1.4.5 | MIT | dev only: frontend |
 | min-indent | 1.0.1 | MIT | dev only: frontend |
-| minimatch | 11.0.21 | BlueOak-1.0.0 | dev only: frontend |
+| minimatch | 11.0.31 | BlueOak-1.0.0 | dev only: frontend |
 | minimatch | 5.1.9 | ISC | dev only: frontend |
 | ms | 2.1.3 | MIT | dev only: frontend |
 | nanoid | 3.3.20 | MIT | dev only: frontend |
